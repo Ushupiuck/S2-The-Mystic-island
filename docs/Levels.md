@@ -282,11 +282,18 @@ at `$1D48,$048B` is present in both Futures. The others are present in all
 four eras. [Size-changing lasers](Objects.md#size-changing-lasers) use the art
 already resident in the Act 2 atlas.
 
-The original sheep release frame is staged as
-`art/nemesis/Flicky/MMZ Sheep Front.nem`. It uses the six-tile 16x24 release
-mapping at `(-8, -12)` and player palette line 0. Slots `$2-$5` provide gold
-and `$6-$9` provide the fleece shades. With two side frames, the sheep fits
-the 18-tile animal bank.
+`art/nemesis/Flicky/Sheep.nem` is the complete editable sheep archive. Its
+front uses the approved upright release pose with a narrower muzzle and
+compact gold horn curls. The two side poses come from source tiles
+`$08-$13` of the same `test-1` animal archive and use the palette conversion
+described below for the dove. Player palette slots `$2` and `$4` supply gold,
+with `$6-$9` supplying fleece shades and the horns' inner shadow.
+
+The sheep shares `Map_Animals2` with Pig, Squirrel, Mouse, Monkey and Bear.
+Its six-tile 16x24 front rectangle occupies tiles `$00-$05`, followed by the
+two six-tile 24x16 side rectangles at `$06-$0B` and `$0C-$11`. All 18 tiles
+fit `ArtTile_Animal_1`. The complete archive replaces the separate front
+draft and remains staged for the MMZ animal loader.
 
 `art/nemesis/Flicky/Dove.nem` is the complete editable dove archive. It uses
 the existing `Map_Animals1` family shared by Chicken, Flicky and Eagle. The

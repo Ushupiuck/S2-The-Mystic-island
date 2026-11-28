@@ -91,7 +91,9 @@ each family once. Frames 0 and 1 are side poses, and frame 2 is the front releas
 
 Packed animal art places the front rectangle first. `Dove.nem` uses the
 14-tile `Map_Animals1` layout, with the front at tile `$00` and side poses at
-`$06` and `$0A`. Its source and palette recipe are recorded in
+`$06` and `$0A`. `Sheep.nem` uses the 18-tile `Map_Animals2` layout, with the
+front at `$00` and side poses at `$06` and `$0C`. Their sources and palette
+conversions are recorded in
 [Levels](Levels.md#metallic-madness-import-experimental).
 
 ## Dynamic art
