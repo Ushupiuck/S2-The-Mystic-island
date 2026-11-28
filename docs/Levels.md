@@ -283,8 +283,8 @@ four eras. [Size-changing lasers](Objects.md#size-changing-lasers) use the art
 already resident in the Act 2 atlas.
 
 `art/nemesis/Flicky/Sheep.nem` is the complete editable sheep archive. Its
-front uses the approved upright release pose with a tapered dark muzzle,
-small swept ears and compact gold horn curls. Its side poses use source tiles
+front uses the upright release pose with a bare black head, a blunt muzzle
+and compact gold horn curls. Fleece begins at the neck. Its side poses use tiles
 `$08-$13` of the same `test-1` animal archive and use the palette conversion
 described below for the dove. Player palette slots `$2` and `$4` supply gold,
 with `$6-$9` supplying fleece shades and the horns' inner shadow.
