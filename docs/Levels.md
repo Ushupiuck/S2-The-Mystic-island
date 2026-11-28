@@ -282,8 +282,15 @@ at `$1D48,$048B` is present in both Futures. The others are present in all
 four eras. [Size-changing lasers](Objects.md#size-changing-lasers) use the art
 already resident in the Act 2 atlas.
 
-Scarab remains pending in Act 1. The Good Future animal placements,
-Act 3 and a complete controller traversal of the port are pending.
+Original sheep and dove release frames are staged in `art/nemesis/Flicky/` as
+`MMZ Sheep Front.nem` and `MMZ Dove Front.nem`. Both use the six-tile
+16x24 release mapping at `(-8, -12)` and player palette line 0. Slots `$2-$5`
+provide gold, `$6-$9` provide the fleece and chest shades, and `$A-$C` provide
+blue. With two side frames per animal, the sheep uses 18 tiles and the dove
+uses 14.
+
+Scarab remains pending in Act 1. The MMZ animal loader, Good Future animal
+placements, Act 3 and a complete controller traversal are pending.
 
 ## Foreground vertical placement
 
