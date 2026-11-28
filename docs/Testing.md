@@ -715,6 +715,8 @@ boundary sweep also verifies that the twelve-byte packet retains Y-speed
 fractions without overwriting the mailbox token.
 Another 112 cases build continuous diagonal floors from the actual collision
 profiles and verify attachment at the same upward speeds in both directions.
+An additional 112 wave cases have level support under both feet but curved
+terrain immediately ahead; both directions must remain attached.
 
 `check_cpz_paths.py --core CORE --system-directory BIOS --output OUTPUT` runs
 32 routes with Sonic and Tails, full size and mini. The only staged state is

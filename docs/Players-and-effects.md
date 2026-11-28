@@ -44,6 +44,8 @@ becomes airborne with the incoming angle and both velocities intact. This uses
 the current collision normal and exact vertical speed, without an authored ramp
 flag, fixed launch speed or added jump impulse. Continuing diagonal support
 retains its normal attachment; running discs retain their explicit override.
+A third probe one foot span ahead must confirm the same horizontal support
+height. A transient flat normal within a continuing wave retains contact.
 
 The CD angle table resolves all four 45-degree ties toward a floor or ceiling.
 Attachment, forward probe bias and jump clearance use the same convention.

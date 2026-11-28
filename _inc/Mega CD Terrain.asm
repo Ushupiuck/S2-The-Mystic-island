@@ -330,13 +330,53 @@ MCD_SubAnglePos:
 ; A rising tangent reaching horizontal ground keeps its momentum if even
 ; one update of gravity cannot turn it back toward that support. The caller
 ; has already established an unpenetrated floor and honours stick_to_convex.
+; Confirm level support one foot span ahead: a momentary flat normal inside
+; a continuing wave is not a horizontal exit. Preserve both paired results.
 MCD_SubCrestRelease:
 		move.w	obVelY(a0),d2
 		bpl.s	.return
 		addi.w	#Player_AirGravity,d2
 		btst	#status.player.underwater,obStatus(a0)
-		beq.s	.return
+		beq.s	.gravity
 		subi.w	#Player_AirGravity-Player_WaterGravity,d2
+.gravity:
+		tst.w	d2
+		bpl.s	.return
+		movem.w	d0-d1/d3,-(sp)
+		move.w	(MCD_TerrainPrimary_Sub).l,-(sp)
+		move.w	obY(a0),d2
+		add.w	a5,d2
+		move.w	obX(a0),d3
+		tst.b	(MCD_SubMainCommand).w
+		bmi.s	.left
+		add.w	a6,d3
+		add.w	a6,d3
+		bra.s	.probe
+.left:
+		sub.w	a6,d3
+		sub.w	a6,d3
+.probe:
+		lea	(MCD_TerrainPrimary_Sub).l,a4
+		move.b	#3,(a4)
+		movea.w	#$10,a3
+		clr.w	d6
+		move.b	obTopSolidBit(a0),d5
+		bsr.w	MCD_SubFindFloor
+		cmp.w	4(sp),d1
+		bne.s	.continuing
+		btst	#0,(a4)
+		bne.s	.release
+		tst.b	(a4)
+		bne.s	.continuing
+.release:
+		move.w	(sp)+,(MCD_TerrainPrimary_Sub).l
+		movem.w	(sp)+,d0-d1/d3
+		moveq	#-1,d2
+		rts
+.continuing:
+		move.w	(sp)+,(MCD_TerrainPrimary_Sub).l
+		movem.w	(sp)+,d0-d1/d3
+		moveq	#0,d2
 .return:
 		rts
 

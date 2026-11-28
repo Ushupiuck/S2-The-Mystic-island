@@ -28,7 +28,7 @@ def native_checks(rom, listing):
 	n.write('v_colladdr2', 0x3E0001, 4)
 	counts = dict(pairs=0, clearance=0, anchors=0, shafts=0, growth=0,
 		attachment_angles=0, clearance_angles=0, forward=0, wall_response=0,
-		air_walls=0, air_planes=0, air_slopes=0, air_thin_floors=0, crest_release=0, inclines=0)
+		air_walls=0, air_planes=0, air_slopes=0, air_thin_floors=0, crest_release=0, inclines=0, continuing_curves=0)
 	# The last two shapes are deliberately outside the character presets.
 	shapes = ((19, 9), (15, 9), (14, 7), (10, 5), (8, 5), (12, 3), (23, 11))
 	actors = ('v_player', 'v_player2')
@@ -272,6 +272,27 @@ def native_checks(rom, listing):
 		assert result[:2] == (x, y), ('mirrored slope', flip, who, h, w, path, result, y)
 		counts['air_slopes'] += 1
 	n.cpu.mem_write(0x3E0002, b'\xff\xff')
+
+	# A flat contact within an ongoing wave must not become a launch lip.
+	# Both feet currently see level ground, but the next foot span curves down.
+	n.cpu.mem_write(0x3E0004, bytes((0xC5, 0xC5)))
+	for direction in (-1, 1):
+		column = 5 if direction > 0 else 4
+		geometry([0xF002 | (0x400 if direction < 0 else 0) if y == 4 and x == column
+			else 0xF001 if y >= 4 else 0 for y in range(8) for x in range(8)])
+		for who, (h, w), path, speed in product(actors, shapes, (12, 14), (0x600, 0x900)):
+			x = 591-w if direction > 0 else 592+w
+			angle = 0xF8 if direction > 0 else 8
+			actor(who, h, w, x, 575-h, angle=angle, path=path)
+			n.put(who, 'stick_to_convex', 0)
+			n.put(who, 'obVelX', direction*speed&65535, 2)
+			n.put(who, 'obVelY', -speed&65535, 2)
+			n.act('AnglePos', who)
+			assert not n.get(who, 'obStatus')&2, ('continuing wave', who, h, w, direction, speed)
+			assert (n.get(who, 'obX', 2), n.get(who, 'obY', 2)) == (x, 575-h)
+			assert (n.get(who, 'obVelX', 2), n.get(who, 'obVelY', 2)) == (direction*speed&65535, -speed&65535)
+			counts['continuing_curves'] += 1
+	n.cpu.mem_write(0x3E0004, b'\xff\xff')
 
 	# A one-pixel floor occupies the last row of its tile. Falling feet can
 	# pass directly into the empty tile below, including with miniature radii.
