@@ -288,10 +288,19 @@ mapping at `(-8, -12)` and player palette line 0. Slots `$2-$5` provide gold
 and `$6-$9` provide the fleece shades. With two side frames, the sheep fits
 the 18-tile animal bank.
 
-MMZ's dove has two white-and-gray side frames with yellow accents in tiles
-`$00-$07` of `src/gfx/r8/animals.nem` on `scddisasm/test`. The shapes closely
-match the two side frames in `art/nemesis/Flicky/Flicky.nem`, which also has
-a six-tile front release frame.
+`art/nemesis/Flicky/Dove.nem` is the complete editable dove archive. It uses
+the existing `Map_Animals1` family shared by Chicken, Flicky and Eagle. The
+front release pose occupies tiles `$00-$05`, followed by the two side poses
+at `$06-$09` and `$0A-$0D`. All 14 tiles fit `ArtTile_Animal_2`.
+
+The side poses come from tiles `$00-$07` of `src/gfx/r8/animals.nem` in
+[Ushupiuck/scddisasm, branch test-1](https://github.com/Ushupiuck/scddisasm/tree/test-1),
+revision `791253ba1922d7c4142a40975860d1b3bb37b9f7`. Their palette indices
+use `PLAYER_FROM_S1` from `build_tools/sprite_palette.py`. The front copies
+the first six tiles of `art/nemesis/Flicky/Flicky.nem` with `$A` changed to
+`$6`, `$B` to `$7`, `$C` to `$8` and `$D` to `$8`. These slots supply the
+white/gray plumage and gray cheeks on player palette line 0. The archive
+is authored directly and remains staged for the MMZ animal loader.
 
 Scarab remains pending in Act 1. The MMZ animal loader, Good Future animal
 placements, Act 3 and a complete controller traversal are pending.

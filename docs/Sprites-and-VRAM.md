@@ -75,6 +75,25 @@ and the generator's explicit rail offsets are the editable source. Re-run the
 generator after changing the source mappings. The normal bounds pass derives
 all three rail bounds. No extra tile art, palette or VRAM allocation is added.
 
+## Animal mappings
+
+`Flicky_Properties` in `objects/0E Animals.asm` selects a movement speed and
+one of five shared mapping families for each species. `md-main.asm` includes
+each family once. Frames 0 and 1 are side poses, and frame 2 is the front release.
+
+| Mapping | Species in `Flicky_Properties` | Front rectangle | Side rectangles |
+| --- | --- | --- | --- |
+| `Map_Animals1` | Chicken, Flicky, Eagle | 16x24, 6 tiles | 16x16, 4 tiles each |
+| `Map_Animals2` | Pig, Squirrel, Mouse, Monkey, Bear | 16x24, 6 tiles | 24x16, 6 tiles each |
+| `Map_Animals3` | Turtle | 16x32, 8 tiles | 24x16, 6 tiles each |
+| `Map_Animals4` | Seal | 16x24, 6 tiles | 16x16, 4 tiles each |
+| `Map_Animals5` | Rabbit, Penguin | 16x24, 6 tiles | 16x24, 6 tiles each |
+
+Packed animal art places the front rectangle first. `Dove.nem` uses the
+14-tile `Map_Animals1` layout, with the front at tile `$00` and side poses at
+`$06` and `$0A`. Its source and palette recipe are recorded in
+[Levels](Levels.md#metallic-madness-import-experimental).
+
 ## Dynamic art
 
 `_inc/Dynamic Sprite Art.asm` implements `Load_DynamicPLC`: word run count, then
