@@ -37,6 +37,14 @@ instead of walking down it with a stale flat angle. Airborne contact then suppli
 the landing angle for slope acceleration and sliding. Running discs retain their
 explicit `stick_to_convex` override; this is shared character physics, not AI.
 
+An uphill floor tangent reaching horizontal support can release before that
+ordinary reach limit. If the feet are not penetrating and the existing upward
+velocity still points away after one update of normal/water gravity, the actor
+becomes airborne with the incoming angle and both velocities intact. This uses
+the current collision normal and exact vertical speed, without an authored ramp
+flag, fixed launch speed or added jump impulse. Continuing diagonal support
+retains its normal attachment; running discs retain their explicit override.
+
 The CD angle table resolves all four 45-degree ties toward a floor or ceiling.
 Attachment, forward probe bias and jump clearance use the same convention.
 The forward probe returns the normal it actually checked. Ground response uses
@@ -53,6 +61,13 @@ grazes a wall with one head sensor compares roof penetration with the trailing
 waist sensor. It clears the shallower overlap and keeps outward velocity.
 Two obstructed head sensors establish a roof directly. Lateral landings use
 the same vertical-speed allowance as downward landings.
+
+When descending feet enter an empty tile below a thin floor, the airborne pass
+retries the pair one rounded-up vertical step earlier. It accepts a surface
+only when that earlier pair was above it and the estimated step crosses it.
+This keeps a one-pixel floor from disappearing between updates. Ordinary
+contacts retain their first result; rising contacts retain the original probes.
+The retry executes on CD within the existing airborne request.
 
 Top-only landing and established riding use the same surface:
 object Y minus stood-on height minus the actor's radius. Equal-height platforms

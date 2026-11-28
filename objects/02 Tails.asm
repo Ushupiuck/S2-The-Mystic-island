@@ -280,7 +280,7 @@ Obj02_MdJump:
 		jsr	(ObjectMoveAndFall).l
 		btst	#status.player.underwater,obStatus(a0)
 		beq.s	.collision
-		subi.w	#$28,obVelY(a0)
+		subi.w	#Player_AirGravity-Player_WaterGravity,obVelY(a0)
 .collision:
 		bsr.w	Tails_JumpAngle
 		bra.w	Tails_DoLevelCollision
@@ -2456,7 +2456,7 @@ Obj02_Dead:
 		lsl.l	#8,d2					; shift velocity to line up with the middle 16 bits of the 32-bit position
 		add.l	d0,obX(a0)				; add to x-axis position ; note this affects the subpixel position x_sub(a0) = 2+x_pos(a0)
 		add.l	d2,obY(a0)				; add to y-axis position ; note this affects the subpixel position y_sub(a0) = 2+y_pos(a0)
-		addi.w	#$38,obVelY(a0)				; increase vertical speed (apply gravity)
+		addi.w	#Player_AirGravity,obVelY(a0)				; increase vertical speed (apply gravity)
 		bsr.w	RecordTailsMoves
 		bsr.w	Tails_Animate
 		bsr.w	LoadTailsDynPLC

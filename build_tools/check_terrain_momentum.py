@@ -27,6 +27,32 @@ def sample(g, tick):
 	return dict(tick=tick, **{field: g.get('v_player', field, size) for field, size in FIELDS})
 
 
+def terrain_takeoffs(g, trace):
+	"""Check unassisted releases keep the preceding ground tangent and speed.
+
+	The normal movement update has already applied slope forces and input to
+	inertia. Terrain release must leave that update's projected velocity alone.
+	"""
+	def sine(angle):
+		address = g.s['Sine_Data']+(angle&255)*2
+		return int.from_bytes(g.rom[address:address+2], 'big', signed=True)
+	result = []
+	for before, after in zip(trace, trace[1:]):
+		if before['obStatus'] & 2 or not after['obStatus'] & 2:
+			continue
+		speed = signed(after['obInertia'])
+		vx = sine(before['obAngle']+64)*speed//256
+		vy = sine(before['obAngle'])*speed//256
+		if after['obStatus'] & 4:
+			limit = g.s['Sonic_RollMaxXSpeed']
+			vx = max(-limit, min(limit, vx))
+		result.append(dict(tick=after['tick'], x=after['obX'], y=after['obY'],
+			angle=before['obAngle'], vx=signed(after['obVelX']), vy=signed(after['obVelY']),
+			expected_vx=vx, expected_vy=vy,
+			passed=(after['obVelX'], after['obVelY']) == (vx&65535, vy&65535)))
+	return result
+
+
 def shrink(g):
 	"""Let the real size laser and queued player DPLC create the miniature form."""
 	x, y = g.get('v_player', 'obX', 2), g.get('v_player', 'obY', 2)

@@ -7,7 +7,7 @@ from pathlib import Path
 
 from check_companion_followup import place
 from check_object_course import boot_level
-from check_terrain_momentum import sample, shrink, signed
+from check_terrain_momentum import sample, shrink, signed, terrain_takeoffs
 from genesis_test_core import Genesis
 from native_test_core import Native
 
@@ -156,9 +156,11 @@ def traverse(g, route):
 	turns = airborne = pushes = 0
 	upside_down = False
 	crossings = []
+	trace = [sample(g, -1)]
 	for tick in range(360):
 		g.run()
 		row = sample(g, tick)
+		trace.append(row)
 		assert not g.read('v_errortype') and row['obRoutine'] == 2, (name, tick, row)
 		current = g.get(who, 'obTopSolidBit')
 		if current != path:
@@ -172,12 +174,16 @@ def traverse(g, route):
 		if (row['obX']-end)*direction >= 0:
 			break
 	feet = row['obY'] + g.get(who, 'obHeight') + 1
-	passed = ((row['obX']-end)*direction >= 0 and abs(feet-exit_floor) <= 18
+	takeoffs = terrain_takeoffs(g, trace)
+	# A convex uphill exit may carry the actor above the route's floor.
+	# Grounded exits still require that floor; falling below it is a miss.
+	exit_height = feet <= exit_floor+18 if row['obStatus'] & 2 else abs(feet-exit_floor) <= 18
+	passed = ((row['obX']-end)*direction >= 0 and exit_height
 		and signed(row['obInertia'])*direction >= 0x200 and turns == crowns
-		and not airborne and not pushes)
+		and all(event['passed'] for event in takeoffs) and not pushes)
 	return dict(route=name, passed=passed, frames=tick+1, exit_feet=feet,
 		exit_x=row['obX'], inertia=signed(row['obInertia']), upside_down_passes=turns,
-		airborne_frames=airborne, push_frames=pushes, path_changes=crossings)
+		airborne_frames=airborne, takeoffs=takeoffs, push_frames=pushes, path_changes=crossings)
 
 
 def main():

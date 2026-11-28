@@ -439,10 +439,10 @@ Obj01_MdAir:
 		lsl.l	#8,d2					; shift velocity to line up with the middle 16 bits of the 32-bit position
 		add.l	d0,obX(a0)				; add to x-axis position ; note this affects the subpixel position x_sub(a0) = 2+x_pos(a0)
 		add.l	d2,obY(a0)				; add to y-axis position ; note this affects the subpixel position y_sub(a0) = 2+y_pos(a0)
-		addi.w	#$38,obVelY(a0)				; increase vertical speed (apply gravity)
+		addi.w	#Player_AirGravity,obVelY(a0)				; increase vertical speed (apply gravity)
 		btst	#6,obStatus(a0)			; is Sonic underwater?
 		beq.s	loc_FCEA			; if not, branch
-		subi.w	#$28,obVelY(a0)			; reduce gravity by $28 ($38-$28=$10)
+		subi.w	#Player_AirGravity-Player_WaterGravity,obVelY(a0)			; reduce gravity by $28 ($38-$28=$10)
 
 loc_FCEA:
 		bsr.w	Sonic_JumpAngle
@@ -486,10 +486,10 @@ Obj01_MdJump:
 		lsl.l	#8,d2					; shift velocity to line up with the middle 16 bits of the 32-bit position
 		add.l	d0,obX(a0)				; add to x-axis position ; note this affects the subpixel position x_sub(a0) = 2+x_pos(a0)
 		add.l	d2,obY(a0)				; add to y-axis position ; note this affects the subpixel position y_sub(a0) = 2+y_pos(a0)
-		addi.w	#$38,obVelY(a0)				; increase vertical speed (apply gravity)
+		addi.w	#Player_AirGravity,obVelY(a0)				; increase vertical speed (apply gravity)
 		btst	#6,obStatus(a0)			; is Sonic underwater?
 		beq.s	loc_FD34			; if not, branch
-		subi.w	#$28,obVelY(a0)			; reduce gravity by $28 ($38-$28=$10)
+		subi.w	#Player_AirGravity-Player_WaterGravity,obVelY(a0)			; reduce gravity by $28 ($38-$28=$10)
 
 loc_FD34:
 		bsr.w	Sonic_JumpAngle
@@ -1742,7 +1742,7 @@ Obj01_Dead:
 		lsl.l	#8,d2					; shift velocity to line up with the middle 16 bits of the 32-bit position
 		add.l	d0,obX(a0)				; add to x-axis position ; note this affects the subpixel position x_sub(a0) = 2+x_pos(a0)
 		add.l	d2,obY(a0)				; add to y-axis position ; note this affects the subpixel position y_sub(a0) = 2+y_pos(a0)
-		addi.w	#$38,obVelY(a0)				; increase vertical speed (apply gravity)
+		addi.w	#Player_AirGravity,obVelY(a0)				; increase vertical speed (apply gravity)
 		bsr.w	Sonic_RecordPos
 		bsr.w	Sonic_Animate
 		bsr.w	LoadSonicDynPLC

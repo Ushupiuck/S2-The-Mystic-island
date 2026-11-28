@@ -702,12 +702,29 @@ The independently computed angle rounding must match the assembled CD table.
 The same sweep covers attachment, jump clearance, the forward probe and wall
 response. Airborne fixtures cover left/right waist contact at all 16 tile
 phases, both solidity paths, top-only floors, ceilings and reflected slopes.
+An additional 5,040 thin-floor cases cover both actors, standing/rolling and
+miniature radii, both collision paths, individual solidity flags, horizontal
+and vertical approach speeds, and distances before/after the crossed surface.
+The floor occupies only the final pixel row of its tile, with empty space below.
+These native checks execute the assembled MD/CD contact code; they do not
+measure hardware scheduling.
+Another 1,008 crest cases cover the unchanged incoming velocity/angle, both
+actors/paths, arbitrary radii, the disc override, air/water gravity and fractional
+vertical speeds around the exact gravity boundary. The ground-attachment
+boundary sweep also verifies that the twelve-byte packet retains Y-speed
+fractions without overwriting the mailbox token.
+Another 112 cases build continuous diagonal floors from the actual collision
+profiles and verify attachment at the same upward speeds in both directions.
 
 `check_cpz_paths.py --core CORE --system-directory BIOS --output OUTPUT` runs
 32 routes with Sonic and Tails, full size and mini. The only staged state is
 the starting position/form, path and approach speed. Two routes charge a
 spindash from rest. Each route checks the exit elevation, retained speed,
-number of loop crowns, continuous ground contact and absence of false pushing.
+number of loop crowns and absence of false pushing. An uphill crest may carry
+the actor above its exit floor; a grounded exit must match that floor and an
+airborne exit may not have fallen through it. Every unassisted takeoff must
+retain the preceding ground tangent at the current inertia, including the
+existing rolling X-speed limit.
 `--act 1..4`, `--timezone 0..3` and `--pal` select the stage and region.
 The native portion exercises both actors, both line axes, all lengths, the
 grounded-only flag, span boundaries, missing partners and Debug re-entry.
@@ -738,6 +755,23 @@ The chute run also checks that its authored entrance curls either character
 without held Down. `check_autospin.py` retains the GHZ1 two-way traversal and
 adds HPZ1's actual lower mouth: both sizes run or charge a spindash into it
 from the right and climb its return bend without reversal.
+
+`check_natural_ramps.py --core CORE --system-directory BIOS --output OUTPUT`
+checks authored GHZ1/EHZ1 slopes and launching quarter-pipes as Sonic and solo
+Tails, standing/rolling and full/miniature. The gentle routes run both directions
+at six and nine pixels per update near GHZ `$16E0-$17E0` and EHZ `$13A0-$14B0`.
+The quarter-pipes begin near GHZ `$6E0,$5BC` and EHZ `$460,$5C0`, with six, nine
+and twelve pixels per update and neutral/held-Right input. They must release the
+actor with upward velocity and sustained airborne ascent. The check stages only
+initial approach state/form/camera. EHZ2's bowls at `$F80,$5C0` and `$1380,$7C0`
+add a one-pixel/update slow control and six/nine/twelve-pixel approaches. Their
+right side levels out and must produce a diagonal, tangent-preserving launch
+followed by normal gravity; the left side continues climbing and must retain
+contact through the tested incline. Takeoff vectors are checked directly
+against the incoming angle and current inertia. The fixtures retain authored
+terrain and placed objects, and the actual size laser creates miniatures.
+Run again with `--pal`.
+The regions are bounded fixtures, not complete controller-only act playthroughs.
 
 Ring-job tests cover sparse/all-active timers, staggered collection, bank pauses,
 reset and guards in HPZ/SMZ with both player modes. Their `--baseline` is a boolean

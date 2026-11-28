@@ -36,6 +36,7 @@ MCD_ServiceReady:	equ	$80
 MCD_ServiceError:	equ	$40
 MCD_ServiceLanded:	equ	0	; bit number
 MCD_ServiceInertia:	equ	1	; bit number
+MCD_ServiceDetached:	equ	2	; bit number
 
 ; ---------------------------------------------------------------------------
 ; PRG-RAM bounds and capacities; allocations are in Mega CD RAM.asm.
@@ -46,8 +47,9 @@ MCD_RingSlots:			equ	255
 
 ; Terrain service. Object commands carry an optional input angle in the high
 ; byte, except AnglePos: its high byte is signed integer X speed and MainFlags
-; carries signed integer Y speed. The six argument words remain a compact
-; sensor/object snapshot, never SSTs. Air collision supplies water-tunnel flags.
+; carries signed integer Y speed. Ground packets include the Y-speed fraction.
+; The six argument words remain a compact sensor/object snapshot, never SSTs.
+; Air collision supplies water-tunnel flags.
 MCD_CommandTerrainLoad:		equ	5
 MCD_CommandTerrainDraw:		equ	6
 MCD_CommandTerrainFloor:		equ	7

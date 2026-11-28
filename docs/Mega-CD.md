@@ -147,9 +147,14 @@ The per-frame terrain snapshot evaluates placement demand and the PLC budget
 once before handing off Word RAM.
 Ground-attachment requests keep the twelve-byte object snapshot. For that command
 only, the command high byte carries signed integer X speed and the MD communication
-flag byte carries signed integer Y speed. CD uses the tangential component to limit
-contact reach. Other sensor commands retain their input-angle high byte; airborne
-collision writes its wind-tunnel flag before each request. These operation-specific
+flag byte carries signed integer Y speed. Its final argument byte carries the
+Y-speed fraction instead of the previous animation byte. CD reconstructs exact
+8.8 vertical speed for uphill crest release and uses integer tangential speed
+to limit contact reach. A detached-result flag asks MD to restart the player
+animation; this command needs no previous
+animation byte in either packet. Other sensor commands retain their original
+snapshot and input-angle high byte; airborne collision writes its wind-tunnel
+flag before each request. These operation-specific
 fields do not extend into the mailbox token or require a PRG-RAM transfer.
 The CD player passes retain the normal/tangent radii in `a5/a6`; paired tile
 scans preserve coordinates, step and solidity so the second sensor only moves

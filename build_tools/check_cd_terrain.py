@@ -154,6 +154,10 @@ def ground_attachment(args):
 							assert n.cpu.reg_read(UC_M68K_REG_D7) == 0x24681357
 							assert n.read('MCD_MainToken', 2) == 0x1357, 'Ground snapshot overwrote the token'
 							assert (n.get(actor, 'obVelX', 2), n.get(actor, 'obVelY', 2)) == (vx & 65535, vy & 65535)
+							if 'MCD_SubCrestRelease' in n.s:
+								packet = n.s['MCD_TerrainObject_Sub']
+								actual_speed = struct.unpack('>h', bytes(n.sub.mem_read(packet+n.s['obVelY'], 2)))[0]
+								assert actual_speed == vy, 'Ground packet lost the Y-speed fraction'
 							count += 1
 	print(f'{count} ground-attachment boundaries: both actors/paths, four orientations, signed speeds and disc override.', flush=True)
 	return count

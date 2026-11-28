@@ -28,7 +28,7 @@ def native_checks(rom, listing):
 	n.write('v_colladdr2', 0x3E0001, 4)
 	counts = dict(pairs=0, clearance=0, anchors=0, shafts=0, growth=0,
 		attachment_angles=0, clearance_angles=0, forward=0, wall_response=0,
-		air_walls=0, air_planes=0, air_slopes=0)
+		air_walls=0, air_planes=0, air_slopes=0, air_thin_floors=0, crest_release=0, inclines=0)
 	# The last two shapes are deliberately outside the character presets.
 	shapes = ((19, 9), (15, 9), (14, 7), (10, 5), (8, 5), (12, 3), (23, 11))
 	actors = ('v_player', 'v_player2')
@@ -271,6 +271,75 @@ def native_checks(rom, listing):
 		result = air(who, 0, -0x500 if up else 0x500)
 		assert result[:2] == (x, y), ('mirrored slope', flip, who, h, w, path, result, y)
 		counts['air_slopes'] += 1
+	n.cpu.mem_write(0x3E0002, b'\xff\xff')
+
+	# A one-pixel floor occupies the last row of its tile. Falling feet can
+	# pass directly into the empty tile below, including with miniature radii.
+	# Only a surface crossed on this downward step may supply the landing.
+	index = 2
+	assert bytes(n.cpu.mem_read(s['ColArray1']+index*16, 16)) == bytes([1])*16
+	n.cpu.mem_write(0x3E0002, bytes((index, index)))
+	for mask in (0x1000, 0x2000, 0x4000, 0x8000, 0xF000):
+		geometry([mask|1 if y == 4 else 0 for y in range(8) for x in range(8)])
+		for who, (h, w), path, vx, vy, depth in product(actors,
+				((19, 9), (14, 7), (10, 5), (8, 5)), (12, 14),
+				(-0x600, 0, 0x600), (0x100, 0x180, 0xFC0), (-2, 0, 1, 2, 4, 16, 20)):
+			x, floor = 600, 591
+			y = floor-h-1+depth
+			actor(who, h, w, x, y, path=path, status=2)
+			result = air(who, vx, vy)
+			step = (vy+255)//256
+			hit = bool(mask & (1 << path)) and 0 < depth <= step
+			expected = (x, floor-h-1 if hit else y, vx&65535, 0 if hit else vy)
+			assert result == expected, ('thin floor', who, h, w, path, mask, vx, vy, depth, result, expected)
+			assert bool(n.get(who, 'obStatus')&2) != hit
+			counts['air_thin_floors'] += 1
+	n.cpu.mem_write(0x3E0002, b'\xff\xff')
+
+	# The supporting surface becomes horizontal while the incoming motion is
+	# still uphill. Gravity may hold a very small upward component; larger
+	# components must leave with their original velocity and angle. Continuing
+	# diagonal surfaces and the disc override retain contact at the same speeds.
+	plane(0)
+	for who, (h, w), path, stick, water, vy in product(actors, shapes, (12, 14),
+			(0, 1), (False, True), (-0x600, -0x101, -57, -56, -17, -16, -1, 0, 0x600)):
+		x, y = center(0, h, 0)
+		actor(who, h, w, x, y, angle=0xF8, path=path, status=64 if water else 0)
+		n.put(who, 'stick_to_convex', stick)
+		n.put(who, 'obVelX', 0x675, 2)
+		n.put(who, 'obVelY', vy&65535, 2)
+		n.act('AnglePos', who)
+		gravity = s['Player_WaterGravity' if water else 'Player_AirGravity']
+		leave = not stick and vy < -gravity
+		assert bool(n.get(who, 'obStatus')&2) == leave, ('crest release', who, h, w, path, stick, water, vy)
+		assert n.get(who, 'obAngle') == (0xF8 if leave else 0)
+		assert (n.get(who, 'obVelX', 2), n.get(who, 'obVelY', 2)) == (0x675, vy&65535)
+		assert bytes(n.sub.mem_read(s['MCD_TerrainObject_Sub']+s['obVelY'], 2)) == struct.pack('>h', vy)
+		counts['crest_release'] += 1
+
+	# The same upward motion on a continuous 45-degree floor must stay
+	# attached. Lay actual diagonal profiles across their matching tile rows.
+	index = 0xC5
+	assert bytes(n.cpu.mem_read(s['ColArray1']+index*16, 16)) == bytes(range(16, 0, -1))
+	n.cpu.mem_write(0x3E0002, bytes((index, index)))
+	for direction in (-1, 1):
+		geometry([0xF001 | (0x400 if direction > 0 else 0)
+			if y == (7-x if direction > 0 else x)
+			else 0xF002 if y > (7-x if direction > 0 else x) else 0
+			for y in range(8) for x in range(8)])
+		for who, (h, w), path, speed in product(actors, shapes, (12, 14), (0x600, 0x900)):
+			x = 560
+			floor = 1151-x-w if direction > 0 else x-w
+			angle = 0xE0 if direction > 0 else 0x20
+			actor(who, h, w, x, floor-h-1, angle=angle, path=path)
+			n.put(who, 'stick_to_convex', 0)
+			n.put(who, 'obVelX', direction*speed&65535, 2)
+			n.put(who, 'obVelY', -speed&65535, 2)
+			n.act('AnglePos', who)
+			assert not n.get(who, 'obStatus')&2, ('continuing incline', who, h, w, direction, speed)
+			assert n.get(who, 'obAngle') == angle
+			assert (n.get(who, 'obVelX', 2), n.get(who, 'obVelY', 2)) == (direction*speed&65535, -speed&65535)
+			counts['inclines'] += 1
 	n.cpu.mem_write(0x3E0002, b'\xff\xff')
 
 	# Probe growth toward a roof/wall from both a fitting compact pose and an

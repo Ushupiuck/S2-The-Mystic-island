@@ -134,6 +134,7 @@ MCD_SubTerrainFloorBatch:
 		rts
 
 ; Six words supply only the fields used by terrain, rather than copying an SST.
+; Ground attachment uses its final byte for fractional vertical speed.
 ; Player paired sensors, distance selection and ground attachment all run here.
 MCD_SubTerrainObject:
 		lea	(MCD_TerrainObject_Sub).l,a0
@@ -145,7 +146,14 @@ MCD_SubTerrainObject:
 		move.b	(a1)+,obStatus(a0)
 		move.w	(a1)+,obTopSolidBit(a0)
 		move.b	(a1)+,stick_to_convex(a0)
+		cmpi.b	#MCD_TerrainAnglePos,(MCD_SubMainCommand+1).w
+		bne.s	.sensor
+		move.b	(MCD_SubMainFlags).w,obVelY(a0)
+		move.b	(a1)+,obVelY+1(a0)
+		bra.s	.dispatch
+.sensor:
 		move.b	(a1)+,obPrevAni(a0)
+.dispatch:
 		moveq	#0,d1
 		move.b	(MCD_SubMainCommand+1).w,d1
 		subi.w	#MCD_TerrainAnglePos,d1
@@ -164,7 +172,6 @@ MCD_SubTerrainObject:
 		move.w	obY(a0),(MCD_SubOwnResult+4).w
 		move.b	obAngle(a0),(MCD_SubOwnResult+6).w
 		move.b	obStatus(a0),(MCD_SubOwnResult+7).w
-		move.b	obPrevAni(a0),(MCD_SubOwnResult+9).w
 .return:
 		rts
 .entries:
@@ -241,6 +248,20 @@ MCD_SubAnglePos:
 		move.b	(a1,d0.w),d7
 		move.b	obTopSolidBit(a0),d5
 		bsr.w	MCD_SubDirectionalPair
+		tst.b	d7
+		bne.s	.angle
+		tst.b	obAngle(a0)
+		beq.s	.angle			; require an actual transition from an incline
+		tst.b	d3
+		bne.s	.angle			; a continuing incline still supplies support
+		tst.w	d1
+		bmi.s	.angle			; resolve penetration before considering release
+		tst.b	stick_to_convex(a0)
+		bne.s	.angle
+		bsr.w	MCD_SubCrestRelease
+		tst.w	d2
+		bmi.w	.detach			; keep the incoming tangent and velocity
+.angle:
 		cmp.b	obAngle(a0),d3
 		beq.s	.distance		; a matching normal needs no clamp or write
 		tst.b	stick_to_convex(a0)
@@ -303,7 +324,20 @@ MCD_SubAnglePos:
 .detach:
 		bset	#status.player.in_air,obStatus(a0)
 		bclr	#status.player.pushing,obStatus(a0)
-		move.b	#1,obPrevAni(a0)
+		bset	#MCD_ServiceDetached,(MCD_SubOwnFlags).w
+		rts
+
+; A rising tangent reaching horizontal ground keeps its momentum if even
+; one update of gravity cannot turn it back toward that support. The caller
+; has already established an unpenetrated floor and honours stick_to_convex.
+MCD_SubCrestRelease:
+		move.w	obVelY(a0),d2
+		bpl.s	.return
+		addi.w	#Player_AirGravity,d2
+		btst	#status.player.underwater,obStatus(a0)
+		beq.s	.return
+		subi.w	#Player_AirGravity-Player_WaterGravity,d2
+.return:
 		rts
 
 ; d7.b = outward normal. d5 remains the caller's top or L/R/B solidity.
@@ -784,6 +818,38 @@ MCD_SubChoosePair:
 .return:
 		rts
 
+; Recover a downward crossing of a thin floor after the feet entered the next
+; tile. Ordinary contacts keep the first pair; only a missed tile crossing
+; needs the earlier pair. Its nonnegative distance must be crossed this step.
+MCD_SubAirFloorPair:
+		bsr.w	MCD_SubFloorPair
+		tst.w	d1
+		ble.s	.return
+		move.w	obVelY(a0),d7
+		ble.s	.return
+		addi.w	#$FF,d7
+		lsr.w	#8,d7			; include the possible fractional carry
+		move.w	obY(a0),d6
+		add.w	a5,d6
+		andi.w	#$F,d6
+		cmp.w	d7,d6
+		bhs.s	.return			; the feet stayed in the same tile
+		movem.w	d0-d1/d3,-(sp)
+		sub.w	d7,obY(a0)
+		bsr.w	MCD_SubFloorPair		; paired scans preserve d7
+		add.w	d7,obY(a0)
+		tst.w	d1
+		bmi.s	.miss			; the earlier feet were already below it
+		sub.w	d7,d1
+		bpl.s	.miss			; the surface is beyond this step
+		sub.w	d7,d0
+		addq.w	#6,sp
+		rts
+.miss:
+		movem.w	(sp)+,d0-d1/d3
+.return:
+		rts
+
 MCD_SubForwardFloor:
 		add.w	a6,d2
 		addq.w	#1,d2
@@ -1198,7 +1264,7 @@ MCD_Air_SonAirCol_PosY:
 		add.w	d1,obX(a0)
 		clr.w	obVelX(a0)
 +
-		bsr.w	MCD_SubFloorPair
+		bsr.w	MCD_SubAirFloorPair
 		tst.w	d1
 		bpl.s	.return
 		terrainlandingdepth .return
@@ -1312,7 +1378,7 @@ MCD_Air_HorizontalWall:
 MCD_Air_HorizontalFloor:
 		tst.w	obVelY(a0)
 		bmi.s	.rising
-		bsr.w	MCD_SubFloorPair
+		bsr.w	MCD_SubAirFloorPair
 		tst.w	d1
 		bpl.s	.return
 		terrainlandingdepth .return

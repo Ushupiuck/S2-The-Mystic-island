@@ -191,7 +191,13 @@ MCD_TerrainObject:
 		move.b	obStatus(a0),(a5)+
 		move.w	obTopSolidBit(a0),(a5)+
 		move.b	stick_to_convex(a0),(a5)+
+		cmpi.b	#MCD_TerrainAnglePos,d7
+		bne.s	.sensorPacket
+		move.b	obVelY+1(a0),(a5)+
+		bra.s	.request
+.sensorPacket:
 		move.b	obPrevAni(a0),(a5)+
+.request:
 		move.w	d4,d0
 		bsr.w	MCD_TerrainRequest
 		lea	(MCD_SubResult).l,a5
@@ -207,7 +213,10 @@ MCD_TerrainObject:
 		move.w	4(a5),obY(a0)
 		move.b	6(a5),obAngle(a0)
 		move.b	7(a5),obStatus(a0)
-		move.b	9(a5),obPrevAni(a0)
+		btst	#MCD_ServiceDetached,(MCD_SubFlags).l
+		beq.s	.distance
+		move.b	#1,obPrevAni(a0)
+.distance:
 		move.w	$C(a5),d1
 .angles:
 		move.b	$A(a5),(Primary_Angle).w
