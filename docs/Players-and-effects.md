@@ -234,6 +234,13 @@ the actual collector, including for harmful rewards.
 The ten-ring monitor saturates the shared inventory at 999, matching ordinary
 ring pickups and keeping the three-digit HUD within its numeric glyphs.
 
+The intact update enters directly and prepares each actor's collision inputs at
+the point of use. Established riders still use the shared standing handler.
+All ten contents use the same six-pose blink pattern with their own icon frame.
+A broken box plays its two blank poses before holding the broken base.
+The reward icon gets the first free slot. The explosion continues the same
+search from there, and the placement is consumed even if the pool is full.
+
 Object status rider bits 3/4 represent primary/companion; the on-object flag on
 either player is bit 3. Capsule detachment clears bit 3 on both players and sets
 their airborne state, preserving subsequent terrain following.

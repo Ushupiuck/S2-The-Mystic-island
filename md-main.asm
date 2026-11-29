@@ -7057,32 +7057,6 @@ Obj1A_Conf_HPZ:
 		include	"objects/Empty Slots/25.asm"
 		include	"objects/12 Monitor.asm"
 
-; ===========================================================================
-; animation script
-Ani_obj26:
-		dc.w .type0-Ani_obj26
-		dc.w .type1-Ani_obj26
-		dc.w .type2-Ani_obj26
-		dc.w .type3-Ani_obj26
-		dc.w .type4-Ani_obj26
-		dc.w .type5-Ani_obj26
-		dc.w .type6-Ani_obj26
-		dc.w .type7-Ani_obj26
-		dc.w .type8-Ani_obj26
-		dc.w .type9-Ani_obj26
-		dc.w .type10-Ani_obj26
-.type0:	dc.b 1,0,1,1,0,1,1,afEnd
-.type1:	dc.b 1,0,2,2,0,2,2,afEnd
-.type2:	dc.b 1,0,3,3,0,3,3,afEnd
-.type3:	dc.b 1,0,4,4,0,4,4,afEnd
-.type4:	dc.b 1,0,5,5,0,5,5,afEnd
-.type5:	dc.b 1,0,6,6,0,6,6,afEnd
-.type6:	dc.b 1,0,7,7,0,7,7,afEnd
-.type7:	dc.b 1,0,8,8,0,8,8,afEnd
-.type8:	dc.b 1,0,9,9,0,9,9,afEnd
-.type9:	dc.b 1,0,10,10,0,10,10,afEnd
-.type10:	dc.b 2,0,0,11,afBack,1
-		even
 ; ---------------------------------------------------------------------------
 		include	"objects/Enemies/22 Buzz Bomber.asm"
 		include	"objects/Enemies/23 Buzz Bomber Missile.asm"
@@ -8482,6 +8456,8 @@ FindFreeObj:
 		lea	(v_lvlobjspace).w,a1		; a1=object
 		move.w	#(v_lvlobjend-v_lvlobjspace)/object_size-1,d0	; search to end of table
 
+; Continue an allocation scan with a1 at the current slot and the saved
+; DBF count in d0.w. A filled slot is skipped on the next search.
 .loop:
 		tst.l	code(a1)			; is object RAM slot empty?
 		beq.s	.return				; if yes, branch

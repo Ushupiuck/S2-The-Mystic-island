@@ -11,6 +11,7 @@ import json
 import struct
 from native_test_core import Native,UC_M68K_REG_D0,UC_M68K_REG_D7,UC_M68K_REG_A1,UC_M68K_REG_SR
 from object_layout import decode,mount_settings
+from check_object_layouts import ZONES
 from check_sprite_assets import frames
 from import_ehz2_pp_background import nemesis
 
@@ -75,6 +76,59 @@ def native(args):
 	# Both portraits retain their distinct rewards.
 	for kind,label,count in ((8,'Monitor_SonicLife',2),(9,'Monitor_TailsLife',1)):
 		reset();m.write('v_lives',3);m.act(label);assert m.read('v_lives')==3+count
+	# Preserve the exact blink and break timing of the old animation scripts.
+	animation_checks = 0
+	for kind, flip in itertools.product(range(m.s['MonitorType_Count']), range(4)):
+		reset()
+		for actor in ('v_player', 'v_player2'):
+			m.put(actor, 'code', 0)
+		obj = m.s['v_lvlobjspace']
+		for field, value, size in (
+				('code', m.s['Monitor'], 4), ('obX', 160, 2), ('obY', 100, 2),
+				('obSubtype', kind, 2), ('obStatus', flip, 1)):
+			m.put(obj, field, value, size)
+		for tick in range(26):
+			m.write('Timer_frames', tick, 2)
+			m.act('Monitor', obj)
+			pose = (tick//2)%6
+			assert m.get(obj, 'obFrame') == (kind+1 if pose%3 else 0), (kind, flip, tick)
+			assert m.get(obj, 'obAniFrame') == pose+1
+			assert m.get(obj, 'obTimeFrame') == 1-tick%2 and m.get(obj, 'obRender')&3 == flip
+			if kind != m.read('HUD_LifeType'):
+				slot = tags().index(kind)
+				address = (m.s['MonitorArt_Uses']+2*slot)&0xFFFFFF
+				assert int.from_bytes(m.cpu.mem_read(address, 2), 'big') == tick
+			animation_checks += 1
+		m.put(obj, 'obRoutine', 4)
+		m.act('Monitor', obj)
+		assert m.get(obj, 'obRoutine') == 6 and not m.get(obj, 'obColType')
+		for tick in range(15):
+			m.act('Monitor', obj)
+			assert m.get(obj, 'obFrame') == (0 if tick < 6 else m.s['MonitorType_Count']+1)
+			assert m.get(obj, 'obAniFrame') == min(tick//3+1, 3)
+			assert m.get(obj, 'obTimeFrame') == 2-tick%3 and not m.get(obj, 'obRender')&3
+			animation_checks += 1
+	# The reward gets the first vacancy even when only the final slot is free.
+	pool = list(range(m.s['v_lvlobjspace'], m.s['v_lvlobjend'], m.s['object_size']))
+	box = pool[0]
+	for free in ((), (pool[-1],), (pool[4], pool[-1]), (pool[-2], pool[-1])):
+		reset()
+		for slot in pool:
+			if slot not in free:
+				m.put(slot, 'code', m.s['ObjNull'])
+		for field, value, size in (
+				('code', m.s['Monitor'], 4), ('obX', 160, 2), ('obY', 100, 2),
+				('obAnim', 1, 1), ('obFrame', 2, 1), ('obRoutine', 4, 1),
+				('obParent', m.s['v_player2'], 2), ('obPriority', 0x180, 2),
+				('respawn_addr', m.respawn_base, 2)):
+			m.put(box, field, value, size)
+		m.placement_write(0, 0x80)
+		m.act('Monitor', box)
+		assert m.placement_read() == 0x81 and m.get(box, 'obRoutine') == 6
+		for slot, code in zip(free, ('MonitorContents', 'Explosion')):
+			assert m.get(slot, 'code') == m.s[code], (free, code)
+		if free:
+			assert m.get(free[0], 'obParent', 2) == m.s['v_player2']&65535
 	# Every slot pose retains editor geometry/attributes; all content addresses
 	# now depend on the cache slot. The separate HUD table shares its life row.
 	editor=frames((ROOT/'mappings/sprite/Monitor.bin').read_bytes())
@@ -101,7 +155,8 @@ def native(args):
 	assert art[9*128:]==master[56*32:]
 	assert m.s['ArtTile_Monitor_FreeEnd']-m.s['ArtTile_Monitor_Free']==18
 	assert m.s['HUD_LifeType']==m.s['v_lives']+1,'Use the persistent former padding byte'
-	return dict(cache_cases=checks,content_slots=4,reclaimed_tiles=20,whole_queue_retry=True,
+	return dict(cache_cases=checks,animation_checks=animation_checks,break_pool_cases=4,
+		content_slots=4,reclaimed_tiles=20,whole_queue_retry=True,
 		prior_pass_pinning=True,timestamp_wrap=True,life_rewards_preserved=True,
 		loaded_hud_identity=True,opposite_portrait_cached=True,mapping_bytes=mapping_bytes,
 		shared_resident_frame_records=True)
@@ -109,7 +164,10 @@ def native(args):
 
 def placements():
 	maximum=0;witness=None;views=0
-	for path in (ROOT/'level/objects').glob('*.bin'):
+	# Use the live placement lists. The folder also holds route waypoints.
+	objects = ROOT/'level/objects'
+	layouts = [objects/f'{zone}_{act}.bin' for zone in ZONES for act in range(1,5)]
+	for path in (*layouts, objects/'S1_Ending.bin'):
 		rows=[]
 		for row in decode(path.read_bytes()):
 			x,y,oid,eras,kind=row;mount=mount_settings(row)

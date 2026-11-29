@@ -162,17 +162,16 @@ MonitorArt_Draw:
 		bsr.s	MonitorArt_InView
 		bcc.w	DisplaySprite
 		moveq	#0,d0
-		move.b	obFrame(a0),d0
 		cmpi.b	#2,obRoutine(a0)
-		bne.s	.animation
-		move.b	obAnim(a0),d0	; pin during the box's blank blink too
-		bra.s	.select
-.animation:
-		tst.b	d0
+		beq.s	.intact
+		move.b	obFrame(a0),d0
 		beq.w	DisplaySprite
-		cmpi.b	#11,d0	; broken base has no content
+		cmpi.b	#Monitor_BrokenFrame,d0
 		beq.w	DisplaySprite
 		subq.w	#1,d0
+		bra.s	.select
+.intact:
+		move.b	obAnim(a0),d0	; pin during the box's blank blink too
 .select:
 		bsr.w	MonitorArt_Select
 		bcs.s	.static

@@ -1058,6 +1058,7 @@ Object_MatchesPath:
 		move.b	obSubtype(a0),d0
 		btst	#4,d0
 		beq.s	.any
+.filtered:				; d0.b already holds the path-filtered subtype high byte
 		andi.b	#8,d0
 		lsr.b	#2,d0
 		ori.b	#$C,d0
