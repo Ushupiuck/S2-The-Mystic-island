@@ -48,6 +48,12 @@ do not spend SAT entries on pieces outside the viewport. SAT links are initializ
 terminator and writes a new hidden terminator, retaining the 80-sprite limit.
 The S1 stage appends to the same link chain. There is no star-specific renderer path.
 
+Secondary-path players using low tile priority move to the rear sprite queue
+after all object updates. Tails's separate rotor follows its parent's order.
+The VDP selects the earliest opaque sprite pixel before applying tile
+priority. Drawing covered players later prevents their masked pixels from
+cutting holes in foreground sprites such as Bigbom.
+
 Render bit 5 points directly at one six-byte mapping piece. Unflipped
 foreground instances use a straight single-piece path, preserving their SST
 bounds, Y wrapping, visible flag, art attributes, SAT capacity and X=0 avoidance.

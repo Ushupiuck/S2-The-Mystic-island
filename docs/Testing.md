@@ -199,6 +199,10 @@ opposed exits, grounded-only exits, absent actors and the complete turn.
 `--pal` selects PAL. Bad Future's full 621-tile bank must remain contiguous.
 These are positioned terrain fixtures, not a complete playthrough.
 
+The MMZ2 curtain fixture compares VDP frames with and without each covered
+player over the authored Bigbom near `$09BF,$00BD`. It also checks SAT order
+on the same update as a real collision-path switch in both directions.
+
 The Act-1 runner also loads both actual ROM placement tables through the MD/CD
 manager in all four eras, with a fresh camera window around every adopted root.
 It compares every resulting placement handle, constructor, word subtype and
@@ -310,7 +314,7 @@ its subtype/VRAM tables here.
 | Player interactions | `check_player_interactions.py` | All ground angles/held-frame delays for pushing, character tumble ranges and independent wall speeds/contacts; `--core` adds EHZ corkscrews and controller-2 Tails wall breaks in both acts |
 | Top-only platforms | `check_smz_vanishing.py` | Rise/side pass-through, landing/ride height, disappearing support and adjacent-platform transfers for Sonic, primary Tails and sidekick Tails. Both slot orders/directions and rolling radii; shared flat/alternate/sloped support entries. `--core` checks actual foot and camera Y through the seam; repeat with `--pal`. |
 | Companion | `check_companion_followup.py`, `check_companion_hpz.py`, `check_companion_sbz.py` | Ledges/bridges/collapse, manual takeover, real HPZ routes, SMZ carrier transfer/captured catch-up; see fixture limits below |
-| Carrying Sonic | `check_tails_carry.py` | Real electrocuter hurt/death, carried-player release/landing, movement locks `$01/$03/$81` and resumed gravity; `--probe` records old failures |
+| Carrying Sonic | `check_tails_carry.py` | Real electrocuter hurt/death, carried-player release/landing, independent MMZ paths, movement locks `$01/$03/$81` and resumed gravity; `--probe` records old failures |
 | Shields, stars and water | `check_player_effects.py`, `check_water_effects.py`, `check_shared_followup.py` | Exact RAM/VRAM sources, regular/lost-ring frames, effect transitions, splashes/countdown cleanup, water DMA sharing/retry/pause, disc, one-way spring and trapdoor contacts, plus carrier/tail alignment |
 | Late effect positions | `check_tunnel_shields.py` | Shared automatic-path math across nine speeds/all signs and both actors; `--previous-rom/--previous-listing` compares all eight full routes, staggered entry and death cancellation. Exactly one update for all 113 slots, final-owner shields/stars and live SMZ2 tunnels; `--stars`, `--player 2`, `--tunnel 2` (horizontal route; default crosses Y wrap) |
 | Lifetime and giant ring | `check_object_lifetimes.py`, `check_giant_ring_entry.py` | Unload/delete, complete conveyor groups and actual giant-ring contact through the last flash frame |

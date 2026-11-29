@@ -31,20 +31,20 @@ Ring_Collect:
 		move.b	#1,obFrame(a0)
 		move.b	#5,obTimeFrame(a0)
 		bsr.s	CollectRing
-		bra.w	DisplaySprite
+		jmp	(DisplaySprite).l
 ; Four frames, six updates each, followed by the original terminal display.
 ; A dedicated timer avoids interpreting an animation script for every pickup.
 Ring_Sparkle:
 		subq.b	#1,obTimeFrame(a0)
-		bpl.w	DisplaySprite
+		jpl	(DisplaySprite).l
 		move.b	#5,obTimeFrame(a0)
 		cmpi.b	#4,obFrame(a0)
 		beq.s	.finish
 		addq.b	#1,obFrame(a0)
-		bra.w	DisplaySprite
+		jmp	(DisplaySprite).l
 .finish:
 		move.l	#DeleteObject,code(a0)
-		bra.w	DisplaySprite
+		jmp	(DisplaySprite).l
 ; ---------------------------------------------------------------------------
 CollectRing:
 		move.w	#SndID_Ring,d0

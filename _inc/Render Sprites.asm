@@ -137,6 +137,12 @@ Render_Sprites:
 		bne.s	.ring
 
 Render_Sprites_Queues:
+		move.b	(v_player+obTopSolidBit).w,d0
+		or.b	(v_player2+obTopSolidBit).w,d0
+		btst	#1,d0			; the secondary path uses $E instead of $C
+		beq.s	.queues
+		bsr.w	Render_Sprites_OrderCoveredPlayers
+.queues:
 		lea	(v_spritequeue).w,a5
 Render_Sprites_NextLevel:
 		move.w	(a5),d3
@@ -233,6 +239,64 @@ Render_Sprites_AdvanceLevel:
 		tst.w	d7
 		bmi.s	.return
 		clr.l	(a6)		; one hidden terminator, rather than clearing every unused Y
+.return:
+		rts
+
+; The VDP resolves sprite overlaps before tile priority masks the winner.
+; Put covered player sprites after foreground objects such as Bigbom and its
+; fuse so the curtain cannot turn the earlier player pixels into holes.
+; Use each actor's final layer after all path switches. The original queue
+; entry also records whether flashing or a scripted state suppressed the draw.
+Render_CoveredPlayerPriority:	equ $280
+Render_Sprites_OrderCoveredPlayers:
+		tst.w	(Debug_placement_mode).w
+		bne.w	.return			; keep the cursor and frame preview in their own queue
+		lea	(v_player).w,a0
+		movea.l	a0,a1
+		bsr.s	.sprite
+		lea	(v_player2).w,a0
+		movea.l	a0,a1
+		bsr.s	.sprite
+		lea	(v_player2tails).w,a0
+		cmpi.l	#TailsTails,code(a0)
+		bne.s	.return
+		movea.w	obParent(a0),a1		; the rotor follows its owner's layer
+.sprite:
+		cmpi.b	#$E,obTopSolidBit(a1)
+		bne.s	.return
+		tst.w	obGfx(a1)
+		bmi.s	.return
+		cmpi.l	#Obj01,code(a1)
+		beq.s	.queue
+		cmpi.l	#Obj02,code(a1)
+		bne.s	.return
+.queue:
+		move.w	obPriority(a0),d0
+		cmpi.w	#Render_CoveredPlayerPriority,d0
+		bhs.s	.return
+		cmpi.w	#$7E,(v_spritequeue+Render_CoveredPlayerPriority).w
+		bhs.s	.return
+		lea	(v_spritequeue).w,a1
+		adda.w	d0,a1
+		move.w	(a1),d0
+		lea	(a1,d0.w),a2		; last queued entry
+		lea	2(a1),a4
+		move.w	a0,d1
+.find:
+		cmpa.l	a2,a4
+		bhi.s	.return
+		cmp.w	(a4)+,d1
+		bne.s	.find
+		subq.w	#2,(a1)
+		bra.s	.next
+.shift:
+		move.w	(a4),-2(a4)
+		addq.w	#2,a4
+.next:
+		cmpa.l	a2,a4
+		bls.s	.shift
+		move.w	#Render_CoveredPlayerPriority,d0
+		bra.w	DisplaySprite3
 .return:
 		rts
 

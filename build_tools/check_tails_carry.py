@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise Tails carry transitions through real SMZ game frames.
+"""Exercise Tails carry transitions through real SMZ and MMZ game frames.
 
 Fixtures position actors and an electrocuter; pickup, zap timing, damage,
 recoil, release, gravity, landings and graphics execute in the built ROM.
@@ -11,6 +11,7 @@ import json
 
 from genesis_test_core import Genesis
 from check_object_course import boot_level
+from check_ehz_terrain import clear_scene
 from check_companion_followup import isolate, place, reset_cpu, spawn
 
 
@@ -24,6 +25,7 @@ def main():
 	args = p.parse_args()
 	g = Genesis(args.core, args.rom, args.listing, args.output, args.pal,
 		system_directory=args.system_directory)
+	title = g.save()
 	boot_level(g, zone=8)
 	isolate(g)
 	place(g, 'v_player', 160, 600)
@@ -138,6 +140,50 @@ def main():
 	g.put('v_player2', 'obAnim', g.s['AniIDSonAni_Hurt'])
 	g.run(2)
 	finish('unrelated hurt preserves Sonic lock', g.get('v_player', 'obControl') == 0x81)
+
+	# The MMZ room uses independent collision paths. Clear a patch of terrain
+	# so either lane puts the same two actors in reach of one another.
+	g.restore(title)
+	boot_level(g, zone=15, act=1)
+	clear_scene(g)
+	stage = g.save()
+
+	def set_path(actor, lane):
+		g.put(actor, 'obTopSolidBit', 0x0E0F if lane else 0x0C0D, 2)
+		gfx = g.get(actor, 'obGfx', 2) & 0x7FFF
+		g.put(actor, 'obGfx', gfx if lane else gfx|0x8000, 2)
+
+	for sonic_path in (0, 1):
+		for tails_path in (0, 1):
+			g.restore(stage)
+			place(g, 'v_player', 640, 608)
+			place(g, 'v_player2', 640, 572)
+			reset_cpu(g)
+			g.write('Flying_carrying_Sonic_flag', 0, 2)
+			g.write('Tails_CPU_idle_timer', 600, 2)
+			g.put('v_player2', 'tails_flight_flag', 1)
+			g.put('v_player2', 'tails_flight_energy', g.s['Tails_FlightBudget'])
+			set_path('v_player', sonic_path)
+			set_path('v_player2', tails_path)
+			g.run(2)
+			expected = sonic_path == tails_path
+			finish(f'MMZ pickup on paths {sonic_path}/{tails_path}',
+				g.read('Flying_carrying_Sonic_flag') == expected and
+				g.get('v_player', 'obControl') == (3 if expected else 0), after=sample())
+			if not expected:
+				continue
+			grip = g.save()
+			for switched in (('v_player',), ('v_player2',), ('v_player', 'v_player2')):
+				g.restore(grip)
+				for actor in switched:
+					set_path(actor, 1-sonic_path)
+				g.run(2)
+				still_together = len(switched) == 2
+				finish(f'MMZ path {sonic_path} grip changes for {" and ".join(switched)}',
+					g.read('Flying_carrying_Sonic_flag') == still_together and
+					g.get('v_player', 'obControl') == (3 if still_together else 0) and
+					(still_together or g.read('Tails_Carry_RegrabDelay') > 0) and
+					bool(g.get('v_player2', 'tails_flight_flag')), after=sample())
 
 	(args.output / 'report.json').write_text(json.dumps({'passed': all(row['passed'] for row in rows),
 		'region': 'PAL' if args.pal else 'NTSC', 'checks': rows}, indent=2) + '\n')

@@ -1076,6 +1076,114 @@ def size_laser_game(args):
 	return dict(placements=placed,sonic=True,solo_tails=True,companion_tails=True,mini_art=True,low_tunnel=True,two_way_mini_spindash=True)
 
 
+
+def curtain_sprites(args):
+	"""Measure covered sprites against Bigbom in the actual animated room."""
+	import numpy as np
+	from check_companion_followup import place, reset_cpu, spawn
+	from check_object_course import boot_level
+	from check_rising_crushers import ACTORS, seek
+	from genesis_test_core import Genesis
+
+	output = args.output/'curtain'
+	g = Genesis(args.core, args.rom, args.listing, output, args.pal,
+		system_directory=args.system_directory)
+	boot_level(g, zone=15, act=1)
+	seek(g, 0x09BF, 0xBD)
+	s = g.s
+	slots = range(s['v_lvlobjspace']&0xFFFF, s['v_lvlobjend']&0xFFFF, s['object_size'])
+	bomb = next(a for a in slots if g.get(a, 'layout_id') == 0xAE
+		and abs(g.get(a, 'obX', 2)-0x09BF) < 100)
+	assert g.get(bomb, 'obMap', 4) == s['Map_Bigbom']
+	x, y = (g.get(bomb, field, 2) for field in ('obX', 'obY'))
+	# Keep the authored body in view while the real tile animation runs.
+	g.put(bomb, 'code', s['Bomb_BigBurn'], 4)
+	g.put(bomb, 'Bomb_timer', 512, 2)
+	g.put(bomb, 'obColType', 0)
+	room = g.save()
+
+	def path(actor, covered):
+		g.put(actor, 'obTopSolidBit', 0x0E0F if covered else 0x0C0D, 2)
+		gfx = g.get(actor, 'obGfx', 2)&0x7FFF
+		g.put(actor, 'obGfx', gfx if covered else gfx|0x8000, 2)
+
+	def sprite_order(actor):
+		# The SAT in RAM reflects this update, before the next VBlank upload.
+		table = s['Sprite_Table']
+		tiles = [g.read(table+8*i+4, 2)&0x7FF for i in range(g.read('v_spritecount'))]
+
+		def first(obj):
+			maps = g.get(obj, 'obMap', 4)
+			frame = maps + struct.unpack_from('>H', g.rom, maps+2*g.get(obj, 'obFrame'))[0]
+			pieces = struct.unpack_from('>H', g.rom, frame)[0]
+			gfx = g.get(obj, 'obGfx', 2)
+			own = {(gfx+struct.unpack_from('>H', g.rom, frame+4+6*i)[0])&0x7FF
+				for i in range(pieces)}
+			return next(i for i, tile in enumerate(tiles) if tile in own)
+
+		return first(actor), first(bomb)
+
+	rows = []
+	for actor, other in (ACTORS, ACTORS[::-1]):
+		g.restore(room)
+		place(g, actor, x, y)
+		place(g, other, x+72, y-60)
+		for player in ACTORS:
+			g.put(player, 'obControl', 0x81)
+			g.put(player, 'obStatusSecondary', 0)
+			path(player, player == actor)
+		reset_cpu(g)
+		g.write('Tails_CPU_idle_timer', 600, 2)
+		g.run(3)
+		stage = g.save()
+		for delay in (0, 8, 16):
+			g.restore(stage)
+			g.run(delay)
+			phase = g.save()
+			frames, cameras = [], []
+			for show_actor, show_bomb in ((False, False), (False, True), (True, True)):
+				g.restore(phase)
+				if not show_actor:
+					g.put(actor, 'flashtime', 11, 2)	# hide body and any separate rotor
+				if not show_bomb:
+					g.put(bomb, 'code', 0, 4)
+				g.run(3)
+				assert not g.read('v_errortype')
+				frames.append(g.video.copy())
+				cameras.append((g.read('Camera_X_pos_copy', 2), g.read('Camera_Y_pos_copy', 2)))
+			assert len(set(cameras)) == 1, cameras
+			background, bigbom, both = map(np.asarray, frames)
+			bomb_pixels = np.any(background != bigbom, axis=2)
+			changed = bomb_pixels & np.any(bigbom != both, axis=2)
+			assert int(bomb_pixels.sum()) > 300, (actor, delay, 'Bigbom offscreen')
+			assert not changed.any(), (actor, delay, int(changed.sum()), 'covered sprite masks Bigbom')
+			rows.append(dict(actor=actor, phase=delay, bigbom_pixels=int(bomb_pixels.sum())))
+			if not delay:
+				frames[-1].save(output/f'{actor}-behind-bigbom.png')
+
+		# A real line switch executes after the actor queued its body. Verify
+		# both crossing frames already have the correct order in the SAT.
+		g.restore(stage)
+		path(actor, False)
+		spawn(g, 'CollisionSwitcher', x+2, y, 0x48)
+		g.run(3)
+		player_entry, bomb_entry = sprite_order(actor)
+		assert player_entry < bomb_entry
+		for covered in (True, False):
+			g.put(actor, 'obX', ((x+4) if covered else x)<<16, 4)
+			for _ in range(4):
+				g.run()
+				if (g.get(actor, 'obTopSolidBit') == 14) == covered:
+					break
+			else:
+				raise AssertionError((actor, 'line did not switch path', covered))
+			player_entry, bomb_entry = sprite_order(actor)
+			assert (player_entry > bomb_entry) == covered, (actor, covered, player_entry, bomb_entry)
+	g.close()
+	print('MMZ2 curtain: both actors preserve Bigbom through three animation samples and both crossings.', flush=True)
+	return rows
+
+
 def main():
 	p=argparse.ArgumentParser(description=__doc__)
 	p.add_argument('--rom',type=Path,default=ROOT/'s2built.bin');p.add_argument('--listing',type=Path,default=ROOT/'md-main.lst');p.add_argument('--source',type=Path,required=True)
@@ -1085,6 +1193,7 @@ def main():
 	report['size_laser']=size_laser_native(a)
 	if a.core:
 		report['game']=game(a)
+		report['curtain']=curtain_sprites(a)
 		report['transport']=transport_game(a)
 		report['size_laser_game']=size_laser_game(a)
 	(a.output/'report.json').write_text(json.dumps(report,indent=2)+'\n');print(json.dumps(report,indent=2))

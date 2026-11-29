@@ -129,7 +129,8 @@ before releasing any passenger. Neither path waits for Tails to land.
 The carrying offset is the two standing radii minus six pixels: 28 pixels for
 the normal pair, adjusted for either mixed-size pairing or two miniatures.
 Jumping out of the grip uses the shared roll transition and preserves the
-passenger's form.
+passenger's form. Pickup and sustained flight require the same collision path.
+If a switch separates the pair, Tails lets go with the normal regrab delay.
 
 Starting manual flight or swimming from a roll checks the shared terrain
 headroom with Tails's standing radii. A low roof on his active collision path

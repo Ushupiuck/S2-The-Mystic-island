@@ -1206,6 +1206,10 @@ Tails_Carry_Sonic:
 		bne.s	TailS3_loc_14460
 		tst.b	obControl(a1)
 		bmi.s	TailS3_loc_1446A
+		; A gate can switch either actor while the grip is active.
+		move.b	obTopSolidBit(a0),d1
+		cmp.b	obTopSolidBit(a1),d1
+		bne.s	TailS3_loc_14466
 		andi.b	#button_A_mask|button_B_mask|button_C_mask,d0
 		beq.w	TailS3_loc_14474
 		clr.b	obControl(a1)
@@ -1331,6 +1335,9 @@ TailS3_loc_1456C:
 		bne.s	TailS3_locret_1459C
 		tst.b	spindash_flag(a1)
 		bne.s	TailS3_locret_1459C
+		move.b	obTopSolidBit(a0),d0
+		cmp.b	obTopSolidBit(a1),d0
+		bne.s	TailS3_locret_1459C	; behind the cover, beyond Tails's reach
 		bsr.s	TailS3_sub_1459E
 		move.w	#SndID_TailsGrab,d0
 		jsr	(PlaySound_Special).l
