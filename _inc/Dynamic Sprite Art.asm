@@ -29,6 +29,7 @@ LoadSpecialStageRingArt:
 Load_DynamicPLC:
 		cmp.b	(a3),d0
 		beq.s	.return
+.uncached:				; caller may already have checked its frame tag
 		move.w	d0,-(sp)
 		add.w	d0,d0
 		adda.w	(a2,d0.w),a2

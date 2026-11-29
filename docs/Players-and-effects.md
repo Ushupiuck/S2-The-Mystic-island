@@ -100,6 +100,12 @@ selecting its own mapping range: Sonic's S2 frames `$5F-$6A`, Tails's S3&K frame
 `$31-$3C`. Pushing refreshes the upright facing before the animation timer can
 return, so a held pushing frame cannot inherit the walker's slope flips.
 
+Sonic and Tails enter their normal states directly. Both write inertia to X
+and clear Y on a zero-angle floor before the usual wall probe. Their body
+DPLC routines check the cached frame before choosing a source. Tails uses the
+same early check for his separate rotor and copies both flight velocities as
+one pair while carrying Sonic.
+
 ## Miniature players
 
 Each player tracks standing radii independently. The miniature body is

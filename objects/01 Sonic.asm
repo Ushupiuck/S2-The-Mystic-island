@@ -24,6 +24,8 @@ Obj01:
 ; ===========================================================================
 
 Obj01_Normal:
+		cmpi.b	#2,obRoutine(a0)		; ordinary updates skip the lifecycle table
+		beq.w	Obj01_Control
 		moveq	#0,d0
 		move.b	obRoutine(a0),d0
 		move.w	Obj01_Index(pc,d0.w),d1
@@ -92,9 +94,8 @@ loc_FABC:
 		bne.s	Obj01_ControlsLock
 		btst	#0,(f_playerctrl).w		; is Sonic interacting with another object that holds him in place or controls his movement somehow?
 		bne.s	Obj01_ControlsLock		; if yes, branch to skip Sonic's control
-		moveq	#0,d0
-		move.b	obStatus(a0),d0
-		andi.w	#6,d0
+		moveq	#6,d0
+		and.b	obStatus(a0),d0		; airborne and rolling state bits
 		move.w	Obj01_Modes(pc,d0.w),d1
 		jsr	Obj01_Modes(pc,d1.w)		; run Sonic's movement control code
 
@@ -145,8 +146,13 @@ Sonic_Display:
 Obj01_Display:
 		jsr	(DisplaySprite).l
 .effects:				; flashing skips drawing, but both timers still tick
+		moveq	#obStatusSecondary_isInvincible_mask|obStatusSecondary_hasSpeedShoes_mask,d0
+		and.b	obStatusSecondary(a0),d0
+		beq.s	.return
 		bsr.s	Player_ChkInvincibility
 		bra.w	Player_ChkSpeedShoes
+.return:
+		rts
 ; ---------------------------------------------------------------------------
 ; End of function Sonic_Display
 
@@ -289,8 +295,7 @@ Sonic_RecordPos:
 		move.w	obX(a0),(a1)+
 		move.w	obY(a0),(a1)+
 		addq.b	#4,(Sonic_Pos_Record_Index+1).w
-		lea	(Sonic_Stat_Record_Buf).w,a1
-		lea	(a1,d0.w),a1
+		lea	Sonic_Stat_Record_Buf-Sonic_Pos_Record_Buf-4(a1),a1	; same history slot
 		move.w	(v_jpadholdlogical).w,(a1)+
 		move.b	obStatus(a0),(a1)+
 		move.b	obGfx(a0),(a1)+
@@ -378,11 +383,12 @@ Obj01_MdNormal_Checks:
 		move.b	(v_jpadpresslogical).w,d0
 		andi.b	#button_B_mask|button_C_mask|button_A_mask,d0
 		bne.s	Obj01_MdNormal
-		cmpi.b	#AniIDSonAni_Blink,obAnim(a0)
+		move.b	obAnim(a0),d0
+		cmpi.b	#AniIDSonAni_Blink,d0
 		beq.s	Obj01_MdNormal_Skip
-		cmpi.b	#AniIDSonAni_GetUp,obAnim(a0)
+		cmpi.b	#AniIDSonAni_GetUp,d0
 		beq.s	Obj01_MdNormal_Skip
-		cmpi.b	#AniIDSonAni_Wait,obAnim(a0)
+		cmpi.b	#AniIDSonAni_Wait,d0
 		bne.s	Obj01_MdNormal
 		cmpi.b	#$1E,obAniFrame(a0)
 		blo.s	Obj01_MdNormal
@@ -393,16 +399,9 @@ Obj01_MdNormal_Checks:
 		cmpi.b	#$AC,obAniFrame(a0)
 		blo.s	Obj01_MdNormal_Skip
 		move.b	#AniIDSonAni_GetUp,obAnim(a0)
-		bsr.w	Sonic_LevelBound
-		movem.w	obVelX(a0),d0/d2			; load xy speed
-		lsl.l	#8,d0					; shift velocity to line up with the middle 16 bits of the 32-bit position
-		lsl.l	#8,d2					; shift velocity to line up with the middle 16 bits of the 32-bit position
-		add.l	d0,obX(a0)				; add to x-axis position ; note this affects the subpixel position x_sub(a0) = 2+x_pos(a0)
-		add.l	d2,obY(a0)				; add to y-axis position ; note this affects the subpixel position y_sub(a0) = 2+y_pos(a0)
-		bsr.w	AnglePos
-		bra.w	Sonic_SlopeRepel
+		bra.s	Obj01_MdNormal_Skip
 ; ---------------------------------------------------------------------------
-; loc_1A2B8:
+
 Obj01_MdNormal:
 		bsr.w	Sonic_CheckSpindash
 		cmpi.b	#AniIDSonAni_Duck,obAnim(a0)
@@ -427,9 +426,9 @@ Obj01_MdNormal_Skip:
 ; End of subroutine Obj01_MdNormal
 
 ; ===========================================================================
-; Start of subroutine Obj01_MdAir
-; Called if Sonic is airborne, but not in a ball (thus, probably not jumping)
-; Obj01_MdJump:
+; Sonic's airborne movement. A rolling jump first checks the homing hook.
+Obj01_MdJump:
+		bsr.w	Sonic_HomingAttack		; only the ball state checks the homing input
 Obj01_MdAir:
 		bsr.w	Sonic_JumpHeight
 		bsr.w	Sonic_JumpDirection
@@ -470,31 +469,6 @@ Obj01_MdRoll:
 		bra.w	Sonic_SlopeRepel
 ; End of subroutine Obj01_MdRoll
 
-; ===========================================================================
-; Start of subroutine Obj01_MdJump
-; Called if Sonic is in a ball and airborne (he could be jumping but not necessarily)
-; Notes: This is identical to Obj01_MdAir, at least at this outer level.
-;        Why they gave it a separate copy of the code, I don't know.
-; Obj01_MdJump2:
-Obj01_MdJump:
-		bsr.w	Sonic_HomingAttack
-		bsr.w	Sonic_JumpHeight
-		bsr.w	Sonic_JumpDirection
-		bsr.w	Sonic_LevelBound
-		movem.w	obVelX(a0),d0/d2			; load xy speed
-		lsl.l	#8,d0					; shift velocity to line up with the middle 16 bits of the 32-bit position
-		lsl.l	#8,d2					; shift velocity to line up with the middle 16 bits of the 32-bit position
-		add.l	d0,obX(a0)				; add to x-axis position ; note this affects the subpixel position x_sub(a0) = 2+x_pos(a0)
-		add.l	d2,obY(a0)				; add to y-axis position ; note this affects the subpixel position y_sub(a0) = 2+y_pos(a0)
-		addi.w	#Player_AirGravity,obVelY(a0)				; increase vertical speed (apply gravity)
-		btst	#6,obStatus(a0)			; is Sonic underwater?
-		beq.s	loc_FD34			; if not, branch
-		subi.w	#Player_AirGravity-Player_WaterGravity,obVelY(a0)			; reduce gravity by $28 ($38-$28=$10)
-
-loc_FD34:
-		bsr.w	Sonic_JumpAngle
-		bra.w	Sonic_DoLevelCollision
-; End of subroutine Obj01_MdJump
 
 
 ; ---------------------------------------------------------------------------
@@ -691,6 +665,12 @@ Player_SettleLeft:
 ; loc_FE58:
 Player_Traction:
 		move.b	obAngle(a0),d0
+		bne.s	.slope
+		; At angle zero, cos is one and sin is zero in 8.8 fixed point.
+		move.w	obInertia(a0),obVelX(a0)
+		clr.w	obVelY(a0)
+		bra.s	Player_CheckWallsOnGround
+.slope:
 		jsr	(CalcSine).l
 		muls.w	obInertia(a0),d1
 		asr.l	#8,d1
@@ -1079,34 +1059,36 @@ Sonic_LevelBound:
 		move.w	(Camera_Min_X_pos).w,d0
 		addi.w	#$10,d0
 		cmp.w	d1,d0
-		bhi.s	loc_101FA
+		bhi.s	.clip_x
 		move.w	(Camera_Max_X_pos).w,d0
 		addi.w	#$128,d0
 		tst.b	(f_lockscreen).w
-		bne.s	loc_101C0
+		bne.s	.right_edge
 		addi.w	#$40,d0
 
-loc_101C0:
+.right_edge:
 		cmp.w	d1,d0
-		bls.s	loc_101FA
-; loc_101C4:
+		bls.s	.clip_x
+.check_y:
+		; Use the larger of the current and target limits while the camera pans.
 		move.w	(Camera_Max_Y_pos).w,d0
-		; The original code does not consider that the camera boundary
-		; may be in the middle of lowering itself, which is why going
-		; down the S-tunnel in Green Hill Zone Act 1 fast enough can
-		; kill Sonic.
-		move.w	(Camera_Max_Y_pos_target).w,d1
-		cmp.w	d0,d1
-		blo.s	.skip
-		move.w	d1,d0
-.skip:
+		cmp.w	(Camera_Max_Y_pos_target).w,d0
+		bhs.s	.bottom
+		move.w	(Camera_Max_Y_pos_target).w,d0
+.bottom:
 		addi.w	#224,d0
 		cmp.w	obY(a0),d0
-		blt.s	loc_101D4
+		blt.s	.below_level
 		rts
-; ---------------------------------------------------------------------------
 
-loc_101D4:
+.clip_x:
+		move.w	d0,obX(a0)
+		clr.w	obXSub(a0)
+		clr.w	obVelX(a0)
+		clr.w	obInertia(a0)
+		bra.s	.check_y
+
+.below_level:
 		; a2 needs to be set here, otherwise KillCharacter
 		; will access a dangling pointer!
 		movea.l	a0,a2
@@ -1119,26 +1101,6 @@ loc_101D4:
 		move.w	#(id_LZ<<8)+3,(Current_ZoneAndAct).w
 		rts
 ; ---------------------------------------------------------------------------
-
-loc_101FA:
-		move.w	d0,obX(a0)
-		clr.w	obXSub(a0)
-		clr.w	obVelX(a0)
-		clr.w	obInertia(a0)
-		move.w	(Camera_Max_Y_pos).w,d0
-		; The original code does not consider that the camera boundary
-		; may be in the middle of lowering itself, which is why going
-		; down the S-tunnel in Green Hill Zone Act 1 fast enough can
-		; kill Sonic.
-		move.w	(Camera_Max_Y_pos_target).w,d1
-		cmp.w	d0,d1
-		blo.s	.skip
-		move.w	d1,d0
-.skip:
-		addi.w	#224,d0
-		cmp.w	obY(a0),d0
-		blt.s	loc_101D4
-		rts
 
 ; End of function Sonic_LevelBound
 
@@ -1951,8 +1913,7 @@ SAnim_Do2:
 		moveq	#0,d1
 		move.b	obAniFrame(a0),d1	; load current frame number
 		move.b	1(a1,d1.w),d0		; read sprite number from script
-		beq.s	SAnim_Next		; If it's a frame ID, branch
-		bpl.s	SAnim_Next
+		bpl.s	SAnim_Next		; frame IDs below $80, including zero
 		cmpi.b	#afChange,d0			; is it a flag from FC to FF?
 		bhs.s	SAnim_End_FF		; MJ: if so, branch to flag routines
 	;	bge.s	SAnim_End_FF		; MJ: if so, branch to flag routines
@@ -2336,15 +2297,19 @@ LoadSonicDynPLC:
 		move.b	obFrame(a0),d0
 LoadSonicDynPLC_Frame:
 		lea	(Sonic_LastLoadedDPLC).w,a3
+		cmp.b	(a3),d0
+		beq.s	.return			; stable pose needs no art or mapping setup
 		move.w	#ArtTile_Sonic*tile_size,d4
 		cmpi.l	#Map_MiniSonic,obMap(a0)
 		beq.s	.mini
 		lea	(SonicDynPLC).l,a2
 		move.l	#Art_Sonic,d6
-		jmp	(Load_DynamicPLC).l
+		jmp	(Load_DynamicPLC.uncached).l
 .mini:
 		lea	(MiniSonicDynPLC).l,a2
 		move.l	#Art_MiniSonic,d6
-		jmp	(Load_DynamicPLC).l
+		jmp	(Load_DynamicPLC.uncached).l
+.return:
+		rts
 ; End of function LoadSonicDynPLC
 

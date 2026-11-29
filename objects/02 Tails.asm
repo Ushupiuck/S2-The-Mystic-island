@@ -22,6 +22,8 @@ Obj02:
 		beq.s	Obj02_Normal
 		jmp	(Debug_Begin).l		; primary Tails can enter while normal, hurt or dying
 Obj02_Normal:
+		cmpi.b	#2,obRoutine(a0)		; ordinary updates skip the lifecycle table
+		beq.w	Obj02_Control
 		moveq	#0,d0
 		move.b	obRoutine(a0),d0
 		move.w	Obj02_Index(pc,d0.w),d1
@@ -97,13 +99,10 @@ Obj02_Control:
 		btst	#0,(f_playerctrl).w
 		bne.s	.update
 .movement:
-		movem.l	a4-a6,-(sp)
-		moveq	#0,d0
-		move.b	obStatus(a0),d0
-		andi.w	#6,d0
+		moveq	#6,d0
+		and.b	obStatus(a0),d0		; airborne and rolling state bits
 		move.w	Obj02_Modes(pc,d0.w),d1
 		jsr	Obj02_Modes(pc,d1.w)
-		movem.l	(sp)+,a4-a6
 .update:
 		tst.w	(Camera_Min_Y_pos).w
 		bpl.s	.no_wrap
@@ -152,19 +151,22 @@ Tails_Display:
 Tails_Control:
 		cmpa.w	#v_player,a0
 		bne.s	.partner
-		move.w	(v_jpadholdlogical).w,(v_jpadholdlogical2).w
 		tst.b	(f_lockctrl).w
-		bne.s	.return
-		move.w	(v_jpadhold1).w,(v_jpadholdlogical2).w
-		move.w	(v_jpadhold1).w,(v_jpadholdlogical).w
+		bne.s	.primary_locked
+		move.w	(v_jpadhold1).w,d0
+		move.w	d0,(v_jpadholdlogical2).w
+		move.w	d0,(v_jpadholdlogical).w
 .return:
+		rts
+.primary_locked:
+		move.w	(v_jpadholdlogical).w,(v_jpadholdlogical2).w
 		rts
 .partner:
 		tst.b	(f_lockctrl).w
 		bne.s	.locked			; scripted exit / over-screen overrides controller 2 and AI
-		move.w	(v_jpadhold2).w,(v_jpadholdlogical2).w
-		move.b	(v_jpadhold2).w,d0
-		andi.b	#btnUp|btnDn|btnL|btnR|btnABC,d0
+		move.w	(v_jpadhold2).w,d0
+		move.w	d0,(v_jpadholdlogical2).w
+		andi.w	#(btnUp|btnDn|btnL|btnR|btnABC)<<8,d0
 		beq.s	.cpu
 		move.w	#Tails_CPU_ManualTime,(Tails_CPU_idle_timer).w
 .cpu:
@@ -1286,17 +1288,16 @@ TailS3_loc_144F8:
 		; Retry a deferred upload every frame; the shared loader skips cached art.
 		moveq	#0,d0
 		move.b	obFrame(a1),d0
-		move.l	a2,-(sp)
-		jsr	(Perform_Player_DPLC).l
-		movea.l	(sp)+,a2
-		move.w	obVelX(a0),(v_player+obVelX).w
-		move.w	obVelX(a0),(Tails_Carry_SavedXSpeed).w
-		move.w	obVelY(a0),(v_player+obVelY).w
-		move.w	obVelY(a0),(Tails_Carry_SavedYSpeed).w
-		movem.l	d0-a6,-(sp)
+		bsr.w	Perform_Player_DPLC
+		move.l	obVelX(a0),d0			; both signed velocities form one pair
+		move.l	d0,(v_player+obVelX).w
+		move.l	d0,(Tails_Carry_SavedXSpeed).w
+		; The flight update only needs its actor and the object-loop counter
+		; when the passenger's collision and landing callback return.
+		movem.l	d7/a0,-(sp)
 		lea	(v_player).w,a0
 		bsr.w	Sonic_DoLevelCollision
-		movem.l	(sp)+,d0-a6
+		movem.l	(sp)+,d7/a0
 		rts
 ; ---------------------------------------------------------------------------
 SonAni_Carried:
@@ -1373,10 +1374,9 @@ TailS3_sub_1459E:
 		andi.b	#1,d0
 		or.b	d0,obRender(a1)
 		or.b	d0,obStatus(a1)
-		move.w	obVelX(a0),(Tails_Carry_SavedXSpeed).w
-		move.w	obVelX(a0),obVelX(a1)
-		move.w	obVelY(a0),(Tails_Carry_SavedYSpeed).w
-		move.w	obVelY(a0),obVelY(a1)
+		move.l	obVelX(a0),d0
+		move.l	d0,(Tails_Carry_SavedXSpeed).w
+		move.l	d0,obVelX(a1)
 		; The pickup frame must upload the hanging pose before either sprite is drawn.
 		move.w	#SonicFrame_CarriedFirst,d0
 		move.l	a2,-(sp)
@@ -1392,8 +1392,7 @@ TailS3_locret_14630:
 
 
 Tails_Move_FlySwim:
-		move.b	(Timer_frames+1).w,d0
-		andi.b	#1,d0
+		btst	#0,(Timer_frames+1).w
 		beq.s	TailS3_loc_14836
 		tst.b	tails_flight_energy(a0)
 		beq.s	TailS3_loc_14836
@@ -1620,6 +1619,12 @@ TailS3_loc_14B58:
 
 TailS3_loc_14B5C:
 		move.b	obAngle(a0),d0
+		bne.s	.slope
+		; Flat ground keeps the full inertia on X.
+		move.w	obInertia(a0),obVelX(a0)
+		clr.w	obVelY(a0)
+		bra.s	TailS3_loc_14B7A
+.slope:
 		jsr	(CalcSine).l
 		muls.w	obInertia(a0),d1
 		asr.l	#8,d1
@@ -2007,7 +2012,6 @@ TailPhysics_locret_10190:
 
 ; =============== S U B R O U T I N E =======================================
 
-; Sonic_LevelBoundaries:
 Tails_LevelBound:
 		move.l	obX(a0),d1
 		move.w	obVelX(a0),d0
@@ -2018,42 +2022,39 @@ Tails_LevelBound:
 		move.w	(Camera_Min_X_pos).w,d0
 		addi.w	#$10,d0
 		cmp.w	d1,d0
-		bhi.s	loc_11374
+		bhi.s	.clip_x
 		move.w	(Camera_Max_X_pos).w,d0
 		addi.w	#$128,d0
 		tst.b	(f_lockscreen).w
-		bne.s	loc_1133A
+		bne.s	.right_edge
 		addi.w	#$40,d0
 
-loc_1133A:
+.right_edge:
 		cmp.w	d1,d0
-		bls.s	loc_11374
-; loc_1133E:
+		bls.s	.clip_x
+.check_y:
+		; Use the larger of the current and target limits while the camera pans.
 		move.w	(Camera_Max_Y_pos).w,d0
-		; The original code does not consider that the camera boundary
-		; may be in the middle of lowering itself, which is why going
-		; down the S-tunnel in Green Hill Zone Act 1 fast enough can
-		; kill Sonic.
-		move.w	(Camera_Max_Y_pos_target).w,d1
-		cmp.w	d0,d1
-		blo.s	.skip
-		move.w	d1,d0
-.skip:
+		cmp.w	(Camera_Max_Y_pos_target).w,d0
+		bhs.s	.bottom
+		move.w	(Camera_Max_Y_pos_target).w,d0
+.bottom:
 		addi.w	#224,d0
 		cmp.w	obY(a0),d0
-		blt.s	loc_1134E
+		blt.s	.below_level
 		rts
-; ---------------------------------------------------------------------------
 
-loc_1134E:
+.clip_x:
+		move.w	d0,obX(a0)
+		clr.w	obXSub(a0)
+		clr.w	obVelX(a0)
+		clr.w	obInertia(a0)
+		bra.s	.check_y
+
+.below_level:
+		movea.l	a0,a2			; damage routines use the actor in a2
 		cmpa.w	#v_player,a0
-		beq.s	+
-		movea.l	a0,a2
-		jmp	(KillCharacter).l
-+
-		; a2 needs to be set here, otherwise KillCharacter
-		; will access a dangling pointer!
-		movea.l	a0,a2
+		bne.w	KillCharacter
 		cmpi.w	#(id_SBZ<<8)+1,(Current_ZoneAndAct).w
 		bne.w	KillCharacter
 		cmpi.w	#$2000,obX(a0)
@@ -2064,25 +2065,6 @@ loc_1134E:
 		rts
 ; ---------------------------------------------------------------------------
 
-loc_11374:
-		move.w	d0,obX(a0)
-		clr.w	obXSub(a0)
-		clr.w	obVelX(a0)
-		clr.w	obInertia(a0)
-		move.w	(Camera_Max_Y_pos).w,d0
-		; The original code does not consider that the camera boundary
-		; may be in the middle of lowering itself, which is why going
-		; down the S-tunnel in Green Hill Zone Act 1 fast enough can
-		; kill Sonic.
-		move.w	(Camera_Max_Y_pos_target).w,d1
-		cmp.w	d0,d1
-		blo.s	.skip
-		move.w	d1,d0
-.skip:
-		addi.w	#224,d0
-		cmp.w	obY(a0),d0
-		blt.s	loc_1134E
-		rts
 ; End of function Tails_LevelBoundaries
 
 
@@ -2793,22 +2775,29 @@ AniTails:
 LoadTailsTailsDynPLC:
 		moveq	#0,d0
 		move.b	obFrame(a0),d0
-		lea	(TailsTailsDynPLC).l,a2
 		lea	(TailsTails_LastLoadedDPLC).w,a3
+		cmp.b	(a3),d0
+		beq.s	.return
 		move.w	#ArtTile_TailsTails*tile_size,d4
-		move.l	#Art_Tails_Tails,d6
 		cmpi.l	#Map_MiniTailsTail,obMap(a0)
-		bne.s	.load
+		beq.s	.mini
+		lea	(TailsTailsDynPLC).l,a2
+		move.l	#Art_Tails_Tails,d6
+		jmp	(Load_DynamicPLC.uncached).l
+.mini:
 		lea	(MiniTailsTailDynPLC).l,a2
 		move.l	#Art_MiniTailsTail,d6
-.load:
-		jmp	(Load_DynamicPLC).l
+		jmp	(Load_DynamicPLC.uncached).l
+.return:
+		rts
 
 LoadTailsDynPLC:
 		moveq	#0,d0
 		move.b	obFrame(a0),d0
 LoadTailsDynPLC_Frame:
 		lea	(Tails_LastLoadedDPLC).w,a3
+		cmp.b	(a3),d0
+		beq.s	.return			; unchanged body frames need no source selection
 		move.w	#ArtTile_Tails*tile_size,d4
 		cmpi.l	#Map_MiniTails,obMap(a0)
 		beq.s	.mini
@@ -2818,12 +2807,14 @@ LoadTailsDynPLC_Frame:
 		blo.s	.ready
 		move.l	#Art_Tails_Extra,d6
 .ready:
-		jmp	(Load_DynamicPLC).l
+		jmp	(Load_DynamicPLC.uncached).l
 
 .mini:
 		lea	(MiniTailsDynPLC).l,a2
 		move.l	#Art_MiniTails,d6
-		jmp	(Load_DynamicPLC).l
+		jmp	(Load_DynamicPLC.uncached).l
+.return:
+		rts
 
 ; S3&K carry animation calls this for the player in a1, using d0 as frame.
 Perform_Player_DPLC:
