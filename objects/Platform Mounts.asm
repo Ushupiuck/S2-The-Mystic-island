@@ -247,9 +247,11 @@ PlatformMount_Rider:
 		jsr	(ObjectOwnsRider).l
 		bne.s	.return
 		add.w	d4,obX(a1)
+		move.w	d4,d2
+		neg.w	d2			; shared carry uses old X minus new X
 		move.w	obY(a1),d0
 		add.w	d5,d0
-		jmp	(Object_MoveRiderY).l
+		jmp	(Object_MoveRiderXY).l
 .return:
 		rts
 

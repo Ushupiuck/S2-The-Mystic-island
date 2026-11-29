@@ -238,7 +238,7 @@ MCD_TerrainObject:
 ; Vertical rider clearance retains its explicit Y/radii contract. Pose
 ; expansion also supplies a proposed X and outward direction through the same
 ; shape packet; the command high byte carries the direction. Byte eight
-; supplies the outward head travel when the normal radius grows.
+; supplies outward edge travel, normally when the normal radius grows.
 ; Only d0-d3 are scratch. No writes to the actor or MD angle buffers.
 Player_ProbeHeadroom:
 		move.w	obX(a0),d3
@@ -275,6 +275,7 @@ Player_ProbeShapeRoom:
 .sweep:
 		add.w	d0,d0			; support-preserving growth moves the head twice
 		move.b	d0,2(a5)
+Player_ProbeShapeRoomRequest:
 		lsl.w	#8,d1
 		move.b	#MCD_TerrainHeadroom,d1
 		move.w	d1,d0
@@ -283,6 +284,23 @@ Player_ProbeShapeRoom:
 		movea.l	(sp)+,a5
 		move.w	d0,d1
 		rts
+
+; The same shape query with explicit outward travel in d4.w. Moving supports
+; sweep the carried body's leading edge, including thin walls crossed in one
+; update. Normal/tangent radii and proposed X/Y retain the d0-d3 contract;
+; d4 and the actor are preserved. Duplicate the short packet setup so growth
+; and ordinary clearance pay no extra dispatch or register-save cost.
+Player_ProbeShapeRoomTravel:
+		move.l	a5,-(sp)
+		move.w	sr,-(sp)
+		disable_ints
+		lea	(MCD_MainArgument).l,a5
+		move.w	d3,(a5)+
+		move.w	d2,(a5)+
+		move.w	d0,(a5)+
+		move.w	obTopSolidBit(a0),(a5)
+		move.b	d4,2(a5)
+		bra.s	Player_ProbeShapeRoomRequest
 
 ; Explicit-coordinate API retained for callers such as the terrain conveyor.
 FindFloor:

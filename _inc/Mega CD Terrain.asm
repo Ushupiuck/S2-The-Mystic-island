@@ -1329,8 +1329,6 @@ MCD_SubTerrainHeadroom:
 		move.b	obLRBSolidBit(a0),d5
 		move.b	(MCD_SubMainCommand).w,d7
 		bsr.s	MCD_SubHeadroomProbe
-		tst.w	d1
-		bmi.s	.done
 		moveq	#0,d6
 		move.b	(MCD_SubMainArgument+8).w,d6
 		beq.s	.done
@@ -1358,9 +1356,10 @@ MCD_SubHeadroomProbe:
 .return:
 		rts
 
-; A thin roof can lie inside the expanded shape even when its final head is
-; in empty space. Scan from the old head toward the new one, every crossed
-; tile, using the proposed tangent radius. The actor copy is restored on CD.
+; Scan from the old edge toward the new one, every crossed tile. A thin wall
+; can be behind the final edge; a thick wall's local negative distance can
+; also underestimate a long carry. Retain the first surface in either case.
+; Use the proposed tangent radius and restore the actor copy on CD.
 MCD_SubHeadroomSweep:
 		move.w	d1,-(sp)
 		move.w	obX(a0),-(sp)
@@ -1372,7 +1371,7 @@ MCD_SubHeadroomSweep:
 .query:
 		bsr.s	MCD_SubHeadroomProbe
 		tst.w	d1
-		bmi.s	.restore
+		bmi.s	.hit
 		move.w	d2,d6
 		cmpi.b	#$80,d7
 		beq.s	.phase
@@ -1385,6 +1384,9 @@ MCD_SubHeadroomSweep:
 		addi.w	#$1F,d6			; exclude the empty two-tile distance
 		cmp.w	d6,d1
 		bhs.s	.advance
+.hit:
+		; An edge already inside solid returns deeper than the whole step,
+		; so carry resolution cannot eject an existing ceiling overlap sideways.
 		sub.w	(sp),d1
 		bra.s	.restore
 .advance:

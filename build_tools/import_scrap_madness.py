@@ -4,7 +4,7 @@
 The source checkout is read-only. Geometry keeps S1's tiles, blocks and
 collision shapes; 256px chunks become deduplicated 128px chunks. Ring groups
 become the existing ring-manager format, while placement IDs/flags become
-the six-byte S3&K format used by Mystic Island.
+Mystic Island's eight-byte format with word subtypes and time masks.
 """
 from pathlib import Path
 import argparse
@@ -31,16 +31,22 @@ RING_STEPS = ((16,0),(24,0),(32,0),(0,16),(0,24),(0,32),
               (16,8),(24,16),(-16,8),(-24,16))
 
 
-# These $AC rectangles coincide with terrain roofs over stompers and girders.
-# Match the entire translated placement so unrelated barriers still import.
-CRUSHER_CEILINGS = {
+# Terrain supplies the crusher roofs and the girder tunnels' right walls.
+# Match entire translated placements so unrelated barriers still import.
+TERRAIN_BARRIERS = {
 	1: {
 		(0x0660, 0x05F8, 0xAC, 0x70),
 		(0x0660, 0x0678, 0xAC, 0x70),
 		(0x0660, 0x06F8, 0xAC, 0x70),
+		(0x0700, 0x05D8, 0xAC, 0x17),
+		(0x0700, 0x0658, 0xAC, 0x17),
+		(0x0700, 0x06D8, 0xAC, 0x17),
 		(0x0860, 0x04F8, 0xAC, 0x70),
 		(0x0860, 0x0578, 0xAC, 0x70),
 		(0x0860, 0x05F8, 0xAC, 0x70),
+		(0x0900, 0x04D8, 0xAC, 0x17),
+		(0x0900, 0x0558, 0xAC, 0x17),
+		(0x0900, 0x05D8, 0xAC, 0x17),
 		(0x09E0, 0x0730, 0xAC, 0xE1),
 		(0x0AE0, 0x0730, 0xAC, 0xE1),
 		(0x0BA0, 0x0730, 0xAC, 0x61),
@@ -50,9 +56,15 @@ CRUSHER_CEILINGS = {
 		(0x1760, 0x02F8, 0xAC, 0x70),
 		(0x1760, 0x0378, 0xAC, 0x70),
 		(0x1760, 0x03F8, 0xAC, 0x70),
+		(0x1800, 0x02D8, 0xAC, 0x17),
+		(0x1800, 0x0358, 0xAC, 0x17),
+		(0x1800, 0x03D8, 0xAC, 0x17),
 		(0x1A60, 0x01F8, 0xAC, 0x70),
 		(0x1A60, 0x0278, 0xAC, 0x70),
 		(0x1A60, 0x02F8, 0xAC, 0x70),
+		(0x1B00, 0x01D8, 0xAC, 0x17),
+		(0x1B00, 0x0258, 0xAC, 0x17),
+		(0x1B00, 0x02D8, 0xAC, 0x17),
 	},
 	2: {
 		(0x11E0, 0x41B0, 0xAC, 0x31),
@@ -375,7 +387,7 @@ def placements(source):
 				subtype = legacy_disc_subtype(subtype)
 			# S1 flags are Y bits 14/15; S3&K uses bits 13/14.
 			objects.append((x,(y&0xFFF)|((y&0xC000)>>1),OBJECTS[oid],subtype))
-		objects = sorted(row for row in objects if row not in CRUSHER_CEILINGS[act])
+		objects = sorted(row for row in objects if row not in TERRAIN_BARRIERS[act])
 		rings = sorted(set(rings))
 		assert len(rings) <= 254, len(rings)
 		assert len(objects) <= 768

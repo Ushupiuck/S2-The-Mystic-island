@@ -278,15 +278,25 @@ corresponding one-way underside contact. Each actor launches independently.
 
 ### Upward rider clearance
 
+Horizontal platform carry first checks the physical body's leading side on
+the rider's terrain path, using its head, waist and foot. A duck or charge
+uses the compact body with its shifted physical center. The CD query sweeps
+the actual outward travel, so thin walls and long steps retain the first
+crossed surface. Only penetration caused by that carry is corrected; existing
+overlap cannot eject a rider sideways from a real roof. Velocity, pose and
+ride ownership remain intact. Flat/sloped supports, mounted payloads and
+wheel-carried payloads use this shared response.
+
 Any solid support that raises a rider checks the center and both shoulders
 against side/bottom solidity on that rider's active terrain path. This includes
 full-solid terrain. The test follows the actual position step, so platforms
 that write coordinates directly also use it. For a slope or bridge, the last
 supported X determines whether the surface itself rose beneath the player.
 The check runs during a physical ride, with player and Debug control overrides
-respected. Same-height and downward carries fall through to placement. The
-upward path sends the proposed hitbox through the CD headroom packet and
-preserves the larger register set only when the pose changes or the rider dies.
+respected. Same-height and downward carries skip the ceiling check after
+resolving their horizontal carry. The upward path sends the proposed hitbox
+through the CD headroom packet and preserves the larger register set only
+when the pose changes or the rider dies.
 
 The rider keeps their feet on the support. If a rise blocks standing on the
 same update the player unfolded from a duck or ball, the engine keeps them

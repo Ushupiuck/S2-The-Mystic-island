@@ -307,13 +307,19 @@ its complete first request before starting the sub-CPU, avoiding warm-reset race
 | Other | `$FFFF` |
 
 Headroom supplies four words for proposed X/Y, normal/tangent radii and the
-actor's two solidity bits. Byte eight is the outward head travel for pose
-growth (twice the positive normal-radius increase); the command high byte
-specifies the outward cardinal direction. Duck/charge origins use the compact
+actor's two solidity bits. Byte eight is outward edge travel: pose growth
+supplies twice the positive normal-radius increase, while platform carry
+supplies its actual horizontal displacement. `Player_ProbeShapeRoomTravel`
+accepts an explicit unsigned byte travel in `d4.w`, preserving that register.
+The command high byte specifies the outward cardinal direction.
+Duck/charge origins use the compact
 physical radius when calculating that travel. The nine-byte packet stays
 within the existing twelve argument bytes.
 The CD CPU uses the nearer paired/center clearance, then checks any crossed
-tiles between the old and proposed head, rejecting empty scan distances.
+tiles between the old and proposed edge, rejecting empty scan distances.
+The sweep retains the first surface even when the final edge is inside a
+thick wall or beyond a thin one. An already-embedded starting edge returns
+penetration deeper than its travel, so carry cannot clear an existing roof.
 It returns signed clearance directly. The MD probe does not change the actor's
 SST or the shared contact angles. Airborne thin-contact retries also execute
 inside their existing CD request, without an additional transfer.

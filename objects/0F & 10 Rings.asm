@@ -162,13 +162,13 @@ LostRing_Move:
 		neg.w	obVelY(a0)
 .lifetime:
 		subq.b	#1,obDelayAni(a0)
-		beq.w	DeleteObject
+		jeq	DeleteObject
 		tst.w	(v_limittop2).w
 		bmi.s	.blink
 		move.w	(Camera_Max_Y_pos).w,d0
 		addi.w	#224,d0
 		cmp.w	obY(a0),d0
-		bcs.w	DeleteObject
+		jcs	DeleteObject
 .blink:
 		btst	#0,obDelayAni(a0)
 		beq.s	.display

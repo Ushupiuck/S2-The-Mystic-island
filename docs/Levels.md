@@ -844,7 +844,10 @@ The shared [rider physics](Players-and-effects.md#upward-rider-clearance)
 lets the existing terrain roofs crush riders over the moving girders and
 stompers. Act 1 drops twelve invisible girder caps and six stomper caps.
 Act 2 drops the cap at `$11E0,$01B0` above the stomper at `$11E0,$01E0`.
-The importer omits those exact placements. Act 1 gives the ledge tops beside
+Act 1 also drops the twelve right-wall barriers beside those girders: the
+shared carry response now stops standing or ducking riders at the terrain
+wall. The importer omits these exact placements along with the ceiling caps.
+Act 1 gives the ledge tops beside
 the `$06A0` girder shaft full solidity on both paths at Y `$05F0`, `$0670`
 and `$06F0`. The ledges catch a player walking left above the shaft while
 the opening still lets the girder crush riders under the roof. Eleven private

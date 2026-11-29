@@ -161,15 +161,16 @@ WheelCarrier:
 		addi.l	#v_objspace,d0
 		cmp.l	a2,d0
 		bne.s	.return
-		move.w	obX(a0),d0
-		sub.w	wheel_old_x(a0),d0
-		add.w	d0,obX(a1)
+		move.w	obX(a0),d2
+		sub.w	wheel_old_x(a0),d2
+		add.w	d2,obX(a1)
+		neg.w	d2			; shared carry uses old X minus new X
 		move.w	obY(a0),d0
 		sub.w	wheel_old_y(a0),d0
 		add.w	obY(a1),d0
 		move.l	a0,-(sp)
 		movea.l	a2,a0			; the rider owns the payload's surface
-		jsr	(Object_MoveRiderY).l
+		jsr	(Object_MoveRiderXY).l
 		movea.l	(sp)+,a0
 .return:
 		rts
