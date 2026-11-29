@@ -319,7 +319,8 @@ its subtype/VRAM tables here.
 | Input locks | `check_over_screen_input.py`, `check_drowning_input.py` | Real monitor deaths/drowning, Debug lock/unlock and rendered GAME/TIME OVER V pixels |
 | Imported enemies | `check_palmtree_enemies.py`, `check_caterkiller.py`, `check_kemusi.py` | Both-actor damage, terrain, construction/lifetime, art isolation and actual Debug spawning |
 | Propeller and carriers | `check_propeller.py`, `check_terrain_conveyors.py`, `check_wheel_carriers.py` | Triggers, terrain motion, riders/payloads and unload/reload |
-| SMZ route/objects | `check_scrap_madness.py`, `check_sbz_discs.py`, `check_smz_vanishing.py`, `check_sbz_doors.py` | Real placements, hazards and transport/ride boundaries; `--companion-only` on the SMZ runner holds both players on the disc for 750 updates before controller-2 release |
+| SMZ route/objects | `check_scrap_madness.py`, `check_smz_vanishing.py`, `check_sbz_doors.py` | Real placements, hazards and transport/ride boundaries; `--companion-only` on the SMZ runner holds both players on the disc for 750 updates before controller-2 release |
+| Running discs | `check_running_disc_shape.py`, `check_sbz_discs.py` | Native ellipse boundaries, signed speed/orbit arithmetic and owner release; real SMZ2/MMZ2 laps, rolling and jumping, with both characters/sizes, all MMZ eras and optional reversed/resized controllers |
 | Clearance/trapdoors | `check_duck_clearance.py`, `check_smz_trapdoor.py` | Native solid-object head clearance, Tails's roll-to-flight/swim transition on both collision paths as either player, and first-closed-frame trapdoor overlaps |
 | Rising terrain crushers | `check_rising_crushers.py`, `check_floating_platforms.py` | The native fixture checks ordinary position-driven lifts in both solidity modes and the GHZ4 rising trap. The live fixture stages Sonic, solo Tails and controller-2 Tails on the authored MMZ pistons. Both paths and all four eras cover a snug release on the first blocked frame, planted feet during charge and launch, fatal compact overlap, an open rise, and top-only versus side/bottom solidity. Where Tails fits standing on the corrected surface, the release fixture raises that piston one pixel. The Scrap Madness pass stages the same riders on the real return stroke of the 12 girders and eight stompers in act 1, plus the stomper at `$11E0,$01E0` in act 2. It uses the authored roofs and checks both collision paths in every era. Pass `--core`, `--system-directory` and optionally `--pal`. |
 | SMZ backgrounds | `check_smz_background.py` | Both acts, REV01 parallax rates, actual VDP scroll/tile words, camera wraps, pause and PAL timing |
@@ -330,6 +331,29 @@ its subtype/VRAM tables here.
 | EHZ waterfalls | `check_ehz_waterfalls.py` | Baked PP/reflection pixels, queue deferral, independent palette clocks and SAT pressure; `--core`, `--act 0`/`1`, optional `--before-rom`/`--before-listing` |
 | S1 fireballs | `check_s1_fireballs.py` | Mirrored fixed-point arcs, independent settings/flips, maker offsets/intervals, offscreen/full/end-of-pool behavior, placement release, real CD impacts and both-player damage and all six controller-selected maker/projectile Debug presets |
 | Flame rendering | `check_fire_art.py --core CORE` | Eight EHZ/HTZ loads, six poses/four flips, both launcher orientations/four flips with exact SAT pieces, springs/spikes/monitors intact; both emitters through all 22 SMZ frames in both acts and original harmful-frame gating |
+
+`check_running_disc_shape.py` executes the assembled controller across all 256
+size pairs, both actor slots, ellipse boundaries, every signed speed setting,
+all marker angles, overlap ownership, jump/hurt/death release and unloading.
+`--before-ref REV` additionally audits migration from the matching old subtype
+format, retaining other placements and permitting the MMZ center corrections.
+The placement/word auditors follow the live 64-act index, excluding the separate
+MMZ waypoint payload. Explicit subtype bitfields retain their byte-level tests.
+
+`check_sbz_discs.py --core CORE --system-directory BIOS --zone all --sizes both
+--output REPORT --captures OUTPUT` runs normal game frames at every active
+SMZ2/MMZ2 placement. Debug stages the approach and waits for both camera axes
+and object loading; it then switches off. Damage flashing isolates hazards.
+The real shrink beam supplies miniature forms. Each scene checks repeated laps,
+a rolling lap and normal jump release. `--zone mmz` selects all four eras;
+`--era 0..3`, `--wheel INDEX` and `--player 1/2` restrict the scenes. Repeat with
+`--pal`. `--reverse`, `--width` and `--height` configure a loaded controller and
+let its ordinary constructor decode those settings once before the ride.
+These are focused placement fixtures, not controller-only act playthroughs.
+
+The native player-shape sweep also covers an empty forced-convex contact at
+every angle, both paths and arbitrary radii. It requires a release with unchanged
+position, fractions and velocity when neither adjacent quadrant has terrain.
 
 `check_metallic_madness.py --source /path/to/scddisasm --output test-results/mmz`
 also compares platform timelines, the complete curve, saw states and crusher

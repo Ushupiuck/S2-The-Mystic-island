@@ -474,7 +474,7 @@ def tunnel_paths(source):
 
 def placements(source, act):
 	"""Import completed families while preserving other editable placements."""
-	from object_layout import decode, encode, legacy_saw_subtype
+	from object_layout import decode, encode, legacy_disc_subtype, legacy_saw_subtype
 	path = f'level/objects/LV0F_{act}.bin'
 	# Expand this explicit ownership list only after runtime, art and editor data
 	# exist. Reimporting a completed family resets its authored source settings.
@@ -624,7 +624,9 @@ def placements(source, act):
 				y -= 20  # CD's foot is Y+11, the shared sign's foot is Y+31
 				sub = 4  # require the player's Y to be in the finish corridor
 			elif family == 'SpinDiscObject':
-				sub = 0x100  # the disc is already drawn by the terrain
+				assert y & 15 in (0, 1, 13)
+				y = (y + 8) & ~15  # collision cross-sections put the gear centers on this grid
+				sub = legacy_disc_subtype(0x100)  # the disc is already drawn by the terrain
 			elif family == 'InvisibleBlockObject':
 				sub = 0x11  # 32 by 32 pixels
 			elif family == 'RevolveDoorObject':

@@ -218,7 +218,12 @@ namespace MysticIsland.ObjectDefinitions
 				case "Tilt": Bits("Duration", 4, 15, "Tilt duration = (value + 1) * 16 frames."); Bits("Phase", 0, 15, "Initial phase = (value + 1) * 16 frames."); break;
 				case "Bubbles": Bits("Generator", 7, 1, "Set for a bubble generator; clear for an individual bubble.", "Individual bubble", "Generator"); Bits("Frequency / size", 0, 127, "Generator frequency, or animation ID for an individual bubble."); break;
 				case "Junction": Bits("Switch number", 0, 15, "Button that reverses junction rotation."); break;
-				case "RunningDisc": Bits("Radius", 0, 15, "Zero: 24-pixel spot orbit / 72-pixel trigger. Nonzero: 16-pixel orbit / 56-pixel trigger."); SignedNibble("Rotation speed", "High nibble scaled by $80 angular units."); break;
+				case "RunningDisc":
+					Bits("Width", 4, 15, "Full capture width = (value + 1) * 16 pixels. Terrain supplies the ride surface.");
+					Bits("Height", 0, 15, "Full capture height = (value + 1) * 16 pixels. Unequal dimensions give an ellipse.");
+					SignedNibble("Rotation speed", "Bits 12-15: signed spot speed in $80 angular units; the sign also selects ride direction.");
+					Bits("Spot", 8, 1, "Hide the moving spot when terrain supplies all the art. The editor keeps a selection marker.", "Draw spot", "Hide spot");
+					break;
 				case "Conveyor":
 					Bits("Width", 0, 15, "Full width = (value + 1) * 16 pixels.", Enumerable.Range(1, 16).Select(i => i * 16 + " pixels").ToArray());
 					Bits("Speed (pixels/frame)", 4, 7, "Speed magnitude; X flip selects leftward travel.");
@@ -450,8 +455,8 @@ namespace MysticIsland.ObjectDefinitions
 		private void SignedNibble(string name, string description)
 		{
 			properties.Add(new PropertySpec(name, typeof(int), "Object settings", description, null,
-				obj => ((Subtype(obj) >> 4) & 7) - ((Subtype(obj) >> 4) & 8),
-				(obj, value) => SetSubtype(obj, (ushort)((Subtype(obj) & ~0xF0) | (((int)value & 15) << 4)))));
+				obj => ((Subtype(obj) >> 12) & 7) - ((Subtype(obj) >> 12) & 8),
+				(obj, value) => SetSubtype(obj, (ushort)((Subtype(obj) & ~0xF000) | (((int)value & 15) << 12)))));
 		}
 		private static int HogMode(int subtype)
 		{
@@ -754,6 +759,7 @@ namespace MysticIsland.ObjectDefinitions
 					int height = (subtype & 0x80) == 0 ? 48 : 112;
 					Sprite belt = Outline(((subtype & 15) + 1) * 16, height); belt.Offset(0, -height / 2); return belt;
 				case "InvisibleSolid": return Outline(((subtype >> 4) + 1) * 16, ((subtype & 15) + 1) * 16);
+				case "RunningDisc": return (subtype & 0x100) != 0 ? Outline(16, 16) : At(frames, data.Frame);
 				case "PullChain":
 					int chainLength = ((subtype >> 8) & 15) * 16 + ((subtype & 128) != 0 ? (subtype & 127) * 8 : 0);
 					int chainLinks = (chainLength + 15) / 16;
@@ -910,7 +916,20 @@ namespace MysticIsland.ObjectDefinitions
 				if (sawMode == 3) return Travel(-96, 0, 0, 0);
 				if (sawMode == 4) return Travel(0, obj.XFlip ? -128 : -48, 0, obj.XFlip ? -80 : 0);
 			}
-			if (behavior == "RunningDisc") return Outline((movement == 0 ? 72 : 56) * 2, (movement == 0 ? 72 : 56) * 2);
+			if (behavior == "RunningDisc")
+			{
+				int subtype = Subtype(obj), width = (((subtype >> 4) & 15) + 1) * 16, height = ((subtype & 15) + 1) * 16;
+				BitmapBits discEllipse = new BitmapBits(width + 1, height + 1);
+				int previousX = width, previousY = height / 2;
+				for (int angle = 1; angle <= 256; angle++)
+				{
+					double phase = angle * Math.PI / 128;
+					int x = (int)Math.Round((Math.Cos(phase) + 1) * width / 2), y = (int)Math.Round((Math.Sin(phase) + 1) * height / 2);
+					discEllipse.DrawLine(LevelData.ColorYellow, previousX, previousY, x, y);
+					previousX = x; previousY = y;
+				}
+				return new Sprite(discEllipse, -width / 2, -height / 2);
+			}
 			if (behavior != "Teleporter" && behavior != "MMZPipe") return null;
 			int routeIndex = Subtype(obj) & (behavior == "MMZPipe" ? 63 : 7);
 			if (behavior == "MMZPipe" && (routeIndex == 0 || routeIndex * 2 >= ByteConverter.ToUInt16(routes, 0)))

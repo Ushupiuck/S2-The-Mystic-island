@@ -273,8 +273,42 @@ class CheckSonLVLObjects
 		CheckTerrainLayout();
 		CheckPlatformMounts();
 		CheckMMZFloors(previewDirectory);
+		CheckRunningDiscs();
 		if (previewDirectory != null) Preview(previewDirectory);
 		Console.WriteLine("PASS " + name + " (" + LevelData.Objects.Count + " placements)");
+	}
+
+	static void CheckRunningDiscs()
+	{
+		ObjectDefinition definition;
+		if (!LevelData.ObjTypes.TryGetValue(0xA1, out definition)) return;
+		var entry = NewEntry(0xA1, 0xA788, true, true, true);
+		byte[] before = entry.GetBytes();
+		string[] names = { "Width", "Height", "Rotation speed", "Spot" };
+		int[] values = { 15, 2, -8, 0 };
+		int[] words = { 0xA7F8, 0xA7F2, 0x87F2, 0x86F2 };
+		for (int i = 0; i < names.Length; i++)
+		{
+			definition.CustomProperties.Single(p => p.Name == names[i]).SetValue(entry, values[i]);
+			byte[] actual = entry.GetBytes();
+			if (SonicRetro.SonLVL.API.ByteConverter.ToUInt16(actual, 6) != words[i] || !actual.Take(6).SequenceEqual(before.Take(6)))
+				Fail("Running-disc setting changed unrelated bits: " + names[i]);
+		}
+		for (int size = 0; size < 256; size++)
+		{
+			var probe = NewEntry(0xA1, (ushort)(0xA700 | size));
+			Sprite overlay = definition.GetDebugOverlay(probe);
+			int width = ((size >> 4) + 1) * 16, height = ((size & 15) + 1) * 16;
+			if (overlay == null || overlay.Width != width + 1 || overlay.Height != height + 1)
+				Fail("Running-disc ellipse has incorrect dimensions: " + size);
+			else
+			{
+				BitmapBits bitmap = overlay.GetBitmap();
+				if (bitmap[0, 0] != 0 || bitmap[width / 2, 0] != LevelData.ColorYellow
+					|| bitmap[0, height / 2] != LevelData.ColorYellow || bitmap[width, height / 2] != LevelData.ColorYellow
+					|| bitmap[width / 2, height] != LevelData.ColorYellow) Fail("Running-disc overlay is not an ellipse: " + size);
+			}
+		}
 	}
 
 	static void CheckMMZFloors(string previewDirectory)

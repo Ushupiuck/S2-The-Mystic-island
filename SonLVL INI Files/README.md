@@ -110,7 +110,7 @@ the complete serialized word, including when calculating movement overlays.
 | `$7E` | Signpost | Bit 0: placed / sky drop. A placed sign launches into the falling mode on a grounded rightward crossing at 8px/update or faster. Bit 1 selects the SMZ2 Mecha trap; its true falling sign appears after the fight. Higher bits remain reserved. |
 | `$7D` | Hidden bonus | `$01`: 10000; `$02`: 1000; `$03`: 100 points. |
 | `$A0` | Junction | Low nibble: reversing switch number. |
-| `$A1` | Running disc | Low nibble: radius; signed high nibble: rotation speed. |
+| `$A1` | Running disc | Independent width/height in 16-pixel steps (16–256 px), signed rotation speed in bits 12–15, and hidden-spot bit 8. The overlay shows the actual capture ellipse. See [runtime settings](../docs/Objects.md#running-discs). |
 | `$A2` | Terrain conveyor | Low nibble: full width / 16 minus one (16–256 px); bits 4–6: speed magnitude (0–7 px/frame); bit 7: 48/112 px height. X flip selects leftward travel. The rectangle extends upward from its origin; adjacent rectangles can cover uneven terrain. |
 | `$A3` | Spinning platform / trapdoor | Bit 7: object type; low nibble: spin phase / trapdoor delay; bits 4–6: spin synchronization period. |
 | `$A4` | Saw | Movement in bits 8–11, speed or timer value in bits 0–3, timer on bit 4 and far start on bit 7. Select vertical, diagonal and clocked/crossing presets via the word properties. See [shared saws](../docs/Objects.md#shared-saws). |
@@ -157,6 +157,8 @@ all four flips, check property round trips and verify byte-exact placement
 serialization. It also rejects duplicate C# cache names and fallback definitions,
 checks property-grid value conversion, and checks the path switcher's bit
 preservation, sizes and numbered markers.
+Running-disc checks cover every width/height pair, elliptical overlays and
+property edits that preserve speed, visibility, reserved bits and placement flags.
 Optional contact sheets show each zone's object picker previews.
 
 Compile the checker beside `SonLVLAPI.dll` and its dependencies, then run:
@@ -177,6 +179,8 @@ build and a fresh `dllcache` directory: Release builds compile object definition
 in parallel, unlike Debug builds. Each C# object ID deliberately has its own
 `codetype` wrapper in `Common/RuntimeObject.cs` so concurrent compiles write to
 different cache files. Zone overrides reuse their ID's type after list merging.
+The running-disc cache is omitted so a fresh checkout compiles its current
+word settings. Its rebuilt cache stays local; the C# definitions are authoritative.
 The marker art in `Common/pathswapper-art.nem` comes from SonLVL's S3&K INIs;
 it is editor-only and does not change the game's graphics.
 

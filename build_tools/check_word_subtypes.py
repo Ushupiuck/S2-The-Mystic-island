@@ -9,6 +9,7 @@ import subprocess
 
 from native_test_core import Manager, UC_M68K_REG_A2
 from object_layout import decode, convert_s3k
+from check_object_layouts import ZONES
 
 ROOT = Path(__file__).resolve().parent.parent
 parser = argparse.ArgumentParser(description=__doc__)
@@ -41,7 +42,7 @@ for label, filename in [('Art_WaterSplash', 'art/uncompressed/Water splash.unc')
 	assert rom[m.s[label]:m.s[label] + len(raw)] == raw, 'ROM/listing mismatch: ' + label
 
 converted = 0
-for path in sorted((ROOT / 'level/objects').glob('*.bin')):
+for path in (ROOT / f'level/objects/{name}_{act}.bin' for name in ZONES for act in range(1, 5)):
 	if args.before_ref:
 		old = subprocess.check_output(['git', 'show', args.before_ref + ':level/objects/' + path.name], cwd=ROOT)
 		assert path.read_bytes() == convert_s3k(old), path.name
@@ -100,14 +101,27 @@ spawned = [obj for obj in m.pool() if m.get(obj, 'code')]
 assert len(spawned) == 1 and m.get(spawned[0], 'obSubtype') == 0xCAFE
 assert not m.get(spawned[0], 'respawn_addr', 2)
 
-# No live or WIP handler may silently access only one byte of the shared word.
+# Numeric parameters use the complete word. Explicit low-byte fields and
+# memory-bit operations preserve the other byte. These two shared formats also
+# declare a high-byte mode/filter; do not mistake their deliberate slices for
+# a truncated numeric parameter.
+high_byte_fields = {
+	'objects/Enemies/AE Bomb.asm': r'\b(?:cmpi\.b\s+#2,|tst\.b\s+)obSubtype\(a0\)',
+	'_inc/Object Collision.asm': r'\bmove\.b\s+obSubtype\(a0\),d0',
+}
+byte_fields = 0
 for path in [ROOT / 'md-main.asm', *(ROOT / 'objects').rglob('*.asm'), *(ROOT / '_inc').rglob('*.asm')]:
 	for number, line in enumerate(path.read_text(encoding='latin1').splitlines(), 1):
 		code = line.split(';')[0]
 		if 'obSubtype' in code:
-			assert not re.search(r'\b\w+\.b\b|\b(?:btst|bset|bclr|bchg)\b', code), (path, number, code)
+			if not re.search(r'\b\w+\.b\b|\b(?:btst|bset|bclr|bchg)\b', code):
+				continue
+			bitfield = re.search(r'\b(?:btst|bset|bclr|bchg)\s+#([0-7]),\s*obSubtype(?:\+1)?\(a[0-6]\)', code)
+			high_field = high_byte_fields.get(path.relative_to(ROOT).as_posix())
+			assert bitfield or 'obSubtype+1' in code or (high_field and re.search(high_field, code)), (path, number, code)
+			byte_fields += 1
 
 print(json.dumps({'fixed_MD_symbols': len(fixed), 'converted_placements': converted,
 					'era_mask_cases': time_cases, 'per_era_state': True,
 					'word_handler_parameters': True, 'word_debug_spawn': True,
-					'all_handler_accesses_are_words': True}, indent=2))
+					'explicit_byte_field_accesses': byte_fields}, indent=2))

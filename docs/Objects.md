@@ -213,6 +213,45 @@ Place the line just outside the low roof. An accepted crossing keeps the
 feet fixed while it changes the player's radii. Debug uses the shared ring
 marker. SonLVL shows the full line and an arrow for its inward direction.
 
+## Running discs
+
+`$A1` controls the terrain wheels in Scrap Madness and Metallic Madness. The
+level supplies the solid wheel and its art; the object supplies attachment,
+surface-speed limits and an optional orbiting spot. Changing its dimensions
+changes the capture ellipse and spot orbit. It does not resize the terrain.
+
+The word subtype is `SSSS ---H XXXX YYYY`:
+
+| Bits | Setting |
+| --- | --- |
+| 0–3 | Full capture height: `(value + 1) * 16` pixels |
+| 4–7 | Full capture width: `(value + 1) * 16` pixels |
+| 8 | Hide the spot when the terrain supplies all the art |
+| 9–11 | Reserved, preserved |
+| 12–15 | Signed spot speed, `-8..7`, in `$80` angular units per update |
+
+Negative speed selects counterclockwise riding; zero or positive selects
+clockwise. Each direction retains the original 4–15 pixels/update surface-speed
+limits. `$4088` is the original 144×144 SMZ controller, `$C088` reverses it,
+and `$0188` is the hidden MMZ preset. Each axis supports 16–256 pixels.
+MMZ2 controller centers follow the actual collision cross-sections; its importer
+retains those alignment corrections.
+
+A rectangular reject precedes the exact ellipse test. Equal radii use a cheaper
+circle test; the constructor caches the comparison limit and owner token.
+Each actor has an independent attachment byte. Airborne/hurt actors and points
+outside the ellipse cannot acquire its minimum speed. An overlapping controller
+keeps the current owner, and releasing or unloading one clears only its own
+token. Tails's existing shared-disc following continues to use that token.
+
+Construction selects a visible or hidden routine pointer once. The live entries
+have explicit rider passes, avoiding table dispatch, visibility tests and a
+shared-helper call each update. Hidden controllers skip sprite/orbit work.
+The visible entry checks unload before moving its spot. Its orbit radius on
+each axis is `max(0, capture_radius / 2 - 12)`, preserving the original 24/16-pixel
+orbits for 144/112-pixel controllers. Bounded signed-word sine products retain
+the original negative rounding.
+
 ## Shared checkpoint and time poles
 
 `$79` is the single placement ID for checkpoints, PAST posts and FUTURE posts.

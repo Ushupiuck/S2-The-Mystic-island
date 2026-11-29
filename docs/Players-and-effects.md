@@ -36,6 +36,12 @@ ceilings use X speed; walls use Y speed. A slow character leaves an abrupt drop
 instead of walking down it with a stale flat angle. Airborne contact then supplies
 the landing angle for slope acceleration and sliding. Running discs retain their
 explicit `stick_to_convex` override; this is shared character physics, not AI.
+When an attached disc's pair finds empty space near a quadrant seam, the CD
+executor tries the neighboring quadrant. It accepts real support within the
+existing fourteen-pixel contact limit and with less than a 45-degree normal
+change. Neither pair finding support releases the actor without translating
+them by the empty scan's distance. Ground-pair phase uses the normal radius on
+all four axes; airborne waist probes retain their distinct width-plus-one reach.
 
 An uphill floor tangent reaching horizontal support can release before that
 ordinary reach limit, in the existing discontinuous-angle branch (`$20` or more,
@@ -291,7 +297,8 @@ CD puts its ceiling probe in shared `SolidObject` after the object's Y movement.
 Its top-solid entry goes through the same path. CD checks the object's vertical
 speed and uses one center probe. [Sonic CD solid-object routine](https://github.com/sonicretro/scddisasm/blob/791253ba1922d7c4142a40975860d1b3bb37b9f7/src/common/solid_object.asm#L279-L351).
 
-Running discs perform a rectangular reject followed by circular capture.
+Running discs use the configurable capture ellipse and ownership described
+under [running discs](Objects.md#running-discs).
 Terrain conveyors apply one push per player/frame using `conveyor_applied`.
 The wheel is a separate carrier with independent ordinary payload objects;
 its `WheelPayloads` table owns routine, vertical offset, subtype and facing.

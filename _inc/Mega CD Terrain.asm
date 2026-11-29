@@ -248,6 +248,12 @@ MCD_SubAnglePos:
 		move.b	(a1,d0.w),d7
 		move.b	obTopSolidBit(a0),d5
 		bsr.w	MCD_SubDirectionalPair
+		tst.b	stick_to_convex(a0)
+		beq.s	.angle
+		bsr.w	MCD_SubConvexPair
+		tst.w	d6
+		bmi.w	.detach
+.angle:
 		cmp.b	obAngle(a0),d3
 		beq.s	.distance		; a matching normal needs no clamp or write
 		tst.b	stick_to_convex(a0)
@@ -891,6 +897,66 @@ MCD_SubForwardFinish:
 .direct:
 		addq.w	#4,sp
 		bra.w	MCD_SubTerrainResult
+
+; A tight convex arc can leave both sensors in the old quadrant just before
+; its 45-degree seam. Retry the neighboring quadrant only after a truly empty
+; scan, accepting nearby real support with a continuous surface angle. The
+; forced-attachment flag must never turn an empty scan into a 16px translation.
+; D6.w returns zero on real support, -1 when neither quadrant found it.
+MCD_SubConvexPair:
+		; Ground pairs reach the normal radius on every axis. Airborne waist
+		; probes instead use tangent radius + 1, so their phase helper differs.
+		move.w	obY(a0),d6
+		btst	#6,d7
+		beq.s	.axis
+		move.w	obX(a0),d6
+.axis:
+		tst.b	d7
+		beq.s	.positive
+		cmpi.b	#$C0,d7
+		beq.s	.positive
+		sub.w	a5,d6
+		not.w	d6
+		bra.s	.phase
+.positive:
+		add.w	a5,d6
+.phase:
+		andi.w	#$F,d6
+		neg.w	d6
+		addi.w	#$1F,d6
+		cmp.w	d6,d1
+		blt.s	.supported
+		movem.l	d0-d3/d7/a1,-(sp)
+		move.w	(MCD_TerrainPrimary_Sub).l,-(sp)
+		move.b	obAngle(a0),d6
+		sub.b	d7,d6
+		bmi.s	.previous
+		addi.b	#$40,d7
+		bra.s	.query
+.previous:
+		subi.b	#$40,d7
+.query:
+		bsr.w	MCD_SubDirectionalPair
+		cmpi.w	#-$E,d1
+		blt.s	.miss
+		cmpi.w	#$E,d1
+		bgt.s	.miss
+		move.b	d3,d6
+		sub.b	obAngle(a0),d6
+		bpl.s	.delta
+		neg.b	d6
+.delta:
+		cmpi.b	#$20,d6
+		bhs.s	.miss
+		lea	26(sp),sp
+.supported:
+		moveq	#0,d6
+		rts
+.miss:
+		move.w	(sp)+,(MCD_TerrainPrimary_Sub).l
+		movem.l	(sp)+,d0-d3/d7/a1
+		moveq	#-1,d6
+		rts
 
 MCD_SubCheckRoomOverhead:
 		terrainshape

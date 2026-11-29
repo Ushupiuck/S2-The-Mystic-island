@@ -49,6 +49,11 @@ def legacy_saw_subtype(subtype, metal=False):
 	return reserved | (0, 0x0301, 0x0401, 0x0501, 0x0601, 0, 0, 0)[subtype & 7]
 
 
+def legacy_disc_subtype(subtype):
+	"""Keep S1's two gear sizes, signed speed and the shared hidden-spot bit."""
+	return (subtype & 0x100) | ((subtype & 0xF0) << 8) | (0x66 if subtype & 15 else 0x88)
+
+
 def convert_legacy_saws(data, metal=False):
 	rows = decode(data)
 	legacy_mask = 0xF180 if metal else 0xF007

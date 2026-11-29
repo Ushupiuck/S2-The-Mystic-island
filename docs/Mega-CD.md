@@ -163,6 +163,10 @@ scans preserve coordinates, step and solidity so the second sensor only moves
 across the span. Ground attachment, jump clearance and growth share the four
 paired implementations. Single-object floor/wall requests do not pay for this
 player shape setup.
+The running-disc convex override retries the neighboring ground quadrant only
+after an empty scan, with nearby continuous support required. This stays inside
+the existing `AnglePos` request. Its phase follows the ground pair's normal
+radius, independently of the airborne waist-sweep geometry.
 `MCD_TerrainRoomInFront` has its own executor, `MCD_SubTerrainForward`, reading
 the existing packet in place. Ordinary hits and same-tile misses skip the
 scratch-SST copy and second dispatch. A crossed-tile miss uses the directional

@@ -289,6 +289,8 @@ Debug_SMZ:	dc.w (Debug_SMZ_End-Debug_SMZ-2)/DebugEntry_size
 Debug_SMZ_End:
 
 Debug_SMZIndoor:	dc.w (Debug_SMZIndoor_End-Debug_SMZIndoor-2)/DebugEntry_size
+	dbug	Map_SMZ_Disc,	SMZ_RunningDisc,	$4088,	0,	ArtTile_SMZ_Atlas
+	dbug	Map_SMZ_Disc,	SMZ_RunningDisc,	$C088,	0,	ArtTile_SMZ_Atlas
 	dbug	Map_Obj26,	Monitor,	MonitorType_Rings,	2,	make_art_tile(ArtTile_Monitor,0,0)	; Rings
 	dbug	Map_Obj26,	Monitor,	MonitorType_Shield,	3,	make_art_tile(ArtTile_Monitor,0,0)	; Shield
 	dbug	Map_Obj26,	Monitor,	MonitorType_Invincibility,	8,	make_art_tile(ArtTile_Monitor,0,0)	; Invincibility
@@ -375,6 +377,7 @@ Debug_MMZ1_End:
 
 ; MMZ2 common/implemented object families; remaining mechanisms are being ported.
 Debug_MMZ2:	dc.w (Debug_MMZ2_End-Debug_MMZ2-2)/DebugEntry_size
+	dbug	Map_Ring,	SMZ_RunningDisc,	$0188,	0,	make_art_tile(ArtTile_Ring,1,0)
 	dbug	Map_Ring,	Ring,	0,	0,	make_art_tile(ArtTile_Ring,1,0)
 	dbug	Map_Obj26,	Monitor,	MonitorType_Rings,	2,	ArtTile_Monitor
 	dbug	Map_Obj26,	Monitor,	MonitorType_Shield,	3,	ArtTile_Monitor

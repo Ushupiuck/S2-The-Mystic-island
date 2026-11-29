@@ -31,7 +31,8 @@ def native_checks(rom, listing):
 		air_walls=0, air_planes=0, air_slopes=0, air_thin_floors=0,
 		crest_release=0, inclines=0, continuing_curves=0, smooth_normals=0,
 		air_empty=0, air_thin_walls=0, air_thin_ceilings=0, air_stacked=0,
-		growth_thin=0, growth_empty=0, roll_wall=0, forward_thin=0, forward_empty=0, air_cached_angles=0)
+		growth_thin=0, growth_empty=0, roll_wall=0, forward_thin=0, forward_empty=0, air_cached_angles=0,
+		convex_empty=0)
 	# The last two shapes are deliberately outside the character presets.
 	shapes = ((19, 9), (15, 9), (14, 7), (10, 5), (8, 5), (12, 3), (23, 11))
 	actors = ('v_player', 'v_player2')
@@ -621,6 +622,22 @@ def native_checks(rom, listing):
 	# floor/wall/ceiling angle. The old false landing unfolded a ball in empty
 	# space and could cancel horizontal speed while giving it a running pose.
 	geometry([0]*64)
+	# A disc's force-attachment flag can extend reach to real terrain, but an
+	# empty primary/neighbor pair must detach without moving the actor by the
+	# empty scan's distance. Cover all quadrant seams and arbitrary live radii.
+	for who, (h, w), path, angle in product(actors, shapes, (12, 14), range(256)):
+		x, y = 600+angle%16, 600+(angle//16)%16
+		actor(who, h, w, x, y, angle=angle, path=path)
+		n.put(who, 'stick_to_convex', 1)
+		n.put(who, 'obVelX', 0x678, 2)
+		n.put(who, 'obVelY', -0x3AB, 2)
+		n.act('AnglePos', who)
+		assert n.get(who, 'obStatus') & 2, ('convex empty', who, h, w, path, angle)
+		assert tuple(n.get(who, f, z) for f, z in (('obX', 2), ('obY', 2),
+			('obXSub', 2), ('obYSub', 2), ('obAngle', 1), ('obVelX', 2), ('obVelY', 2))) == (
+			x, y, 0x3579, 0x2468, angle, 0x678, -0x3AB & 65535)
+		n.put(who, 'stick_to_convex', 0)
+		counts['convex_empty'] += 1
 	for who, miniature, path, cached, vx, vy in product(actors, (False, True),
 			(12, 14), (0, 0x40, 0x80, 0xC0), (-0x600, 0x600), (0x1000, 0x1080, 0x1100, 0x2400, 0x4000)):
 		h, w = (8, 5) if miniature else (14, 7)

@@ -93,7 +93,7 @@ try:
 		clear_queue();water_pair();assert queued_bytes()==256
 		record('full DMA queue retries the complete water frame')
 	# Exact circular disc acquisition, with the real player handler for each actor.
-	g.restore(stage);isolate(g);disc=spawn(g,'SMZ_RunningDisc',0x180,0x400,0x80)
+	g.restore(stage);isolate(g);disc=spawn(g,'SMZ_RunningDisc',0x180,0x400,0x8088)
 	g.write('Camera_X_pos',0x100,2);act('SMZ_Disc_Main',disc)
 	dbase=g.save();cases=0
 	for who in ('v_player','v_player2'):

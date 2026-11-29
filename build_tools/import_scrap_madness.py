@@ -17,7 +17,7 @@ from sprite_palette import ENEMY_FROM_LEGACY, remap_line
 from terrain_collision import read_bank, remap_geometry, S1_BANK_FILES
 
 ROOT = Path(__file__).resolve().parents[1]
-from object_layout import encode, legacy_saw_subtype, with_timezones
+from object_layout import encode, legacy_disc_subtype, legacy_saw_subtype, with_timezones
 # Source IDs which already have a compatible Mystic Island implementation.
 OBJECTS = {0x0D: 0x7E, 0x15: 0x17, 0x1E: 0x21, 0x26: 0x12,
            0x2A: 0x30, 0x32: 0xAF, 0x41: 0x14, 0x52: 0xAD,
@@ -334,55 +334,57 @@ def geometry(source, write_metadata=True):
 
 
 def placements(source):
-    report = []
-    for act in (1,2):
-        name = 'sbz1 (REV01).bin' if act == 1 else 'sbz2.bin'
-        data = (source/'objpos'/name).read_bytes()
-        objects, rings = [], []
-        for x,y,oid,subtype in struct.iter_unpack('>HHBB',data):
-            if x == 65535:
-                break
-            oid &= 127
-            if oid == 0x25:
-                dx,dy = RING_STEPS[subtype>>4]
-                for n in range(min(subtype&7,6)+1):
-                    rings.append((x+n*dx,(y&0xFFF)+n*dy))
-                continue
-            if oid == 0x6F and subtype & 128:
-                group = (source/f'objpos/platforms/sbz1pf{(subtype&127)+1}.bin').read_bytes()
-                count = struct.unpack_from('>H',group)[0]+1
-                assert len(group) in (count*6+2,count*6+8)
-                px,py,psub = struct.unpack_from('>HHH',group,2)
-                # One placement owns the original loop. Its center is relative;
-                # do not expand eight absolute-position children into the layout.
-                objects.append((px+108,(py-24)|0x8000,OBJECTS[oid],0x80))
-                continue
-            assert oid in OBJECTS, hex(oid)
-            if oid == 0x15:
-                subtype = 0x70 | (subtype & 15)  # full spikeball; $5x retains a solid top
-            if oid == 0x26:
-                # S1 has unused high-nibble monitor variants; decode the item.
-                subtype = {0:0,1:0,2:9,3:6,4:2,5:7,6:1,7:0,8:0}[subtype & 15]
-            if oid == 0x32:
-                subtype &= 15   # original SBZ switches use normal press behavior
-                assert (y & 0xF) in (8, 11)
-                y = (y & ~0xF) + 16 - 5  # shared switch mapping ends at the next floor row
-            if act == 2 and oid == 0x0D:
-                subtype = 2     # SMZ2's original sign now starts the Mecha trap
-            if OBJECTS[oid] == 0xA4:
-                subtype = legacy_saw_subtype(subtype)
-            # S1 flags are Y bits 14/15; S3&K uses bits 13/14.
-            objects.append((x,(y&0xFFF)|((y&0xC000)>>1),OBJECTS[oid],subtype))
-        objects = sorted(row for row in objects if row not in CRUSHER_CEILINGS[act])
-        rings = sorted(set(rings))
-        assert len(rings) <= 254, len(rings)
-        assert len(objects) <= 768
-        (ROOT/f'level/objects/SMZ_{act}.bin').write_bytes(
-            encode(with_timezones(row) for row in objects))
-        (ROOT/f'level/rings/SMZ_{act}.bin').write_bytes(
-            b''.join(struct.pack('>HH',*row) for row in rings) + b'\xFF\xFF')
-        report.append({'act':act,'objects':len(objects),'rings':len(rings)})
-    return report
+	report = []
+	for act in (1,2):
+		name = 'sbz1 (REV01).bin' if act == 1 else 'sbz2.bin'
+		data = (source/'objpos'/name).read_bytes()
+		objects, rings = [], []
+		for x,y,oid,subtype in struct.iter_unpack('>HHBB',data):
+			if x == 65535:
+				break
+			oid &= 127
+			if oid == 0x25:
+				dx,dy = RING_STEPS[subtype>>4]
+				for n in range(min(subtype&7,6)+1):
+					rings.append((x+n*dx,(y&0xFFF)+n*dy))
+				continue
+			if oid == 0x6F and subtype & 128:
+				group = (source/f'objpos/platforms/sbz1pf{(subtype&127)+1}.bin').read_bytes()
+				count = struct.unpack_from('>H',group)[0]+1
+				assert len(group) in (count*6+2,count*6+8)
+				px,py,psub = struct.unpack_from('>HHH',group,2)
+				# One placement owns the original loop. Its center is relative;
+				# do not expand eight absolute-position children into the layout.
+				objects.append((px+108,(py-24)|0x8000,OBJECTS[oid],0x80))
+				continue
+			assert oid in OBJECTS, hex(oid)
+			if oid == 0x15:
+				subtype = 0x70 | (subtype & 15)  # full spikeball; $5x retains a solid top
+			if oid == 0x26:
+				# S1 has unused high-nibble monitor variants; decode the item.
+				subtype = {0:0,1:0,2:9,3:6,4:2,5:7,6:1,7:0,8:0}[subtype & 15]
+			if oid == 0x32:
+				subtype &= 15   # original SBZ switches use normal press behavior
+				assert (y & 0xF) in (8, 11)
+				y = (y & ~0xF) + 16 - 5  # shared switch mapping ends at the next floor row
+			if act == 2 and oid == 0x0D:
+				subtype = 2     # SMZ2's original sign now starts the Mecha trap
+			if OBJECTS[oid] == 0xA4:
+				subtype = legacy_saw_subtype(subtype)
+			if OBJECTS[oid] == 0xA1:
+				subtype = legacy_disc_subtype(subtype)
+			# S1 flags are Y bits 14/15; S3&K uses bits 13/14.
+			objects.append((x,(y&0xFFF)|((y&0xC000)>>1),OBJECTS[oid],subtype))
+		objects = sorted(row for row in objects if row not in CRUSHER_CEILINGS[act])
+		rings = sorted(set(rings))
+		assert len(rings) <= 254, len(rings)
+		assert len(objects) <= 768
+		(ROOT/f'level/objects/SMZ_{act}.bin').write_bytes(
+			encode(with_timezones(row) for row in objects))
+		(ROOT/f'level/rings/SMZ_{act}.bin').write_bytes(
+			b''.join(struct.pack('>HH',*row) for row in rings) + b'\xFF\xFF')
+		report.append({'act':act,'objects':len(objects),'rings':len(rings)})
+	return report
 
 
 

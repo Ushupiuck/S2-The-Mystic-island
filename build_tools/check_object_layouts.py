@@ -22,7 +22,8 @@ def check_named_sst_fields(symbols):
 	names = set(re.findall(r'^\s*(\w+)\s*:?\s*(?:equ|=)\s*(?:\$[0-9A-Fa-f]+|\w+)',
 							constants, re.M))
 	fields = {name: offset for name, offset in symbols.items()
-				if name in names and 0 <= offset <= symbols['object_size']}
+				if name in names and name != 'object_size' and 0 <= offset <= symbols['object_size']}
+	# object_size(aN) intentionally inspects the next record, not an SST field.
 	count = 0
 	sources = [ROOT / 'md-main.asm', *sorted((ROOT / 'objects').rglob('*.asm'))]
 	for source in sources:
@@ -75,8 +76,9 @@ def main():
 		r'\*?([A-Za-z_][\w.]*)\s*:\s*([0-9A-F]+)\s+[C-]', listing)}
 	capacity = symbols['MCD_ObjectPlacementCount']
 	assert capacity == 0x300
-	layouts = {path.name: placements(path, capacity)
-				for path in sorted((ROOT / 'level/objects').glob('*.bin'))}
+	# Match the live four-act index; this directory also holds MMZ waypoints.
+	layouts = {f'{name}_{act}.bin': placements(ROOT / f'level/objects/{name}_{act}.bin', capacity)
+				for name in ZONES for act in range(1, 5)}
 	rom = args.rom.read_bytes()
 	index = symbols['ObjPos_Index']
 	debug = symbols['DebugList']
@@ -135,7 +137,9 @@ def main():
 		assert symbols['Music_StageData'] == symbols['Collision_response_list_end']
 		if 'BossFace_RAM_End' in symbols:
 			assert symbols['BossFace_ArtReady'] == symbols['Music_RAM_End']
-			assert symbols['Free_RAM_Start'] == symbols['BossFace_RAM_End']
+			assert symbols['TimeWarp_Target'] == symbols['BossFace_RAM_End']
+			assert symbols['Art_TwinWalker'] == symbols['TimeWarp_RingFlags_End']
+			assert symbols['Free_RAM_Start'] == symbols['Art_TwinWalker_End']
 		else:
 			assert symbols['Free_RAM_Start'] == symbols['Music_RAM_End']
 	else:
