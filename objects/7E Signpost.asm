@@ -43,6 +43,15 @@ Signpost:
 		cmpi.w	#224+(Map_Signpost_height+16)*2,d0
 		bhs.s	.return
 .stream:
+		cmpi.w	#id_SMZ<<8,(Current_ZoneAndAct).w
+		bne.s	.art_ready
+		cmpi.w	#$FFFF,(SMZ_SmokeStop1).w
+		beq.s	.art_ready
+		; Approaching from below may expose this sign while the vents remain
+		; visible. Only the X/Y route trigger may retire them; wait for its
+		; final blanks to reach VRAM before claiming their shared bank.
+		rts
+.art_ready:
 		moveq	#0,d0
 		move.b	obFrame(a0),d0
 		lea	(DPLC_Signpost).l,a2
@@ -51,7 +60,7 @@ Signpost:
 		move.l	#Art_Signpost,d6
 		jsr	(Load_DynamicPLC).l
 		bcs.s	.return
-		st	(Signpost_ArtActive).w	; retire overlapping SMZ smoke uploads
+		st	(Signpost_ArtActive).w	; claim the retired smoke bank in outdoor SMZ
 		jmp	(DisplaySprite).l
 .return:
 		rts

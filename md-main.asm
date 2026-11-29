@@ -11740,14 +11740,77 @@ Animate_SMZ:
 		beq.w	Dynamic_Null
 		tst.b	(Signpost_ArtActive).w	; end sign replaces both outdoor smoke banks
 		bne.w	Dynamic_Null
+		cmpi.w	#$FFFF,(SMZ_SmokeStop1).w
+		beq.w	Dynamic_Null
+		tst.w	(SMZ_SmokeStop1).w
+		bne.s	.finish
+		cmpi.w	#$1E08,(v_player+obX).w	; entrance to the upper finish route
+		blo.w	Dynamic_Normal
+		cmpi.w	#$034C,(v_player+obY).w	; this height and every route above it
+		bgt.w	Dynamic_Normal
+		bsr.w	SMZ_RequestSmokeStop
+.finish:
+		movem.l	d4/a4,-(sp)
+		lea	AnimCue_SMZ_Vent1(pc),a2
+		lea	(Anim_Counters).w,a3
+		lea	(SMZ_SmokeStop1).w,a4
+		bsr.s	.vent
+		lea	AnimCue_SMZ_Vent2(pc),a2
+		lea	(Anim_Counters+2).w,a3
+		lea	(SMZ_SmokeStop2).w,a4
+		bsr.s	.vent
+		movem.l	(sp)+,d4/a4
+		rts
+.vent:
+		tst.b	(a4)
+		bpl.s	.active
+		st	(a4)			; its blank crossed VBlank before this animation pass
+		rts
+.active:
+		; Do not advance a retiring script if its next DMA could be dropped.
+		; Reserve both slots in case the twelve tiles cross a 128 KB boundary.
+		move.w	(VDP_Command_Buffer_Slot).w,d0
+		addi.w	#DMAEntry.len*2,d0
+		cmpi.w	#VDP_Command_Buffer_Slot,d0
+		bhi.s	.return
+		move.b	1(a3),d4		; retain the old next-frame index across DMA
+		moveq	#0,d6			; run one script at its existing counter
+		bsr.w	Dynamic_Normal_Scripts
+		cmpi.b	#8,d4
+		bne.s	.return
+		cmpi.b	#1,-1(a3)		; wrapping 8 -> 1 queued the blank first entry
+		bne.s	.return
+		move.b	#$80,(a4)		; leave one VBlank before the sign may claim it
+.return:
+		rts
+
+; Latch both vents independently. A vent already idling on blank starts its
+; last puff now rather than waiting out another long idle period. The region
+; test runs every update, including Debug travel and shortcuts from above.
+SMZ_RequestSmokeStop:
+		tst.w	(SMZ_SmokeStop1).w
+		bne.s	.return
+		move.w	#$0101,(SMZ_SmokeStop1).w
+		cmpi.b	#1,(Anim_Counters+1).w
+		bhi.s	.second
+		move.w	#1,(Anim_Counters).w	; timer zero, next entry is the first visible puff
+.second:
+		cmpi.b	#1,(Anim_Counters+3).w
+		bhi.s	.return
+		move.w	#1,(Anim_Counters+2).w
+.return:
+		rts
 
 Dynamic_Normal:
 		lea	(Anim_Counters).w,a3
 Dynamic_Normal_AtCounter:			; also used by the S1 background's palette-clocked art
 ;.customCounters:
 		move.w	(a2)+,d6	; Get number of scripts in list
-		bmi.s	.exit		; If there's none, bail
+		bmi.s	Dynamic_Normal_Scripts.exit	; If there's none, bail
 
+; a2 = first script, a3 = its counter, d6 = number of scripts minus one.
+; The SMZ retirement pass calls this entry for each vent still finishing.
+Dynamic_Normal_Scripts:
 .loop:
 		subq.b	#1,(a3)		; Tick down frame duration
 		bcc.s	.nextscript	; If frame isn't over, move on to next script
@@ -11980,6 +12043,7 @@ AnimCue_HPZ:	zoneanimstart
 
 AnimCue_SMZ:	zoneanimstart
 		; Smoke vent 1
+AnimCue_SMZ_Vent1:
 		zoneanimdecl	-1, Art_SMZSmoke, ArtTile_SMZ_Smoke1, 8, 12
 		dc.b	$54,$B3
 		dc.b	0,7
@@ -11991,6 +12055,7 @@ AnimCue_SMZ:	zoneanimstart
 		dc.b	$48,7
 		even
 		; Smoke vent 2
+AnimCue_SMZ_Vent2:
 		zoneanimdecl	-1, Art_SMZSmoke, ArtTile_SMZ_Smoke2, 8, 12
 		dc.b	$54,$77
 		dc.b	0,7

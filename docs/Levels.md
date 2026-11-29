@@ -891,6 +891,18 @@ occupy `$4C5-$4D0` and `$4D1-$4DC`. Act 2 reuses that space for 22 Kemusi tiles
 at `$4C5-$4DA` and does not run smoke uploads there. Act 1 uses Caterkiller;
 act 2 adds Kemusi. These lifetimes must remain exclusive.
 
+SMZ1 latches smoke retirement when the primary player's X is at least `$1E08`
+and Y is at most `$034C`, including routes above that height and Debug travel.
+Passing that X below the cutoff leaves the visible lower-route smoke running.
+Each vent completes its current puff and uploads its blank frame before
+stopping. An idle vent starts one final puff immediately. Retirement does not
+reverse on backtracking; normal level-variable clearing resets it on entry.
+The two stop bytes reuse unused space after SMZ's two animation counters.
+Retiring scripts wait for enough DMA queue space instead of losing their
+last blank upload and lets VBlank apply it before handoff. The signpost waits
+for both vents. Seeing a sign early or from below cannot bypass the route
+condition or claim their shared art bank while the smoke still runs.
+
 ## Sources and regeneration
 
 | Source | Pinned revision | Use |

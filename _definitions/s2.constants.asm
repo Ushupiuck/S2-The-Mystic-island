@@ -1307,6 +1307,10 @@ Water_flag:		ds.b	1			; flag set for water
 
 f_switch:		ds.b	$10			; flags set when Sonic stands on a switch
 Anim_Counters:		ds.b	$10
+		; SMZ1 has two counter words. The next word owns vent retirement:
+		; 0 = looping, 1 = finishing, $80 = blank queued, $FF = retired.
+SMZ_SmokeStop1 = Anim_Counters+4
+SMZ_SmokeStop2 = Anim_Counters+5
 
 v_levelvariables_end:
 

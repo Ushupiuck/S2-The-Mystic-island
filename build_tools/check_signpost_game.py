@@ -275,8 +275,18 @@ def check_object_art_overlay(g, player):
 		guards = [(s['ArtTile_Springs'], s['ArtTile_Spikes']+16-s['ArtTile_Springs']),
 			(s['ArtTile_Monitor'], 24), (s['ArtTile_HUD_End'], s['vram_bg']//32-s['ArtTile_HUD_End'])]
 		before = [tiles(first, count) for first, count in guards]
+		if zone == 8 and act == 0:
+			# Enter the retirement region while retaining this isolated camera
+			# and sign placement. A post alone may not retire lower-route smoke.
+			for axis in ('X', 'Y'):
+				for bound in ('Min', 'Max'):
+					g.write(f'Camera_{bound}_{axis}_pos', g.read(f'Camera_{axis}_pos', 2), 2)
+			g.put('v_player', 'obX', 0x1E08, 2)
+			g.put('v_player', 'obY', 0x34C, 2)
 		sign = spawn(g, 'Signpost', g.read('Camera_X_pos', 2)+240, g.read('Camera_Y_pos', 2)+128)
-		for _ in range(10):
+		# Outdoor SMZ lets both smoke vents queue their final blank before
+		# handing the overlapping tiles to the post, including placed signs.
+		for _ in range(80 if zone == 8 and act == 0 else 10):
 			g.run()
 			if g.read('Signpost_ArtActive'):
 				break

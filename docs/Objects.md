@@ -803,8 +803,9 @@ non-collectible ring sparkles through `Ring_Sparkle` directly, with the first
 sparkle frame and six-update timer initialized; it never calls the ring pickup
 constructor with an obsolete routine byte.
 The 26-tile frame replaces object art at `$4C3-$4DC`, immediately before the
-springs. Successful streaming claims that space until the next level load;
-SMZ1's overlapping smoke uploads stop for that lifetime. `Signpost_ArtActive`
+springs. Successful streaming claims that space until the next level load.
+SMZ1 first waits for [both smoke vents to retire](Levels.md#scrap-madness),
+including when a placed sign is visible before the route trigger. `Signpost_ArtActive`
 reuses the former unused P2 scroll-lock byte, so no RAM or SST sizes grow.
 The former HUD-tail signpost reservation is free again.
 

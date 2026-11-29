@@ -800,8 +800,10 @@ approaches the visible viewport. The finish trigger locks the camera at the
 crossing. Monitor bodies and cached contents can stay visible beside the post.
 Its frame uses `$4C3-$4DC`, ending exactly at `ArtTile_Springs`. This borrows
 the act's object art for the finish rather than reserving a permanent bank.
-The first successful frame upload sets `Signpost_ArtActive`; SMZ1's smoke
-animation then stops uploading into the same tiles. Normal level loading
+SMZ1 first [retires both smoke vents on their blank frame](Levels.md#scrap-madness);
+the signpost defers streaming until that handoff is ready. The first successful
+frame upload sets `Signpost_ArtActive`, preventing further smoke uploads into
+the claimed tiles. Normal level loading
 clears ownership before loading the new act's object art. Seamless transitions
 would need to restore that object art after the sign leaves the screen;
 that restoration is not implemented yet.
