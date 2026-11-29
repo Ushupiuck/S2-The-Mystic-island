@@ -308,8 +308,9 @@ its complete first request before starting the sub-CPU, avoiding warm-reset race
 
 Headroom supplies four words for proposed X/Y, normal/tangent radii and the
 actor's two solidity bits. Byte eight is outward edge travel: pose growth
-supplies twice the positive normal-radius increase, while platform carry
-supplies its actual horizontal displacement. `Player_ProbeShapeRoomTravel`
+supplies twice the positive normal-radius increase, while a rider supplies
+its total horizontal movement since the last support contact, including
+walking/rolling and platform carry. `Player_ProbeShapeRoomTravel`
 accepts an explicit unsigned byte travel in `d4.w`, preserving that register.
 The command high byte specifies the outward cardinal direction.
 Duck/charge origins use the compact

@@ -500,7 +500,7 @@ MvSonicOnPtfm:
 		sub.w	obX(a0),d2
 		sub.w	d2,obX(a1)
 Object_MoveRiderXY:
-		bsr.w	Object_ResolveRiderSideCarry
+		bsr.w	Object_ResolveRiderSideMotion
 
 ; d0.w = new rider center Y. The same-height/downward path falls through.
 Object_MoveRiderY:
@@ -595,13 +595,15 @@ Object_RaiseRider:
 		movem.l	(sp)+,d1-d3
 		rts
 
-; d0.w = proposed rider Y, d2.w = old support X minus new support X.
-; Resolve every horizontal carry, even on a frame with no integer Y change.
-; Otherwise a diagonal support can bury a shoulder in a wall before its next
-; rise mistakes the side contact for a ceiling. Preserve the caller's motion
-; inputs, fractional position, velocity, pose and reciprocal ride ownership.
-Object_ResolveRiderSideCarry:
-		tst.w	d2
+; d0.w = proposed rider Y. Preserve the caller's support delta in d2.w.
+; Sweep all horizontal motion since the last supported position: the player's
+; own walk/roll plus the platform carry. A vertical lift still needs this
+; check when the rider walks into a shoulder-height wall during the rise.
+; Preserve fractional position, velocity, pose and reciprocal ride ownership.
+Object_ResolveRiderSideMotion:
+		move.l	d2,-(sp)
+		move.w	player_support_x(a1),d2
+		sub.w	obX(a1),d2
 		beq.s	.return
 		tst.b	(MCD_TerrainReady).l
 		beq.s	.return
@@ -618,6 +620,7 @@ Object_ResolveRiderSideCarry:
 		btst	#status.player.in_air,obStatus(a1)
 		beq.s	.check
 .return:
+		move.l	(sp)+,d2
 		rts
 .check:
 		movem.l	d0-d4,-(sp)
@@ -646,19 +649,19 @@ Object_ResolveRiderSideCarry:
 .shape:
 		ror.w	#8,d0			; wall normal = width, tangent = body height
 		move.w	obX(a0),d3
-		move.w	10(sp),d4		; signed old support X minus new support X
-		moveq	#$40,d1			; leftward carry
+		move.w	10(sp),d4		; signed previous rider X minus proposed rider X
+		moveq	#$40,d1			; leftward rider motion
 		tst.w	d4
 		bpl.s	.query
 		neg.w	d4
-		move.w	#$C0,d1			; rightward carry
+		move.w	#$C0,d1			; rightward rider motion
 .query:
 		jsr	(Player_ProbeShapeRoomTravel).l
 		tst.w	d1
 		bpl.s	.exchanged
 		neg.w	d4
 		cmp.w	d4,d1
-		blt.s	.exchanged		; existing overlap is not caused by this carry
+		blt.s	.exchanged		; existing overlap is not caused by this movement
 		tst.w	10(sp)
 		bmi.s	.right
 		sub.w	d1,obX(a0)
@@ -669,6 +672,7 @@ Object_ResolveRiderSideCarry:
 		exg	a0,a1
 .restore:
 		movem.l	(sp)+,d0-d4
+		move.l	(sp)+,d2
 		rts
 
 ; =============== S U B R O U T I N E =======================================
@@ -703,7 +707,7 @@ MvSonicOnSlope:
 		sub.w	obX(a0),d2
 		sub.w	d2,obX(a1)
 		move.w	d4,d0
-		bsr.w	Object_ResolveRiderSideCarry
+		bsr.w	Object_ResolveRiderSideMotion
 		movem.l	(sp)+,d3-d4
 		cmp.w	obY(a1),d1
 		bge.w	Object_PositionRider

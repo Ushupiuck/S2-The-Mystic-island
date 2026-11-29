@@ -278,11 +278,13 @@ corresponding one-way underside contact. Each actor launches independently.
 
 ### Upward rider clearance
 
-Horizontal platform carry first checks the physical body's leading side on
-the rider's terrain path, using its head, waist and foot. A duck or charge
-uses the compact body with its shifted physical center. The CD query sweeps
-the actual outward travel, so thin walls and long steps retain the first
-crossed surface. Only penetration caused by that carry is corrected; existing
+Before placement, a flat/sloped support checks the physical body's leading
+side on the rider's terrain path, using its head, waist and foot. The sweep
+starts at the last supported X, covering the player's own walk/roll plus the
+support's carry. This also runs on a purely vertical lift when the rider
+walks sideways. A duck or charge uses the compact body with its shifted
+physical center. Thin walls and long steps retain the first crossed surface.
+Only penetration caused by that combined movement is corrected; existing
 overlap cannot eject a rider sideways from a real roof. Velocity, pose and
 ride ownership remain intact. Flat/sloped supports, mounted payloads and
 wheel-carried payloads use this shared response.

@@ -19,6 +19,69 @@ ROOT = Path(__file__).resolve().parents[1]
 ORIGIN = (0x06A0, 0x0618)
 
 
+def walking_cases(g, output, probe):
+	# Reproduce the reported input: settle against the corner, then press Left.
+	# Repeat on the real diagonal return and on its purely vertical final leg.
+	boot_level(g, zone=8, act=0, player=0)
+	x, y = ORIGIN
+	seek(g, x, y)
+	support = find_support(g, 'SMZ_Girder', ('SMZ_gird_origX', 'SMZ_gird_origY'), x, y)
+	for field, value, size in (
+			('obX', (x+96)<<16, 4), ('obY', (y+48)<<16, 4),
+			('obVelX', -0x100, 2), ('obVelY', -0x40, 2),
+			('SMZ_gird_time', 96, 2), ('SMZ_gird_set', 0x18, 1),
+			('SMZ_gird_delay', 0, 2), ('obStatus', 0, 1), ('obRender', 0x84, 1)):
+		g.put(support, field, value, size)
+	set_rider(g, 'v_player', support, x+64, y+48-25, 0)
+	hold(g, 'v_player')
+	g.run(60)
+	assert g.get('v_player', 'obRoutine') == 2
+	assert g.get('v_player', 'obX', 2) == x+9
+	settled, rows = g.save(), []
+	for vertical, path, button in product((False, True), (0, 1), (6, 7)):
+		g.restore(settled)
+		if vertical:
+			for field, value, size in (
+					('obX', x<<16, 4), ('obY', (y+24)<<16, 4),
+					('obVelX', 0, 2), ('obVelY', -0x100, 2),
+					('SMZ_gird_time', 24, 2), ('SMZ_gird_set', 0x20, 1),
+					('SMZ_gird_delay', 0, 2)):
+				g.put(support, field, value, size)
+		foot = g.get(support, 'obY', 2)-25
+		set_rider(g, 'v_player', support, x+9, foot, path)
+		hold(g, 'v_player', button)
+		trace, death = [], None
+		for tick in range(24 if vertical else 64):
+			g.run()
+			assert not g.read('v_errortype'), 'ROM exception'
+			px, py = g.get('v_player', 'obX', 2), g.get('v_player', 'obY', 2)
+			trace.append((px, py, g.get(support, 'obX', 2), g.get(support, 'obY', 2)))
+			if g.get('v_player', 'obRoutine') >= 6:
+				death = tick
+				break
+			if button == 6:
+				assert g.get('v_player', 'obStatus') & 8
+				assert py+g.get('v_player', 'obHeight') == g.get(support, 'obY', 2)-25
+		blocked = min(point[0] for point in trace) >= x+9
+		away = trace[-1][0] > x+9
+		row = dict(scene='vertical' if vertical else 'diagonal', path=path,
+			input='left' if button == 6 else 'right', death=death,
+			passed=death is None and (blocked if button == 6 else away), final=trace[-1])
+		rows.append(row)
+		stem = f'{row["scene"]}-{row["input"]}-path{path}'
+		g.video.save(output/f'{stem}.png')
+		(output/f'{stem}.json').write_text(json.dumps(trace)+'\n')
+		if button == 6 and death is None:
+			# Reversing after sustained contact must let the actor walk away.
+			hold(g, 'v_player', 7)
+			g.run(16)
+			row['walked_away'] = g.get('v_player', 'obRoutine') == 2 and g.get('v_player', 'obX', 2) > trace[-1][0]
+			row['passed'] &= row['walked_away']
+		if not probe:
+			assert row['passed'], row
+	return rows
+
+
 def main():
 	p = argparse.ArgumentParser(description=__doc__)
 	p.add_argument('--rom', type=Path, default=ROOT/'s2built.bin')
@@ -29,10 +92,17 @@ def main():
 	p.add_argument('--pal', action='store_true')
 	p.add_argument('--probe', action='store_true')
 	p.add_argument('--smoke', action='store_true', help='Check the representative Sonic scene in Present only')
+	p.add_argument('--walking-only', action='store_true', help='Press Left/Right after settling at the representative corner')
 	args = p.parse_args()
 	g = Genesis(args.core, args.rom, args.listing, args.output, args.pal,
 		system_directory=args.system_directory)
 	initial, rows = g.save(), []
+	if args.walking_only:
+		rows = walking_cases(g, args.output, args.probe)
+		g.close()
+		(args.output/'game.json').write_text(json.dumps(rows, indent=2)+'\n')
+		print(json.dumps(rows, indent=2), flush=True)
+		return
 	x, y = ORIGIN
 	for player, actors in ((0, ACTORS), (2, ACTORS[:1])):
 		if args.smoke and player != 0:

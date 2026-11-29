@@ -59,11 +59,11 @@ def native_checks(args):
 			for y in range(8) for x in range(8)]
 		n.sub.mem_write(s['MCD_ChunkTable_SubStart']+128, struct.pack('>64H', *cells))
 
-	def carry(who, pose, path, x, y, dx, dy=0):
+	def carry(who, pose, path, x, y, dx, dy=0, own_dx=0):
 		standing, physical, animation, rolling = pose
 		h, w = physical if rolling else standing
 		for field, value, size in (
-				('obX', x, 2), ('obY', y, 2), ('obXSub', 0x3579, 2),
+				('obX', x+own_dx, 2), ('obY', y, 2), ('obXSub', 0x3579, 2),
 				('obYSub', 0x2468, 2), ('obHeight', h, 1), ('obWidth', w, 1),
 				('default_y_radius', standing[0], 1), ('default_x_radius', standing[1], 1),
 				('obAnim', s['AniIDSonAni_'+animation], 1), ('obRoutine', 2, 1),
@@ -118,6 +118,24 @@ def native_checks(args):
 			result = carry(who, pose, path, boundary, 600, direction, dy)
 			check(result == (boundary, 600+dy, 2), 'corner',
 				(who, pose, path, direction, dy, sample, result))
+
+	# A rider may walk or roll before the support moves. Resolve the whole
+	# displacement since its last contact, even when the lift moves only in Y.
+	# Opposing movement can cancel or reverse the platform's horizontal carry.
+	for who, pose, path, direction, dy, (own, support_step) in product(
+			ACTORS, POSES, (12, 14), (-1, 1), (0, -1),
+			((1, 0), (2, 1), (8, 1), (3, -1), (1, -3), (3, -3), (0, 1))):
+		h, w = pose[1]
+		sprite_h = h if pose[3] else pose[0][0]
+		physical_y = 600+dy+sprite_h-h
+		for sample in (physical_y-h, physical_y, physical_y+h):
+			geometry(direction, 0xF000, row=(sample//16)&7)
+			boundary = 576+w if direction < 0 else 575-w
+			result = carry(who, pose, path, boundary, 600,
+				direction*support_step, dy, own_dx=direction*own)
+			expected_x = boundary+direction*min(0, own+support_step)
+			check(result == (expected_x, 600+dy, 2), 'rider_motion',
+				(who, pose, path, direction, dy, own, support_step, sample, result))
 
 	# Empty long steps at every tile phase reject the two-tile scan sentinel.
 	geometry(1, 0)
