@@ -104,20 +104,15 @@ Monitor_SolidCharacter:
 		addi.w	#v_objspace,d0
 		move.w	a0,d5
 		cmp.w	d5,d0
-		beq.s	.standing
-.stale:
-		bclr	d6,obStatus(a0)
-.contact:
-		cmpi.b	#AniIDSonAni_Roll,obAnim(a1)
+		; Use the common standing/edge path, preserving this player's bit.
+		beq.w	SolidObject_Always_SingleCharacter
+.stale:		bclr	d6,obStatus(a0)
+.contact:	cmpi.b	#AniIDSonAni_Roll,obAnim(a1)
 		beq.s	.return
 		; A held charge is solid: it can land on a monitor without breaking it.
 		; Releasing the charge switches to Roll, handled by TouchResponse.
 		bra.w	SolidObject_cont
-.standing:
-		; Use the common standing/edge path, preserving this player's bit.
-		bra.w	SolidObject_Always_SingleCharacter
-.return:
-		rts
+.return:	rts
 
 Mon_Animate:
 		lea	(Ani_obj26).l,a1

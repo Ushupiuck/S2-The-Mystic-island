@@ -9,7 +9,8 @@ MonitorContents:
 		jsr	MonitorContents_Index(pc,d1.w)
 		jmp	(MonitorArt_DrawContents).l
 ; ---------------------------------------------------------------------------
-MonitorContents_Index:	dc.w loc_B04E-MonitorContents_Index
+MonitorContents_Index:
+		dc.w loc_B04E-MonitorContents_Index
 		dc.w loc_B092-MonitorContents_Index
 		dc.w Pow_Delete-MonitorContents_Index
 ; ---------------------------------------------------------------------------
@@ -66,10 +67,10 @@ loc_B092:
 Monitor_Subroutines:
 		dc.w Monitor_Null-Monitor_Subroutines	; Eggman
 		dc.w Monitor_Rings-Monitor_Subroutines
-		dc.w Monitor_Shield-Monitor_Subroutines	; regular shield
-		dc.w Monitor_ReservedElemental-Monitor_Subroutines ; water: reserved
-		dc.w Monitor_ReservedElemental-Monitor_Subroutines ; fire: reserved
-		dc.w Monitor_ReservedElemental-Monitor_Subroutines ; electric: reserved
+		dc.w Monitor_Shield-Monitor_Subroutines		; regular shield
+		dc.w Monitor_ReservedElemental-Monitor_Subroutines	; water: reserved
+		dc.w Monitor_ReservedElemental-Monitor_Subroutines	; fire: reserved
+		dc.w Monitor_ReservedElemental-Monitor_Subroutines	; electric: reserved
 		dc.w Monitor_Shoes-Monitor_Subroutines
 		dc.w Monitor_Invincibility-Monitor_Subroutines
 		dc.w Monitor_SonicLife-Monitor_Subroutines	; unchanged: two lives
@@ -94,9 +95,8 @@ Monitor_Null:
 		movea.l	a1,a0			; hurt the collector
 		movea.l	(sp),a1			; icon is the damage source for Touch_Hurt
 		jsr	(Touch_Hurt).l
-		movea.l	(sp)+,a0			; restore the reward object for DisplaySprite
-.return:
-		rts
+		movea.l	(sp)+,a0		; restore the reward object for DisplaySprite
+.return:	rts
 ; ---------------------------------------------------------------------------
 
 Monitor_SonicLife:	; Now rarer and MUCH more valuable!
@@ -156,7 +156,6 @@ Monitor_GiveShoes:
 		move.w	#20*60,shoetime(a2)
 		jmp	(Player_UpdateSpeed).l
 ; ---------------------------------------------------------------------------
-
 ; Give both live players their own shield state and effect object.
 ; ---------------------------------------------------------------------------
 Monitor_Shield:
@@ -188,7 +187,6 @@ Monitor_GiveShield:
 		move.w	a2,obParent(a3)
 		rts
 ; ---------------------------------------------------------------------------
-
 ; a1 is the collector; return the other player in a2, Z clear if live.
 ; ---------------------------------------------------------------------------
 Monitor_GetPartner:
@@ -207,7 +205,6 @@ Monitor_GetPartner:
 		tst.b	d0
 		rts
 ; ---------------------------------------------------------------------------
-
 ; Give both live players invincibility and refresh their composite effects.
 ; and request the music once when the current scene permits it.
 ; ---------------------------------------------------------------------------
@@ -224,22 +221,19 @@ Monitor_Invincibility:
 		tst.b	(f_lockscreen).w	; don't change music during boss battles
 		bne.s	+
 	;	cmpi.b	#12,air_left(a1)	; or when drowning
-		cmpi.w	#12,(v_air).w
-		bls.s	+
+		cmpi.w	#12,(v_air).w		; or when drowning
+		bls.s	.nomusic
 		move.w	#MusID_Invincible,d0
 		jsr	(PlayMusic).l
-+
+.nomusic:
 		lea	(v_starsobj).w,a2
 		move.l	#Obj35,code(a2)
 		clr.b	invincibility_flags(a2)	; refresh primary and partner trails on a fresh pickup
-.return:
-		rts
+.return:	rts
 ; ---------------------------------------------------------------------------
 
 Pow_Delete:
 		subq.b	#1,obTimeFrame(a0)
-		bpl.s	.return
+		bpl.s	Monitor_Invincibility.return
 		addq.l	#4,sp
 		bra.w	DeleteObject
-.return:
-		rts
