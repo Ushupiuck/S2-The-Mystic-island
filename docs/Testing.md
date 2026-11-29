@@ -75,7 +75,7 @@ python build_tools/check_object_manager.py
 
 | Runner in `build_tools/` | What it checks / special inputs |
 | --- | --- |
-| `check_ram_ranges.py` | Packed RAM boundaries, palette aliases and actual `clearRAM` instructions, including odd starts, short tails, DBF counts and canaries |
+| `check_ram_ranges.py` | Packed RAM boundaries including retained time-warp/Twin Walker buffers, palette aliases and actual `clearRAM` instructions, including odd starts, short tails, DBF counts and canaries |
 | `check_object_layouts.py`, `check_word_subtypes.py` | Eight-byte records, word settings, era masks, MD/CD loaders and Debug; optional `--before-ref`/`--before-listing` audit a specific migration |
 | `check_object_manager.py` | Loading/dispatch/deletion, all 768 placements per era, indices above 255, Debug, collision and effect-bank behavior |
 | `check_scattered_rings.py` | Original sine reference versus 216 allocation/count/water cases, both-player single rewards and exact sparkle timing, goddess proximity/fifty-emission/full-pool behavior, both-character cage phases, single-piece SAT parity and batched-floor/update parity |
@@ -702,12 +702,23 @@ The independently computed angle rounding must match the assembled CD table.
 The same sweep covers attachment, jump clearance, the forward probe and wall
 response. Airborne fixtures cover left/right waist contact at all 16 tile
 phases, both solidity paths, top-only floors, ceilings and reflected slopes.
-An additional 5,040 thin-floor cases cover both actors, standing/rolling and
-miniature radii, both collision paths, individual solidity flags, horizontal
-and vertical approach speeds, and distances before/after the crossed surface.
-The floor occupies only the final pixel row of its tile, with empty space below.
-These native checks execute the assembled MD/CD contact code; they do not
-measure hardware scheduling.
+Thin-floor cases cover both actors, standing/rolling and miniature radii,
+both collision paths, individual solidity flags, approach speeds through 64
+pixels/update, and positions before/after the crossed surface. The floor occupies
+only its tile's last pixel row, with empty space below. Two-pixel walls and
+one-pixel roofs repeat the approach/solidity/shape checks, including fast diagonal
+approaches, stacked strips and unchanged fractional coordinates. Empty scenes
+at every tile phase reject false contacts during long falls or side/upward steps.
+Growth cases cover thin obstructions on all four normals, empty expansion,
+stopping beside either wall, narrow shafts and repeated duck release under a
+thin roof. Forward checks cover thin barriers on all four normals, both paths,
+individual solidity flags, fractional motion and empty long steps. Separate
+empty-fall cases seed previous floor/wall/ceiling angles and call each player's
+actual landing entry, checking unchanged pose, velocity, angle and airborne flag.
+The boundary cases include just over sixteen pixels/update with the feet at a
+tile boundary, where an empty two-tile distance used to become a false landing.
+These native checks execute assembled MD/CD contact code; they do not measure
+hardware scheduling.
 Another 1,008 crest cases cover the unchanged incoming velocity/angle, both
 actors/paths, arbitrary radii, the disc override, air/water gravity and fractional
 vertical speeds around the exact gravity boundary. The ground-attachment
@@ -716,7 +727,23 @@ fractions without overwriting the mailbox token.
 Another 112 cases build continuous diagonal floors from the actual collision
 profiles and verify attachment at the same upward speeds in both directions.
 An additional 112 wave cases have level support under both feet but curved
-terrain immediately ahead; both directions must remain attached.
+terrain immediately ahead; both directions must remain attached. Smooth changes
+below the existing discontinuity threshold also retain contact; the sharp-crest
+matrix uses a 45-degree incoming tangent.
+
+`check_air_sweeps.py --core CORE --system-directory BIOS --output OUTPUT`
+adds actual game frames for both characters, sizes, rolling/standing poses and
+collision paths. Its disposable RAM scene uses the shared bank's real one-pixel
+floor/roof and two-pixel wall profiles. Normal movement, CD collision, landing
+callbacks and subsequent input execute unchanged. It checks narrow contacts,
+fast empty falls, rolling into either wall and walking away without a spindash,
+and stopping/releasing under a thin roof. Grounded approaches repeat the real
+two-pixel wall at six/nine/sixteen pixels per update in both directions. Empty
+roll-jumps with cached floor/wall/ceiling angles check velocity, inertia and pose
+through actual rendered frames. `--probe --rom OLD --listing OLD_LST`
+records a matching-geometry baseline without asserting success. Repeat with
+`--pal`. These scenes stage actors and RAM terrain, not source assets or a
+complete controller-only level playthrough.
 
 `check_cpz_paths.py --core CORE --system-directory BIOS --output OUTPUT` runs
 32 routes with Sonic and Tails, full size and mini. The only staged state is
@@ -755,8 +782,13 @@ success; compare matching collision geometry. These fixtures do not measure
 complete controller-only act playthroughs.
 The chute run also checks that its authored entrance curls either character
 without held Down. `check_autospin.py` retains the GHZ1 two-way traversal and
-adds HPZ1's actual lower mouth: both sizes run or charge a spindash into it
-from the right and climb its return bend without reversal.
+adds walking in from rest through its upper mouth. HPZ1's actual lower mouth
+checks both sizes running or spindashing in from the right and climbing its
+return bend. Walking into HPZ1's top chute from rest checks both sizes on its
+authored primary collision path, retaining the ball until the lower exit.
+Native checks cover either actor leaving first, center-only recrossing versus
+a fully clear body, airborne exit release, retained slow momentum, ordinary
+fast friction, braking/reversal input and zero-speed release without an impulse. Repeat the live routes with `--pal`.
 
 `check_natural_ramps.py --core CORE --system-directory BIOS --output OUTPUT`
 checks authored GHZ1/EHZ1 slopes and launching quarter-pipes as Sonic and solo

@@ -152,9 +152,11 @@ Y-speed fraction instead of the previous animation byte. CD reconstructs exact
 8.8 vertical speed for uphill crest release and uses integer tangential speed
 to limit contact reach. A detached-result flag asks MD to restart the player
 animation; this command needs no previous
-animation byte in either packet. Other sensor commands retain their original
-snapshot and input-angle high byte; airborne collision writes its wind-tunnel
-flag before each request. These operation-specific
+animation byte in either packet. Forward requests keep the input-angle high
+byte and repurpose argument byte 7 for fractional Y speed, word 10 for exact
+X speed, and `MainFlags` for signed integer Y speed. Other sensor commands retain
+their original snapshot; airborne collision writes its wind-tunnel flag before
+each request. These operation-specific
 fields do not extend into the mailbox token or require a PRG-RAM transfer.
 The CD player passes retain the normal/tangent radii in `a5/a6`; paired tile
 scans preserve coordinates, step and solidity so the second sensor only moves
@@ -162,8 +164,12 @@ across the span. Ground attachment, jump clearance and growth share the four
 paired implementations. Single-object floor/wall requests do not pay for this
 player shape setup.
 `MCD_TerrainRoomInFront` has its own executor, `MCD_SubTerrainForward`, reading
-the existing packet in place. It skips the scratch-SST copy and second dispatch,
-then uses a PC-relative `pea` continuation to the common result writer.
+the existing packet in place. Ordinary hits and same-tile misses skip the
+scratch-SST copy and second dispatch. A crossed-tile miss uses the directional
+motion sweep with scalar forward geometry; empty scans and surfaces already
+behind the earlier point are rejected. The continuation publishes the ordinary
+distance/normal result, so MD applies the existing velocity correction. Misses
+restore the original tile pointer and contact-angle outputs.
 D2.b of the reply carries the probed cardinal normal, including flat-angle
 fallbacks. The
 packet fields are named in `_definitions/Mega CD Constants.asm`; no extra
@@ -297,10 +303,16 @@ its complete first request before starting the sub-CPU, avoiding warm-reset race
 | Other | `$FFFF` |
 
 Headroom supplies four words for proposed X/Y, normal/tangent radii and the
-actor's two solidity bits. The command high byte specifies the outward cardinal
-direction. The CD CPU uses the established paired and center probes
-and returns the signed clearance directly. The MD caller can test a pose
-without changing the actor's SST or the shared contact angles.
+actor's two solidity bits. Byte eight is the outward head travel for pose
+growth (twice the positive normal-radius increase); the command high byte
+specifies the outward cardinal direction. Duck/charge origins use the compact
+physical radius when calculating that travel. The nine-byte packet stays
+within the existing twelve argument bytes.
+The CD CPU uses the nearer paired/center clearance, then checks any crossed
+tiles between the old and proposed head, rejecting empty scan distances.
+It returns signed clearance directly. The MD probe does not change the actor's
+SST or the shared contact angles. Airborne thin-contact retries also execute
+inside their existing CD request, without an additional transfer.
 
 `MCD_AcquireWordRAM` supports 2M mode, clobbers `d0-d3` and reports failure in
 carry. Acquire before accessing/queuing Word RAM, outside VBlank; retain it until

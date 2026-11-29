@@ -866,7 +866,10 @@ Sonic_RollSpeed:
 		asr.w	#1,d5
 		move.w	#Sonic_RollBraking,d4
 		tst.b	spindash_flag(a0)
-		bmi.w	.velocity
+		bpl.s	.input
+		cmpi.b	#Player_TunnelRollFlag,spindash_flag(a0)
+		bne.w	.velocity
+.input:
 		tst.b	(f_slidemode).w
 		bne.w	.velocity
 		btst	#status_secondary.sliding,obStatusSecondary(a0)
@@ -881,6 +884,18 @@ Sonic_RollSpeed:
 		beq.s	.friction
 		bsr.w	Sonic_RollRight
 .friction:
+		cmpi.b	#Player_TunnelRollFlag,spindash_flag(a0)
+		bne.s	.slowdown
+		; Keep ordinary braking/reversal input. Friction alone must not
+		; strand a slow walk-in, but an actual stop uses normal clearance.
+		tst.w	obInertia(a0)
+		beq.s	.tunnel_stop
+		move.w	d5,d0
+		addi.w	#Sonic_RollStopSpeed,d0
+		mvabs.w	obInertia(a0),d1
+		cmp.w	d0,d1
+		bls.w	.velocity
+.slowdown:
 		move.w	obInertia(a0),d0
 		beq.s	.checkstop
 		bmi.s	.left
@@ -909,6 +924,10 @@ Sonic_RollSpeed:
 		btst	#status.player.x_flip,obStatus(a0)
 		beq.s	.velocity
 		neg.w	obInertia(a0)
+		bra.s	.velocity
+.tunnel_stop:
+		clr.b	spindash_flag(a0)
+		bsr.w	Player_StopRolling
 .velocity:
 		move.b	obAngle(a0),d0
 		jsr	(CalcSine).l
@@ -1198,7 +1217,10 @@ Player_ResizeRoomReady:
 Player_StandingRoom:
 		move.w	default_y_radius(a0),d0
 		bsr.s	Player_ResizeRoom
+		bpl.s	.clear
+		bsr.w	Player_StandingWallRoom
 		bmi.s	.return
+.clear:
 		; Objects move later. An upward carry can still keep the player tucked
 		; at the actual support point on the frame they tried to unfold.
 		st	player_unfolding(a0)
@@ -1206,11 +1228,80 @@ Player_StandingRoom:
 .return:
 		rts
 
+; A ball can stop closer to a side wall than the wider standing body fits.
+; Clear only that small waist overlap, then repeat the full headroom check.
+; Genuine roofs and narrow shafts still block; failed trials restore X/width.
+Player_StandingWallRoom:
+		btst	#status.player.in_air,obStatus(a0)
+		bne.w	.blocked
+		move.b	obAngle(a0),d0
+		rol.b	#2,d0
+		andi.b	#1,d0
+		add.b	obAngle(a0),d0
+		addi.b	#$1F,d0
+		andi.b	#$C0,d0
+		bne.w	.blocked		; wall/ceiling support retains its own anchor
+		movem.l	d4-d6,-(sp)
+		move.w	obX(a0),d4
+		moveq	#0,d5
+		move.b	obWidth(a0),d5
+		bsr.w	Player_RollSize
+		moveq	#0,d6
+		move.b	default_x_radius(a0),d6
+		andi.w	#$FF,d0
+		sub.w	d0,d6
+		bhs.s	.width
+		clr.w	d6
+.width:
+		addq.w	#1,d6			; width growth plus the side contact pixel
+		neg.w	d6
+		move.b	default_x_radius(a0),obWidth(a0)
+		bsr.w	sub_132EE			; proposed standing waist, right side
+		tst.w	d1
+		bpl.s	.left
+		cmp.w	d6,d1
+		blt.s	.restore
+		move.b	d3,d0
+		sub.b	d2,d0
+		addi.b	#$20,d0
+		cmpi.b	#$40,d0
+		bhs.s	.restore
+		add.w	d1,obX(a0)
+		bra.s	.room
+.left:
+		bsr.w	Sonic_HitWall
+		tst.w	d1
+		bpl.s	.restore
+		cmp.w	d6,d1
+		blt.s	.restore
+		move.b	d3,d0
+		sub.b	d2,d0
+		addi.b	#$20,d0
+		cmpi.b	#$40,d0
+		bhs.s	.restore
+		sub.w	d1,obX(a0)
+.room:
+		move.b	d5,obWidth(a0)
+		move.w	default_y_radius(a0),d0
+		bsr.w	Player_ResizeRoom
+		bpl.s	.done
+.restore:
+		move.b	d5,obWidth(a0)
+		move.w	d4,obX(a0)
+		moveq	#-1,d1
+.done:
+		movem.l	(sp)+,d4-d6
+		tst.w	d1
+		rts
+.blocked:
+		moveq	#-1,d1
+		rts
+
 ; Called after the normal spindash input check. A blocked duck remains
 ; compact and can aim or charge again using the actual controller state.
 Player_KeepDuckUnderRoof:
 		move.b	d0,d5			; logical held buttons
-		bsr.s	Player_StandingRoom
+		bsr.w	Player_StandingRoom
 		bpl.s	.return
 		; Duck and charge use the compact envelope around a standing
 		; origin. Keep the animation, floor sensors and feet aligned.
@@ -1235,7 +1326,7 @@ Player_StopForDuck:
 
 Player_StopRolling:
 		bclr	#status.player.rolling,obStatus(a0)
-		bsr.s	Player_StandingRoom
+		bsr.w	Player_StandingRoom
 		move.b	#AniIDSonAni_Wait,obAnim(a0)
 		tst.w	d1
 		bpl.s	.resize

@@ -1811,7 +1811,10 @@ Tails_RollSpeed:
 		asr.w	#1,d5
 		move.w	#Sonic_RollBraking,d4
 		tst.b	spindash_flag(a0)
-		bmi.w	.velocity
+		bpl.s	.input
+		cmpi.b	#Player_TunnelRollFlag,spindash_flag(a0)
+		bne.w	.velocity
+.input:
 		tst.b	(f_slidemode).w
 		bne.w	.velocity
 		btst	#status_secondary.sliding,obStatusSecondary(a0)
@@ -1826,6 +1829,18 @@ Tails_RollSpeed:
 		beq.s	.friction
 		bsr.w	Tails_RollRight
 .friction:
+		cmpi.b	#Player_TunnelRollFlag,spindash_flag(a0)
+		bne.s	.slowdown
+		; Keep ordinary braking/reversal input. Friction alone must not
+		; strand a slow walk-in, but an actual stop uses normal clearance.
+		tst.w	obInertia(a0)
+		beq.s	.tunnel_stop
+		move.w	d5,d0
+		addi.w	#Sonic_RollStopSpeed,d0
+		mvabs.w	obInertia(a0),d1
+		cmp.w	d0,d1
+		bls.w	.velocity
+.slowdown:
 		move.w	obInertia(a0),d0
 		beq.s	.checkstop
 		bmi.s	.left
@@ -1854,6 +1869,10 @@ Tails_RollSpeed:
 		btst	#status.player.x_flip,obStatus(a0)
 		beq.s	.velocity
 		neg.w	obInertia(a0)
+		bra.s	.velocity
+.tunnel_stop:
+		clr.b	spindash_flag(a0)
+		jsr	(Player_StopRolling).l
 .velocity:
 		move.b	obAngle(a0),d0
 		jsr	(CalcSine).l

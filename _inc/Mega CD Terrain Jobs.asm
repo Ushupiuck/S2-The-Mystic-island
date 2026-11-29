@@ -188,6 +188,8 @@ MCD_TerrainObject:
 		move.w	d2,(a5)+
 		move.w	obHeight(a0),(a5)+
 		move.b	obAngle(a0),(a5)+
+		cmpi.b	#MCD_TerrainRoomInFront,d7
+		beq.s	.forwardPacket
 		move.b	obStatus(a0),(a5)+
 		move.w	obTopSolidBit(a0),(a5)+
 		move.b	stick_to_convex(a0),(a5)+
@@ -197,6 +199,12 @@ MCD_TerrainObject:
 		bra.s	.request
 .sensorPacket:
 		move.b	obPrevAni(a0),(a5)+
+		bra.s	.request
+.forwardPacket:
+		move.b	obVelY+1(a0),(a5)+
+		move.w	obTopSolidBit(a0),(a5)+
+		move.w	obVelX(a0),(a5)+
+		move.b	obVelY(a0),(MCD_MainFlags).l
 .request:
 		move.w	d4,d0
 		bsr.w	MCD_TerrainRequest
@@ -229,7 +237,8 @@ MCD_TerrainObject:
 
 ; Vertical rider clearance retains its explicit Y/radii contract. Pose
 ; expansion also supplies a proposed X and outward direction through the same
-; eight-byte shape packet; the command high byte carries the direction.
+; shape packet; the command high byte carries the direction. Byte eight
+; supplies the outward head travel when the normal radius grows.
 ; Only d0-d3 are scratch. No writes to the actor or MD angle buffers.
 Player_ProbeHeadroom:
 		move.w	obX(a0),d3
@@ -243,6 +252,29 @@ Player_ProbeShapeRoom:
 		move.w	d2,(a5)+
 		move.w	d0,(a5)+
 		move.w	obTopSolidBit(a0),(a5)
+		moveq	#0,d2
+		move.b	obHeight(a0),d2
+		btst	#status.player.in_air,obStatus(a0)
+		bne.s	.height
+		cmpi.b	#AniIDSonAni_Duck,obAnim(a0)
+		beq.s	.compact
+		cmpi.b	#AniIDSonAni_Spindash,obAnim(a0)
+		bne.s	.height
+.compact:
+		jsr	(Player_RollSize).l
+		lsr.w	#8,d0
+		cmp.w	d2,d0
+		bhs.s	.height
+		move.w	d0,d2
+.height:
+		moveq	#0,d0
+		move.b	(MCD_MainArgument+4).l,d0
+		sub.w	d2,d0
+		bhi.s	.sweep
+		clr.w	d0
+.sweep:
+		add.w	d0,d0			; support-preserving growth moves the head twice
+		move.b	d0,2(a5)
 		lsl.w	#8,d1
 		move.b	#MCD_TerrainHeadroom,d1
 		move.w	d1,d0

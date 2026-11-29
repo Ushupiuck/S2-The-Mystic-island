@@ -556,6 +556,7 @@ Sonic_RollStartSpeed:		equ $100
 Sonic_RollStopSpeed:		equ $80
 Sonic_RollBraking:		equ $20
 Sonic_ForcedRollSpeed:		equ $400
+Player_TunnelRollFlag:		equ $80	; retain moving tunnel rolls until the body clears a mouth
 Sonic_RollMaxXSpeed:		equ $1000
 Sonic_JumpSpeed:			equ $680
 Sonic_WaterJumpSpeed:		equ $380

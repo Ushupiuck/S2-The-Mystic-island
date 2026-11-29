@@ -38,7 +38,9 @@ the landing angle for slope acceleration and sliding. Running discs retain their
 explicit `stick_to_convex` override; this is shared character physics, not AI.
 
 An uphill floor tangent reaching horizontal support can release before that
-ordinary reach limit. If the feet are not penetrating and the existing upward
+ordinary reach limit, in the existing discontinuous-angle branch (`$20` or more,
+45 degrees). Smaller normal changes keep their ordinary attachment, including
+smooth S-tunnel entries. If the feet are not penetrating and the existing upward
 velocity still points away after one update of normal/water gravity, the actor
 becomes airborne with the incoming angle and both velocities intact. This uses
 the current collision normal and exact vertical speed, without an authored ramp
@@ -52,24 +54,36 @@ Attachment, forward probe bias and jump clearance use the same convention.
 The forward probe returns the normal it actually checked. Ground response uses
 that normal directly, including when wall art supplies a flat-angle fallback.
 
+A projected forward miss also checks crossed terrain along its normal. This
+prevents a fast grounded run or roll from skipping a thin wall, in addition to
+the airborne sweeps below. The existing signed-distance response clips that
+update's velocity; it does not add a launch speed or change the support radius.
+
 Forward ground probes leave a nearby supporting slope to `AnglePos` rather than
 setting pushing and clearing inertia at a quadrant seam. In the shared CD
 landing pass, a descending player's side sensors likewise defer shallow-floor
 contact to the paired floor sensors. This preserves horizontal speed when a
-tight curve briefly releases the actor. Actual side walls and rising contacts
-retain their blocking response. Both rules serve Sonic and Tails through the
+tight curve briefly releases the actor. Rising waist sensors defer a roof
+normal to the paired head probes too; true side walls retain their blocking
+response. Both rules serve Sonic and Tails through the
 same terrain paths, including their miniature forms. A horizontal jump that
 grazes a wall with one head sensor compares roof penetration with the trailing
 waist sensor. It clears the shallower overlap and keeps outward velocity.
 Two obstructed head sensors establish a roof directly. Lateral landings use
 the same vertical-speed allowance as downward landings.
 
-When descending feet enter an empty tile below a thin floor, the airborne pass
-retries the pair one rounded-up vertical step earlier. It accepts a surface
-only when that earlier pair was above it and the estimated step crosses it.
-This keeps a one-pixel floor from disappearing between updates. Ordinary
-contacts retain their first result; rising contacts retain the original probes.
-The retry executes on CD within the existing airborne request.
+When an airborne probe misses after crossing a tile boundary, the CD executor
+retries along the approached normal from one rounded-up motion step earlier.
+Floor/head pairs and left/right waist probes inspect every crossed tile, nearest
+first. A hit must be a real surface crossed from outside; the two-tile empty
+scan distance is never accepted as terrain. Upward reach includes the gravity
+already applied after movement. Ordinary contacts retain their first result.
+This recovers thin floors, roofs and walls without changing the other velocity
+component or adding a mailbox request. These are directional sensor sweeps,
+not a continuous sweep of the whole body rectangle along a diagonal.
+Only a real crossed surface can raise the landing flag. Empty misses retain
+the airborne pose and both velocities regardless of the cached contact angle;
+a previous wall/ceiling normal cannot unfold a falling ball or stop its motion.
 
 Top-only landing and established riding use the same surface:
 object Y minus stood-on height minus the actor's radius. Equal-height platforms
@@ -233,6 +247,20 @@ for head clearance and keep the standing sprite origin. Releasing Down under
 a low terrain roof keeps an already-ducking player tucked until the standing
 shape fits. A player can aim, charge and release a spindash while tucked. When
 a ball stops under a low roof, it settles into a duck at the same foot position.
+Pose growth also scans from the old physical head to the proposed head; a thin
+roof inside the expanded body cannot disappear because the final head is in
+empty space. A duck's standing sprite origin still uses its compact physical
+head for subsequent release checks. The same sweep protects miniature growth
+and expansion away from wall/ceiling supports.
+
+A ball stopped beside a side wall may shift sideways by at most the increase
+in width plus one contact pixel before standing. The engine checks the wall's
+normal at the waist, then retries full headroom. A real roof or an opposite
+wall still prevents growth; rejected trials restore the original X/width.
+Airborne and wall/ceiling-supported transitions do not use this sideways retry.
+AutoSpin's tunnel retention is described under
+[rolling tunnel entrances](Objects.md#rolling-tunnel-entrances).
+
 Closed trapdoors try top landing before full solidity. Their first
 closed frame resolves shallow foot overlap across the physical 24-pixel body;
 closed sides and rising underside contacts remain solid. Horizontal springs

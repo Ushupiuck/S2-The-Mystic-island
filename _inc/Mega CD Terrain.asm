@@ -248,20 +248,6 @@ MCD_SubAnglePos:
 		move.b	(a1,d0.w),d7
 		move.b	obTopSolidBit(a0),d5
 		bsr.w	MCD_SubDirectionalPair
-		tst.b	d7
-		bne.s	.angle
-		tst.b	obAngle(a0)
-		beq.s	.angle			; require an actual transition from an incline
-		tst.b	d3
-		bne.s	.angle			; a continuing incline still supplies support
-		tst.w	d1
-		bmi.s	.angle			; resolve penetration before considering release
-		tst.b	stick_to_convex(a0)
-		bne.s	.angle
-		bsr.w	MCD_SubCrestRelease
-		tst.w	d2
-		bmi.w	.detach			; keep the incoming tangent and velocity
-.angle:
 		cmp.b	obAngle(a0),d3
 		beq.s	.distance		; a matching normal needs no clamp or write
 		tst.b	stick_to_convex(a0)
@@ -273,6 +259,18 @@ MCD_SubAnglePos:
 .angle_delta:
 		cmpi.b	#$20,d0
 		blo.s	.set_angle
+		; Smooth normal changes retain attachment. Only a discontinuous
+		; change to level support can release the incoming uphill tangent.
+		tst.b	d7
+		bne.s	.clamp
+		tst.b	d3
+		bne.s	.clamp
+		tst.w	d1
+		bmi.s	.clamp
+		bsr.w	MCD_SubCrestRelease
+		tst.w	d2
+		bmi.w	.detach
+.clamp:
 		move.b	d7,d3			; retain the quadrant actually probed
 .set_angle:
 		move.b	d3,obAngle(a0)
@@ -736,9 +734,9 @@ MCD_Subloc_13014:
 
 ; =============== S U B R O U T I N E =======================================
 
-; Projected forward probe: read its packet in place instead of copying an
-; SST and entering the generic operation dispatch. The caller on MD still
-; sends the ordinary twelve-byte snapshot; only the fields below are read.
+; Projected forward probe: ordinary contacts read the compact packet in place.
+; Only a boundary-crossing miss prepares the scratch actor for a motion sweep.
+; The twelve-byte packet carries X speed and fractional Y speed in spare fields.
 MCD_SubTerrainForward:
 		lea	(MCD_SubMainArgument).w,a0
 		moveq	#0,d1
@@ -750,7 +748,6 @@ MCD_SubTerrainForward:
 		move.w	MCD_TerrainPacketY(a0),d2
 		moveq	#0,d0
 		move.b	(MCD_SubMainCommand).w,d0
-		pea	MCD_SubTerrainResult(pc)
 		move.b	d0,(MCD_TerrainPrimary_Sub).l
 		move.b	d0,(MCD_TerrainSecondary_Sub).l
 		; The request zero-extends its input angle. Place the shared table
@@ -783,6 +780,9 @@ MCD_SubTerrainForward:
 .bias_floor:
 		add.w	d1,d2
 .front:
+		move.w	d2,-(sp)			; biased Y then X for a crossed-wall retry
+		move.w	d3,-(sp)
+		pea	MCD_SubForwardFinish(pc)
 		; Tangential reach is the live width plus one contact pixel in every
 		; orientation. No full-size or miniature reach is stored here.
 		tst.b	d7
@@ -812,6 +812,85 @@ MCD_SubTerrainQuadrants:
 		dc.b	$C0,$C0,$C0,$C0,$C0,$C0,$C0,$C0,$C0,$C0,$C0,$C0,$C0,$C0,$C0,$C0
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
+
+; Ordinary forward contacts retain the direct packet path. Only a miss
+; that crossed a tile boundary needs the scratch actor and directional sweep.
+; Entry stack: biased X/Y, return address. D2.b is the probed normal.
+MCD_SubForwardFinish:
+		tst.w	d1
+		ble.w	.direct
+		move.w	MCD_TerrainForwardXSpeed(a0),d7
+		btst	#6,d2
+		bne.s	.axis
+		move.b	(MCD_SubMainFlags).w,d7
+		lsl.w	#8,d7
+		move.b	MCD_TerrainForwardYFraction(a0),d7
+.axis:
+		move.b	d2,d6
+		addi.b	#$40,d6
+		bpl.s	.positive
+		tst.w	d7
+		bpl.w	.direct
+		neg.w	d7
+		bra.s	.step
+.positive:
+		tst.w	d7
+		ble.w	.direct
+.step:
+		addi.w	#$FF,d7
+		lsr.w	#8,d7
+		move.w	(sp),d6
+		btst	#6,d2
+		bne.s	.phase_axis
+		move.w	2(sp),d6
+.phase_axis:
+		cmpi.b	#$40,d2
+		beq.s	.reverse
+		cmpi.b	#$80,d2
+		beq.s	.reverse
+		add.w	a6,d6
+		addq.w	#1,d6
+		bra.s	.phase
+.reverse:
+		sub.w	a6,d6
+		subq.w	#1,d6
+		not.w	d6
+.phase:
+		andi.w	#$F,d6
+		cmp.w	d7,d6
+		bhs.s	.direct
+
+		move.l	a1,-(sp)
+		move.w	(MCD_TerrainPrimary_Sub).l,-(sp)
+		move.w	a6,-(sp)
+		lea	(MCD_TerrainObject_Sub).l,a1
+		move.w	8(sp),obX(a1)
+		move.w	10(sp),obY(a1)
+		move.b	MCD_TerrainPacketSolidity+1(a0),obTopSolidBit(a1)
+		move.b	MCD_TerrainPacketSolidity+1(a0),obLRBSolidBit(a1)
+		movea.l	a1,a0
+		movea.w	a6,a5
+		addq.w	#1,a5			; forward vertical reach is width plus one
+		btst	#6,d2
+		bne.s	.sweep
+		suba.w	a6,a6			; vertical retry samples this single X twice
+.sweep:
+		move.w	d7,d6
+		bsr.w	MCD_SubSweepMotion
+		tst.w	d1
+		bmi.s	.hit
+		movea.l	4(sp),a1
+		move.w	2(sp),(MCD_TerrainPrimary_Sub).l
+		bra.s	.restore
+.hit:
+		move.b	3(sp),(MCD_TerrainSecondary_Sub).l
+.restore:
+		movea.w	(sp),a6
+		lea	12(sp),sp
+		bra.w	MCD_SubTerrainResult
+.direct:
+		addq.w	#4,sp
+		bra.w	MCD_SubTerrainResult
 
 MCD_SubCheckRoomOverhead:
 		terrainshape
@@ -858,36 +937,184 @@ MCD_SubChoosePair:
 .return:
 		rts
 
-; Recover a downward crossing of a thin floor after the feet entered the next
-; tile. Ordinary contacts keep the first pair; only a missed tile crossing
-; needs the earlier pair. Its nonnegative distance must be crossed this step.
+; Airborne misses retry crossed tiles along the approached normal. Ordinary
+; contacts keep their original result. Each query's empty-distance sentinel
+; must be rejected explicitly; at high speed it is not a crossed surface.
 MCD_SubAirFloorPair:
 		bsr.w	MCD_SubFloorPair
+		bra.w	MCD_SubAirSweep
+MCD_SubAirCeilingPair:
+		bsr.w	MCD_SubCeilingPair
+		bra.w	MCD_SubAirSweep
+MCD_SubAirRightSensor:
+		bsr.w	MCD_SubRightSensor
+		bra.w	MCD_SubAirSweep
+MCD_SubAirLeftSensor:
+		bsr.w	MCD_SubLeftSensor
+MCD_SubAirSweep:
 		tst.w	d1
-		ble.s	.return
-		move.w	obVelY(a0),d7
-		ble.s	.return
-		addi.w	#$FF,d7
-		lsr.w	#8,d7			; include the possible fractional carry
+		ble.w	MCD_SubSweepMotion.return
+		tst.b	d2
+		beq.s	.falling
+		cmpi.b	#$80,d2
+		beq.s	.rising
+		cmpi.b	#$40,d2
+		beq.s	.left
+		move.w	obVelX(a0),d6
+		ble.w	MCD_SubSweepMotion.return
+		bra.s	.step
+.left:
+		move.w	obVelX(a0),d6
+		bpl.w	MCD_SubSweepMotion.return
+		neg.w	d6
+		bra.s	.step
+.falling:
+		move.w	obVelY(a0),d6
+		ble.w	MCD_SubSweepMotion.return
+		bra.s	.step
+.rising:
+		move.w	obVelY(a0),d6
+		bpl.w	MCD_SubSweepMotion.return
+		neg.w	d6
+		; Air movement precedes gravity. Bound the upward step by restoring
+		; that update, including fractional carry and underwater gravity.
+		addi.w	#Player_AirGravity,d6
+		btst	#status.player.underwater,obStatus(a0)
+		beq.s	.step
+		subi.w	#Player_AirGravity-Player_WaterGravity,d6
+.step:
+		addi.w	#$FF,d6
+		lsr.w	#8,d6
+; D6.w is an already rounded motion step. Grounded forward retries enter here
+; with their own scalar geometry, avoiding the airborne gravity allowance.
+MCD_SubSweepMotion:
+		move.l	d7,-(sp)
+		move.w	d6,d7
+		bsr.w	MCD_SubAirRayPhase
+		cmp.w	d7,d6
+		bhs.w	.restore_d7		; the sensor stayed within its tile
+		; Saved frame: normal, Y, X, D0-D3, D7.
+		movem.w	d0-d3,-(sp)
+		move.w	obX(a0),-(sp)
+		move.w	obY(a0),-(sp)
+		move.w	d2,d6
+		andi.w	#$FF,d6
+		move.w	d6,-(sp)
+		move.w	d7,d6
+		neg.w	d6
+		bsr.w	MCD_SubAirMoveNormal
+.query:
+		move.b	obLRBSolidBit(a0),d5
+		tst.w	(sp)
+		beq.s	.floor
+		cmpi.w	#$80,(sp)
+		beq.s	.ceiling
+		cmpi.w	#$40,(sp)
+		beq.s	.left_query
+		bsr.w	MCD_SubRightSensor
+		bra.s	.sampled
+.left_query:
+		bsr.w	MCD_SubLeftSensor
+		bra.s	.sampled
+.ceiling:
+		bsr.w	MCD_SubCeilingPair
+		bra.s	.sampled
+.floor:
+		bsr.w	MCD_SubFloorPair
+.sampled:
+		tst.w	d1
+		bmi.s	.miss			; the earlier sensor was already inside it
+		bsr.w	MCD_SubAirRayPhase
+		neg.w	d6
+		addi.w	#$1F,d6			; empty distance for this two-tile scan
+		cmp.w	d6,d1
+		bhs.s	.advance
+		cmp.w	d7,d1
+		bhs.s	.miss			; the real surface lies beyond this step
+		tst.w	(sp)
+		beq.s	.paired
+		cmpi.w	#$80,(sp)
+		bne.s	.contact
+.paired:
+		cmp.w	d6,d0
+		bhs.s	.far_empty
+		sub.w	d7,d0
+		bra.s	.contact
+.far_empty:
+		move.w	6(sp),d0		; a missing second sensor must stay outside
+.contact:
+		sub.w	d7,d1
+		move.w	(sp),d2
+		move.w	2(sp),obY(a0)
+		move.w	4(sp),obX(a0)
+		lea	14(sp),sp		; discard saved probe results after a real crossing
+		move.l	(sp)+,d7
+		rts
+.advance:
+		cmpi.w	#$10,d7
+		bls.s	.miss
+		subi.w	#$10,d7
+		move.w	(sp),d2
+		moveq	#$10,d6
+		bsr.w	MCD_SubAirMoveNormal
+		bra.w	.query			; inspect every crossed tile, nearest first
+.miss:
+		move.w	2(sp),obY(a0)
+		move.w	4(sp),obX(a0)
+		addq.w	#6,sp
+		movem.w	(sp)+,d0-d3
+.restore_d7:
+		move.l	(sp)+,d7
+.return:
+		rts
+
+; Sensor phase in the scan's direction. Only D6 is scratch.
+MCD_SubAirRayPhase:
+		tst.b	d2
+		beq.s	.floor
+		cmpi.b	#$80,d2
+		beq.s	.ceiling
+		move.w	obX(a0),d6
+		cmpi.b	#$40,d2
+		beq.s	.left
+		add.w	a6,d6
+		addq.w	#1,d6
+		bra.s	.phase
+.left:
+		sub.w	a6,d6
+		subq.w	#1,d6
+		not.w	d6
+		bra.s	.phase
+.ceiling:
+		move.w	obY(a0),d6
+		sub.w	a5,d6
+		not.w	d6
+		bra.s	.phase
+.floor:
 		move.w	obY(a0),d6
 		add.w	a5,d6
+.phase:
 		andi.w	#$F,d6
-		cmp.w	d7,d6
-		bhs.s	.return			; the feet stayed in the same tile
-		movem.w	d0-d1/d3,-(sp)
-		sub.w	d7,obY(a0)
-		bsr.w	MCD_SubFloorPair		; paired scans preserve d7
-		add.w	d7,obY(a0)
-		tst.w	d1
-		bmi.s	.miss			; the earlier feet were already below it
-		sub.w	d7,d1
-		bpl.s	.miss			; the surface is beyond this step
-		sub.w	d7,d0
-		addq.w	#6,sp
 		rts
-.miss:
-		movem.w	(sp)+,d0-d1/d3
-.return:
+
+; Move by signed D6 along D2.b's scan normal. A5/A6 retain the radii.
+MCD_SubAirMoveNormal:
+		tst.b	d2
+		beq.s	.floor
+		cmpi.b	#$80,d2
+		beq.s	.ceiling
+		cmpi.b	#$40,d2
+		beq.s	.left
+		add.w	d6,obX(a0)
+		rts
+.left:
+		sub.w	d6,obX(a0)
+		rts
+.ceiling:
+		sub.w	d6,obY(a0)
+		rts
+.floor:
+		add.w	d6,obY(a0)
 		rts
 
 MCD_SubForwardFloor:
@@ -1035,16 +1262,79 @@ MCD_SubTerrainHeadroom:
 		terrainpath obTopSolidBit
 		move.b	obLRBSolidBit(a0),d5
 		move.b	(MCD_SubMainCommand).w,d7
+		bsr.s	MCD_SubHeadroomProbe
+		tst.w	d1
+		bmi.s	.done
+		moveq	#0,d6
+		move.b	(MCD_SubMainArgument+8).w,d6
+		beq.s	.done
+		bsr.s	MCD_SubHeadroomSweep
+.done:
+		move.w	d1,d0
+		rts
+
+; Preserve the nearer positive pair distance as well as actual penetration.
+; Growth needs the first surface crossed between the old and proposed head.
+MCD_SubHeadroomProbe:
 		pea	.paired(pc)
 		cmpi.b	#$80,d7
-		beq.w	MCD_SubCeilingPair	; ordinary headroom avoids the other normals
+		beq.w	MCD_SubCeilingPair
 		bra.w	MCD_SubDirectionalPair
 .paired:
 		tst.w	d1
-		bmi.s	.done
-		bsr.s	MCD_SubNormalCenter
-.done:
-		move.w	d1,d0
+		bmi.s	.return
+		move.w	d1,-(sp)
+		bsr.w	MCD_SubNormalCenter
+		move.w	(sp)+,d0
+		cmp.w	d0,d1
+		ble.s	.return
+		move.w	d0,d1
+.return:
+		rts
+
+; A thin roof can lie inside the expanded shape even when its final head is
+; in empty space. Scan from the old head toward the new one, every crossed
+; tile, using the proposed tangent radius. The actor copy is restored on CD.
+MCD_SubHeadroomSweep:
+		move.w	d1,-(sp)
+		move.w	obX(a0),-(sp)
+		move.w	obY(a0),-(sp)
+		move.w	d6,-(sp)
+		move.b	d7,d2
+		neg.w	d6
+		bsr.w	MCD_SubAirMoveNormal
+.query:
+		bsr.s	MCD_SubHeadroomProbe
+		tst.w	d1
+		bmi.s	.restore
+		move.w	d2,d6
+		cmpi.b	#$80,d7
+		beq.s	.phase
+		tst.b	d7
+		beq.s	.phase
+		move.w	d3,d6
+.phase:
+		andi.w	#$F,d6
+		neg.w	d6
+		addi.w	#$1F,d6			; exclude the empty two-tile distance
+		cmp.w	d6,d1
+		bhs.s	.advance
+		sub.w	(sp),d1
+		bra.s	.restore
+.advance:
+		cmpi.w	#$10,(sp)
+		bls.s	.clear
+		subi.w	#$10,(sp)
+		move.b	d7,d2
+		moveq	#$10,d6
+		bsr.w	MCD_SubAirMoveNormal
+		bra.s	.query
+.clear:
+		move.w	6(sp),d1
+.restore:
+		move.w	2(sp),obY(a0)
+		move.w	4(sp),obX(a0)
+		addq.w	#8,sp
 		rts
 
 ; Ordinary ceiling/era probes use the same pair. Nonzero d0 also checks the
@@ -1280,7 +1570,7 @@ MCD_Air_SonAirCol_PosY:
 		neg.w	d0					; negate for left check
 		cmp.w	d0,d1					; are we moving towards the left?
 		ble.w	MCD_Air_Sonic_FloorLeft				; if so, branch
-		bsr.w	MCD_SubLeftSensor
+		bsr.w	MCD_SubAirLeftSensor
 		tst.w	d1
 		bpl.s	+
 		; A shallow floor sampled at the waist belongs to the landing pair.
@@ -1292,7 +1582,7 @@ MCD_Air_SonAirCol_PosY:
 		sub.w	d1,obX(a0)
 		clr.w	obVelX(a0)
 +
-		bsr.w	MCD_SubRightSensor
+		bsr.w	MCD_SubAirRightSensor
 		tst.w	d1
 		bpl.s	+
 		; A shallow floor sampled at the waist belongs to the landing pair.
@@ -1355,19 +1645,28 @@ MCD_Air_loc_105D4:
 ; ---------------------------------------------------------------------------
 
 MCD_Air_Sonic_FloorLeft:
-		bsr.w	MCD_SubLeftSensor
+		bsr.w	MCD_SubAirLeftSensor
 		bra.s	MCD_Air_HorizontalWall
 MCD_Air_Sonic_FloorRight:
-		bsr.w	MCD_SubRightSensor
+		bsr.w	MCD_SubAirRightSensor
 MCD_Air_HorizontalWall:
 		tst.w	d1
 		bpl.s	.ceiling
 		tst.w	obVelY(a0)
-		bmi.s	.wall
+		bmi.s	.rising_wall
 		move.b	d3,d0
 		addi.b	#$20,d0
 		cmpi.b	#$40,d0
 		blo.s	.ceiling		; the landing pair follows a shallow curve
+		bra.s	.wall
+.rising_wall:
+		; A fast head crossing can put the waist inside a thin roof first.
+		; That normal belongs to the ceiling pair, not a side-wall shove.
+		moveq	#0,d0
+		move.b	d3,d0
+		lea	MCD_SubTerrainQuadrants(pc),a1
+		cmpi.b	#$80,(a1,d0.w)
+		beq.s	.ceiling
 .wall:
 		tst.b	d2			; right sensor returns $C0, left $40
 		bmi.s	.clip
@@ -1379,7 +1678,7 @@ MCD_Air_HorizontalWall:
 		move.w	obVelY(a0),obInertia(a0)
 .ceiling:
 		move.b	d2,d7			; keep the leading side even if the wall stopped X speed
-		bsr.w	MCD_SubCeilingPair
+		bsr.w	MCD_SubAirCeilingPair
 		tst.w	d1
 		bpl.s	MCD_Air_HorizontalFloor
 		; One head sensor can be inside a wall the player is leaving.
@@ -1390,10 +1689,10 @@ MCD_Air_HorizontalWall:
 		exg	d1,d7			; save roof depth across the trailing waist probe
 		tst.b	d1
 		bmi.s	.trailing_left
-		bsr.w	MCD_SubRightSensor
+		bsr.w	MCD_SubAirRightSensor
 		bra.s	.trailing
 .trailing_left:
-		bsr.w	MCD_SubLeftSensor
+		bsr.w	MCD_SubAirLeftSensor
 .trailing:
 		tst.w	d1
 		bpl.s	.head
@@ -1441,21 +1740,31 @@ MCD_Air_HorizontalFloor:
 ; ---------------------------------------------------------------------------
 
 MCD_Air_Sonic_FloorUp:
-		bsr.w	MCD_SubLeftSensor
+		bsr.w	MCD_SubAirLeftSensor
 		tst.w	d1
 		bpl.s	MCD_Air_loc_10658
+		moveq	#0,d0
+		move.b	d3,d0
+		lea	MCD_SubTerrainQuadrants(pc),a1
+		cmpi.b	#$80,(a1,d0.w)
+		beq.s	MCD_Air_loc_10658
 		sub.w	d1,obX(a0)
 		clr.w	obVelX(a0)
 
 MCD_Air_loc_10658:
-		bsr.w	MCD_SubRightSensor
+		bsr.w	MCD_SubAirRightSensor
 		tst.w	d1
 		bpl.s	MCD_Air_loc_1066A
+		moveq	#0,d0
+		move.b	d3,d0
+		lea	MCD_SubTerrainQuadrants(pc),a1
+		cmpi.b	#$80,(a1,d0.w)
+		beq.s	MCD_Air_loc_1066A
 		add.w	d1,obX(a0)
 		clr.w	obVelX(a0)
 
 MCD_Air_loc_1066A:
-		bsr.w	MCD_SubCeilingPair
+		bsr.w	MCD_SubAirCeilingPair
 		tst.w	d1
 		bpl.s	.return
 		sub.w	d1,obY(a0)

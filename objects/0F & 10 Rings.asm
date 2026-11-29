@@ -171,10 +171,12 @@ LostRing_Move:
 		bcs.w	DeleteObject
 .blink:
 		btst	#0,obDelayAni(a0)
-		beq.w	DisplaySprite
+		beq.s	.display
 		cmpi.b	#80,obDelayAni(a0)
-		bhi.w	DisplaySprite
+		bhi.s	.display
 		rts
+.display:
+		jmp	(DisplaySprite).l
 
 ; The next same-phase slots are four records apart. Prefetch up to two
 ; falling, visible rings whose inputs cannot change before their object turn.

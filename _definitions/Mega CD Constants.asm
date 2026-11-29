@@ -47,7 +47,7 @@ MCD_RingSlots:			equ	255
 
 ; Terrain service. Object commands carry an optional input angle in the high
 ; byte, except AnglePos: its high byte is signed integer X speed and MainFlags
-; carries signed integer Y speed. Ground packets include the Y-speed fraction.
+; carries signed integer Y speed. Ground and forward packets include its fraction.
 ; The six argument words remain a compact sensor/object snapshot, never SSTs.
 ; Air collision supplies water-tunnel flags.
 MCD_CommandTerrainLoad:		equ	5
@@ -63,6 +63,10 @@ MCD_TerrainPacketY:		equ 2
 MCD_TerrainPacketRadii:		equ 4
 MCD_TerrainPacketAngle:		equ 6
 MCD_TerrainPacketSolidity:	equ 8
+; Forward-only aliases: unused status/convex/animation bytes carry motion.
+; MainFlags supplies signed integer Y speed, paired with its fraction here.
+MCD_TerrainForwardYFraction:	equ 7
+MCD_TerrainForwardXSpeed:		equ 10
 
 MCD_TerrainAnglePos:		equ	$20
 MCD_TerrainRoomInFront:		equ	$21

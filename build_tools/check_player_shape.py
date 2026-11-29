@@ -28,7 +28,10 @@ def native_checks(rom, listing):
 	n.write('v_colladdr2', 0x3E0001, 4)
 	counts = dict(pairs=0, clearance=0, anchors=0, shafts=0, growth=0,
 		attachment_angles=0, clearance_angles=0, forward=0, wall_response=0,
-		air_walls=0, air_planes=0, air_slopes=0, air_thin_floors=0, crest_release=0, inclines=0, continuing_curves=0)
+		air_walls=0, air_planes=0, air_slopes=0, air_thin_floors=0,
+		crest_release=0, inclines=0, continuing_curves=0, smooth_normals=0,
+		air_empty=0, air_thin_walls=0, air_thin_ceilings=0, air_stacked=0,
+		growth_thin=0, growth_empty=0, roll_wall=0, forward_thin=0, forward_empty=0, air_cached_angles=0)
 	# The last two shapes are deliberately outside the character presets.
 	shapes = ((19, 9), (15, 9), (14, 7), (10, 5), (8, 5), (12, 3), (23, 11))
 	actors = ('v_player', 'v_player2')
@@ -52,6 +55,7 @@ def native_checks(rom, listing):
 			('obLRBSolidBit', path+1, 1), ('obStatus', status, 1),
 			('obRoutine', 2, 1), ('obControl', 0, 1), ('spindash_flag', 0, 1),
 			('jumping', 0, 1), ('obVelX', 0, 2), ('obVelY', 0, 2),
+			('obAnim', s['AniIDSonAni_Roll' if status&4 else 'AniIDSonAni_Wait'], 1),
 			('default_y_radius', h, 1), ('default_x_radius', w, 1)):
 			n.put(who, f, v, z)
 
@@ -211,6 +215,7 @@ def native_checks(rom, listing):
 		n.put(who, 'obVelX', vx&65535, 2)
 		n.put(who, 'obVelY', vy&65535, 2)
 		n.act('Sonic_DoLevelCollision' if who == 'v_player' else 'Tails_DoLevelCollision', who)
+		assert (n.get(who, 'obXSub', 2), n.get(who, 'obYSub', 2)) == (0x3579, 0x2468)
 		return tuple(n.get(who, field, 2) for field in ('obX', 'obY', 'obVelX', 'obVelY'))
 
 	for q in (1, 3):
@@ -282,7 +287,7 @@ def native_checks(rom, listing):
 			else 0xF001 if y >= 4 else 0 for y in range(8) for x in range(8)])
 		for who, (h, w), path, speed in product(actors, shapes, (12, 14), (0x600, 0x900)):
 			x = 591-w if direction > 0 else 592+w
-			angle = 0xF8 if direction > 0 else 8
+			angle = 0xE0 if direction > 0 else 0x20
 			actor(who, h, w, x, 575-h, angle=angle, path=path)
 			n.put(who, 'stick_to_convex', 0)
 			n.put(who, 'obVelX', direction*speed&65535, 2)
@@ -294,6 +299,77 @@ def native_checks(rom, listing):
 			counts['continuing_curves'] += 1
 	n.cpu.mem_write(0x3E0004, b'\xff\xff')
 
+	# A high-speed ray in completely empty terrain must never mistake the
+	# empty-distance sentinel for a surface, at any tile phase or orientation.
+	geometry([0]*64)
+	for who, (h, w), path, q, speed, phase in product(actors, shapes, (12, 14),
+			range(4), (0xFC0, 0x1000, 0x1080, 0x1100, 0x1800, 0x2400, 0x4000), range(16)):
+		x, y = 560+phase, 600+phase
+		vx, vy = ((0, speed), (-speed, 0), (0, -speed), (speed, 0))[q]
+		actor(who, h, w, x, y, path=path, status=2)
+		result = air(who, vx, vy)
+		assert result == (x, y, vx&65535, vy&65535), ('empty sweep', who, h, w, path, q, speed, phase, result)
+		assert n.get(who, 'obStatus')&2
+		counts['air_empty'] += 1
+
+	# Real two-pixel wall profile, reflected horizontally. Side correction
+	# must happen before head probes can reinterpret a crossed strip as a roof.
+	index = 0xAE
+	assert bytes(n.cpu.mem_read(s['ColArray2']+index*16, 16)) == bytes([2])*16
+	n.cpu.mem_write(0x3E0002, bytes((index, index)))
+	for direction, mask in product((-1, 1), (0x1000, 0x2000, 0x4000, 0x8000, 0xF000)):
+		geometry([mask|1|(0x400 if direction < 0 else 0) if x == 4 else 0
+			for y in range(8) for x in range(8)])
+		for who, (h, w), path, speed, vy, depth in product(actors, shapes, (12, 14),
+				(0x100, 0x180, 0x600, 0x2400), (-0x100, 0, 0x100), (0, 1, 2, 3, 4, 16, 24, 40)):
+			step = (speed+255)//256
+			if 2 < depth <= 2*w+3 and depth > step:
+				continue  # the fixture would already begin embedded in the strip
+			baseline = 590-w-2 if direction > 0 else 578+w+1
+			x, y = baseline+direction*depth, 560
+			actor(who, h, w, x, y, path=path, status=2)
+			result = air(who, direction*speed, vy)
+			hit = bool(mask & (1 << (path+1))) and 0 < depth <= max(2, step)
+			assert (result[0], result[2]) == (baseline if hit else x, 0 if hit else direction*speed&65535), (
+				'thin wall', who, h, w, path, direction, mask, speed, vy, depth, result)
+			if hit:
+				assert (result[1], result[3]) == (y, vy&65535), ('wall became roof', direction, depth, result)
+			counts['air_thin_walls'] += 1
+
+	# Reflect the one-pixel floor into a roof. Upward velocity is the value
+	# after the normal gravity update; the previous movement includes that step.
+	index = 2
+	n.cpu.mem_write(0x3E0002, bytes((index, index)))
+	for mask in (0x1000, 0x2000, 0x4000, 0x8000, 0xF000):
+		geometry([mask|0x801 if y == 4 else 0 for y in range(8) for x in range(8)])
+		for who, (h, w), path, vx, vy, depth in product(actors, shapes, (12, 14),
+				(-0x600, 0, 0x600), (-0x100, -0x180, -0x600, -0xFC0, -0x2400), (0, 1, 2, 4, 8, 16, 24, 40)):
+			x, y = 560, 577+h-depth
+			actor(who, h, w, x, y, path=path, status=2)
+			result = air(who, vx, vy)
+			step = (-vy+s['Player_AirGravity']+255)//256
+			hit = bool(mask & (1 << (path+1))) and 0 < depth <= step
+			expected = (x, 577+h if hit else y, vx&65535, 0 if hit else vy&65535)
+			assert result == expected, ('thin ceiling', who, h, w, path, mask, vx, vy, depth, result, expected)
+			assert n.get(who, 'obStatus')&2
+			counts['air_thin_ceilings'] += 1
+	n.cpu.mem_write(0x3E0002, b'\xff\xff')
+
+	# Smooth normal changes through horizontal retain the original attachment,
+	# even with substantial upward speed. They are not discontinuous ramp lips.
+	plane(0)
+	for who, (h, w), path, angle, speed in product(actors, shapes, (12, 14),
+			(*range(2, 32, 2), *range(226, 256, 2)), (0x600, 0x900)):
+		x, y = center(0, h, 0)
+		actor(who, h, w, x, y, angle=angle, path=path)
+		n.put(who, 'stick_to_convex', 0)
+		n.put(who, 'obVelX', speed if angle > 128 else -speed&65535, 2)
+		n.put(who, 'obVelY', -speed&65535, 2)
+		n.act('AnglePos', who)
+		assert not n.get(who, 'obStatus')&2, ('smooth normal', who, h, w, path, angle, speed)
+		assert n.get(who, 'obAngle') == 0
+		counts['smooth_normals'] += 1
+
 	# A one-pixel floor occupies the last row of its tile. Falling feet can
 	# pass directly into the empty tile below, including with miniature radii.
 	# Only a surface crossed on this downward step may supply the landing.
@@ -304,7 +380,7 @@ def native_checks(rom, listing):
 		geometry([mask|1 if y == 4 else 0 for y in range(8) for x in range(8)])
 		for who, (h, w), path, vx, vy, depth in product(actors,
 				((19, 9), (14, 7), (10, 5), (8, 5)), (12, 14),
-				(-0x600, 0, 0x600), (0x100, 0x180, 0xFC0), (-2, 0, 1, 2, 4, 16, 20)):
+				(-0x600, 0, 0x600), (0x100, 0x180, 0xFC0, 0x1800, 0x2400, 0x4000), (-2, 0, 1, 2, 4, 16, 20, 24, 40, 64)):
 			x, floor = 600, 591
 			y = floor-h-1+depth
 			actor(who, h, w, x, y, path=path, status=2)
@@ -317,6 +393,23 @@ def native_checks(rom, listing):
 			counts['air_thin_floors'] += 1
 	n.cpu.mem_write(0x3E0002, b'\xff\xff')
 
+	# When a miss spans several isolated strips, use the first real surface
+	# along the travelled segment, not a later strip or an empty sentinel.
+	n.cpu.mem_write(0x3E0002, bytes((2, 2)))
+	for ceiling in (False, True):
+		geometry([0xF001 | (0x800 if ceiling else 0) if y in (3, 4) else 0
+			for y in range(8) for x in range(8)])
+		for who, (h, w), path in product(actors, shapes, (12, 14)):
+			x = 560
+			y = 553+h if ceiling else 610-h
+			vy = -0x2400 if ceiling else 0x2400
+			actor(who, h, w, x, y, path=path, status=2)
+			result = air(who, 0, vy)
+			expected = (x, 577+h if ceiling else 574-h, 0, 0)
+			assert result == expected, ('first swept surface', who, h, w, path, ceiling, result, expected)
+			counts['air_stacked'] += 1
+	n.cpu.mem_write(0x3E0002, b'\xff\xff')
+
 	# The supporting surface becomes horizontal while the incoming motion is
 	# still uphill. Gravity may hold a very small upward component; larger
 	# components must leave with their original velocity and angle. Continuing
@@ -325,7 +418,7 @@ def native_checks(rom, listing):
 	for who, (h, w), path, stick, water, vy in product(actors, shapes, (12, 14),
 			(0, 1), (False, True), (-0x600, -0x101, -57, -56, -17, -16, -1, 0, 0x600)):
 		x, y = center(0, h, 0)
-		actor(who, h, w, x, y, angle=0xF8, path=path, status=64 if water else 0)
+		actor(who, h, w, x, y, angle=0xE0, path=path, status=64 if water else 0)
 		n.put(who, 'stick_to_convex', stick)
 		n.put(who, 'obVelX', 0x675, 2)
 		n.put(who, 'obVelY', vy&65535, 2)
@@ -333,7 +426,7 @@ def native_checks(rom, listing):
 		gravity = s['Player_WaterGravity' if water else 'Player_AirGravity']
 		leave = not stick and vy < -gravity
 		assert bool(n.get(who, 'obStatus')&2) == leave, ('crest release', who, h, w, path, stick, water, vy)
-		assert n.get(who, 'obAngle') == (0xF8 if leave else 0)
+		assert n.get(who, 'obAngle') == (0xE0 if leave else 0)
 		assert (n.get(who, 'obVelX', 2), n.get(who, 'obVelY', 2)) == (0x675, vy&65535)
 		assert bytes(n.sub.mem_read(s['MCD_TerrainObject_Sub']+s['obVelY'], 2)) == struct.pack('>h', vy)
 		counts['crest_release'] += 1
@@ -384,6 +477,169 @@ def native_checks(rom, listing):
 					assert [n.get(who, 'obX', 2), n.get(who, 'obY', 2)] == point
 					assert n.get(who, 'obHeight', 2) == current[0]<<8|current[1]
 					counts['growth'] += 1
+	# The destination head can be past a thin obstruction and in empty space.
+	# Growing must test the whole outward expansion, independently of velocity.
+	profiles = (2, 0xAE, 2, 0xAE)
+	for q, who, path, (old, new), masks in product(range(4), actors, (12, 14),
+			(((14, 7), (19, 9)), ((14, 7), (15, 9)), ((8, 5), (10, 5)),
+			((10, 5), (19, 9)), ((10, 5), (15, 9))), ((0, 0), (1, 1), (2, 2), (3, 0), (0, 3))):
+		index = profiles[q]
+		n.cpu.mem_write(0x3E0002, bytes((index, index)))
+		mask = masks[0]<<12 | masks[1]<<14
+		flip = 0x400 if q == 1 else 0x800 if q == 2 else 0
+		geometry([mask|flip|1 if (y == 4 if not q&1 else x == 4) else 0
+			for y in range(8) for x in range(8)])
+		travel = 2*(new[0]-old[0])
+		for gap in (0, 1, travel//2, travel-1, travel, travel+1, 32):
+			x, y = ((560, 590-old[0]-gap), (578+old[0]+gap, 560),
+				(560, 577+old[0]+gap), (589-old[0]-gap, 560))[q]
+			actor(who, *old, x, y, angle=((q+2)%4)*64, path=path)
+			n.act('Player_ResizeRoom', who, {UC_M68K_REG_D0: new[0]<<8|new[1]})
+			blocked = bool(n.cpu.reg_read(UC_M68K_REG_D1)&0x8000)
+			expected = bool(masks[(path-12)//2]&2) and gap < travel
+			assert blocked == expected, ('thin growth', q, who, path, old, new, masks, gap, blocked)
+			assert (n.get(who, 'obX', 2), n.get(who, 'obY', 2)) == (x, y)
+			assert n.get(who, 'obXSub', 2) == 0x3579 and n.get(who, 'obYSub', 2) == 0x2468
+			assert n.get(who, 'obHeight', 2) == old[0]<<8|old[1]
+			counts['growth_thin'] += 1
+	n.cpu.mem_write(0x3E0002, b'\xff\xff')
+
+	# Stopping beside a wall must allow the wider upright body to fit. A real
+	# low roof, or the opposite wall in a narrow shaft, must still keep a duck.
+	for who, path, (stand, roll, width, ball_width), direction, low_roof in product(
+			actors, (12, 14), ((19, 14, 9, 7), (15, 14, 9, 7), (10, 8, 5, 5)),
+			(-1, 1), (False, True)):
+		geometry([0xF001 if y >= 6 or (x < 4 if direction < 0 else x >= 4)
+			or (low_roof and y < 4) else 0 for y in range(8) for x in range(8)])
+		x, y = 576-direction*(ball_width+1), 607-roll
+		if direction < 0:
+			x -= 1
+		actor(who, roll, ball_width, x, y, path=path, status=4)
+		n.put(who, 'default_y_radius', stand)
+		n.put(who, 'default_x_radius', width)
+		n.act('Player_StopRolling', who)
+		blocked = low_roof and 2*stand > 31
+		assert n.get(who, 'obAnim') == s['AniIDSonAni_Duck' if blocked else 'AniIDSonAni_Wait']
+		assert not n.get(who, 'obStatus')&4
+		assert n.get(who, 'obY', 2)+n.get(who, 'obHeight') == 607
+		assert abs(n.get(who, 'obX', 2)-x) <= width-ball_width+1
+		if blocked:
+			assert n.get(who, 'obX', 2) == x
+		else:
+			assert (n.get(who, 'obX', 2)+width < 576 if direction > 0
+				else n.get(who, 'obX', 2)-width >= 576)
+		assert n.get(who, 'obXSub', 2) == 0x3579 and n.get(who, 'obYSub', 2) == 0x2468
+		counts['roll_wall'] += 1
+	# Even a growth spanning more than one tile must remain clear in empty
+	# terrain at every sensor phase. Empty distances are not physical surfaces.
+	geometry([0]*64)
+	for who, path, q, phase, (old, new) in product(actors, (12, 14), range(4), range(16),
+			(((14, 7), (19, 9)), ((10, 5), (19, 9)), ((8, 5), (10, 5)))):
+		actor(who, *old, 560+phase, 600+phase, angle=q*64, path=path)
+		n.act('Player_ResizeRoom', who, {UC_M68K_REG_D0: new[0]<<8|new[1]})
+		assert not n.cpu.reg_read(UC_M68K_REG_D1)&0x8000, ('empty growth', who, path, q, phase, old, new)
+		counts['growth_empty'] += 1
+
+	# Full-size bodies cannot stand in the sixteen-pixel shaft even after a
+	# side-wall correction trial. Its failed trial must leave the center alone.
+	geometry([0xF001 if y >= 6 or x < 4 or x >= 5 else 0 for y in range(8) for x in range(8)])
+	for who, path, stand in product(actors, (12, 14), (19, 15)):
+		actor(who, 14, 7, 584, 593, path=path, status=4)
+		n.put(who, 'default_y_radius', stand)
+		n.put(who, 'default_x_radius', 9)
+		n.act('Player_StopRolling', who)
+		assert n.get(who, 'obAnim') == s['AniIDSonAni_Duck']
+		assert n.get(who, 'obX', 2) == 584
+		counts['roll_wall'] += 1
+
+	# A blocked expansion uses a standing sprite origin for Duck. Subsequent
+	# release attempts still sweep from the compact physical head, not that
+	# already-shifted origin; otherwise the thin roof is missed a frame later.
+	n.cpu.mem_write(0x3E0002, b'\x02\x02')
+	geometry([0xF001 if y >= 6 else 0xF802 if y == 4 else 0 for y in range(8) for x in range(8)])
+	for who, path in product(actors, (12, 14)):
+		actor(who, 14, 7, 560, 593, path=path, status=4)
+		n.put(who, 'default_y_radius', 19)
+		n.put(who, 'default_x_radius', 9)
+		n.act('Player_StopRolling', who)
+		assert n.get(who, 'obAnim') == s['AniIDSonAni_Duck']
+		for _ in range(8):
+			n.act('Player_KeepDuckUnderRoof', who, {UC_M68K_REG_D0: 0})
+			assert n.cpu.reg_read(UC_M68K_REG_D1)&0x8000
+			assert n.get(who, 'obY', 2)+n.get(who, 'obHeight') == 607
+			assert n.get(who, 'obX', 2) == 560
+		counts['roll_wall'] += 1
+	# Grounded forward probes must find the first thin barrier crossed by
+	# their projected contact point, on floors, walls and ceilings alike.
+	for q, who, (h, w), path, masks in product(range(4), actors, shapes, (12, 14),
+			((0, 0), (1, 1), (2, 2), (3, 0), (0, 3))):
+		index = 0xAE if q&1 else 2
+		n.cpu.mem_write(0x3E0002, bytes((index, index)))
+		mask = masks[0]<<12 | masks[1]<<14
+		flip = 0x400 if q == 1 else 0x800 if q == 2 else 0
+		geometry([mask|flip|1 if (x == 4 if q&1 else y == 4) else 0
+			for y in range(8) for x in range(8)])
+		for speed, gap in product((0x180, 0x600, 0x900, 0x1000, 0x2400, 0x4000),
+				(0, 1, 3, 7, 16, 40, 64)):
+			reach = w+1
+			x, y = ((560, 590-reach-gap), (578+reach+gap, 560),
+				(560, 577+reach+gap), (589-reach-gap, 560))[q]
+			vx, vy = ((0, speed), (-speed, 0), (0, -speed), (speed, 0))[q]
+			actor(who, h, w, x, y, angle=0 if q&1 else 0xC0, path=path)
+			n.put(who, 'obVelX', vx, 2)
+			n.put(who, 'obVelY', vy, 2)
+			n.write('MCD_MainToken', 0x1357, 2)
+			n.act('CalcRoomInFront', who, {UC_M68K_REG_D0: q*64, UC_M68K_REG_D7: 0x24681357})
+			result = (n.cpu.reg_read(UC_M68K_REG_D1)+32768)%65536-32768
+			fraction = 0x3579 if q&1 else 0x2468
+			motion = vx if q&1 else vy
+			step = abs((fraction+(motion<<8))//65536)
+			crossed = bool(masks[(path-12)//2]&2) and step > gap
+			assert (result < 0) == crossed, ('forward thin', q, who, h, w, path, masks, speed, gap, step, result)
+			if crossed:
+				assert result == gap-step, ('forward depth', q, speed, gap, result, step)
+			assert n.cpu.reg_read(UC_M68K_REG_D2)&255 == q*64
+			assert n.cpu.reg_read(UC_M68K_REG_D7) == 0x24681357
+			assert n.read('MCD_MainToken', 2) == 0x1357
+			assert (n.get(who, 'obX', 2), n.get(who, 'obY', 2)) == (x, y)
+			assert n.get(who, 'obXSub', 2) == 0x3579 and n.get(who, 'obYSub', 2) == 0x2468
+			counts['forward_thin'] += 1
+	n.cpu.mem_write(0x3E0002, b'\xff\xff')
+
+	geometry([0]*64)
+	for q, who, (h, w), path, speed, phase in product(range(4), actors, shapes, (12, 14),
+			(0xFC0, 0x1800, 0x2400, 0x4000), range(16)):
+		x, y = 560+phase, 600+phase
+		vx, vy = ((0, speed), (-speed, 0), (0, -speed), (speed, 0))[q]
+		actor(who, h, w, x, y, angle=0 if q&1 else 0xC0, path=path)
+		n.put(who, 'obVelX', vx, 2)
+		n.put(who, 'obVelY', vy, 2)
+		n.act('CalcRoomInFront', who, {UC_M68K_REG_D0: q*64})
+		assert not n.cpu.reg_read(UC_M68K_REG_D1)&0x8000, ('forward empty', q, who, h, w, path, speed, phase)
+		counts['forward_empty'] += 1
+	# A missed ray must never call the player's landing callback with a stale
+	# floor/wall/ceiling angle. The old false landing unfolded a ball in empty
+	# space and could cancel horizontal speed while giving it a running pose.
+	geometry([0]*64)
+	for who, miniature, path, cached, vx, vy in product(actors, (False, True),
+			(12, 14), (0, 0x40, 0x80, 0xC0), (-0x600, 0x600), (0x1000, 0x1080, 0x1100, 0x2400, 0x4000)):
+		h, w = (8, 5) if miniature else (14, 7)
+		stand = 10 if miniature else 15 if who == 'v_player2' else 19
+		actor(who, h, w, 600, 608-h, path=path, status=6)
+		for field, value, size in (('default_y_radius', stand, 1),
+			('default_x_radius', 5 if miniature else 9, 1), ('jumping', 1, 1),
+			('obVelX', vx, 2), ('obVelY', vy, 2), ('obInertia', vx, 2)):
+			n.put(who, field, value, size)
+		n.write('Primary_Angle', cached)
+		n.write('Secondary_Angle', cached)
+		routine = 'Tails_DoLevelCollision' if who == 'v_player2' else 'Sonic_DoLevelCollision'
+		n.act(routine, who)
+		assert tuple(n.get(who, f, z) for f, z in (('obVelX', 2), ('obVelY', 2),
+			('obInertia', 2), ('obAngle', 1), ('obStatus', 1), ('obAnim', 1),
+			('jumping', 1), ('obHeight', 1), ('obWidth', 1))) == (
+			vx&65535, vy, vx&65535, 0, 6, s['AniIDSonAni_Roll'], 1, h, w), (who, miniature, path, cached, vx, vy)
+		assert not n.read('MCD_SubFlags') & (1 << s['MCD_ServiceLanded'])
+		counts['air_cached_angles'] += 1
 	return counts
 
 

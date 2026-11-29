@@ -183,10 +183,24 @@ until a caller needs them. Newly ported levels must supply their own routes.
 
 ## Rolling tunnel entrances
 
-Object `$84` uses the roll-only mode of S3&K's AutoSpin as its starting point.
+Object `$84` uses S3&K's AutoSpin line crossing as its starting point.
 Each player gets an independent crossing history. Crossing toward the tunnel
-uses the ordinary rolling state and preserves momentum. At a pair of mouths
-the gates face inward, so a player can spindash in from either end.
+curls the player and sets `Player_TunnelRollFlag` in the existing forced-roll
+field, including when the player is already jumping or rolling. Crossing outward
+through either mouth clears only that tunnel state once the trailing body edge
+has cleared the line. A landing/resize that moves only the center back over the
+entrance therefore cannot release the ball while it is still inside.
+The gates face inward, so a player can spindash in from either end. An outward
+airborne crossing can release a gate whose inward setting requires ground.
+
+Inside, slope forces and ordinary friction continue. The final friction step
+that would stop rolling is withheld, retaining the existing residual speed
+without supplying a minimum speed or launch impulse. Landing keeps the ball
+until exit, even where a shorter character could fit standing. Braking and
+reversal inputs remain active. An actual zero-speed stop clears tunnel retention
+and uses ordinary stand/duck clearance, allowing a fresh spindash under a roof.
+This lets moving walk-ins reach the curved descent without stranding a stopped
+player. Charging, other scripted roll states and control locks retain ownership.
 
 | Setting | Effect |
 | --- | --- |

@@ -7,7 +7,7 @@ from check_companion_followup import place
 from check_object_course import boot_level
 from genesis_test_core import Genesis
 from native_test_core import Native
-from check_terrain_momentum import shrink, floor_surface
+from check_terrain_momentum import shrink, floor_surface, sample
 
 ACTORS = ('v_player', 'v_player2')
 UPPER = (0x17F0, 0x0480)
@@ -57,14 +57,30 @@ def crossing(n, vertical, leftward, case):
 		foot = n.get(actor, 'obY', 2)+n.get(actor, 'obHeight')
 		n.act('AutoSpin_Run', gate)
 		assert bool(n.get(actor, 'obStatus') & 4) == will_roll, (vertical, leftward, case, actor)
-		assert n.get(actor, 'spindash_flag') == int(case == 'charging')
+		assert n.get(actor, 'spindash_flag') == (n.s['Player_TunnelRollFlag'] if will_roll else int(case == 'charging'))
 		assert n.get(actor, 'obY', 2)+n.get(actor, 'obHeight') == foot
 		assert n.get(actor, 'obVelX', 2) == direction*0x580 & 0xFFFF
 		assert n.get(actor, 'obVelY', 2) == 0x140
 		assert n.get(actor, 'obInertia', 2) == direction*0x590 & 0xFFFF
+	if will_roll:
+		# Either actor may leave first; an airborne exit also releases a gate
+		# whose inward setting requires ground. Crossing does not alter speed.
+		for actor in ACTORS:
+			line = y if vertical else x
+			n.put(actor, along, line-direction, 2)
+			n.act('AutoSpin_Run', gate)
+			assert n.get(actor, 'spindash_flag') == n.s['Player_TunnelRollFlag'], 'Center-only false exit'
+			n.put(actor, along, line-direction*32, 2)
+			n.put(actor, 'obStatus', n.get(actor, 'obStatus')|2)
+			n.act('AutoSpin_Run', gate)
+			assert n.get(actor, 'spindash_flag') == 0
+			assert n.get(actor, 'obStatus') & 4
+			assert n.get(actor, 'obVelX', 2) == direction*0x580 & 0xFFFF
+			if actor == ACTORS[0]:
+				assert n.get(ACTORS[1], 'spindash_flag') == n.s['Player_TunnelRollFlag']
 
 
-def traverse(g, base, returning):
+def traverse(g, base, returning, walking=False):
 	g.restore(base)
 	g.buttons = set()
 	mouth, exit_mouth = (LOWER, UPPER) if returning else (UPPER, LOWER)
@@ -91,11 +107,11 @@ def traverse(g, base, returning):
 		assert g.get(actor, 'spindash_flag') == 1
 		g.buttons = set()
 	else:
-		g.put(actor, 'obInertia', 0x580, 2)
-		g.put(actor, 'obVelX', 0x580, 2)
+		g.put(actor, 'obInertia', 0 if walking else 0x580, 2)
+		g.put(actor, 'obVelX', 0 if walking else 0x580, 2)
 		g.buttons = {7}
 	entered_in_a_ball = False
-	for _ in range(180):
+	for _ in range(600 if walking else 180):
 		g.run()
 		assert not g.read('v_errortype')
 		assert g.get(actor, 'obRoutine') < 6
@@ -104,11 +120,15 @@ def traverse(g, base, returning):
 		if (x-mouth[0])*direction >= 0 and not entered_in_a_ball:
 			assert g.get(actor, 'obStatus') & 4
 			assert g.get(actor, 'obHeight') == 14
-			assert g.get(actor, 'spindash_flag') == 0
+			assert g.get(actor, 'spindash_flag') == g.s['Player_TunnelRollFlag']
 			entered_in_a_ball = True
-		if (x-exit_mouth[0])*direction >= -12 and abs(y-exit_mouth[1]) < 32:
+		if entered_in_a_ball and (x-exit_mouth[0])*direction < -16:
+			assert g.get(actor, 'obStatus') & 4, ('Tunnel uncurled', x, y, walking)
+		if ((x-exit_mouth[0])*direction > max(g.get(actor, 'obHeight'), g.get(actor, 'obWidth'))
+			and abs(y-exit_mouth[1]) < 32):
 			assert entered_in_a_ball
-			g.video.save(g.output / f'player{g.read("Player_mode", 2)}-return{int(returning)}.png')
+			assert g.get(actor, 'spindash_flag') == 0
+			g.video.save(g.output / f'player{g.read("Player_mode", 2)}-return{int(returning)}-walk{int(walking)}.png')
 			return
 	raise AssertionError(('Tunnel exit not reached', returning, x, y))
 
@@ -161,6 +181,85 @@ def hpz_mouths(g, base, miniature, spindash):
 	raise AssertionError(('HPZ lower bend not climbed', miniature, spindash, x, y, entered))
 
 
+def retention(n):
+	"""Tunnel retention changes no velocity and keeps ordinary fast friction."""
+	for actor, routine in (('v_player', 'Sonic_RollSpeed'), ('v_player2', 'Tails_RollSpeed')):
+		for direction in (-1, 1):
+			for speed in (0, 1, 0x40, 0x80, 0x86, 0x100, 0x600, 0xC00):
+				n.start()
+				for name in ('Sonic_acceleration', 'Tails_acceleration'):
+					n.write(name, 12, 2)
+				for field, value, size in (('obStatus', 4, 1), ('obHeight', 14, 1),
+					('obWidth', 7, 1), ('obInertia', direction*speed, 2),
+					('spindash_flag', n.s['Player_TunnelRollFlag'], 1)):
+					n.put(actor, field, value, size)
+				n.act(routine, actor)
+				expected = direction*(speed-6 if speed > 0x86 else speed)&65535
+				assert bool(n.get(actor, 'obStatus') & 4) == bool(speed)
+				assert n.get(actor, 'spindash_flag') == (n.s['Player_TunnelRollFlag'] if speed else 0)
+				assert n.get(actor, 'obInertia', 2) == expected, (actor, direction, speed)
+				assert n.get(actor, 'obVelX', 2) == expected
+				assert n.get(actor, 'obVelY', 2) == 0
+		for direction in (-1, 1):
+			n.start()
+			for name in ('Sonic_acceleration', 'Tails_acceleration'):
+				n.write(name, 12, 2)
+			logical = 'v_jpadholdlogical2' if actor == 'v_player2' else 'v_jpadholdlogical'
+			n.write(logical, n.s['button_left_mask' if direction > 0 else 'button_right_mask'])
+			for field, value, size in (('obStatus', 4, 1), ('obHeight', 14, 1),
+				('obWidth', 7, 1), ('obInertia', direction*0x600, 2),
+				('spindash_flag', n.s['Player_TunnelRollFlag'], 1)):
+				n.put(actor, field, value, size)
+			n.act(routine, actor)
+			assert n.get(actor, 'obInertia', 2) == direction*(0x600-n.s['Sonic_RollBraking']-6)&65535
+	print('36 tunnel friction, braking and stop checks pass without an added impulse.', flush=True)
+
+
+def hpz_walk(g, base, miniature):
+	"""Walk from rest into HPZ's real top mouth and retain the ball to exit."""
+	import json
+	# This authored pipe uses primary-path solidity; independent plane fixtures
+	# exercise the alternate path without treating absent flags as terrain.
+	path = 12
+	g.restore(base)
+	g.buttons = g.buttons2 = set()
+	if miniature:
+		shrink(g)
+	height = g.get('v_player', 'default_y_radius')
+	place(g, 'v_player', 0x6BC, 383-height, False)
+	for field, value, size in (('obControl', 0x81, 1), ('obStatusSecondary', 2, 1),
+		('invtime', 6000, 2), ('obTopSolidBit', path, 1), ('obLRBSolidBit', path+1, 1)):
+		g.put('v_player', field, value, size)
+	for field, value in (('Camera_X_pos', 0x600), ('Camera_X_pos_coarse_back', 0x580),
+		('Camera_Y_pos', 0x100), ('Screen_redraw_flag', 1)):
+		g.write(field, value, 1 if field == 'Screen_redraw_flag' else 2)
+	g.buttons = set()
+	g.run(12)
+	g.put('v_player', 'obControl', 0)
+	g.buttons = {7}
+	trace, entered, passed = [], False, False
+	for tick in range(600):
+		g.run()
+		assert not g.read('v_errortype')
+		row = sample(g, tick)
+		row['tunnel_flag'] = g.get('v_player', 'spindash_flag')
+		trace.append(row)
+		if row['obStatus'] & 4 and row['obY'] >= 0x180:
+			entered = True
+		if entered and abs(row['obY']-0x570) < 32 and row['obX'] >= 0x510 and not row['tunnel_flag']:
+			passed = True
+			break
+		if entered:
+			assert row['obStatus'] & 4, ('HPZ walked entry uncurled', miniature, path, row)
+			assert row['tunnel_flag'] == g.s['Player_TunnelRollFlag'], (miniature, path, trace[-4:])
+		assert row['obRoutine'] == 2, (miniature, path, trace[-6:])
+	stem = f'hpz-walk-player{g.read("Player_mode", 2)}-mini{int(miniature)}-path{path}'
+	(g.output/(stem+'.json')).write_text(json.dumps(trace)+'\n')
+	g.video.save(g.output/(stem+'.png'))
+	assert passed, (stem, 'Lower exit not reached', trace[-1])
+	print(stem, 'retained the ball to the open exit', flush=True)
+
+
 def main():
 	p = argparse.ArgumentParser(description=__doc__)
 	for flag in ('rom', 'listing'):
@@ -176,6 +275,7 @@ def main():
 					'charging', 'flight', 'locked', 'death', 'debug'):
 				crossing(n, vertical, leftward, case)
 	print('40 AutoSpin gate cases pass for both actor slots.', flush=True)
+	retention(n)
 	if args.core:
 		assert args.output, '--core needs --output'
 		g = Genesis(args.core, args.rom, args.listing, args.output, args.pal,
@@ -188,6 +288,7 @@ def main():
 			base = g.save()
 			for returning in (False, True):
 				traverse(g, base, returning)
+			traverse(g, base, False, walking=True)
 		for player in (1, 2):
 			g.restore(initial)
 			boot_level(g, zone=4, act=0, player=player)
@@ -195,6 +296,7 @@ def main():
 			for miniature in (False, True):
 				for spindash in (False, True):
 					hpz_mouths(g, base, miniature, spindash)
+				hpz_walk(g, base, miniature)
 		g.close()
 		print('Sonic and Tails cross the authored GHZ1 tunnel in both directions.', flush=True)
 		print('Both sizes enter HPZ1\'s authored lower mouth by running or spindashing and climb its return bend.', flush=True)

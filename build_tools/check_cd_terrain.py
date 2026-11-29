@@ -48,7 +48,7 @@ def executor_costs(args):
 		for cpu in (main, sub):
 			for i in range(3):
 				cpu.poll[i] = 0
-		for offset, data in ((0x10, struct.pack('>H', command)), (0x12, packet), (0x2E, b'\0\0')):
+		for offset, data in ((0x0E, b'\0'), (0x10, struct.pack('>H', command)), (0x12, packet), (0x2E, b'\0\0')):
 			for i, byte in enumerate(data):
 				gate[(offset+i)^1] = byte
 		prgwrite(stack, struct.pack('>I', stop))
@@ -79,7 +79,7 @@ def executor_costs(args):
 			for i, (x, y) in enumerate(points):
 				if title == 'headroom':
 					cmd = command|0x8000
-					packet = struct.pack('>HHBBBB', x, y, h, w, 12, 13)
+					packet = struct.pack('>HHBBBBB', x, y, h, w, 12, 13, 0)
 				elif title == 'air':
 					cmd = command|0xCD00
 					packet = struct.pack('>HHHHBBBB', x, y, 0x300 if i&1 else 0xFD00,
