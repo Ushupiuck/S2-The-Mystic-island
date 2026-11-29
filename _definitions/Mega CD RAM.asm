@@ -45,11 +45,6 @@ MCD_TerrainVScroll_Sub:	ds.w	1
 MCD_TerrainFGDraw_Sub:	ds.l	1
 MCD_TerrainBGDraw_Sub:	ds.l	1
 MCD_TerrainFrame_SubEnd:
-MCD_TerrainPath_Sub:	ds.l	1
-MCD_TerrainPath1_Sub:	ds.l	1
-MCD_TerrainPath2_Sub:	ds.l	1
-MCD_TerrainPrimary_Sub:	ds.b	1
-MCD_TerrainSecondary_Sub:	ds.b	1
 MCD_TerrainObject_Sub:	ds.b	object_size
 MCD_PlaneFGCache_Sub:	ds.b	PlaneCache_Bytes
 MCD_PlaneBGCache_Sub:	ds.b	PlaneCache_Bytes

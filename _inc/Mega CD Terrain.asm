@@ -13,13 +13,33 @@ terrainshape: macro
 		movea.w	d1,a6			; tangent radius, retained across tile scans
 		endm
 
-terrainpath: macro solidfield
-		move.l	(MCD_TerrainPath1_Sub).l,(MCD_TerrainPath_Sub).l
-		cmpi.b	#$C,solidfield(a0)
-		beq.s	.ready
-		move.l	(MCD_TerrainPath2_Sub).l,(MCD_TerrainPath_Sub).l
+; Every site starts with CMPI.B #value,d16(a0). The loader can replace
+; that one opcode with BRA.S over the selector when both index lanes match.
+MCD_TerrainPathCompare = $0C28
+MCD_TerrainPathBytes = 22
+MCD_TerrainPathSkip = $6000|(MCD_TerrainPathBytes-2)
+
+terrainpath: macro pathfield,firstvalue
+.entry:
+		cmpi.b	#firstvalue,pathfield(a0)
+		beq.s	.primary
+		move.l	(MCD_TerrainPath2_Sub).w,(MCD_TerrainPath_Sub).w
+		bra.s	.ready
+.primary:
+		move.l	(MCD_TerrainPath1_Sub).w,(MCD_TerrainPath_Sub).w
 .ready:
+		if *-.entry<>MCD_TerrainPathBytes
+			fatal "CD terrain path branch must skip the whole selector"
+		endif
 		endm
+
+; Hot collision state lives beside the code below $6000. Absolute-word
+; accesses also keep the path selector short enough to patch with one word.
+MCD_TerrainPath_Sub:		dc.l	MCD_TerrainIndex_Sub
+MCD_TerrainPath1_Sub:		dc.l	MCD_TerrainIndex_Sub
+MCD_TerrainPath2_Sub:		dc.l	MCD_TerrainIndex_Sub+1
+MCD_TerrainPrimary_Sub:		dc.b	0
+MCD_TerrainSecondary_Sub:	dc.b	0
 
 ; ---------------------------------------------------------------------------
 ; Level-load transfer. MD prepared the shared collision bank once.
@@ -27,13 +47,15 @@ terrainpath: macro solidfield
 MCD_SubTerrainLoad:
 		lea	(MCD_SubWordRAM+(MCD_TerrainIndexStage-MCD_WordRAM)).l,a0
 		lea	(MCD_TerrainIndex_Sub).l,a1
+		move.l	a1,(MCD_TerrainPath1_Sub).w
+		move.l	a1,(MCD_TerrainPath_Sub).w
+		lea	1(a1),a2
+		move.l	a2,(MCD_TerrainPath2_Sub).w
 		move.w	#bytesToLcnt(MCD_TerrainData_SubEnd-MCD_TerrainIndex_Sub),d1
 .copy:
 		move.l	(a0)+,(a1)+
 		dbf	d1,.copy
-		move.l	#MCD_TerrainIndex_Sub,(MCD_TerrainPath1_Sub).l
-		move.l	#MCD_TerrainIndex_Sub+1,(MCD_TerrainPath2_Sub).l
-		move.l	#MCD_TerrainIndex_Sub,(MCD_TerrainPath_Sub).l
+		bsr.s	MCD_SubPatchTerrainPaths
 
 ; Fold the upper row lookups onto the $800-pixel foreground in wrapping acts.
 ; Both rendering and every collision sensor use these same resident offsets.
@@ -51,6 +73,30 @@ MCD_SubTerrainInitLayout:
 		bsr.w	Plane_Invalidate
 		bset	#0,(MCD_SubMemoryMode).w
 		moveq	#0,d0
+		rts
+
+; Install the selector for this level's resident index bank. Independent
+; solidity bits still reach every sensor even when the index bytes match.
+; The CD load command owns the code and indices until it acknowledges MD.
+MCD_SubPatchTerrainPaths:
+		lea	(MCD_TerrainIndex_Sub).l,a0
+		move.w	#MCD_TerrainIndexCapacity/2-1,d0
+.compare:
+		move.b	(a0)+,d1
+		cmp.b	(a0)+,d1
+		dbne	d0,.compare
+		bne.s	.distinct
+		move.w	#MCD_TerrainPathSkip,d1
+		bra.s	.install
+.distinct:
+		move.w	#MCD_TerrainPathCompare,d1
+.install:
+		lea	MCD_TerrainPathPatchList(pc),a1
+		moveq	#(MCD_TerrainPathPatchList_End-MCD_TerrainPathPatchList)/2-1,d0
+.patch:
+		movea.w	(a1)+,a0
+		move.w	d1,(a0)
+		dbf	d0,.patch
 		rts
 
 ; Indexed script access avoids exposing/stopping PRG RAM for a single word.
@@ -75,27 +121,20 @@ MCD_SubTerrainLayout:
 
 ; One complete floor/wall query, including its neighbour scan, flips and angle.
 MCD_SubTerrainProbe:
-		lea	(MCD_SubMainArgument).w,a2
-		move.w	(a2)+,d3
-		move.w	(a2)+,d2
-		move.w	(a2)+,d5
-		move.w	(a2)+,d6
-		movea.w	(a2)+,a3
-		lea	(MCD_TerrainPrimary_Sub).l,a4
-		move.b	1(a2),(a4)
-		move.l	(MCD_TerrainPath1_Sub).l,(MCD_TerrainPath_Sub).l
-		tst.b	(a2)
-		beq.s	.path
-		move.l	(MCD_TerrainPath2_Sub).l,(MCD_TerrainPath_Sub).l
-.path:
+		lea	(MCD_SubMainArgument).w,a0
+.path_select:
+		terrainpath 10,0			; explicit index lane after the five words
+		move.w	(a0)+,d3
+		move.w	(a0)+,d2
+		move.w	(a0)+,d5
+		move.w	(a0)+,d6
+		movea.w	(a0)+,a3
+		lea	(MCD_TerrainPrimary_Sub).w,a4
+		move.b	1(a0),(a4)
+		pea	MCD_SubTerrainResult(pc)	; either scan returns into the reply writer
 		cmpi.w	#MCD_CommandTerrainWall,d0
-		beq.s	.wall
-		bsr.w	MCD_SubFindFloor
-		bra.s	.result
-.wall:
-		bsr.w	MCD_SubFindWall
-.result:
-		bra.w	MCD_SubTerrainResult
+		beq.w	MCD_SubFindWall
+		bra.w	MCD_SubFindFloor
 
 ; Common enemy/ring floor command: no generic command dispatch or X round trip.
 ; MCD_SubFindFloor supplies a1 before the normal result writer uses it.
@@ -122,7 +161,7 @@ MCD_SubTerrainFloorBatch:
 		move.w	(a5)+,d3
 		move.w	(a5)+,d2
 		add.w	a0,d2
-		lea	(MCD_TerrainPrimary_Sub).l,a4
+		lea	(MCD_TerrainPrimary_Sub).w,a4
 		clr.b	(a4)
 		movea.w	#$10,a3
 		clr.w	d6
@@ -145,56 +184,52 @@ MCD_SubTerrainObject:
 		move.b	(a1)+,obAngle(a0)
 		move.b	(a1)+,obStatus(a0)
 		move.w	(a1)+,obTopSolidBit(a0)
-		move.b	(a1)+,stick_to_convex(a0)
 		cmpi.b	#MCD_TerrainAnglePos,(MCD_SubMainCommand+1).w
 		bne.s	.sensor
+		move.b	(a1)+,stick_to_convex(a0)
 		move.b	(MCD_SubMainFlags).w,obVelY(a0)
-		move.b	(a1)+,obVelY+1(a0)
-		bra.s	.dispatch
-.sensor:
-		move.b	(a1)+,obPrevAni(a0)
-.dispatch:
-		moveq	#0,d1
-		move.b	(MCD_SubMainCommand+1).w,d1
-		subi.w	#MCD_TerrainAnglePos,d1
-		lsl.w	#2,d1
-		movea.l	.entries(pc,d1.w),a2
-		move.w	obX(a0),d3
-		moveq	#0,d0
-		move.b	(MCD_SubMainCommand).w,d0
-		jsr	(a2)
-		bsr.w	MCD_SubTerrainResult
-		cmpi.b	#MCD_TerrainAnglePos,(MCD_SubMainCommand+1).w
-		bne.s	.return
-		; Ground attachment is the operation that mutates the supplied object.
+		move.b	(a1),obVelY+1(a0)
+		; AnglePos uses its own reply layout. Call it directly and publish
+		; only the fields read by the MD attachment wrapper.
+		moveq	#0,d1			; an object-supported rider has no terrain distance
+		bsr.w	MCD_SubAnglePos
 		move.w	d1,(MCD_SubOwnResult+$C).w
 		move.w	obX(a0),d0
 		move.w	obY(a0),(MCD_SubOwnResult+4).w
 		move.b	obAngle(a0),(MCD_SubOwnResult+6).w
 		move.b	obStatus(a0),(MCD_SubOwnResult+7).w
-.return:
+		move.w	(MCD_TerrainPrimary_Sub).w,(MCD_SubOwnResult+$A).w
 		rts
+		; Relative offsets let the sensors return directly to the reply writer.
 .entries:
-		dc.l	MCD_SubAnglePos
-		dc.l	0			; $21 reads its packet in the direct executor
-		dc.l	MCD_SubCheckRoomOverhead
-		dc.l	MCD_SubTerrainFloorPair
-		dc.l	MCD_SubProbeCeiling
-		dc.l	MCD_SubChkFloorEdge
-		dc.l	MCD_SubChkFloorEdge_Part2
-		dc.l	MCD_SubObjHitFloor
-		dc.l	MCD_SubObjHitFloor2
-		dc.l	MCD_SubTerrainRightSensor
-		dc.l	MCD_SubTerrainLeftSensor
-		dc.l	MCD_SubObjHitWallRight
-		dc.l	MCD_SubObjHitWallLeft
-		dc.l	MCD_SubObjHitCeiling
+		dc.w	MCD_SubCheckRoomOverhead-.entries
+		dc.w	MCD_SubTerrainFloorPair-.entries
+		dc.w	MCD_SubProbeCeiling-.entries
+		dc.w	MCD_SubChkFloorEdge-.entries
+		dc.w	MCD_SubChkFloorEdge_Part2-.entries
+		dc.w	MCD_SubObjHitFloor-.entries
+		dc.w	0			; $28 uses the dedicated object-floor executor
+		dc.w	MCD_SubTerrainRightSensor-.entries
+		dc.w	MCD_SubTerrainLeftSensor-.entries
+		dc.w	MCD_SubObjHitWallRight-.entries
+		dc.w	MCD_SubObjHitWallLeft-.entries
+		dc.w	MCD_SubObjHitCeiling-.entries
+.sensor:
+		moveq	#0,d1
+		move.b	(MCD_SubMainCommand+1).w,d1
+		subi.w	#MCD_TerrainRoomOverhead,d1
+		add.w	d1,d1
+		move.w	.entries(pc,d1.w),d1
+		move.w	obX(a0),d3
+		moveq	#0,d0
+		move.b	(MCD_SubMainCommand).w,d0
+		jsr	.entries(pc,d1.w)
 
 MCD_SubTerrainResult:
 		move.w	d1,(MCD_SubOwnResult+4).w
 		move.w	d2,(MCD_SubOwnResult+6).w
 		move.w	d3,(MCD_SubOwnResult+8).w
-		move.w	(MCD_TerrainPrimary_Sub).l,(MCD_SubOwnResult+$A).w
+		move.w	(MCD_TerrainPrimary_Sub).w,(MCD_SubOwnResult+$A).w
 		move.w	(a1),(MCD_SubOwnResult+$C).w
 		rts
 
@@ -209,13 +244,10 @@ MCD_SubTerrainDraw:
 		dbf	d0,.frame
 		lea	(MCD_TerrainStream_Sub).l,a6
 		tst.w	(MCD_SubMainArgument).w
-		bne.s	.initial
-		bsr.w	Plane_DrawFrame
-		bra.s	.done
-.initial:
+		beq.s	.draw
 		bsr.w	Plane_Invalidate
+.draw:
 		bsr.w	Plane_DrawFrame
-.done:
 		move.l	a6,d0
 		subi.l	#MCD_TerrainStream_Sub,d0
 		move.w	d0,(MCD_ObjectStreamBytes_Sub).l
@@ -236,12 +268,13 @@ MCD_SubTerrainDraw:
 MCD_SubAnglePos:
 		btst	#status.player.on_object,obStatus(a0)
 		beq.s	.terrain
-		clr.w	(MCD_TerrainPrimary_Sub).l
+		clr.w	(MCD_TerrainPrimary_Sub).w
 		rts
 .terrain:
 		terrainshape
-		terrainpath obTopSolidBit
-		move.w	#$0303,(MCD_TerrainPrimary_Sub).l
+.path_select:
+		terrainpath obTopSolidBit,$C
+		move.w	#$0303,(MCD_TerrainPrimary_Sub).w
 		moveq	#0,d0
 		move.b	obAngle(a0),d0
 		lea	MCD_SubTerrainQuadrants(pc),a1
@@ -347,7 +380,7 @@ MCD_SubCrestRelease:
 		tst.w	d2
 		bpl.s	.return
 		movem.w	d0-d1/d3,-(sp)
-		move.w	(MCD_TerrainPrimary_Sub).l,-(sp)
+		move.w	(MCD_TerrainPrimary_Sub).w,-(sp)
 		move.w	obY(a0),d2
 		add.w	a5,d2
 		move.w	obX(a0),d3
@@ -360,27 +393,24 @@ MCD_SubCrestRelease:
 		sub.w	a6,d3
 		sub.w	a6,d3
 .probe:
-		lea	(MCD_TerrainPrimary_Sub).l,a4
+		lea	(MCD_TerrainPrimary_Sub).w,a4
 		move.b	#3,(a4)
 		movea.w	#$10,a3
 		clr.w	d6
 		move.b	obTopSolidBit(a0),d5
 		bsr.w	MCD_SubFindFloor
+		moveq	#0,d2
 		cmp.w	4(sp),d1
-		bne.s	.continuing
+		bne.s	.restore
 		btst	#0,(a4)
 		bne.s	.release
 		tst.b	(a4)
-		bne.s	.continuing
+		bne.s	.restore
 .release:
-		move.w	(sp)+,(MCD_TerrainPrimary_Sub).l
-		movem.w	(sp)+,d0-d1/d3
 		moveq	#-1,d2
-		rts
-.continuing:
-		move.w	(sp)+,(MCD_TerrainPrimary_Sub).l
+.restore:
+		move.w	(sp)+,(MCD_TerrainPrimary_Sub).w
 		movem.w	(sp)+,d0-d1/d3
-		moveq	#0,d2
 .return:
 		rts
 
@@ -388,9 +418,10 @@ MCD_SubCrestRelease:
 MCD_SubDirectionalPair:
 		tst.b	d7
 		beq.w	MCD_SubFloorSensors
-		cmpi.b	#$40,d7
-		beq.w	MCD_SubLeftPair
-		cmpi.b	#$80,d7
+		bmi.s	.up_or_right
+		bra.w	MCD_SubLeftPair
+.up_or_right:
+		btst	#6,d7
 		beq.w	MCD_SubCeilingPair
 		bra.w	MCD_SubRightPair
 
@@ -415,9 +446,12 @@ MCD_SubFindTerrainBlock:
 		movea.l	(a1,d1.w),a1
 		move.w	d2,d0
 		andi.w	#$70,d0
-		adda.w	d0,a1
 		andi.w	#$E,d4
-		adda.w	d4,a1
+		or.w	d4,d0			; row and column occupy separate bits
+		adda.w	d0,a1
+		move.w	(a1),d4			; keep flip/solidity bits beside the block ID
+		move.w	d4,d0
+		andi.w	#$3FF,d0
 		rts
 ; ===========================================================================
 ; Scans vertically for up to 2 16x16 blocks to find solid ground or ceiling.
@@ -433,9 +467,6 @@ MCD_SubFindTerrainBlock:
 
 MCD_SubFindFloor:
 		bsr.w	MCD_SubFindTerrainBlock
-		move.w	(a1),d0
-		move.w	d0,d4
-		andi.w	#$3FF,d0
 		beq.s	MCD_Subloc_12DBE
 		btst	d5,d4
 		bne.s	MCD_Subloc_12DCC
@@ -449,7 +480,7 @@ MCD_Subloc_12DBE:
 ; ---------------------------------------------------------------------------
 
 MCD_Subloc_12DCC:
-		movea.l	(MCD_TerrainPath_Sub).l,a2
+		movea.l	(MCD_TerrainPath_Sub).w,a2
 		add.w	d0,d0
 		move.b	(a2,d0.w),d0
 		andi.w	#$FF,d0
@@ -465,9 +496,8 @@ MCD_Subloc_12DCC:
 +
 		btst	#$B,d4
 		beq.s	+
-		addi.b	#$40,(a4)
 		neg.b	(a4)
-		subi.b	#$40,(a4)
+		eori.b	#$80,(a4)		; reflect Y as $80 - angle
 +
 		andi.w	#$F,d1
 		add.w	d0,d1
@@ -487,7 +517,7 @@ MCD_Subloc_12DCC:
 		move.w	d2,d1
 		andi.w	#$F,d1
 		add.w	d1,d0
-		move.w	#$F,d1
+		moveq	#$F,d1
 		sub.w	d0,d1
 		rts
 ; ---------------------------------------------------------------------------
@@ -512,15 +542,12 @@ MCD_Subloc_12E44:
 
 MCD_SubFindFloor2:
 		bsr.w	MCD_SubFindTerrainBlock
-		move.w	(a1),d0
-		move.w	d0,d4
-		andi.w	#$3FF,d0
 		beq.s	MCD_Subloc_12E64
 		btst	d5,d4
 		bne.s	MCD_Subloc_12E72
 
 MCD_Subloc_12E64:
-		move.w	#$F,d1
+		moveq	#$F,d1
 		move.w	d2,d0
 		andi.w	#$F,d0
 		sub.w	d0,d1
@@ -528,7 +555,7 @@ MCD_Subloc_12E64:
 ; ---------------------------------------------------------------------------
 
 MCD_Subloc_12E72:
-		movea.l	(MCD_TerrainPath_Sub).l,a2
+		movea.l	(MCD_TerrainPath_Sub).w,a2
 		add.w	d0,d0
 		move.b	(a2,d0.w),d0
 		andi.w	#$FF,d0
@@ -545,9 +572,8 @@ MCD_Subloc_12E72:
 MCD_Subloc_12E96:
 		btst	#$B,d4
 		beq.s	MCD_Subloc_12EA6
-		addi.b	#$40,(a4)
 		neg.b	(a4)
-		subi.b	#$40,(a4)
+		eori.b	#$80,(a4)		; reflect Y as $80 - angle
 
 MCD_Subloc_12EA6:
 		andi.w	#$F,d1
@@ -567,7 +593,7 @@ MCD_Subloc_12EC2:
 		move.w	d2,d1
 		andi.w	#$F,d1
 		add.w	d1,d0
-		move.w	#$F,d1
+		moveq	#$F,d1
 		sub.w	d0,d1
 		rts
 ; ---------------------------------------------------------------------------
@@ -587,9 +613,6 @@ MCD_Subloc_12ED8:
 
 MCD_SubFindWall:
 		bsr.w	MCD_SubFindTerrainBlock
-		move.w	(a1),d0
-		move.w	d0,d4
-		andi.w	#$3FF,d0
 		beq.s	MCD_Subloc_12EFA
 		btst	d5,d4
 		bne.s	MCD_Subloc_12F08
@@ -603,7 +626,7 @@ MCD_Subloc_12EFA:
 ; ---------------------------------------------------------------------------
 
 MCD_Subloc_12F08:
-		movea.l	(MCD_TerrainPath_Sub).l,a2
+		movea.l	(MCD_TerrainPath_Sub).w,a2
 		add.w	d0,d0
 		move.b	(a2,d0.w),d0
 		andi.w	#$FF,d0
@@ -615,9 +638,8 @@ MCD_Subloc_12F08:
 		btst	#$B,d4
 		beq.s	MCD_Subloc_12F34
 		not.w	d1
-		addi.b	#$40,(a4)
 		neg.b	(a4)
-		subi.b	#$40,(a4)
+		eori.b	#$80,(a4)		; reflect Y as $80 - angle
 
 MCD_Subloc_12F34:
 		btst	#$A,d4
@@ -644,7 +666,7 @@ MCD_Subloc_12F58:
 		move.w	d3,d1
 		andi.w	#$F,d1
 		add.w	d1,d0
-		move.w	#$F,d1
+		moveq	#$F,d1
 		sub.w	d0,d1
 		rts
 ; ---------------------------------------------------------------------------
@@ -669,15 +691,12 @@ MCD_Subloc_12F80:
 
 MCD_SubFindWall2:
 		bsr.w	MCD_SubFindTerrainBlock
-		move.w	(a1),d0
-		move.w	d0,d4
-		andi.w	#$3FF,d0
 		beq.s	MCD_Subloc_12FA0
 		btst	d5,d4
 		bne.s	MCD_Subloc_12FAE
 
 MCD_Subloc_12FA0:
-		move.w	#$F,d1
+		moveq	#$F,d1
 		move.w	d3,d0
 		andi.w	#$F,d0
 		sub.w	d0,d1
@@ -685,7 +704,7 @@ MCD_Subloc_12FA0:
 ; ---------------------------------------------------------------------------
 
 MCD_Subloc_12FAE:
-		movea.l	(MCD_TerrainPath_Sub).l,a2
+		movea.l	(MCD_TerrainPath_Sub).w,a2
 		add.w	d0,d0
 		move.b	(a2,d0.w),d0
 		andi.w	#$FF,d0
@@ -697,9 +716,8 @@ MCD_Subloc_12FAE:
 		btst	#$B,d4
 		beq.s	MCD_Subloc_12FDA
 		not.w	d1
-		addi.b	#$40,(a4)
 		neg.b	(a4)
-		subi.b	#$40,(a4)
+		eori.b	#$80,(a4)		; reflect Y as $80 - angle
 
 MCD_Subloc_12FDA:
 		btst	#$A,d4
@@ -724,7 +742,7 @@ MCD_Subloc_12FFE:
 		move.w	d3,d1
 		andi.w	#$F,d1
 		add.w	d1,d0
-		move.w	#$F,d1
+		moveq	#$F,d1
 		sub.w	d0,d1
 		rts
 ; ---------------------------------------------------------------------------
@@ -748,14 +766,15 @@ MCD_SubTerrainForward:
 		moveq	#0,d1
 		move.b	MCD_TerrainPacketRadii+1(a0),d1
 		movea.w	d1,a6
-		terrainpath MCD_TerrainPacketSolidity
+.path_select:
+		terrainpath MCD_TerrainPacketSolidity,$C
 		move.b	MCD_TerrainPacketSolidity+1(a0),d5
 		move.w	MCD_TerrainPacketX(a0),d3
 		move.w	MCD_TerrainPacketY(a0),d2
 		moveq	#0,d0
 		move.b	(MCD_SubMainCommand).w,d0
-		move.b	d0,(MCD_TerrainPrimary_Sub).l
-		move.b	d0,(MCD_TerrainSecondary_Sub).l
+		move.b	d0,(MCD_TerrainPrimary_Sub).w
+		move.b	d0,(MCD_TerrainSecondary_Sub).w
 		; The request zero-extends its input angle. Place the shared table
 		; within the PC-indexed range, avoiding a pointer and scratch copy.
 		move.b	MCD_SubTerrainQuadrants(pc,d0.w),d7
@@ -867,7 +886,7 @@ MCD_SubForwardFinish:
 		bhs.s	.direct
 
 		move.l	a1,-(sp)
-		move.w	(MCD_TerrainPrimary_Sub).l,-(sp)
+		move.w	(MCD_TerrainPrimary_Sub).w,-(sp)
 		move.w	a6,-(sp)
 		lea	(MCD_TerrainObject_Sub).l,a1
 		move.w	8(sp),obX(a1)
@@ -886,10 +905,10 @@ MCD_SubForwardFinish:
 		tst.w	d1
 		bmi.s	.hit
 		movea.l	4(sp),a1
-		move.w	2(sp),(MCD_TerrainPrimary_Sub).l
+		move.w	2(sp),(MCD_TerrainPrimary_Sub).w
 		bra.s	.restore
 .hit:
-		move.b	3(sp),(MCD_TerrainSecondary_Sub).l
+		move.b	3(sp),(MCD_TerrainSecondary_Sub).w
 .restore:
 		movea.w	(sp),a6
 		lea	12(sp),sp
@@ -927,7 +946,7 @@ MCD_SubConvexPair:
 		cmp.w	d6,d1
 		blt.s	.supported
 		movem.l	d0-d3/d7/a1,-(sp)
-		move.w	(MCD_TerrainPrimary_Sub).l,-(sp)
+		move.w	(MCD_TerrainPrimary_Sub).w,-(sp)
 		move.b	obAngle(a0),d6
 		sub.b	d7,d6
 		bmi.s	.previous
@@ -953,24 +972,26 @@ MCD_SubConvexPair:
 		moveq	#0,d6
 		rts
 .miss:
-		move.w	(sp)+,(MCD_TerrainPrimary_Sub).l
+		move.w	(sp)+,(MCD_TerrainPrimary_Sub).w
 		movem.l	(sp)+,d0-d3/d7/a1
 		moveq	#-1,d6
 		rts
 
 MCD_SubCheckRoomOverhead:
 		terrainshape
-		terrainpath obTopSolidBit
+.path_select:
+		terrainpath obTopSolidBit,$C
 		move.b	obLRBSolidBit(a0),d5
-		move.b	d0,(MCD_TerrainPrimary_Sub).l
-		move.b	d0,(MCD_TerrainSecondary_Sub).l
+		move.b	d0,(MCD_TerrainPrimary_Sub).w
+		move.b	d0,(MCD_TerrainSecondary_Sub).w
 		lea	MCD_SubTerrainQuadrants(pc),a1
 		move.b	(a1,d0.w),d7
 		bra.w	MCD_SubDirectionalPair
 
 MCD_SubTerrainFloorPair:
 		terrainshape
-		terrainpath obTopSolidBit
+.path_select:
+		terrainpath obTopSolidBit,$C
 MCD_SubFloorPair:
 		move.b	obTopSolidBit(a0),d5
 MCD_SubFloorSensors:
@@ -978,7 +999,7 @@ MCD_SubFloorSensors:
 		add.w	a5,d2
 		move.w	obX(a0),d3
 		add.w	a6,d3
-		lea	(MCD_TerrainPrimary_Sub).l,a4
+		lea	(MCD_TerrainPrimary_Sub).w,a4
 		movea.w	#$10,a3
 		clr.w	d6
 		bsr.w	MCD_SubFindFloor
@@ -986,15 +1007,15 @@ MCD_SubFloorSensors:
 		; Tile scans preserve both sensor coordinates, step and solidity.
 		sub.w	a6,d3
 		sub.w	a6,d3
-		lea	(MCD_TerrainSecondary_Sub).l,a4
+		lea	(MCD_TerrainSecondary_Sub).w,a4
 		bsr.w	MCD_SubFindFloor
 		move.w	(sp)+,d0
 		clr.b	d2
 MCD_SubChoosePair:
-		move.b	(MCD_TerrainSecondary_Sub).l,d3
+		move.b	(MCD_TerrainSecondary_Sub).w,d3
 		cmp.w	d0,d1
 		ble.s	.angle
-		move.b	(MCD_TerrainPrimary_Sub).l,d3
+		move.b	(MCD_TerrainPrimary_Sub).w,d3
 		exg	d0,d1
 .angle:
 		btst	#0,d3
@@ -1186,7 +1207,7 @@ MCD_SubAirMoveNormal:
 MCD_SubForwardFloor:
 		add.w	a6,d2
 		addq.w	#1,d2
-		lea	(MCD_TerrainPrimary_Sub).l,a4
+		lea	(MCD_TerrainPrimary_Sub).w,a4
 		movea.w	#$10,a3
 		clr.w	d6
 		bsr.w	MCD_SubFindFloor
@@ -1202,19 +1223,15 @@ MCD_SubChkFloorEdge_Part2:			; S3&K edge balancing also probes an offset X in d3
 		move.b	obHeight(a0),d0
 		ext.w	d0
 		add.w	d0,d2
-		move.l	(MCD_TerrainPath1_Sub).l,(MCD_TerrainPath_Sub).l
-		cmpi.b	#$C,obTopSolidBit(a0)
-		beq.s	MCD_Subloc_1322E
-		move.l	(MCD_TerrainPath2_Sub).l,(MCD_TerrainPath_Sub).l
-
-MCD_Subloc_1322E:
-		lea	(MCD_TerrainPrimary_Sub).l,a4
+.path_select:
+		terrainpath obTopSolidBit,$C
+		lea	(MCD_TerrainPrimary_Sub).w,a4
 		clr.b	(a4)
 		movea.w	#$10,a3
 		clr.w	d6
 		move.b	obTopSolidBit(a0),d5
 		bsr.w	MCD_SubFindFloor
-		move.b	(MCD_TerrainPrimary_Sub).l,d3
+		move.b	(MCD_TerrainPrimary_Sub).w,d3
 		btst	#0,d3
 		beq.s	.return
 		clr.b	d3
@@ -1235,13 +1252,13 @@ MCD_SubObjHitFloor2:
 		move.b	obHeight(a0),d0
 		ext.w	d0
 		add.w	d0,d2
-		lea	(MCD_TerrainPrimary_Sub).l,a4
+		lea	(MCD_TerrainPrimary_Sub).w,a4
 		clr.b	(a4)
 		movea.w	#$10,a3
 		clr.w	d6
 		moveq	#$C,d5
 		bsr.w	MCD_SubFindFloor
-		move.b	(MCD_TerrainPrimary_Sub).l,d3
+		move.b	(MCD_TerrainPrimary_Sub).w,d3
 		btst	#0,d3
 		beq.s	.return
 		clr.b	d3
@@ -1255,14 +1272,14 @@ MCD_SubRightPair:
 		sub.w	a6,d2
 		move.w	obX(a0),d3
 		add.w	a5,d3
-		lea	(MCD_TerrainPrimary_Sub).l,a4
+		lea	(MCD_TerrainPrimary_Sub).w,a4
 		movea.w	#$10,a3
 		clr.w	d6
 		bsr.w	MCD_SubFindWall
 		move.w	d1,-(sp)
 		add.w	a6,d2
 		add.w	a6,d2
-		lea	(MCD_TerrainSecondary_Sub).l,a4
+		lea	(MCD_TerrainSecondary_Sub).w,a4
 		bsr.w	MCD_SubFindWall
 		move.w	(sp)+,d0
 		move.b	#$C0,d2
@@ -1270,7 +1287,8 @@ MCD_SubRightPair:
 
 
 MCD_SubTerrainRightSensor:
-		terrainpath obTopSolidBit
+.path_select:
+		terrainpath obTopSolidBit,$C
 		moveq	#0,d1
 		move.b	obWidth(a0),d1
 		movea.w	d1,a6
@@ -1281,13 +1299,13 @@ MCD_SubRightSensor:
 MCD_SubForwardRight:
 		add.w	a6,d3
 		addq.w	#1,d3
-		lea	(MCD_TerrainPrimary_Sub).l,a4
+		lea	(MCD_TerrainPrimary_Sub).w,a4
 		movea.w	#$10,a3
 		clr.w	d6
 		bsr.w	MCD_SubFindWall
 		move.b	#$C0,d2
 MCD_SubSingleAngle:
-		move.b	(MCD_TerrainPrimary_Sub).l,d3
+		move.b	(MCD_TerrainPrimary_Sub).w,d3
 		btst	#0,d3
 		beq.s	.return
 		move.b	d2,d3
@@ -1298,13 +1316,13 @@ MCD_SubSingleAngle:
 MCD_SubObjHitWallRight:
 		move.w	obX(a0),d3
 		move.w	obY(a0),d2
-		lea	(MCD_TerrainPrimary_Sub).l,a4
+		lea	(MCD_TerrainPrimary_Sub).w,a4
 		clr.b	(a4)
 		movea.w	#$10,a3
 		clr.w	d6
 		moveq	#$D,d5
 		bsr.w	MCD_SubFindWall
-		move.b	(MCD_TerrainPrimary_Sub).l,d3
+		move.b	(MCD_TerrainPrimary_Sub).w,d3
 		btst	#0,d3
 		beq.s	.return
 		move.b	#$C0,d3
@@ -1325,26 +1343,22 @@ MCD_SubTerrainHeadroom:
 		move.w	(a1)+,obHeight(a0)
 		move.w	(a1),obTopSolidBit(a0)
 		terrainshape
-		terrainpath obTopSolidBit
+.path_select:
+		terrainpath obTopSolidBit,$C
 		move.b	obLRBSolidBit(a0),d5
 		move.b	(MCD_SubMainCommand).w,d7
-		bsr.s	MCD_SubHeadroomProbe
 		moveq	#0,d6
 		move.b	(MCD_SubMainArgument+8).w,d6
-		beq.s	.done
-		bsr.s	MCD_SubHeadroomSweep
-.done:
+		bne.s	MCD_SubHeadroomSweep
+MCD_SubHeadroomFinal:
+		bsr.s	MCD_SubHeadroomProbe
 		move.w	d1,d0
 		rts
 
 ; Preserve the nearer positive pair distance as well as actual penetration.
 ; Growth needs the first surface crossed between the old and proposed head.
 MCD_SubHeadroomProbe:
-		pea	.paired(pc)
-		cmpi.b	#$80,d7
-		beq.w	MCD_SubCeilingPair
-		bra.w	MCD_SubDirectionalPair
-.paired:
+		bsr.w	MCD_SubDirectionalPair
 		tst.w	d1
 		bmi.s	.return
 		move.w	d1,-(sp)
@@ -1359,9 +1373,9 @@ MCD_SubHeadroomProbe:
 ; Scan from the old edge toward the new one, every crossed tile. A thin wall
 ; can be behind the final edge; a thick wall's local negative distance can
 ; also underestimate a long carry. Retain the first surface in either case.
-; Use the proposed tangent radius and restore the actor copy on CD.
+; Use the proposed tangent radius and restore the actor copy on CD. Query
+; the final edge only when the sweep did not already find a real surface.
 MCD_SubHeadroomSweep:
-		move.w	d1,-(sp)
 		move.w	obX(a0),-(sp)
 		move.w	obY(a0),-(sp)
 		move.w	d6,-(sp)
@@ -1371,7 +1385,7 @@ MCD_SubHeadroomSweep:
 .query:
 		bsr.s	MCD_SubHeadroomProbe
 		tst.w	d1
-		bmi.s	.hit
+		bmi.s	.project
 		move.w	d2,d6
 		cmpi.b	#$80,d7
 		beq.s	.phase
@@ -1383,12 +1397,21 @@ MCD_SubHeadroomSweep:
 		neg.w	d6
 		addi.w	#$1F,d6			; exclude the empty two-tile distance
 		cmp.w	d6,d1
-		bhs.s	.advance
-.hit:
+		blo.s	.project
+		; Inside the same tile the final edge checks the same two empty
+		; cells. Its miss distance is the old distance minus the travel.
+		subi.w	#$10,d6
+		cmp.w	(sp),d6
+		blo.s	.advance
+.project:
 		; An edge already inside solid returns deeper than the whole step,
 		; so carry resolution cannot eject an existing ceiling overlap sideways.
 		sub.w	(sp),d1
-		bra.s	.restore
+		addq.w	#2,sp
+		move.w	(sp)+,obY(a0)
+		move.w	(sp)+,obX(a0)
+		move.w	d1,d0
+		rts
 .advance:
 		cmpi.w	#$10,(sp)
 		bls.s	.clear
@@ -1398,18 +1421,17 @@ MCD_SubHeadroomSweep:
 		bsr.w	MCD_SubAirMoveNormal
 		bra.s	.query
 .clear:
-		move.w	6(sp),d1
-.restore:
-		move.w	2(sp),obY(a0)
-		move.w	4(sp),obX(a0)
-		addq.w	#8,sp
-		rts
+		addq.w	#2,sp
+		move.w	(sp)+,obY(a0)
+		move.w	(sp)+,obX(a0)
+		bra.w	MCD_SubHeadroomFinal
 
 ; Ordinary ceiling/era probes use the same pair. Nonzero d0 also checks the
 ; center; angle buffers are private to CD unless the normal result publishes.
 MCD_SubProbeCeiling:
 		terrainshape
-		terrainpath obTopSolidBit
+.path_select:
+		terrainpath obTopSolidBit,$C
 		move.b	obLRBSolidBit(a0),d5
 		tst.b	d0
 		beq.w	MCD_SubCeilingPair
@@ -1424,7 +1446,7 @@ MCD_SubProbeCeiling:
 MCD_SubNormalCenter:
 		move.w	obY(a0),d2
 		move.w	obX(a0),d3
-		lea	(MCD_TerrainPrimary_Sub).l,a4
+		lea	(MCD_TerrainPrimary_Sub).w,a4
 		cmpi.b	#$80,d7
 		beq.s	.ceiling
 		tst.b	d7
@@ -1459,14 +1481,14 @@ MCD_SubCeilingPair:
 		eori.w	#$F,d2
 		move.w	obX(a0),d3
 		add.w	a6,d3
-		lea	(MCD_TerrainPrimary_Sub).l,a4
+		lea	(MCD_TerrainPrimary_Sub).w,a4
 		movea.w	#-$10,a3
 		move.w	#$800,d6
 		bsr.w	MCD_SubFindFloor
 		move.w	d1,-(sp)
 		sub.w	a6,d3
 		sub.w	a6,d3
-		lea	(MCD_TerrainSecondary_Sub).l,a4
+		lea	(MCD_TerrainSecondary_Sub).w,a4
 		bsr.w	MCD_SubFindFloor
 		move.w	(sp)+,d0
 		move.b	#$80,d2
@@ -1476,7 +1498,7 @@ MCD_SubForwardCeiling:
 		sub.w	a6,d2
 		subq.w	#1,d2
 		eori.w	#$F,d2
-		lea	(MCD_TerrainPrimary_Sub).l,a4
+		lea	(MCD_TerrainPrimary_Sub).w,a4
 		movea.w	#-$10,a3
 		move.w	#$800,d6
 		bsr.w	MCD_SubFindFloor
@@ -1492,12 +1514,12 @@ MCD_SubObjHitCeiling:
 		ext.w	d0
 		sub.w	d0,d2
 		eori.w	#$F,d2
-		lea	(MCD_TerrainPrimary_Sub).l,a4
+		lea	(MCD_TerrainPrimary_Sub).w,a4
 		movea.w	#-$10,a3
 		move.w	#$800,d6
 		moveq	#$D,d5
 		bsr.w	MCD_SubFindFloor
-		move.b	(MCD_TerrainPrimary_Sub).l,d3
+		move.b	(MCD_TerrainPrimary_Sub).w,d3
 		btst	#0,d3
 		beq.s	.return
 		move.b	#$80,d3
@@ -1510,14 +1532,14 @@ MCD_SubLeftPair:
 		move.w	obX(a0),d3
 		sub.w	a5,d3
 		eori.w	#$F,d3
-		lea	(MCD_TerrainPrimary_Sub).l,a4
+		lea	(MCD_TerrainPrimary_Sub).w,a4
 		movea.w	#-$10,a3
 		move.w	#$400,d6
 		bsr.w	MCD_SubFindWall
 		move.w	d1,-(sp)
 		add.w	a6,d2
 		add.w	a6,d2
-		lea	(MCD_TerrainSecondary_Sub).l,a4
+		lea	(MCD_TerrainSecondary_Sub).w,a4
 		bsr.w	MCD_SubFindWall
 		move.w	(sp)+,d0
 		move.b	#$40,d2
@@ -1525,7 +1547,8 @@ MCD_SubLeftPair:
 
 
 MCD_SubTerrainLeftSensor:
-		terrainpath obTopSolidBit
+.path_select:
+		terrainpath obTopSolidBit,$C
 		moveq	#0,d1
 		move.b	obWidth(a0),d1
 		movea.w	d1,a6
@@ -1537,7 +1560,7 @@ MCD_SubForwardLeft:
 		sub.w	a6,d3
 		subq.w	#1,d3
 		eori.w	#$F,d3
-		lea	(MCD_TerrainPrimary_Sub).l,a4
+		lea	(MCD_TerrainPrimary_Sub).w,a4
 		movea.w	#-$10,a3
 		move.w	#$400,d6
 		bsr.w	MCD_SubFindWall
@@ -1550,13 +1573,13 @@ MCD_SubObjHitWallLeft:
 		move.w	obX(a0),d3
 		move.w	obY(a0),d2
 		eori.w	#$F,d3
-		lea	(MCD_TerrainPrimary_Sub).l,a4
+		lea	(MCD_TerrainPrimary_Sub).w,a4
 		clr.b	(a4)
 		movea.w	#-$10,a3
 		move.w	#$400,d6
 		moveq	#$D,d5
 		bsr.w	MCD_SubFindWall
-		move.b	(MCD_TerrainPrimary_Sub).l,d3
+		move.b	(MCD_TerrainPrimary_Sub).w,d3
 		btst	#0,d3
 		beq.s	.return
 		move.b	#$40,d3
@@ -1615,11 +1638,8 @@ terrainlandingdepth: macro miss
 		endm
 
 MCD_Air_Sonic_DoLevelCollision:
-		move.l	(MCD_TerrainPath1_Sub).l,(MCD_TerrainPath_Sub).l
-		cmpi.b	#$C,obTopSolidBit(a0)
-		beq.s	+
-		move.l	(MCD_TerrainPath2_Sub).l,(MCD_TerrainPath_Sub).l
-+
+.path_select:
+		terrainpath obTopSolidBit,$C
 		move.b	obLRBSolidBit(a0),d5
 		move.w	obVelX(a0),d0				; get X speed
 		move.w	obVelY(a0),d1				; get Y speed
@@ -1856,3 +1876,13 @@ MCD_Air_loc_1068A:
 .return:
 		rts
 ; ---------------------------------------------------------------------------
+
+; Each entry names the first opcode of one shape-index selector.
+MCD_TerrainPathPatchList:
+		dc.w	MCD_SubTerrainProbe.path_select
+		dc.w	MCD_SubAnglePos.path_select,MCD_SubTerrainForward.path_select
+		dc.w	MCD_SubCheckRoomOverhead.path_select,MCD_SubTerrainFloorPair.path_select
+		dc.w	MCD_SubChkFloorEdge_Part2.path_select,MCD_SubTerrainRightSensor.path_select
+		dc.w	MCD_SubTerrainHeadroom.path_select,MCD_SubProbeCeiling.path_select
+		dc.w	MCD_SubTerrainLeftSensor.path_select,MCD_Air_Sonic_DoLevelCollision.path_select
+MCD_TerrainPathPatchList_End:

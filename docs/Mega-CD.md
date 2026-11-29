@@ -70,9 +70,9 @@ aliases translate physical addresses; they do not allocate another copy.
 | Expanded chunk buffer | Crosses banks 0/1 | `$006000-$025FFF`, 128 KiB |
 | Scene overlay / legacy chunk window | `$426000-$42DFFF`, bank 0 | `$006000-$00DFFF`, 32 KiB |
 | Ring job storage | `$426000-$426E0F`, bank 1 | `$026000-$026E0F` |
-| Resident terrain and work state | No normal-frame PRG access | `$026E10-$032EA3` |
-| Resident object placements and loader state | No normal-frame PRG access | `$032EA4-$035091` |
-| Decoder tables, resident PLC input and resumable state | No normal-frame PRG access | `$035092-$03D4B9` |
+| Resident terrain and work state | No normal-frame PRG access | `$026E10-$032E95` |
+| Resident object placements and loader state | No normal-frame PRG access | `$032E96-$035083` |
+| Decoder tables, resident PLC input and resumable state | No normal-frame PRG access | `$035084-$03D4AB` |
 | 256 KiB Word RAM, 2M mode | `$600000-$63FFFF` while owned | `$080000-$0BFFFF` while owned |
 | Communication registers | `$A12010-$A1202F` | `$FF8010-$FF802F` |
 
@@ -138,7 +138,16 @@ data. CD decodes blocks, layout and chunks directly into their PRG allocations.
 height/width/angle bank once on level entry. It copies the valid index words
 and clears the unused tail, followed by a single transfer of the three
 contiguous profile tables.
-Its command argument supplies the signed foreground top boundary. The CD
+The CD load command compares the two interleaved shape-index columns in the
+installed bank. When they match, it patches the first instruction of each
+path selector to a short branch over index selection, including the selectors
+for actor and explicit-coordinate probes. For distinct columns the loader
+restores the original compare instruction. It does this for each act and era
+load while the CD owns its program. The active index pointers and angle scratch
+bytes sit beside that program below `$6000` for absolute-word access.
+Each sensor still tests its requested solidity bit in the live chunk cell.
+
+The load command's argument supplies the signed foreground top boundary. The CD
 level-load setup folds foreground row offsets for wrapping acts, shared by
 collision and drawing; see the [camera-seam rules](Levels.md#foreground-vertical-placement).
 Sensor calls need no extra mask or branch. Layout reads and writes call the
@@ -178,6 +187,9 @@ D2.b of the reply carries the probed cardinal normal, including flat-angle
 fallbacks. The
 packet fields are named in `_definitions/Mega CD Constants.asm`; no extra
 mailbox bytes, persistent RAM or bus transfer are required.
+The ground-attachment command calls its solver directly after unpacking and
+publishes only the fields read by the MD attachment wrapper. The other
+object sensors share the ordinary distance and angle result writer.
 The rotating S1 stage retains its separate MD renderer and staging/PRG overlays.
 
 After scrolling, CD constructs changed tile strips while MD renders sprites
@@ -316,11 +328,12 @@ The command high byte specifies the outward cardinal direction.
 Duck/charge origins use the compact
 physical radius when calculating that travel. The nine-byte packet stays
 within the existing twelve argument bytes.
-The CD CPU uses the nearer paired/center clearance, then checks any crossed
-tiles between the old and proposed edge, rejecting empty scan distances.
-The sweep retains the first surface even when the final edge is inside a
-thick wall or beyond a thin one. An already-embedded starting edge returns
-penetration deeper than its travel, so carry cannot clear an existing roof.
+For an edge in motion, the CD CPU checks paired/center clearance from its old
+position first. The sweep returns the first crossed surface, even when the
+final edge is inside a thick wall or beyond a thin one. It can also project
+an empty scan within the same tile. A miss after crossing a tile measures the
+final edge directly. An already-embedded starting edge returns penetration
+deeper than its travel, so carry cannot clear an existing roof.
 It returns signed clearance directly. The MD probe does not change the actor's
 SST or the shared contact angles. Airborne thin-contact retries also execute
 inside their existing CD request, without an additional transfer.

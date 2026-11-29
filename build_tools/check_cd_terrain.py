@@ -21,13 +21,13 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def executor_costs(args):
-	"""Time CD player executors on resident HPZ geometry, excluding RPC waits.
+	"""Time CD terrain executors on the selected act, excluding RPC waits.
 
 	Only input packets and the return boundary are staged. Clock origins reset
 	per call; scans and the actual 68000 instructions run without job stubs.
 	"""
 	g = Genesis(args.core, args.rom, args.listing, args.output/'executor-timing', args.pal, system_directory=args.system_directory)
-	boot_level(g, zone=4)
+	boot_level(g, zone=args.zone)
 	prg = g.memory_domains['PRGRAM']
 	gate = (C.c_uint8*512).from_address(C.addressof(prg)+0x102000)
 	sub, main = (CpuPrefix.in_dll(g.core, name) for name in ('s68k', 'm68k'))
@@ -66,6 +66,11 @@ def executor_costs(args):
 	results = {}
 	points = ((0x6C0, 0x180), (0x6C0, 0x248), (0x5E0, 0x280), (0x5C0, 0x300),
 		(0x510, 0x380), (0x4C0, 0x500), (0x500, 0x570), (0x540, 0x590))
+	if args.zone == 8:
+		# The right wall, the opposite overhang and clear space around SMZ1's
+		# first girder. Exercise short carries and a larger crossed-wall step.
+		points = ((0x6E6, 0x5EC), (0x6E7, 0x5EC), (0x6E8, 0x5EC), (0x6EC, 0x5EC),
+			(0x6A9, 0x60E), (0x6A8, 0x60E), (0x6A0, 0x60E), (0x6D0, 0x60E))
 	for title, command, label in (
 		('ground', g.s['MCD_TerrainAnglePos'], 'MCD_SubTerrainObject'),
 		('forward', g.s['MCD_TerrainRoomInFront'],
@@ -73,26 +78,111 @@ def executor_costs(args):
 		('overhead', g.s['MCD_TerrainRoomOverhead'], 'MCD_SubTerrainObject'),
 		('floor pair', g.s['MCD_TerrainFloorPair'], 'MCD_SubTerrainObject'),
 		('headroom', g.s['MCD_TerrainHeadroom'], 'MCD_SubTerrainHeadroom'),
+		('side sweep', g.s['MCD_TerrainHeadroom'], 'MCD_SubTerrainHeadroom'),
 		('air', g.s['MCD_CommandTerrainAir'], 'MCD_SubTerrainAir')):
 		costs = []
+		distances = []
 		for h, w in ((19,9), (15,9), (14,7), (10,5), (8,5)):
 			for i, (x, y) in enumerate(points):
+				path = 12 + (i & 1)*2
 				if title == 'headroom':
 					cmd = command|0x8000
-					packet = struct.pack('>HHBBBBB', x, y, h, w, 12, 13, 0)
+					packet = struct.pack('>HHBBBBB', x, y, h, w, path, path+1, 0)
+				elif title == 'side sweep':
+					cmd = command|(0xC000 if i < 4 else 0x4000)
+					travel = (1, 1, 2, 17, 1, 1, 8, 1)[i]
+					packet = struct.pack('>HHBBBBB', x, y, w, h, path, path+1, travel)
 				elif title == 'air':
-					cmd = command|0xCD00
+					cmd = command|(path<<12)|((path+1)<<8)
 					packet = struct.pack('>HHHHBBBB', x, y, 0x300 if i&1 else 0xFD00,
 						0x400 if i&2 else 0xFC00, h, w, 0, 2)
 				else:
 					angle = (i % 4)*64
 					cmd = command|((3 if title == 'ground' else angle)<<8)
-					packet = struct.pack('>HHBBBBBBBB', x, y, h, w, angle, 0, 12, 13, 0, 0)
+					packet = struct.pack('>HHBBBBBBBB', x, y, h, w, angle, 0, path, path+1, 0, 0)
 				costs.append(act(label, cmd, packet))
+				if command == g.s['MCD_TerrainHeadroom']:
+					distances.append(g.core.s68k_get_reg(0)&65535)
 		results[title] = dict(mean=sum(costs)/len(costs), minimum=min(costs),
 			maximum=max(costs), samples=costs)
+		if distances:
+			results[title]['distances'] = distances
+
+	for probe, bit in (('Floor', 12), ('Wall', 13)):
+		costs = []
+		for lane in (0, 1):
+			for x, y in points:
+				packet = struct.pack('>5HBB', x, y, bit+2*lane, 0, 16, lane, 0)
+				costs.append(act('MCD_SubTerrainProbe', g.s['MCD_CommandTerrain'+probe], packet))
+		results['point '+probe.lower()] = dict(mean=sum(costs)/len(costs),
+			minimum=min(costs), maximum=max(costs), samples=costs)
+	if 'MCD_SubPatchTerrainPaths' in g.s:
+		indices = g.read(0x420000+g.s['MCD_TerrainIndex_Sub'], g.s['MCD_TerrainIndexCapacity'])
+		data = indices.to_bytes(g.s['MCD_TerrainIndexCapacity'], 'big')
+		shared = data[::2] == data[1::2]
+		patch = g.s['MCD_TerrainPathSkip' if shared else 'MCD_TerrainPathCompare']
+		start, end = g.s['MCD_TerrainPathPatchList'], g.s['MCD_TerrainPathPatchList_End']
+		for offset in range(start, end, 2):
+			site = g.read(0x420000+offset, 2)
+			assert g.read(0x420000+site, 2) == patch, ('Live level-load patch', site, shared)
+		results['path setup'] = dict(cycles=act('MCD_SubPatchTerrainPaths', 0, b''), shared=shared)
 	g.close()
 	return results
+
+
+def path_specialization(args):
+	"""Reload shared and distinct index tables in the same CD program."""
+	from native_test_core import Native, UC_M68K_REG_D0, UC_M68K_REG_D1
+	from level_layout import encode
+	n = Native(args.rom, args.listing)
+	n.start()
+	s, sub = n.s, n.sub
+	start, end = s['MCD_TerrainPathPatchList'], s['MCD_TerrainPathPatchList_End']
+	sites = struct.unpack(f'>{(end-start)//2}H', sub.mem_read(start, end-start))
+	assert set(sites) == {v for k, v in s.items() if k.endswith('.path_select')}
+	compare = struct.pack('>H', s['MCD_TerrainPathCompare'])
+	skip = struct.pack('>H', s['MCD_TerrainPathSkip'])
+	assert all(sub.mem_read(site, 2) == compare for site in sites)
+	size = s['MCD_TerrainIndexCapacity']
+	stage = s['MCD_SubWordRAM']+s['MCD_TerrainIndexStage']-s['MCD_WordRAM']
+	rom = args.rom.read_bytes()
+	profiles = rom[s['ColArray1']:s['CollisionProfiles_End']]
+	sub.mem_write(s['MCD_TerrainLayout_Sub'], encode([[1]*8 for _ in range(8)], [[0]]))
+	count = 0
+	for tile, shared in ((1, True), (1, False), (1, True), (size//2-1, False), (1, True)):
+		indices = bytearray(size)
+		indices[2*tile:2*tile+2] = bytes((255, 255 if shared else 0))
+		sub.mem_write(stage, bytes(indices)+profiles)
+		sub.mem_write(s['MCD_SubMainArgument'], b'\0\0')
+		n.sub_call('MCD_SubTerrainLoad')
+		assert all(sub.mem_read(site, 2) == (skip if shared else compare) for site in sites)
+		for mask in (0x1000, 0x2000, 0x4000, 0x8000, 0x5000, 0xA000):
+			cells = [mask|tile if x < 4 else 0 for y in range(8) for x in range(8)]
+			sub.mem_write(s['MCD_ChunkTable_SubStart']+128, struct.pack('>64H', *cells))
+			for path in (12, 14):
+				packet = struct.pack('>HHBBBBB', 582, 600, 7, 14, path, path+1, 0)
+				sub.mem_write(s['MCD_SubMainArgument'], packet)
+				# Alternate paths without reinstalling code. Shape table equality
+				# must still leave the two paths' L/R/B solidity independent.
+				cmd = 0x4000|s['MCD_TerrainHeadroom']
+				sub.mem_write(s['MCD_SubMainCommand'], struct.pack('>H', cmd))
+				n.sub_call('MCD_SubTerrainHeadroom', cmd)
+				blocked = bool(sub.reg_read(UC_M68K_REG_D0)&0x8000)
+				assert blocked == bool((mask & (1<<(path+1))) and (path == 12 or shared)), (tile, shared, mask, path)
+				count += 1
+
+				# Point probes can request an index lane independently of solidity.
+				for lane in (0, 1):
+					for probe, bit in (('Floor', path), ('Wall', path+1)):
+						packet = struct.pack('>5HBB', 560, 600, bit, 0, 16, lane, 0)
+						sub.mem_write(s['MCD_SubMainArgument'], packet)
+						n.sub_call('MCD_SubTerrainProbe', s['MCD_CommandTerrain'+probe])
+						blocked = bool(sub.reg_read(UC_M68K_REG_D1)&0x8000)
+						assert blocked == bool((mask & (1<<bit)) and (lane == 0 or shared)), (
+							probe, tile, shared, mask, bit, lane)
+						count += 1
+	print(f'{count} path contacts across five resident CD installs passed.', flush=True)
+	return count
 
 
 def ground_attachment(args):
@@ -142,7 +232,9 @@ def ground_attachment(args):
 							n.write('MCD_MainToken', 0x1357, 2)
 							n.act('AnglePos', actor, {UC_M68K_REG_D7: 0x24681357})
 							limit = min(14, 4+abs((vx if quadrant % 2 == 0 else vy) >> 8))
-							leave = gap > limit and not stick
+							# A gap of 16 is already two empty tiles in this
+							# fixture. Even the disc override needs real support.
+							leave = gap >= 16 or (gap > limit and not stick)
 							shift = gap if not leave and gap >= -14 else 0
 							expected = (x+(0, -shift, 0, shift)[quadrant],
 								y+(shift, 0, -shift, 0)[quadrant], 3 if leave else 33,
@@ -227,7 +319,7 @@ def main():
 	p.add_argument('--reference', type=Path)
 	p.add_argument('--pal', action='store_true')
 	p.add_argument('--zone', type=int, default=0)
-	p.add_argument('--time-executors', action='store_true', help='Also measure CD-only player executors on resident HPZ geometry')
+	p.add_argument('--time-executors', action='store_true', help='Also measure CD-only player executors in the selected zone')
 	args = p.parse_args()
 	ground_cases = 0 if args.baseline else ground_attachment(args)
 	g = Genesis(args.core, args.rom, args.listing, args.output, args.pal,
@@ -408,6 +500,13 @@ def main():
 					ground_attachment_cases=ground_cases, hpz_ledge=hpz)
 	if args.time_executors:
 		report['sub_cpu_cycles'] = executor_costs(args)
+		if 'MCD_SubPatchTerrainPaths' in g.s:
+			report['path_specialization_cases'] = path_specialization(args)
+		if args.reference:
+			for name, result in report['sub_cpu_cycles'].items():
+				old = reference.get('sub_cpu_cycles', {}).get(name, {})
+				if 'distances' in old:
+					assert result['distances'] == old['distances'], name
 	(args.output / 'report.json').write_text(json.dumps(report, indent=2) + '\n')
 	print('600 controller-driven frames preserve the complete free MD RAM block.', flush=True)
 

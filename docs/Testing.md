@@ -716,9 +716,17 @@ missing landing angles and false uphill pushing. Run with and without `--pal`;
 the fixture stages initial positions, then uses ordinary controller input.
 
 `--time-executors` additionally records `sub_cpu_cycles` from real CD instruction
-execution on resident HPZ terrain. It times ground, forward, overhead, paired
-floor, headroom and airborne operations across both full-sized characters,
-rolling and miniature shapes. These slices exclude RPC waits; `md_cpu_cycles`
+execution in the selected zone. It times ground, forward, overhead, paired
+floor, headroom, lateral sweeps and airborne operations across both paths and
+standing, rolling and miniature shapes. It also times explicit floor and wall
+points on both paths. Run GHZ (`--zone 0`) and SMZ (`--zone 8`)
+to compare distinct and matching shape indices. It records the one-time path
+patch cost and checks that the level loader installed the expected instructions.
+The native reload check alternates between matching and distinct tables in the
+same program, then changes chunk solidity on each path while the patch is live.
+It covers player probes and explicit points whose shape lane can differ from
+their requested solidity bit.
+These slices exclude RPC waits; `md_cpu_cycles`
 still includes the complete MD mailbox call. Input positions may take different
 contact branches after a geometry correction, so compare the recorded samples
 and behavior before attributing a change to instruction savings. Neither clock
