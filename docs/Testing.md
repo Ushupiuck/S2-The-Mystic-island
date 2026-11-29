@@ -742,7 +742,10 @@ approaches, stacked strips and unchanged fractional coordinates. Empty scenes
 at every tile phase reject false contacts during long falls or side/upward steps.
 Growth cases cover thin obstructions on all four normals, empty expansion,
 stopping beside either wall, narrow shafts and repeated duck release under a
-thin roof. Forward checks cover thin barriers on all four normals, both paths,
+thin roof. Holding Down at a compact wall contact preserves X and camera look
+on either side. Releasing Down then permits the standing correction. The live
+SMZ1 fixture requires steady X while the girder pushes a standing or ducking
+rider against the bare right wall. Forward checks cover thin barriers on all four normals, both paths,
 individual solidity flags, fractional motion and empty long steps. Separate
 empty-fall cases seed previous floor/wall/ceiling angles and call each player's
 actual landing entry, checking unchanged pose, velocity, angle and airborne flag.

@@ -173,9 +173,16 @@ def main():
 				tails = g.get(actor, 'character_id') == g.s['CharacterID_Tails']
 				expect_crush = not right and (duck or tails)
 				ok = death is not None and death > 0 if expect_crush else death is None and blocked
+				# The girder is still moving right over these frames. Its rider
+				# must settle at one X for either pose, even as Down pans the camera.
+				if scene == 'bare-wall':
+					contact_x = sorted({point[0] for point in trace[-32:]})
+					ok &= contact_x == [limit]
 				row = dict(player=player, actor=actor, era=era, path=path, duck=duck,
 					scene=scene, passed=ok, death=death, expect_crush=expect_crush, limit=limit, final=trace[-1],
 					min_x=min(point[0] for point in trace), max_x=max(point[0] for point in trace))
+				if scene == 'bare-wall':
+					row['contact_x'] = contact_x
 				rows.append(row)
 				if era == path == 0 and actor == ACTORS[0] and not duck:
 					stem = f'player-{player}-{scene}'

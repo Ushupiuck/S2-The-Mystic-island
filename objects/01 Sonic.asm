@@ -600,15 +600,7 @@ Sonic_Duck:
 		btst	#button_down,(v_jpadholdlogical).w
 		beq.s	.lookup
 		move.b	#AniIDSonAni_Duck,obAnim(a0)
-		cmpa.w	#v_player,a0
-		bne.w	Obj01_UpdateSpeedOnGround
-		addq.b	#1,scroll_delay_counter(a0)
-		cmpi.b	#Camera_LookDelay,scroll_delay_counter(a0)
-		blo.w	Sonic_ResetScr_Part2
-		move.b	#Camera_LookDelay,scroll_delay_counter(a0)
-		cmpi.w	#Camera_LookDownLimit,(Camera_Y_pos_bias).w
-		beq.w	Obj01_UpdateSpeedOnGround
-		subq.w	#Camera_LookPanSpeed,(Camera_Y_pos_bias).w
+		bsr.s	Player_LookDown
 		bra.w	Obj01_UpdateSpeedOnGround
 .lookup:
 		btst	#button_up,(v_jpadholdlogical).w
@@ -635,6 +627,19 @@ Sonic_ResetScr:
 Sonic_ResetScr_Part2:
 		bsr.s	Player_ResetScr_Part2
 		bra.s	Obj01_UpdateSpeedOnGround
+
+; Both characters use the same look-down timing while holding a duck.
+Player_LookDown:
+		cmpa.w	#v_player,a0
+		bne.s	.return
+		addq.b	#1,scroll_delay_counter(a0)
+		cmpi.b	#Camera_LookDelay,scroll_delay_counter(a0)
+		blo.s	Player_ResetScr_Part2
+		move.b	#Camera_LookDelay,scroll_delay_counter(a0)
+		cmpi.w	#Camera_LookDownLimit,(Camera_Y_pos_bias).w
+		beq.s	.return
+		subq.w	#Camera_LookPanSpeed,(Camera_Y_pos_bias).w
+.return:		rts
 
 ; Shared by both characters; keep the delay while waiting to start looking.
 ; No data/address registers are changed. Secondary players cannot change the camera.
@@ -1301,6 +1306,19 @@ Player_StandingWallRoom:
 ; compact and can aim or charge again using the actual controller state.
 Player_KeepDuckUnderRoof:
 		move.b	d0,d5			; logical held buttons
+		andi.b	#btnDn|btnL|btnR,d0
+		cmpi.b	#btnDn,d0
+		bne.s	.unfold
+		; A held duck can stay closer to a wall than the standing shape.
+		; Test headroom for the ledge-balance path without shifting the
+		; rider sideways for a standing pose they did not ask for.
+		move.w	default_y_radius(a0),d0
+		bsr.w	Player_ResizeRoom
+		bpl.s	.return
+		bsr.s	Player_ClearDuckMotion
+		bsr.w	Player_LookDown
+		bra.s	.keep
+.unfold:
 		bsr.w	Player_StandingRoom
 		bpl.s	.return
 		; Duck and charge use the compact envelope around a standing
@@ -1314,15 +1332,20 @@ Player_KeepDuckUnderRoof:
 		bclr	#status.player.x_flip,obStatus(a0)
 .stop:
 		bsr.s	Player_StopForDuck
+.keep:
 		moveq	#-1,d1
 .return:
 		rts
 
 Player_StopForDuck:
+		bsr.s	Player_ClearDuckMotion
+		bra.w	Player_ResetScr
+
+Player_ClearDuckMotion:
 		clr.w	obInertia(a0)
 		clr.l	obVelX(a0)
 		bclr	#status.player.pushing,obStatus(a0)
-		bra.w	Player_ResetScr
+		rts
 
 Player_StopRolling:
 		bclr	#status.player.rolling,obStatus(a0)

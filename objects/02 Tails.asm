@@ -1763,15 +1763,7 @@ Tails_Duck:
 		btst	#button_down,(v_jpadholdlogical2).w	; is down being pressed?
 		beq.s	Tails_LookUp			; if not, branch
 		move.b	#AniIDSonAni_Duck,obAnim(a0)	; use "ducking" animation
-		cmpa.w	#v_player,a0
-		bne.w	TailS3_loc_14B26
-		addq.b	#1,scroll_delay_counter(a0)
-		cmpi.b	#Camera_LookDelay,scroll_delay_counter(a0)
-		blo.s	Tails_ResetScr_Part2
-		move.b	#Camera_LookDelay,scroll_delay_counter(a0)
-		cmpi.w	#Camera_LookDownLimit,(Camera_Y_pos_bias).w
-		beq.w	TailS3_loc_14B26
-		subq.w	#Camera_LookPanSpeed,(Camera_Y_pos_bias).w
+		jsr	(Player_LookDown).l
 		bra.w	TailS3_loc_14B26
 
 Tails_LookUp:

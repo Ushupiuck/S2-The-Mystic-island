@@ -553,6 +553,24 @@ def native_checks(rom, listing):
 		assert n.get(who, 'obX', 2) == 584
 		counts['roll_wall'] += 1
 
+	# A held duck can fit closer to either wall. Keep its X and camera look
+	# while Down is held, then make the standing correction once on release.
+	for who, path, stand, direction in product(actors, (12, 14), (19, 15), (-1, 1)):
+		plane(1 if direction < 0 else 3)
+		x = 576+7 if direction < 0 else 575-7
+		actor(who, stand, 9, x, 600, path=path, status=8)
+		n.put(who, 'obAnim', s['AniIDSonAni_Duck'])
+		n.put(who, 'player_unfolding', 0)
+		n.put(who, 'scroll_delay_counter', s['Camera_LookDelay']-1)
+		n.write('Camera_Y_pos_bias', s['Camera_LookCenter'], 2)
+		n.act('Player_KeepDuckUnderRoof', who, {UC_M68K_REG_D0: s['btnDn']})
+		assert n.get(who, 'obX', 2) == x and not n.get(who, 'player_unfolding'), (who, path, direction)
+		pan = s['Camera_LookPanSpeed'] if who == 'v_player' else 0
+		assert n.read('Camera_Y_pos_bias', 2) == s['Camera_LookCenter']-pan
+		n.act('Player_KeepDuckUnderRoof', who, {UC_M68K_REG_D0: 0})
+		assert n.get(who, 'player_unfolding') and n.get(who, 'obX', 2) == x-direction*3
+		counts['roll_wall'] += 1
+
 	# A blocked expansion uses a standing sprite origin for Duck. Subsequent
 	# release attempts still sweep from the compact physical head, not that
 	# already-shifted origin; otherwise the thin roof is missed a frame later.

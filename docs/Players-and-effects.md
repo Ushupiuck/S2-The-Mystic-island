@@ -263,6 +263,9 @@ A ball stopped beside a side wall may shift sideways by at most the increase
 in width plus one contact pixel before standing. The engine checks the wall's
 normal at the waist, then retries full headroom. A real roof or an opposite
 wall still prevents growth; rejected trials restore the original X/width.
+While the player holds Down without steering, the headroom check keeps their
+current X and lets the camera look down. Releasing Down or trying to walk can
+use the sideways correction to make room for the standing shape.
 Airborne and wall/ceiling-supported transitions do not use this sideways retry.
 AutoSpin's tunnel retention is described under
 [rolling tunnel entrances](Objects.md#rolling-tunnel-entrances).
