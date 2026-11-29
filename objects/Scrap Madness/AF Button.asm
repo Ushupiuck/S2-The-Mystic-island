@@ -1,8 +1,13 @@
 ; Original SBZ momentary switches, using both engine rider bits.
+; ---------------------------------------------------------------------------
+; Object AF - Button
+; ---------------------------------------------------------------------------
 SMZ_Button:
 		tst.w	Mount_parent(a0)
 		beq.s	SMZ_Button_Behavior
 		jmp	(PlatformMount_Child).l
+; ===========================================================================
+
 SMZ_Button_Behavior:
 		tst.b	obRoutine(a0)
 		bne.s	.active
@@ -39,21 +44,22 @@ SMZ_Button_Behavior:
 		bne.s	.on
 		move.w	#SndID_Blip,d0
 		jsr	(PlaySound_Special).l
-.on:
-		bset	#0,(a3)
+.on:		bset	#0,(a3)
 		move.b	#1,obFrame(a0)
-		bra.w	SMZ_Button_Display
-.off:
-		bclr	#0,(a3)
-		bra.w	SMZ_Button_Display
-
-SMZ_Button_Display:
 		tst.w	Mount_parent(a0)
 		beq.s	.ordinary
 		jmp	(DisplaySprite).l
+; ===========================================================================
+
+.off:		bclr	#0,(a3)
+		tst.w	Mount_parent(a0)
+		beq.s	.ordinary
+		jmp	(DisplaySprite).l
+; ---------------------------------------------------------------------------
+
 .ordinary:
 		jmp	(RememberState).l
+; ===========================================================================
 
-Map_PlatformButton: binclude "mappings/sprite/Platform button.bin"
-
-Map_SMZ_But: binclude "mappings/sprite/SMZ But.bin"
+Map_PlatformButton:	binclude	"mappings/sprite/Platform button.bin"
+Map_SMZ_But:		binclude	"mappings/sprite/SMZ But.bin"
