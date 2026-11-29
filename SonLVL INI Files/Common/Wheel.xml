@@ -26,11 +26,11 @@
 			<MapFile type="Binary" filename="../mappings/sprite/Spring.bin" frame="7" startpal="0" />
 		</ImageFromMappings>
 		<ImageFromMappings id="payload5">
-			<ArtFile filename="../art/nemesis/Monitor and contents.nem" />
+			<ArtFile filename="../art/uncompressed/Monitor and contents.unc" compression="Uncompressed" />
 			<MapFile type="Binary" filename="../mappings/sprite/Monitor.bin" frame="2" startpal="0" />
 		</ImageFromMappings>
 		<ImageFromMappings id="payload6">
-			<ArtFile filename="../art/nemesis/Monitor and contents.nem" />
+			<ArtFile filename="../art/uncompressed/Monitor and contents.unc" compression="Uncompressed" />
 			<MapFile type="Binary" filename="../mappings/sprite/Monitor.bin" frame="3" startpal="0" />
 		</ImageFromMappings>
 		<ImageFromMappings id="payload7">

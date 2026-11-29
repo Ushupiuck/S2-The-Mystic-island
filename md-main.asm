@@ -6960,7 +6960,7 @@ DynResize_SLZ4:
 		include	"objects/1D Bridge.asm"
 		include	"objects/1E HPZ Waterfall.asm"
 		include	"objects/Enemies/21 Ball Hog.asm"
-		include	"objects/13 Monitor Content Power-Up.asm"
+		include	"objects/12 Monitor.asm"
 ; ---------------------------------------------------------------------------
 ; Shared across objects $1A and $1B.
 ; Expects time remaining in objoff_3C
@@ -7055,7 +7055,6 @@ Obj1A_Conf_HPZ:
 		include	"objects/20 Morphing Platform.asm"
 		include	"objects/Empty Slots/24.asm"
 		include	"objects/Empty Slots/25.asm"
-		include	"objects/12 Monitor.asm"
 
 ; ---------------------------------------------------------------------------
 		include	"objects/Enemies/22 Buzz Bomber.asm"
@@ -7231,7 +7230,7 @@ ptr_Obj0F:		dc.l Ring		; A ring
 ptr_Obj10:		dc.l LostRings		; Scattered rings from the primary character
 ptr_Obj11:		dc.l GoddessRings	; Wacky Workbench goddess ring spill
 ptr_Obj12:		dc.l Monitor		; Monitor
-ptr_Obj13:		dc.l MonitorContents		; Monitor contents (code for power-up behavior and rising image)
+ptr_Obj13:		dc.l ObjNull			; Monitor reward now runs within Obj12
 ptr_Obj14:		dc.l Springs		; Spring
 ptr_Obj15:		dc.l Spikes		; Vertical spikes
 ptr_Obj16:		dc.l Obj16		; Diagonally moving lift from HTZ
@@ -10506,7 +10505,10 @@ loc_19926:
 .break:
 		neg.w	obVelY(a0)
 		move.w	a0,obParent(a1)		; remember which player broke the monitor
-		move.b	#4,obRoutine(a1)
+		move.b	#4,obRoutine(a1)	; carried monitors keep their entry
+		cmpi.l	#Monitor_Active,code(a1)
+		bne.s	.return
+		move.l	#Monitor_Break,code(a1)
 .return:	rts
 ; ---------------------------------------------------------------------------
 
@@ -12970,9 +12972,9 @@ Nem_SpecialStageRings:	binclude "art/nemesis/Special stage rings.nem"
 		even
 Nem_Sparkles:	binclude	"art/nemesis/Ring Sparkles.nem"
 		even
-Nem_MonitorBodies:	binclude "art/nemesis/Monitor bodies.nem"
+Kospm_MonitorBodies:	binclude "art/moduled kosinski/Monitor bodies.kospm"
 		even
-Nem_MonitorTailsLife:	binclude "art/nemesis/Monitor Tails life.nem"
+Kospm_MonitorTailsLife:	binclude "art/moduled kosinski/Monitor Tails life.kospm"
 		even
 Art_MonitorIcons:	binclude "art/uncompressed/Monitor icons.unc"
 		even

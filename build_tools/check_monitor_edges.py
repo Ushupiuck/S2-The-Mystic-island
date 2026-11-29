@@ -228,14 +228,13 @@ def main():
             hurt |= g.get('v_player', 'obRoutine') == 4
             died |= g.get('v_player', 'obRoutine') == 6
             minimum_rings = min(minimum_rings, g.read('v_rings', 2))
-            for a in slots:
-                if g.get(a, 'code') == g.s['MonitorContents']:
-                    icon_hurt |= g.get(a, 'obAnim') == g.s['AniIDSonAni_Hurt']
-                    icon_death |= g.get(a, 'obRoutine') == 6
+            if g.get(obj, 'Monitor_IconLive'):
+                icon_hurt |= g.get(obj, 'obAnim') == g.s['AniIDSonAni_Hurt']
+                icon_death |= g.get(obj, 'obRoutine') not in (6, 8)
         row = {'broken': broke, 'collector_hurt': hurt, 'collector_died': died, 'icon_hurt': icon_hurt,
                'icon_died': icon_death, 'rings': g.read('v_rings', 2),
                'minimum_rings': minimum_rings,
-               'icon_deleted': not any(g.get(a, 'code') == g.s['MonitorContents'] for a in slots)}
+               'icon_deleted': not g.get(obj, 'Monitor_IconLive')}
         report['cases'][name] = row
         g.video.save(args.output / (name + '.png'))
         if not args.probe:

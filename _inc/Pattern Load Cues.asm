@@ -1,8 +1,9 @@
 ; ---------------------------------------------------------------------------
 ; PATTERN LOAD REQUEST LISTS
 ;
-; Pattern load request lists are simple structures used to load
-; Nemesis or moduled Kosinski+ sprite art. Typed event entries select the codec.
+; Pattern load request lists load Nemesis or moduled Kosinski+ sprite art.
+; A KosM-tagged index applies to the whole list. Mixed lists tag individual
+; KosM sources with PLCKos_SourceBit.
 ;
 ; The decompressor predictably moves down the list, so request 0 is processed first, etc.
 ; This only matters if your addresses are bad and you overwrite art loaded in a previous request.
@@ -29,7 +30,7 @@ plccheck:	macro list,reserved
 	endif
 	endm
 ; ---------------------------------------------------------------------------
-; Index offsets are even for Nemesis; bit 0 selects a KosM list.
+; Index offsets are even for Nemesis and mixed lists. Bit 0 tags a KosM list.
 ; LoadPLC/NewPLC stage module requests with bit 31 set in the art pointer.
 ; Table of pattern load request lists. Remember to use word-length data
 ; When adding lists. Otherwise you'll break the array.
@@ -249,7 +250,7 @@ PLC_LivesSonic:	dc.w 0
 		plcm	Nem_Lives,	ArtTile_Lives_Counter
 PLC_LivesSonic_End:
 PLC_LivesTails:	dc.w 1
-		plcm	Nem_MonitorTailsLife,ArtTile_Lives_Counter
+		plcm	Kospm_MonitorTailsLife|(1<<PLCKos_SourceBit),ArtTile_Lives_Counter
 		plcm	Nem_TailsLifeText,(ArtTile_Lives_Counter+4)
 PLC_LivesTails_End:
 ; ---------------------------------------------------------------------------
@@ -258,7 +259,7 @@ PLC_LivesTails_End:
 ; ---------------------------------------------------------------------------
 PLC_Main2:	dc.w ((PLC_Main2_End-PLC_Main2)/6)-1
 		plcm	Nem_Lamppost,	ArtTile_Lamppost
-		plcm	Nem_MonitorBodies,	ArtTile_Monitor
+		plcm	Kospm_MonitorBodies|(1<<PLCKos_SourceBit),ArtTile_Monitor
 		plcm	Nem_VSpikes,	ArtTile_Spikes
 PLC_Main2_End:
 ; ---------------------------------------------------------------------------

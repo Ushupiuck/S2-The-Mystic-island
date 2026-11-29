@@ -234,12 +234,22 @@ the actual collector, including for harmful rewards.
 The ten-ring monitor saturates the shared inventory at 999, matching ordinary
 ring pickups and keeping the three-digit HUD within its numeric glyphs.
 
-The intact update enters directly and prepares each actor's collision inputs at
-the point of use. Established riders still use the shared standing handler.
+A standalone box installs its current update in the SST's code pointer.
+A carried box keeps a stable entry for its owner and chooses the update from
+its routine byte. Both prepare each actor's collision inputs at the point of
+use. Established riders still use the shared standing handler.
 All ten contents use the same six-pose blink pattern with their own icon frame.
-A broken box plays its two blank poses before holding the broken base.
-The reward icon gets the first free slot. The explosion continues the same
-search from there, and the placement is consumed even if the pool is full.
+A broken box plays two blank poses, then holds the broken base. Obj12 keeps
+the floating icon's draw header in the spent collision fields. The icon rises
+from the break position while the shell follows its carrier. The reward and
+consumed state still apply when the pool is full. Only the explosion needs a
+free slot.
+
+The icon grants its reward once after 32 frames of ascent, or on the break
+frame for a Y-flipped box. It draws on the award frame and for another 29
+updates. A one-time table lookup selects the reward type. Invincibility awards
+refresh the live players' stars during boss fights and low-air warnings while
+preserving their music.
 
 Object status rider bits 3/4 represent primary/companion; the on-object flag on
 either player is bit 3. Capsule detachment clears bit 3 on both players and sets

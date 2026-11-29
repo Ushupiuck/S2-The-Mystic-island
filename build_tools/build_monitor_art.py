@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build monitor art, shared runtime mappings, editor mappings and one DPLC table.
 
-Editable master: art/nemesis/Monitor and contents.unc. Tiles 0-15 are the intact
+Editable master: art/uncompressed/Monitor and contents.unc. Tiles 0-15 are the intact
 box; 16-23 are its broken base. Then four tiles each: Eggman, rings, regular
 shield, water, fire, electric, shoes, invincibility, Tails. Sonic's double-life
 portrait comes from build_life_art.py. Only the selected HUD portrait stays
@@ -11,7 +11,6 @@ from pathlib import Path
 import argparse
 import re
 import struct
-from import_scrap_madness import nemesis_inline
 from build_end_art import pack_moduled
 from build_life_art import sonic_lives
 
@@ -52,17 +51,15 @@ def runtime_mappings(tables):
 
 
 def generate():
-	raw=(ROOT/'art/nemesis/Monitor and contents.unc').read_bytes()
+	raw=(ROOT/'art/uncompressed/Monitor and contents.unc').read_bytes()
 	assert len(raw)==60*32,'Monitor master must retain its 24 body + 36 icon tiles'
 	text=(ROOT/'_definitions/s2.constants.asm').read_text()
 	base=int(re.search(r'^ArtTile_Monitor:\s*equ\s+\$([\dA-Fa-f]+)',text,re.M)[1],16)
 	life=int(re.search(r'^ArtTile_Lives_Counter:\s*equ\s+\$([\dA-Fa-f]+)',text,re.M)[1],16)
 	body=(-17,15,0,-16);broken=(-1,13,16,-16)
 	outputs={
-		'art/nemesis/Monitor and contents.nem':nemesis_inline(raw),
-		'art/nemesis/Monitor and contents.kospm':pack_moduled(raw),
-		'art/nemesis/Monitor bodies.nem':nemesis_inline(raw[:24*32]),
-		'art/nemesis/Monitor Tails life.nem':nemesis_inline(raw[56*32:]),
+		'art/moduled kosinski/Monitor bodies.kospm':pack_moduled(raw[:24*32]),
+		'art/moduled kosinski/Monitor Tails life.kospm':pack_moduled(raw[56*32:]),
 		'art/uncompressed/Monitor icons.unc':raw[24*32:56*32]+sonic_lives()[:128]+raw[56*32:],
 	}
 	runtime=[]

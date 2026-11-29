@@ -88,7 +88,7 @@ MonitorArt_Reset:
 		rts
 
 ; d0 = content kind -> a1 = corresponding slot mapping; carry = defer.
-; Preserve a0/d7. Only cache misses enter the ordinary atomic DPLC loader.
+; Preserve d0.w on success and a0/d7 throughout. Only misses load the DPLC.
 MonitorArt_Select:
 		cmp.b	(HUD_LifeType).w,d0
 		beq.w	.life
@@ -181,18 +181,18 @@ MonitorArt_Draw:
 		clr.b	obFrame(a0)
 		bra.w	DisplaySprite
 
+; a0 is the icon's embedded draw header. The frame also records its kind.
 MonitorArt_DrawContents:
 		bsr.w	MonitorArt_InView
 		bcc.w	DisplaySprite
 		moveq	#0,d0
-		move.b	obAnim(a0),d0
+		move.b	obFrame(a0),d0
+		subq.w	#1,d0
 		bsr.w	MonitorArt_Select
 		bcs.s	.return
-		moveq	#0,d0
-		move.b	obFrame(a0),d0
 		add.w	d0,d0
-		adda.w	(a1,d0.w),a1
-		addq.w	#2,a1	; first mapping piece is the floating icon
+		adda.w	2(a1,d0.w),a1	; skip the bare-box frame
+		addq.w	#2,a1		; first mapping piece is the floating icon
 		move.l	a1,obMap(a0)
 		bra.w	DisplaySprite
 .return:

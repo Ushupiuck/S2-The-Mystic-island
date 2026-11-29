@@ -367,7 +367,8 @@ main CPU. See the [sound guide](../build_tools/sound/README.md#experimental-scor
 
 `ArtLoadCues` index offsets use bit 0 to identify a KosM list. `LoadPLC` and
 `NewPLC` strip that bit and tag each staged source's high byte; the low 24 bits
-remain the ROM address. Untagged `LoadPLC_Raw` callers retain their existing ABI.
+remain the ROM address. Mixed lists set the same source tag per KosM entry.
+The common monitor body and Tails portrait loads use that form.
 `RunPLC_KosModule` submits one archive only when the module queue is idle, holds
 the staging entry through decompression, then records the low five VInt bits
 and waits for a later VInt before retiring it. This preserves ordering, the

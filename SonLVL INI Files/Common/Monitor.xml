@@ -2,44 +2,44 @@
 <ObjDef xmlns="http://www.sonicretro.org" Name="Monitor" Image="eggman">
 	<Images>
 		<ImageFromMappings id="eggman">
-			<ArtFile filename="../art/nemesis/Monitor and contents.nem" />
+			<ArtFile filename="../art/uncompressed/Monitor and contents.unc" compression="Uncompressed" />
 			<MapFile type="Binary" filename="../mappings/sprite/Monitor.bin" frame="1" startpal="0" />
 		</ImageFromMappings>
 		<ImageFromMappings id="rings">
-			<ArtFile filename="../art/nemesis/Monitor and contents.nem" />
+			<ArtFile filename="../art/uncompressed/Monitor and contents.unc" compression="Uncompressed" />
 			<MapFile type="Binary" filename="../mappings/sprite/Monitor.bin" frame="2" startpal="0" />
 		</ImageFromMappings>
 		<ImageFromMappings id="shield">
-			<ArtFile filename="../art/nemesis/Monitor and contents.nem" />
+			<ArtFile filename="../art/uncompressed/Monitor and contents.unc" compression="Uncompressed" />
 			<MapFile type="Binary" filename="../mappings/sprite/Monitor.bin" frame="3" startpal="0" />
 		</ImageFromMappings>
 		<ImageFromMappings id="water">
-			<ArtFile filename="../art/nemesis/Monitor and contents.nem" />
+			<ArtFile filename="../art/uncompressed/Monitor and contents.unc" compression="Uncompressed" />
 			<MapFile type="Binary" filename="../mappings/sprite/Monitor.bin" frame="4" startpal="0" />
 		</ImageFromMappings>
 		<ImageFromMappings id="fire">
-			<ArtFile filename="../art/nemesis/Monitor and contents.nem" />
+			<ArtFile filename="../art/uncompressed/Monitor and contents.unc" compression="Uncompressed" />
 			<MapFile type="Binary" filename="../mappings/sprite/Monitor.bin" frame="5" startpal="0" />
 		</ImageFromMappings>
 		<ImageFromMappings id="electric">
-			<ArtFile filename="../art/nemesis/Monitor and contents.nem" />
+			<ArtFile filename="../art/uncompressed/Monitor and contents.unc" compression="Uncompressed" />
 			<MapFile type="Binary" filename="../mappings/sprite/Monitor.bin" frame="6" startpal="0" />
 		</ImageFromMappings>
 		<ImageFromMappings id="shoes">
-			<ArtFile filename="../art/nemesis/Monitor and contents.nem" />
+			<ArtFile filename="../art/uncompressed/Monitor and contents.unc" compression="Uncompressed" />
 			<MapFile type="Binary" filename="../mappings/sprite/Monitor.bin" frame="7" startpal="0" />
 		</ImageFromMappings>
 		<ImageFromMappings id="invincibility">
-			<ArtFile filename="../art/nemesis/Monitor and contents.nem" />
+			<ArtFile filename="../art/uncompressed/Monitor and contents.unc" compression="Uncompressed" />
 			<MapFile type="Binary" filename="../mappings/sprite/Monitor.bin" frame="8" startpal="0" />
 		</ImageFromMappings>
 		<ImageFromMappings id="sonic">
-			<ArtFile filename="../art/nemesis/Monitor and contents.nem" />
+			<ArtFile filename="../art/uncompressed/Monitor and contents.unc" compression="Uncompressed" />
 			<ArtFile filename="../art/nemesis/Sonic lives counter.nem" offset="21856" />
 			<MapFile type="Binary" filename="../mappings/sprite/Monitor.bin" frame="9" startpal="0" />
 		</ImageFromMappings>
 		<ImageFromMappings id="tails">
-			<ArtFile filename="../art/nemesis/Monitor and contents.nem" />
+			<ArtFile filename="../art/uncompressed/Monitor and contents.unc" compression="Uncompressed" />
 			<MapFile type="Binary" filename="../mappings/sprite/Monitor.bin" frame="10" startpal="0" />
 		</ImageFromMappings>
 	</Images>

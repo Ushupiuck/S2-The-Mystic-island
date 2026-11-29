@@ -223,7 +223,7 @@ elif args.case == 'normal':
 	boot_level(g,zone=0,act=args.act,player=args.player)
 	assert g.get('v_player2','code')==0, 'Solo fixture unexpectedly spawned a companion'
 	from build_life_art import sonic_lives
-	portrait=((ROOT/'art/nemesis/Monitor and contents.unc').read_bytes()[56*32:60*32]
+	portrait=((ROOT/'art/uncompressed/Monitor and contents.unc').read_bytes()[56*32:60*32]
 		if args.player==2 else sonic_lives()[:128])
 	assert vram(g.s['ArtTile_Lives_Counter']*32,4*32)==portrait
 	if args.player == 2:

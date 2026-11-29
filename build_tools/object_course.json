@@ -7,7 +7,7 @@
       {"name":"Invincibility monitor", "id":"12", "x":640, "y":1264, "subtype":7},
       {"name":"Speed monitor", "id":"12", "x":768, "y":1264, "subtype":6},
       {"name":"Bubble maker", "id":"09", "x":880, "y":1256,"subtype":128}],
-      "art":[["nem","Nem_MonitorBodies","ArtTile_Monitor"],["nem","Nem_MonitorTailsLife","ArtTile_Tails_Life"],["nem","Nem_Lamppost","ArtTile_Lamppost"],["nem","Nem_WaterBubbles","ArtTile_Bubbles"]]},
+      "art":[["kos","Kospm_MonitorBodies","ArtTile_Monitor"],["nem","Nem_Lamppost","ArtTile_Lamppost"],["nem","Nem_WaterBubbles","ArtTile_Bubbles"]]},
     {"name":"Springs and spikes", "objects":[
       {"name":"Up spring", "id":"14", "x":256, "y":1264},
       {"name":"Side spring", "id":"14", "x":384, "y":1264, "subtype":16},
@@ -89,6 +89,6 @@
       {"name":"Signpost", "id":"7E", "x":416, "y":1256},
       {"name":"Giant ring 1", "id":"7B", "x":608, "y":1184},
       {"name":"Giant ring 2", "id":"7B", "x":768, "y":1184}],
-      "art":[["kos","Kospm_Bonus","ArtTile_Hidden_Points"]]}
+      "art":[["kos","Kospm_Bonus","ArtTile_GHZ_Hidden_Points"]]}
   ]
 }

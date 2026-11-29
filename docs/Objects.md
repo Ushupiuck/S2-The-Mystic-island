@@ -30,13 +30,12 @@ routine pointers. Placement files, Debug and SonLVL use the same assignments.
 | `$0F` | Individual ring |
 | `$10` | Scattered rings |
 | `$11` | Goddess ring spill |
-| `$12` | Monitor |
-| `$13` | Monitor contents |
+| `$12` | Monitor, shell and reward |
 | `$14` | Springs |
 | `$15` | Spikes |
 | `$C0` / `$C1` | S1 fireball / visible launcher |
 
-Old monitor/content/spring/spike slots `$26/$29/$41/$36` are empty. The CPZ
+The old contents ID `$13` is empty along with `$26/$29/$41/$36`. The CPZ
 platform is still a tilting platform; its old pointer comment called it an LZ
 pole incorrectly. Generators/importers must write the current destination IDs,
 while their upstream input IDs remain those of the source game.
@@ -1428,9 +1427,10 @@ its twelve-byte spawn reply remains unchanged.
 
 The body positions children relative to its physical top, carries either child
 rider by its actual displacement, then invokes ordinary child behavior once.
-Children retain ordinary code pointers for touch-response identity. Their object
-manager entry validates membership without running behavior again, so allocation
-order cannot add lag or double updates. Payload riders also activate body sag,
+Children have stable code pointers for reciprocal ownership checks. Mounted
+monitors use the membership check as their manager entry. The other payloads
+enter that check through their own code. The body alone runs the child's
+behavior, so allocation order cannot add lag or double updates. Payload riders also activate body sag,
 falling, traps and suspension rider triggers. A full pool retries; a spring pair
 can safely finish allocating on a later update. Reciprocal ownership and code
 checks reject reused slots. Explicit cleanup and orphan cleanup release riders
@@ -1440,7 +1440,9 @@ Monitors have no independent placement handle. Consuming one sets local state
 bit 1 on the actual placement owner (the suspension for a swinging body), using
 `Object_RespawnMountConsume`. Bit 0 remains the platform's consumed flag and
 bit 7 its loaded flag. Backtracking restores the platform with a broken box;
-normal level entry resets that state. Other payloads are recreated on reload.
+normal level entry resets that state. If the carrier unloads mid-reward, the
+same SST finishes the floating icon and retires. Other payloads are recreated
+on reload.
 The current button is the live SMZ momentary switch, not the separate W.I.P.
 advanced button. Shared-channel momentary buttons retain the ordinary engine's
 existing last-update behavior.

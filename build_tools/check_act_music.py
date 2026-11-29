@@ -11,6 +11,7 @@ import json
 
 from genesis_test_core import Genesis
 from check_object_course import boot_level
+from check_companion_followup import spawn
 from check_caterkiller import CpuPrefix
 from check_music_sequences import current_music
 
@@ -153,15 +154,11 @@ def main():
                     if g.get(who, 'code'):
                         g.put(who, 'obControl', 1)
                 # A real monitor reward starts the effect and its music.
-                slots = range(g.s['v_lvlobjspace'] & 65535,
-                              g.s['v_lvlobjend'] & 65535, g.s['object_size'])
-                obj = next(a for a in slots if not g.get(a, 'code'))
-                for field, value, size in (
-                        ('code', g.s['MonitorContents'], 4), ('obAnim', 7, 1),
-                        ('obX', g.get('v_player', 'obX', 2), 2),
-                        ('obY', g.get('v_player', 'obY', 2), 2),
-                        ('obParent', g.s['v_player'] & 65535, 2)):
-                    g.put(obj, field, value, size)
+                obj = spawn(g, 'Monitor', g.get('v_player', 'obX', 2), g.get('v_player', 'obY', 2), 7)
+                g.run()
+                g.put(obj, 'code', g.s['Monitor_Break'])
+                g.put(obj, 'obRoutine', 4)
+                g.put(obj, 'obParent', g.s['v_player'] & 65535, 2)
                 g.run(40)
                 assert g.get('v_player', 'obStatusSecondary') & 2
                 assert playing_song() == g.s['MusID_Invincible']

@@ -167,13 +167,15 @@ for state in (0x80,0x81):
 	m.act('Monitor',obj)
 	assert m.placement_read()==state
 	assert (m.get(obj,'obRoutine')==8)==bool(state&1)
+	assert m.get(obj,'code') == m.s['Monitor_DrawShell' if state&1 else 'Monitor_Active']
 	m.write('Camera_X_pos_coarse_back',0x1000,2)
-	m.act('Monitor',obj)
+	m.act(m.get(obj,'code'),obj)
 	assert m.get(obj,'layout_id')==0 and m.placement_read()==state&127
 obj,ptr=setup(0x12)
 m.act('Monitor',obj)
+m.put(obj,'code',m.s['Monitor_Break'])
 m.put(obj,'obRoutine',4)
-m.act('Monitor',obj)
+m.act(m.get(obj,'code'),obj)
 assert m.placement_read()==0x81
 for state in (0x80,0x81):
 	obj,ptr=setup(0x79,1,state)
@@ -247,13 +249,17 @@ for player in ('v_player','v_player2'):
 		m.put(player,'obAnim',m.s['AniIDSonAni_Roll'])
 		m.put(player,'obStatus',4);m.put(player,'obVelY',vy,2)
 		m.act('loc_198FA',player,{UC_M68K_REG_A1:obj|0xFF000000})
+		assert m.get(obj,'code')==m.s['Monitor_Break']
 		assert m.get(obj,'obRoutine')==4 and m.get(obj,'obParent',2)==m.s[player]&65535
 	obj,ptr=setup(0x12,1);m.act('Monitor',obj)
 	m.put(player,'obY',260,2);m.put(player,'obStatus',6)
 	m.put(player,'obAnim',m.s['AniIDSonAni_Roll']);m.put(player,'obVelY',0xFF00,2)
 	m.act('loc_198FA',player,{UC_M68K_REG_A1:obj|0xFF000000})
-	assert m.get(obj,'obRoutine')==4 and m.get(obj,'obParent',2)==m.s[player]&65535
-report['monitor_ground_roll_slopes_and_airborne_attacks']=8
+	# A true rising underside hit bounces the player and drops the intact box.
+	assert m.get(obj,'code')==m.s['Monitor_Active'] and m.get(obj,'obRoutine')==2
+	assert m.get(obj,'ob2ndRout')==4 and m.get(obj,'obVelY',2)==0xFE80
+	assert m.get(player,'obVelY',2)==0x100
+report['monitor_ground_roll_slopes_and_underside_bumps']=8
 # A held charge is still solid when falling onto a monitor. Rolling attacks
 # use TouchResponse instead; these states must not leave a collision gap.
 for player,character in [('v_player',1),('v_player',2),('v_player2',2)]:
@@ -305,13 +311,14 @@ for player,character in [('v_player',1),('v_player',2),('v_player2',2)]:
 		m.put(player,'obStatusSecondary',int(shield)|(int(invincible)<<m.s['obStatusSecondary_isInvincible']))
 		m.put(player,'flashtime',8 if flashing else 0,2)
 		icon=pool()[0]
-		for field,value,size in [('code',m.s['MonitorContents'],4),('obRoutine',4,1),
-				('obAnim',0,1),('obParent',m.s[player]&65535,2),('obX',600,2),('obY',180,2)]:
+		for field,value,size in [('code',m.s['Monitor_Broken'],4),('Monitor_IconLive',1,1),
+				('obParent',m.s[player]&65535,2)]:
 			m.put(icon,field,value,size)
+		m.put(icon+m.s['Monitor_Icon'],'obX',600,2)
 		before=bytes(m.cpu.mem_read(icon&0xFFFFFF,m.s['object_size']))
 		partner='v_player2' if player=='v_player' else 'v_player'
 		other=bytes(m.cpu.mem_read(m.s[partner]&0xFFFFFF,m.s['object_size']))
-		m.act('Monitor_Null',icon,{UC_M68K_REG_A1:m.s[player]&0xFFFFFFFF})
+		m.act('Monitor_Eggman',icon,{UC_M68K_REG_A1:m.s[player]&0xFFFFFFFF})
 		assert m.cpu.reg_read(UC_M68K_REG_A0)&0xFFFFFF==icon&0xFFFFFF
 		assert bytes(m.cpu.mem_read(icon&0xFFFFFF,m.s['object_size']))==before
 		assert bytes(m.cpu.mem_read(m.s[partner]&0xFFFFFF,m.s['object_size']))==other
@@ -326,9 +333,9 @@ for player,character in [('v_player',1),('v_player',2),('v_player2',2)]:
 		m.start()
 		m.put(player,'code',m.s['Obj01' if character==1 else 'Obj02'] if present else 0)
 		m.put(player,'obRoutine',routine)
-		icon=pool()[0];m.put(icon,'code',m.s['MonitorContents']);m.put(icon,'obRoutine',4)
+		icon=pool()[0];m.put(icon,'code',m.s['Monitor_Broken'])
 		before=bytes(m.cpu.mem_read(m.s[player]&0xFFFFFF,m.s['object_size']))
-		m.act('Monitor_Null',icon,{UC_M68K_REG_A1:m.s[player]&0xFFFFFFFF})
+		m.act('Monitor_Eggman',icon,{UC_M68K_REG_A1:m.s[player]&0xFFFFFFFF})
 		assert bytes(m.cpu.mem_read(m.s[player]&0xFFFFFF,m.s['object_size']))==before
 report['harmful_monitor_targets_collector_and_preserves_icon']=damage_cases
 

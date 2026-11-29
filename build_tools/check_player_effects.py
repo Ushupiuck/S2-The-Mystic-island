@@ -7,6 +7,7 @@ import struct
 
 from genesis_test_core import Genesis
 from check_object_course import boot_level
+from check_companion_followup import spawn
 
 
 def main():
@@ -67,11 +68,11 @@ def main():
     assert seen_rings == set(range(8)), seen_rings
 
     def reward(kind):
-        obj = next(a for a in slots if not g.get(a, 'code'))
-        for field, value, size in [('code', g.s['MonitorContents'], 4), ('obAnim', kind, 1),
-                ('obX', g.get('v_player', 'obX', 2), 2), ('obY', g.get('v_player', 'obY', 2), 2),
-                ('obParent', g.s['v_player'] & 0xFFFF, 2)]:
-            g.put(obj, field, value, size)
+        obj = spawn(g, 'Monitor', g.get('v_player', 'obX', 2), g.get('v_player', 'obY', 2), kind)
+        g.run()
+        g.put(obj, 'code', g.s['Monitor_Break'])
+        g.put(obj, 'obRoutine', 4)
+        g.put(obj, 'obParent', g.s['v_player'] & 0xFFFF, 2)
         g.run(40)
 
     def shields(screenshot):

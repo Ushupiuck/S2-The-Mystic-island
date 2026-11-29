@@ -62,6 +62,7 @@ def main():
 		result = []
 		for i in range(count):
 			source, dest = struct.unpack_from('>IH', rom, start + 2 + i * 6)
+			source &= 0xFFFFFF		# strip any per-entry KosM tag
 			header = struct.unpack_from('>H', rom, source)[0]
 			length = header if source in module_sources else (header & 0x7FFF) * 32
 			assert length and length % 32 == 0 and dest % 32 == 0, (label, hex(dest), length)

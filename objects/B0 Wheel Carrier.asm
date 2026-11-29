@@ -187,9 +187,14 @@ WheelCarrier:
 		move.l	a0,-(sp)
 		movea.l	a1,a0
 		jsr	(ReleaseObjectRiders).l
-		movea.l	a0,a1
+		cmpi.l	#Monitor_Carried,code(a0)
+		bne.s	.delete_child
+		jsr	(Monitor_Retire).l
+		bra.s	.child_done
+.delete_child:
+		jsr	(DeleteObject).l
+.child_done:
 		movea.l	(sp)+,a0
-		jsr	(DeleteObject2).l
 .delete:
 		jmp	(UnloadObject).l
 
@@ -215,7 +220,7 @@ WheelCarrier:
 		move.l	code(a1),d0
 		cmp.l	wheel_type(a0),d0
 		bne.w	.wallreturn
-		cmpi.l	#Monitor,d0
+		cmpi.l	#Monitor_Carried,d0
 		bne.s	.payloadlive
 		cmpi.b	#4,obRoutine(a1)	; the carried shell has no intact monitor collision
 		bhs.w	.wallreturn
@@ -327,12 +332,12 @@ WheelPayloads:
 		dc.w	$30
 		dc.b	0,0; red diagonal spring
 		dc.b	-21,11,-15,17
-		dc.l	Monitor
+		dc.l	Monitor_Carried
 		dc.w	-21
 		dc.w	MonitorType_Rings
 		dc.b	0,0; ring monitor
 		dc.b	-16,16,-17,15
-		dc.l	Monitor
+		dc.l	Monitor_Carried
 		dc.w	-21
 		dc.w	MonitorType_Shield
 		dc.b	0,0; shield monitor

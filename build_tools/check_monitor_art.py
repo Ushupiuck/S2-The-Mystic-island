@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check the shared four-slot cache, selected HUD portrait and authored demand.
 
-Native calls execute the assembled loader; only the DMA boundary is stubbed.
+Native calls execute the assembled code with audio and DMA boundaries stubbed.
 Real-core visits add visible four-kind boxes and floating rewards.
 """
 from pathlib import Path
@@ -9,17 +9,19 @@ import argparse
 import itertools
 import json
 import struct
-from native_test_core import Native,UC_M68K_REG_D0,UC_M68K_REG_D7,UC_M68K_REG_A1,UC_M68K_REG_SR
+from native_test_core import Native,UC_HOOK_CODE,UC_M68K_REG_D0,UC_M68K_REG_D7,UC_M68K_REG_A1,UC_M68K_REG_SR
 from object_layout import decode,mount_settings
 from check_object_layouts import ZONES
 from check_sprite_assets import frames
 from import_ehz2_pp_background import nemesis
+from check_boss_shared_art import unpack
 
 ROOT=Path(__file__).resolve().parents[1]
 
 
 def native(args):
 	m=Native(args.rom,args.listing);rom=args.rom.read_bytes();checks=0
+	m.cpu.mem_write(m.s['ChangeMusicTempo'], b'\x4e\x75')
 	art=(ROOT/'art/uncompressed/Monitor icons.unc').read_bytes()
 	def reset(resident=8):
 		m.start();m.write('HUD_LifeType',resident)
@@ -64,11 +66,23 @@ def native(args):
 		for kind in range(4):assert load(kind)
 		m.write('Timer_frames',0,2);assert not load(4)
 		m.write('Timer_frames',1,2);assert load(4)
+	# The common PLC tags only the monitor bank. Its neighbors retain Nemesis.
+	kosm = 1 << m.s['PLCKos_SourceBit']
+	queue = m.s['v_plc_buffer'] & 0xFFFFFF
+	reset()
+	m.act('LoadPLC',regs={UC_M68K_REG_D0:m.s['plcid_Main2']})
+	assert struct.unpack('>IHIHIH',m.cpu.mem_read(queue,18)) == (
+		m.s['Nem_Lamppost'],m.s['ArtTile_Lamppost']*32,
+		m.s['Kospm_MonitorBodies']|kosm,m.s['ArtTile_Monitor']*32,
+		m.s['Nem_VSpikes'],m.s['ArtTile_Spikes']*32)
 	# Use the loader's recorded identity, even if Player_mode changes afterwards.
-	for mode,resident,source in ((0,8,'Nem_Lives'),(1,8,'Nem_Lives'),(2,9,'Nem_MonitorTailsLife')):
+	for mode,resident,source in ((0,8,'Nem_Lives'),(1,8,'Nem_Lives'),(2,9,'Kospm_MonitorTailsLife')):
 		reset();m.write('Player_mode',mode,2);m.act('Load_LifeArtPLC')
 		assert m.read('HUD_LifeType')==resident
-		assert m.read('v_plc_buffer',4)==m.s[source]
+		assert m.read('v_plc_buffer',4)==(m.s[source]|(kosm if mode==2 else 0))
+		if mode==2:
+			assert struct.unpack('>IH',m.cpu.mem_read(queue+6,6)) == (
+				m.s['Nem_TailsLifeText'],(m.s['ArtTile_Lives_Counter']+4)*32)
 		assert int.from_bytes(m.cpu.mem_read((m.s['v_plc_buffer']+4)&0xffffff,2),'big')==m.s['ArtTile_Lives_Counter']*32
 		m.write('Player_mode',0 if mode==2 else 2,2)
 		assert load(resident,True) and not m.uploads
@@ -89,7 +103,7 @@ def native(args):
 			m.put(obj, field, value, size)
 		for tick in range(26):
 			m.write('Timer_frames', tick, 2)
-			m.act('Monitor', obj)
+			m.act(m.get(obj, 'code'), obj)
 			pose = (tick//2)%6
 			assert m.get(obj, 'obFrame') == (kind+1 if pose%3 else 0), (kind, flip, tick)
 			assert m.get(obj, 'obAniFrame') == pose+1
@@ -99,16 +113,17 @@ def native(args):
 				address = (m.s['MonitorArt_Uses']+2*slot)&0xFFFFFF
 				assert int.from_bytes(m.cpu.mem_read(address, 2), 'big') == tick
 			animation_checks += 1
+		m.put(obj, 'code', m.s['Monitor_Break'])
 		m.put(obj, 'obRoutine', 4)
-		m.act('Monitor', obj)
-		assert m.get(obj, 'obRoutine') == 6 and not m.get(obj, 'obColType')
+		m.act(m.get(obj, 'code'), obj)
+		assert m.get(obj, 'code') == m.s['Monitor_Broken'] and not m.get(obj, 'obColType')
 		for tick in range(15):
-			m.act('Monitor', obj)
+			m.act(m.get(obj, 'code'), obj)
 			assert m.get(obj, 'obFrame') == (0 if tick < 6 else m.s['MonitorType_Count']+1)
-			assert m.get(obj, 'obAniFrame') == min(tick//3+1, 3)
-			assert m.get(obj, 'obTimeFrame') == 2-tick%3 and not m.get(obj, 'obRender')&3
+			state = 'Monitor_Broken' if tick < 6 else 'Monitor_ShellAndIcon'
+			assert m.get(obj, 'code') == m.s[state] and not m.get(obj, 'obRender')&3
 			animation_checks += 1
-	# The reward gets the first vacancy even when only the final slot is free.
+	# A full pool keeps the in-slot reward. Only the explosion needs a vacancy.
 	pool = list(range(m.s['v_lvlobjspace'], m.s['v_lvlobjend'], m.s['object_size']))
 	box = pool[0]
 	for free in ((), (pool[-1],), (pool[4], pool[-1]), (pool[-2], pool[-1])):
@@ -117,18 +132,126 @@ def native(args):
 			if slot not in free:
 				m.put(slot, 'code', m.s['ObjNull'])
 		for field, value, size in (
-				('code', m.s['Monitor'], 4), ('obX', 160, 2), ('obY', 100, 2),
+				('code', m.s['Monitor_Break'], 4), ('obX', 160, 2), ('obY', 100, 2),
 				('obAnim', 1, 1), ('obFrame', 2, 1), ('obRoutine', 4, 1),
 				('obParent', m.s['v_player2'], 2), ('obPriority', 0x180, 2),
 				('respawn_addr', m.respawn_base, 2)):
 			m.put(box, field, value, size)
 		m.placement_write(0, 0x80)
-		m.act('Monitor', box)
+		m.act(m.get(box, 'code'), box)
 		assert m.placement_read() == 0x81 and m.get(box, 'obRoutine') == 6
-		for slot, code in zip(free, ('MonitorContents', 'Explosion')):
-			assert m.get(slot, 'code') == m.s[code], (free, code)
+		assert m.get(box, 'Monitor_IconLive') and m.get(box, 'obParent', 2) == m.s['v_player2']&65535
 		if free:
-			assert m.get(free[0], 'obParent', 2) == m.s['v_player2']&65535
+			assert m.get(free[0], 'code') == m.s['Explosion']
+			assert all(not m.get(slot, 'code') for slot in free[1:])
+		if not free:
+			m.write('Camera_X_pos_coarse_back', 0x1000, 2)
+		for tick in range(1, 63):
+			m.write('Timer_frames', tick, 2)
+			m.act(m.get(box, 'code'), box)
+		assert m.read('v_rings', 2) == 10 and not m.get(box, 'Monitor_IconLive')
+		if not free:
+			m.act(m.get(box, 'code'), box)
+			assert not m.get(box, 'code') and m.placement_read() == 1
+
+	# Drive Obj12 through ascent, a single award and expiry with all four flips.
+	# The icon ignores subsequent box motion. Both orientations hold 30 draws.
+	content_checks = 0
+	icon = box + m.s['Monitor_Icon']
+	rewards = ((1, 10, 0), (8, 0, 2), (9, 0, 1))
+	for flip, (kind, rings, lives) in itertools.product(range(4), rewards):
+		reset()
+		m.write('v_rings', 40, 2)
+		m.write('v_lives', 3)
+		x, y = 160, 100 << 16
+		rise = 0 if flip & 2 else 32
+		velocity = -0x300 if rise else 0
+		for field, value, size in (
+				('code', m.s['Monitor'], 4), ('obX', x, 2), ('obY', y | 0x5678, 4),
+				('obStatus', flip, 1), ('obSubtype', kind, 2)):
+			m.put(box, field, value, size)
+		m.act(m.get(box, 'code'), box)
+		m.put(box, 'code', m.s['Monitor_Break'])
+		m.put(box, 'obRoutine', 4)
+		for tick in range(rise + 31):
+			m.write('Timer_frames', tick, 2)
+			m.put(box, 'obX', x + tick, 2)
+			m.act(m.get(box, 'code'), box, {UC_M68K_REG_D7: 0x13572468})
+			assert m.cpu.reg_read(UC_M68K_REG_D7) == 0x13572468
+			awarded = tick >= rise
+			assert m.read('v_rings', 2) == (40 + rings if awarded else 40)
+			assert m.read('v_lives') == (3 + lives if awarded else 3)
+			if tick == rise + 30:
+				assert not m.get(box, 'Monitor_IconLive') and m.get(box, 'code') == m.s['Monitor_DrawShell']
+				continue
+			if not awarded:
+				y += velocity << 8
+				velocity += 0x18
+			state = 'Monitor_Broken' if tick < 7 else 'Monitor_ShellAndIcon'
+			assert m.get(box, 'Monitor_IconLive') and m.get(box, 'code') == m.s[state]
+			assert not m.get(box, 'obColType') and not m.get(box, 'obStatus')
+			assert m.get(icon, 'obX', 2) == x and m.get(icon, 'obY', 4) == y
+			assert m.get(box, 'Monitor_IconVelY', 2) == velocity & 65535
+			assert m.get(icon, 'obRender') & 3 == flip and m.get(icon, 'obFrame') == kind + 1
+			assert m.get(box, 'Monitor_IconHold') == (30 - (tick-rise) if awarded else 0)
+		content_checks += 1
+
+	# Either carrier can retire the shell mid-ascent. The manager may see the
+	# orphan later in the same update, so that call must not advance it again.
+	for wheel in (False, True):
+		reset()
+		owner = pool[1]
+		callback = 'Monitor_Carried' if wheel else 'PlatformMount_Child'
+		m.put(owner, 'code', m.s['WheelCarrier' if wheel else 'Plat_Top'])
+		m.put(box, 'code', m.s[callback])
+		m.put(box, 'obSubtype', 1, 2)
+		m.put(box, 'obX', 160, 2)
+		m.put(box, 'obY', 100, 2)
+		if wheel:
+			m.put(owner, 'wheel_child', box | 0xFF000000, 4)
+			m.put(owner, 'wheel_type', m.s[callback], 4)
+		else:
+			m.put(box, 'Mount_parent', owner, 2)
+			m.put(box, 'Mount_kind', 2, 2)
+			m.put(owner, 'PlatformMount_head', box, 2)
+			m.put(owner, 'PlatformMount_count', 1)
+		m.act('Monitor_Carried', box)
+		m.put(box, 'obRoutine', 4)
+		m.act('Monitor_Carried', box)
+		first_y = m.get(icon, 'obY', 4)
+		assert m.get(box, 'Monitor_IconLive') and m.get(icon, 'obX', 2) == 160
+		m.act('WheelCarrier.unload' if wheel else 'PlatformMount_Delete', owner)
+		assert m.get(box, 'code') == m.s['Monitor_Retired'] and not m.get(box, 'Mount_parent', 2)
+		m.act(m.get(box, 'code'), box)
+		assert m.get(icon, 'obY', 4) == first_y
+		for tick in range(1, 63):
+			m.write('Timer_frames', tick, 2)
+			m.act(m.get(box, 'code'), box)
+			assert m.read('v_rings', 2) == (10 if tick >= 32 else 0)
+		assert not m.get(box, 'code')
+
+	# Boss locks and low air keep their music and still grant both star effects.
+	music = []
+	def record_music(cpu, address, size, unused):
+		music.append(cpu.reg_read(UC_M68K_REG_D0) & 65535)
+	hook = m.cpu.hook_add(UC_HOOK_CODE, record_music, begin=m.s['PlayMusic'], end=m.s['PlayMusic'])
+	for boss_lock, air, play_music in ((0, 30, True), (1, 30, False), (0, 12, False)):
+		reset()
+		music.clear()
+		m.write('f_lockscreen', boss_lock)
+		m.write('v_air', air, 2)
+		m.put(box, 'code', m.s['Monitor_Break'])
+		m.put(box, 'obRoutine', 4)
+		m.put(box, 'obAnim', m.s['MonitorType_Invincibility'])
+		m.put(box, 'obRender', 2)
+		m.put(box, 'obParent', m.s['v_player'], 2)
+		m.act(m.get(box, 'code'), box)
+		assert m.get(box, 'Monitor_IconHold') == 30
+		assert m.get('v_starsobj', 'code') == m.s['Obj35']
+		assert all(m.get(actor, 'invtime', 2) == 1200 for actor in ('v_player', 'v_player2'))
+		assert music == ([m.s['MusID_Invincible']] if play_music else [])
+	m.cpu.hook_del(hook)
+
 	# Every slot pose retains editor geometry/attributes; all content addresses
 	# now depend on the cache slot. The separate HUD table shares its life row.
 	editor=frames((ROOT/'mappings/sprite/Monitor.bin').read_bytes())
@@ -148,14 +271,15 @@ def native(args):
 	assert all(len(addresses)==1 for addresses in shared.values()),'Monitor bodies must share their records'
 	life=m.s['Map_MonitorHUD'];assert rom[life+18:life+20]==rom[life+20:life+22]
 	mapping_bytes=m.s['Map_Monitor_End']-m.s['Map_Obj26']
-	master=(ROOT/'art/nemesis/Monitor and contents.unc').read_bytes()
-	assert nemesis(rom[m.s['Nem_MonitorBodies']:])==master[:24*32]
-	assert nemesis(rom[m.s['Nem_MonitorTailsLife']:])==master[56*32:]
+	master=(ROOT/'art/uncompressed/Monitor and contents.unc').read_bytes()
+	assert unpack(rom,m.s['Kospm_MonitorBodies'])==master[:24*32]
+	assert unpack(rom,m.s['Kospm_MonitorTailsLife'])==master[56*32:]
 	assert art[8*128:9*128]==nemesis(rom[m.s['Nem_Lives']:])[:128]
 	assert art[9*128:]==master[56*32:]
 	assert m.s['ArtTile_Monitor_FreeEnd']-m.s['ArtTile_Monitor_Free']==18
 	assert m.s['HUD_LifeType']==m.s['v_lives']+1,'Use the persistent former padding byte'
 	return dict(cache_cases=checks,animation_checks=animation_checks,break_pool_cases=4,
+		content_callback_cases=content_checks,retired_carrier_cases=2,invincibility_music_cases=3,
 		content_slots=4,reclaimed_tiles=20,whole_queue_retry=True,
 		prior_pass_pinning=True,timestamp_wrap=True,life_rewards_preserved=True,
 		loaded_hud_identity=True,opposite_portrait_cached=True,mapping_bytes=mapping_bytes,
@@ -193,6 +317,7 @@ def game(args):
 	g=Genesis(args.core,args.rom,args.listing,args.output.parent/('monitor-pal' if args.pal else 'monitor-ntsc'),args.pal,system_directory=args.system_directory)
 	initial=g.save();report=[];rom=args.rom.read_bytes()
 	art=(ROOT/'art/uncompressed/Monitor icons.unc').read_bytes()
+	body=(ROOT/'art/uncompressed/Monitor and contents.unc').read_bytes()[:24*32]
 	def vram(first,size):return bytes(g.vram[(first*32+i)^1] for i in range(size))
 	def sat():
 		entries=[];index=0
@@ -208,6 +333,7 @@ def game(args):
 		g.restore(initial);boot_level(g,zone=args.zone,act=args.act,timezone=era,player=mode);isolate(g)
 		resident=9 if mode==2 else 8;opposite=17-resident
 		assert g.read('HUD_LifeType')==resident
+		assert vram(g.s['ArtTile_Monitor'],len(body))==body
 		assert vram(g.s['ArtTile_Lives_Counter'],128)==art[resident*128:(resident+1)*128]
 		g.placement_write(0,int.from_bytes(b'\x80'*g.placement_capacity(),'big'),g.placement_capacity())
 		for actor in ('v_player','v_player2'):
@@ -243,16 +369,19 @@ def game(args):
 				g.put('v_player',field,value,size)
 			for _ in range(12):
 				g.run()
-				icons=[obj for obj in range(g.s['v_lvlobjspace']&65535,g.s['v_lvlobjend']&65535,g.s['object_size']) if g.get(obj,'code')==g.s['MonitorContents'] and g.get(obj,'obAnim')==kind]
-				if icons:break
+				if g.get(target, 'Monitor_IconLive'):break
 			else:raise AssertionError(('life monitor did not break',mode,era,kind))
-			icon=icons[0];g.run(12)
+			icon=target+g.s['Monitor_Icon'];g.run(12)
 			tile=g.s['ArtTile_Lives_Counter'] if kind==resident else g.s['ArtTile_Monitor_Icons']+next(i for i in range(4) if g.read(g.s['MonitorArt_Tags']+i)==kind)*4
 			assert vram(tile,128)==art[kind*128:(kind+1)*128]
 			piece=g.get(icon,'obMap',4)
 			assert (struct.unpack_from('>H',rom,piece+2)[0]+g.s['ArtTile_Monitor'])&2047==tile
+			icon_pose=(g.get(icon,'obX',2)-g.read('Camera_X_pos_copy',2)-8,
+				g.get(icon,'obY',2)-g.read('Camera_Y_pos_copy',2)-11,tile)
+			g.run()		# VBlank uploads the prepared SAT on the next frame.
+			assert icon_pose in sat(), (mode,era,kind,'embedded icon missing from SAT')
 			g.video.save(g.output/f'era{era}-mode{mode}-floating-life-{kind}.png')
-			g.run(45);assert g.read('v_lives')==before+(2 if kind==8 else 1),(mode,era,kind,'wrong life award')
+			g.run(44);assert g.read('v_lives')==before+(2 if kind==8 else 1),(mode,era,kind,'wrong life award')
 			assert vram(g.s['ArtTile_Lives_Counter'],128)==portrait
 		assert vram(freed,128)==marker,'A former permanent portrait overwrote reclaimed VRAM'
 		assert not g.read('v_errortype')

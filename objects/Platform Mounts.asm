@@ -56,10 +56,11 @@ PlatformMount_ApplyReply:
 .return:
 		rts
 
+; Mounted monitors use the membership check directly for their manager turn.
 PlatformMount_Codes:
-		dc.l Springs,Spikes,Monitor,SMZ_Button
+		dc.l Springs,Spikes,PlatformMount_Child,SMZ_Button
 PlatformMount_Behaviors:
-		dc.l Springs_Behavior,Spikes_Behavior,Monitor_Behavior,SMZ_Button_Behavior
+		dc.l Springs_Behavior,Spikes_Behavior,Monitor_Carried,SMZ_Button_Behavior
 
 ; a0 body, a1 child -> Z iff this still is one of our ordinary payload objects.
 PlatformMount_CheckChild:
@@ -347,4 +348,6 @@ PlatformMount_DeleteChild:
 		bclr	#0,(a1,d0.w)
 .release:
 		jsr	(ReleaseObjectRiders).l
+		cmpi.l	#PlatformMount_Child,code(a0)
+		beq.w	Monitor_Retire		; keep an in-flight monitor reward
 		jmp	(DeleteObject).l

@@ -156,7 +156,7 @@ def main():
                       g.s['object_size'])
 
         def left_monitor():
-            return next((obj for obj in slots if g.get(obj, 'code') == g.s['Monitor']
+            return next((obj for obj in slots if g.get(obj, 'layout_id') == 0x12
                          and g.get(obj, 'obX', 2) == 4624), None)
 
         for visit in range(2):

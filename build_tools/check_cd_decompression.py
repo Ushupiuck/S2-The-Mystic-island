@@ -14,6 +14,7 @@ from unicorn import Uc, UC_ARCH_M68K, UC_MODE_BIG_ENDIAN, UC_HOOK_MEM_WRITE, UC_
 from unicorn.m68k_const import *
 
 ROOT = Path(__file__).resolve().parents[1]
+RUNTIME_ART = ('Nem_MM_Propeller', 'Kospm_MonitorBodies', 'Nem_HUD')
 
 def symbols(path):
     return {n:int(v,16) for n,v in re.findall(r'\*?([A-Za-z_][\w.]*)\s*:\s*([0-9A-F]+)\s+[C-]',path.read_text())}
@@ -44,7 +45,7 @@ def runtime(a, outputs):
     terrain=resident(g.s['MCD_ChunkTable_SubStart'],g.s['MCD_ChunkTable_Size'])
     blocks=resident(g.s['MCD_TerrainBlocks_Sub'],0x1800)
     cases=[]
-    for label in ('Nem_MM_Propeller','Nem_MonitorBodies','Nem_HUD'):
+    for label in RUNTIME_ART:
         g.restore(clean)
         for _ in range(120):
             if not g.read('v_plc_buffer',4) and not g.read('v_plc_patternsleft',2):break
@@ -52,7 +53,10 @@ def runtime(a, outputs):
         else:raise AssertionError('Initial PLC queue never drained')
         # Replace only fixture input: the production loader, CD decoder,
         # shared job, VBlank and DMA queue must perform the complete upload.
-        g.write('v_plc_buffer',g.s[label],4)
+        source = g.s[label]
+        if label.startswith('Kospm_'):
+            source |= 1 << g.s['PLCKos_SourceBit']
+        g.write('v_plc_buffer',source,4)
         g.write(g.s['v_plc_buffer']+4,0x6000,2)
         batches=[]
         for frame in range(400):
@@ -150,9 +154,11 @@ def main():
                 assert length==0x1000,(label,modules,length)
                 offset+=consumed
             if moduled:assert produced==expected_total,(label,produced,expected_total)
-        if kind==15:
+        if kind==15 or label in RUNTIME_ART:
             expected=bytes(old.mem_read(0x500000,produced))
-            if label in ('Nem_MM_Propeller','Nem_MonitorBodies','Nem_HUD'):outputs[label]=expected
+            if label in RUNTIME_ART:
+                outputs[label]=expected
+        if kind==15:
             sub.mem_write(s['MCD_DecompInput_Sub'],blob+bytes(16))
             sub.mem_write(s['MCD_SubMainCommand'],struct.pack('>H',17))
             sub.mem_write(s['MCD_SubMainArgument'],struct.pack('>IHHH',s['MCD_DecompPLC_Sub'],0,0,len(blob)))

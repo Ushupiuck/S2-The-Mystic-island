@@ -226,6 +226,7 @@ def main():
 			assert count + symbols['ActPLC_Main_Reserve'] <= 16, (label, count)
 		for i in range(count):
 			source, low = struct.unpack_from('>IH', rom, base + 2 + i * 6)
+			source &= 0xFFFFFF		# strip any per-entry KosM tag
 			header = struct.unpack_from('>H', rom, source)[0]
 			high = low + (header if source in module_sources else (header & 0x7FFF) * 32)
 			assert all(high <= a or low >= b for a, b in effect_banks + points_banks), (label, hex(low), hex(high))

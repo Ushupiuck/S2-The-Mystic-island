@@ -764,6 +764,12 @@ MCD_CompressedAssets:
 	if defined(Kospm_MiniTails)
 	dc.l Kospm_MiniTails,Kospm_MiniTails+$C0	; art/moduled kosinski/Mini Tails continue.kospm
 	endif
+	if defined(Kospm_MonitorBodies)
+	dc.l Kospm_MonitorBodies,Kospm_MonitorBodies+$178	; art/moduled kosinski/Monitor bodies.kospm
+	endif
+	if defined(Kospm_MonitorTailsLife)
+	dc.l Kospm_MonitorTailsLife,Kospm_MonitorTailsLife+$60	; art/moduled kosinski/Monitor Tails life.kospm
+	endif
 	if defined(Kospm_Motobug)
 	dc.l Kospm_Motobug,Kospm_Motobug+$25C	; art/moduled kosinski/Enemy Motobug.kospm
 	endif
@@ -1432,12 +1438,6 @@ MCD_CompressedAssets:
 	endif
 	if defined(Nem_Masher)
 	dc.l Nem_Masher,Nem_Masher+$217	; art/nemesis/Enemy Masher.nem
-	endif
-	if defined(Nem_MonitorBodies)
-	dc.l Nem_MonitorBodies,Nem_MonitorBodies+$439	; art/nemesis/Monitor bodies.nem
-	endif
-	if defined(Nem_MonitorTailsLife)
-	dc.l Nem_MonitorTailsLife,Nem_MonitorTailsLife+$AA	; art/nemesis/Monitor Tails life.nem
 	endif
 	if defined(Nem_Monkey)
 	dc.l Nem_Monkey,Nem_Monkey+$13F	; art/nemesis/Flicky/Monkey.nem

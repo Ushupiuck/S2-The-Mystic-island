@@ -128,6 +128,10 @@ W.I.P./unassembled sources are development work, not disposable unused code.
 - In hot 68000 paths, weigh branch and setup costs against code size. Explicit
   duplication or unrolling is worthwhile when it saves enough cycles; compare
   complete paths before replacing it with shared helpers or self-modifying code.
+- Prefer installing the next update in the SST's code pointer when the object
+  benefits from direct dispatch. Keep an index when it is cheaper or a caller
+  needs stable identity. Compare setup and transitions as well as steady-state
+  cycles and code size.
 
 # Scope, verification and handoff
 

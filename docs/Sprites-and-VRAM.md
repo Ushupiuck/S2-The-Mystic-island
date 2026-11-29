@@ -118,7 +118,7 @@ one format. SonLVL's overrides are documented in [its guide](../SonLVL%20INI%20F
 ### Monitor contents
 
 `build_monitor_art.py` owns monitor mappings, the body/life seed archives and
-four-tile icon DPLCs. Edit `art/nemesis/Monitor and contents.unc`, then run the
+four-tile icon DPLCs. Edit `art/uncompressed/Monitor and contents.unc`, then run the
 generator (or `--check`). The 60-tile editable/editor master keeps intact tiles
 0-15, broken tiles 16-23, eight four-tile content images in type order, and the
 Tails portrait at 56-59. The separate static icon is removed; the
@@ -156,8 +156,9 @@ not moved after the ring counter.
 
 `build_monitor_art.py` appends corrected Sonic pixels from `build_life_art.py`
 and the master Tails portrait to the single uncompressed icon bank, in type
-order. The Tails portrait archive also seeds Tails's HUD at level entry, followed
-by his name strip. Its mappings place the label one pixel farther right, leaving
+order. The generator packs the resident bodies and Tails HUD portrait as separate
+moduled Kosinski+ archives. The shared level PLC loads the bodies. The Tails HUD
+PLC loads his portrait, followed by his name strip. Its mappings place the label one pixel farther right, leaving
 a one-pixel gap after the portrait. Sonic's HUD uses its original life archive.
 
 The nine kinds other than the loaded HUD portrait share four physical 16x16
@@ -176,13 +177,13 @@ HUD character selections. Cache pressure keeps the baked static on a box and
 defers a floating icon rather than replacing another displayed kind. The HUD
 portrait always remains available, even with all four slots pinned.
 
-The editor reads the complete master through `Monitor.bin`. Runtime
-`Monitor.asm` contains four 12-entry cache-slot tables plus a HUD table. Eleven
+The SonLVL monitor and wheel previews read the uncompressed master through
+`Monitor.bin`. Runtime `Monitor.asm` contains four 12-entry cache-slot
+tables plus a HUD table. Eleven
 shared frame records cover the body, broken base, HUD portrait and repeated
 content mappings. The 262-byte block retains one mapping file and the ordinary
 renderer lookup. The single actual DPLC table is
-`mappings/spriteDPLC/Monitor.bin` (60 bytes, ten cues). The full master archives
-remain editor assets and are not linked into the ROM. The usual frame convention
+`mappings/spriteDPLC/Monitor.bin` (60 bytes, ten cues). The usual frame convention
 remains type+1, with zero for the bare box and 11 for its broken base. The end
 sign's object-art overlay sits below the springs, clear of this monitor bank.
 
