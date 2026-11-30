@@ -916,7 +916,7 @@ Platform_SuspendedParent:
 .return:
 		rts
 
-; Internal entry: SwingingPtfm_Interact has validated code and reciprocal ownership.
+; Internal entry: the suspension validated code and reciprocal ownership before motion.
 Platform_UpdateSuspended:
 		movea.w	Plat_parent(a0),a1
 		move.b	obStatus(a0),Plat_oldstatus(a0)
@@ -952,12 +952,11 @@ Platform_DeleteBody:
 .delete:
 		jmp	(DeleteObject).l
 
+; The suspension passes its already validated body through swing_body.
 Platform_SwingMomentumInput:
-		tst.w	swing_body(a0)
+		move.w	swing_body(a0),d0
 		beq.s	.entry_return
-		movea.w	swing_body(a0),a1
-		cmpi.l	#Platform_SuspendedBody,code(a1)
-		bne.s	.entry_return
+		movea.w	d0,a1
 		move.l	a0,-(sp)
 		movea.l	a0,a2
 		movea.l	a1,a0

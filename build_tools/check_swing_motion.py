@@ -16,8 +16,9 @@ import native_test_core as c
 from object_layout import decode
 
 
-def fixture(m, subtype, flip=0, full=False):
+def fixture(m, subtype, flip=0, full=False, oscillator_angle=0):
     m.start()
+    m.cpu.mem_write((m.s['v_oscillate'] + 0x1A) & 0xFFFFFF, bytes([oscillator_angle]))
     pool = list(m.pool())
     if full:
         for obj in pool:
@@ -48,6 +49,45 @@ def visible(m,o,flags):
 
 def position(m,o):
     return m.get(o,'obX',2),m.get(o,'obY',2)
+
+
+def check_pose_and_helper_retry(m):
+	# The first pose must work at the old sentinel even with no free SST.
+	root = fixture(m, 8, full=True, oscillator_angle=0xFF)
+	assert not m.get(root, 'swing_helper_ptr', 4)
+	assert not m.get(root, 'swing_body', 2)
+	sine = struct.unpack('>h', m.cpu.mem_read(m.s['Sine_Data'] + 0xFF * 2, 2))[0]
+	cosine = struct.unpack('>h', m.cpu.mem_read(m.s['Sine_Data'] + (0xFF + 0x40) * 2, 2))[0]
+	radius = 8 * 16 + 8
+	assert position(m, root) == (0x1800 + (cosine * radius >> 8),
+								0x400 + (sine * radius >> 8))
+
+	# Retry the body first, then populate all eight links at the cached angle.
+	first_free = root + m.s['object_size']
+	helper = first_free + m.s['object_size']
+	m.put(first_free, 'code', 0)
+	m.put(helper, 'code', 0)
+	m.act('SwingingPtfm_SetSolid', root)
+	assert physical(m, root) & 0xFFFFFF == first_free & 0xFFFFFF
+	assert m.get(root, 'swing_helper_ptr', 4) & 0xFFFFFF == helper & 0xFFFFFF
+	for link in range(1, 9):
+		address = (helper + m.s['subspr_data'] + (link - 1) * 6) & 0xFFFFFF
+		assert struct.unpack('>HHH', m.cpu.mem_read(address, 6)) == (
+			0x1800 + (cosine * link >> 4), 0x400 + (sine * link >> 4), 1)
+
+	# A reused helper survives pose writes, allocation retry and group deletion.
+	m.put(helper, 'code', m.s['ObjNull'])
+	guard = bytes(m.cpu.mem_read(helper & 0xFFFFFF, m.s['object_size']))
+	m.act('SwingingPtfm_SetSolid', root)
+	assert not m.get(root, 'swing_helper_ptr', 4)
+	spare = helper + m.s['object_size']
+	m.put(spare, 'code', 0)
+	m.act('SwingingPtfm_SetSolid', root)
+	assert m.get(root, 'swing_helper_ptr', 4) & 0xFFFFFF == spare & 0xFFFFFF
+	m.act('SwingingPtfm_DelAll', root)
+	assert not m.get(spare, 'code')
+	assert bytes(m.cpu.mem_read(helper & 0xFFFFFF, m.s['object_size'])) == guard
+	return ['$FF first pose with a full pool, cached geometry on helper retry, and safe reused-slot cleanup']
 
 
 def native(args):
@@ -133,14 +173,7 @@ def native(args):
     m.act('SwingingPtfm_DelAll',o);assert not m.get(b,'code')
     checks.append('earlier body slot: one parent-driven update, own horizontal motion paused, complete word retained and rider sag applied')
 
-    # A reused packed-helper SST must never receive chain-coordinate writes.
-    o=fixture(m,0x36);h=m.get(o,'swing_helper_ptr',4)&0xFFFFFF
-    m.put(h,'code',m.s['ObjNull']);guard=bytes(m.cpu.mem_read(h,m.s['object_size']))
-    m.act('SwingingPtfm_UpdateMotion',o)
-    assert bytes(m.cpu.mem_read(h,m.s['object_size']))==guard
-    assert not m.get(o,'swing_helper_ptr',4)
-    m.act('SwingingPtfm_DelAll',o);assert m.get(h,'code')==m.s['ObjNull']
-    checks.append('reused helper is protected from pose writes and group deletion')
+    checks += check_pose_and_helper_retry(m)
 
     for released in (False,True):
         o=fixture(m,0x1026);b=physical(m,o)
@@ -152,7 +185,9 @@ def native(args):
         assert not m.get(b,'code')
     o=fixture(m,0x26);b=physical(m,o)
     m.put(b,'code',m.s['ObjNull']);guard=bytes(m.cpu.mem_read(b,m.s['object_size']))
-    m.act('SwingingPtfm_Interact',o);m.act('SwingingPtfm_DelAll',o)
+    m.act('SwingingPtfm_SetSolid',o)
+    assert physical(m,o)!=b
+    m.act('SwingingPtfm_DelAll',o)
     assert bytes(m.cpu.mem_read(b,m.s['object_size']))==guard
     checks.append('attached/released orphan bodies retire; reused body slots survive old-parent interaction and cleanup')
 

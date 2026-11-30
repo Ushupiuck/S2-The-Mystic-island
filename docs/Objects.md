@@ -1190,15 +1190,21 @@ Detachment needs no allocation: the same body SST, complete subtype, art,
 standing indices and D9 grip remain in place. The body keeps a stable
 `Platform_SuspendedBody` code pointer, including after release, so the grip
 never needs reparenting. Only the suspension owns the placement respawn handle.
-The suspension validates the body code and reciprocal reference before calling
-`Platform_UpdateSuspended`; that internal update reuses the established owner.
-The body's independent executor still validates its parent, including after release.
-Packed-link positioning keeps its fixed-point accumulators in registers. Free
-and floating bodies share one collision/grip/display tail.
-S2-style release retains the moving packed chain. ICZ turns the packed helper
-into 60-update chain debris, using its existing records without per-link SSTs;
-the hanging placement owner becomes invisible. Reused child slots are validated
-by code and their back-reference before cleanup. Unloading releases riders.
+The suspension validates the body and helper before moving. It reuses the body
+reference for collision and rail input, and initializes its dimensions when the
+body is created. Independent child updates and cleanup validate ownership again.
+
+Movement dispatch uses the cached callback. Classification uses the placement
+movement bits cached at construction, including during a temporary relay swing.
+The word-sized pose cache reserves `$100` for the first pose. A newly allocated
+helper and a wall rollback both rebuild the pose directly. Packed-link positions
+start from the pivot in 16.16, with integer coordinates extracted by `SWAP`.
+With zero links, the body is eight pixels from the pivot.
+
+Free and floating bodies share one collision/grip/display tail. S2-style release
+retains the moving packed chain. ICZ turns the helper into 60-update chain debris
+using its existing records and a fall velocity increased by `$18` each update.
+The hanging placement owner becomes invisible. Unloading releases riders.
 
 Released bodies execute their own free/floating controller in Obj18. Gravity is
 `$18`; descending terrain
@@ -1212,13 +1218,12 @@ live water height and returns to falling if water is disabled. Bodies falling
 below the act release their riders and delete instead of retaining an offscreen
 owner indefinitely.
 
-Relay checks touching opted-in bodies, rather than inferring links from placement
-order or nearest distance. A stationary member forwards the impulse, while a
-normal/half/ICZ body uses a private momentum swing; SOZ/DEZ/traps activate their
-existing movement. An already-running rotator continues its motion. Contact
-latching, the source reference and an eight-update cooldown prevent immediate
-feedback. The impulse is a bounded gameplay signal, not an elastic rigid-body
-simulation or an authored group/channel system.
+Relay tests opted-in bodies for contact in pool order and checks body
+ownership after the bounds overlap. A stationary member forwards the impulse.
+Normal, half-swing and ICZ bodies use a private momentum swing. SOZ, DEZ and
+traps activate their existing movement, and an already-running rotator
+continues its motion. Contact latching and an eight-update cooldown prevent
+immediate feedback.
 
 Lifetime covers the pivot plus full radius and any owned released body still
 inside the loading window. All helper records stay inside their SST; zero links,
@@ -1233,10 +1238,8 @@ separate movement, body-preset, sound, detachment, relay and orientation fields.
 
 The suspension stores its body reference at `$4C`; the body stores its parent
 at the same private offset and its grip at `$48`. The packed helper has a
-reciprocal owner reference outside its eight records. Pose, unload and orphan
-paths validate code and reciprocal references before touching a child. Removing
-the old grip word `$1E`, previous-rider byte `$1D` and released-state byte `$49`
-frees four object-local scratch bytes in the suspension; no universal field moves.
+reciprocal owner reference outside its eight records. The suspension's
+raw pose angle occupies `$44` and its movement bits occupy `$49`.
 
 Examples: `$0045` is a five-link player-powered safe platform; `$1045` adds
 breakaway; `$4A16` is a six-link half-swing, harmful everywhere, rotated 90

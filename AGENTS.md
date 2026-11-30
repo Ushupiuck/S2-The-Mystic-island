@@ -152,6 +152,9 @@ W.I.P./unassembled sources are development work, not disposable unused code.
   dead wrappers, duplicate declarations and misleading comments. Verify generated
   outputs reproduce and documentation links resolve. Keep code, comments and
   guides honest about implemented behavior versus future plans.
+- Commit and push completed changes to the working branch before reporting
+  completion, unless the user explicitly requests keeping the work local.
+  Verify that the remote branch contains the commit and report its SHA.
 - Report the actual commits/branches, meaningful verification and remaining
   limits. Preserve enduring decisions in the existing canonical guide; use Git
   history for the narrative, not another session-specific handoff document.
