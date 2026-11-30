@@ -58,6 +58,15 @@ complete controller-only level playthroughs. A Git/ROM reference must match the
 operation being compared, not merely be the parent commit. Historical migration
 comparisons cannot forbid later intentional art, palette or layout edits.
 
+## GHZ Act 2 bridges
+
+At `$05A8,$0318` and `$05C8,$03A8`, both bridges are visible together.
+Stand near the middle of each to check bending. With a second controller,
+put Sonic on one and Tails on the other, then swap them. Each occupied bridge
+should bend, and leaving one should let it straighten while the other stays
+loaded. The former upper bridge had three coincident placement records.
+Each reclaimed the rider before the preceding copy could advance its bend.
+
 ## Source and asset checks
 
 After a normal build, the common checks are:
@@ -76,7 +85,7 @@ python build_tools/check_object_manager.py
 | Runner in `build_tools/` | What it checks / special inputs |
 | --- | --- |
 | `check_ram_ranges.py` | Packed RAM boundaries including retained time-warp/Twin Walker buffers, palette aliases and actual `clearRAM` instructions, including odd starts, short tails, DBF counts and canaries |
-| `check_object_layouts.py`, `check_word_subtypes.py` | Eight-byte records, word settings, era masks, MD/CD loaders and Debug; optional `--before-ref`/`--before-listing` audit a specific migration |
+| `check_object_layouts.py`, `check_word_subtypes.py` | Eight-byte records, word settings, era masks, MD/CD loaders and Debug; rejects duplicate bridge placements; optional `--before-ref`/`--before-listing` audit a specific migration |
 | `check_object_manager.py` | Loading/dispatch/deletion, all 768 placements per era, indices above 255, Debug, collision and effect-bank behavior |
 | `check_scattered_rings.py` | Original sine reference versus 216 allocation/count/water cases, both-player single rewards and exact sparkle timing, goddess proximity/fifty-emission/full-pool behavior, both-character cage phases, single-piece SAT parity and batched-floor/update parity |
 | `check_sprite_bounds.py`, `check_sprite_assets.py` | Compiled mapping geometry, initialization bounds, SST operands and art/DPLC ranges; static scans cannot prove register aliases/runtime indices |

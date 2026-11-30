@@ -56,6 +56,8 @@ def placements(path, capacity):
 	data = path.read_bytes()
 	rows = decode(data)
 	assert len(rows) <= capacity, f'{path.name}: respawn table overflow'
+	bridges = [row for row in rows if row[2] == 0x1D]
+	assert len(bridges) == len(set(bridges)), f'{path.name}: duplicate bridge placements prevent bending'
 	last_x = 0
 	for x, y, object_id, timezones, subtype in rows:
 		assert last_x <= x < 0xFFFF, f'{path.name}: unordered X or interior terminator'

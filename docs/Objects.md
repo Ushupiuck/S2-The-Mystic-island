@@ -180,6 +180,17 @@ were invalid for this project's levels. SMZ's authored `SMZ_PipeData` remains
 the directly editable route source; other reserved helpers remain available
 until a caller needs them. Newly ported levels must supply their own routes.
 
+## Log bridges
+
+Object `$1D` owns its log positions and bend phase. Each rider's standing
+index selects one bridge. Coincident copies claim the rider in pool order and
+clear the preceding owner's rider bit, preventing its next bend update.
+
+GHZ Act 2 has one 12-log bridge at `$05A8,$0318` and one 16-log bridge below
+at `$05C8,$03A8`. The upper bridge's two duplicate placement records have been
+removed. Both bridges can bend independently with one character on each.
+The placement checker rejects identical bridge records.
+
 ## Rolling tunnel entrances
 
 Object `$84` uses S3&K's AutoSpin line crossing as its starting point.

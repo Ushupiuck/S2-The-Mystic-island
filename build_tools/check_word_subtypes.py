@@ -102,10 +102,11 @@ assert len(spawned) == 1 and m.get(spawned[0], 'obSubtype') == 0xCAFE
 assert not m.get(spawned[0], 'respawn_addr', 2)
 
 # Numeric parameters use the complete word. Explicit low-byte fields and
-# memory-bit operations preserve the other byte. These two shared formats also
+# memory-bit operations preserve the other byte. These shared formats also
 # declare a high-byte mode/filter; do not mistake their deliberate slices for
 # a truncated numeric parameter.
 high_byte_fields = {
+	'objects/12 Monitor.asm': r'\bmove\.b\s+obSubtype\(a0\),d0',
 	'objects/Enemies/AE Bomb.asm': r'\b(?:cmpi\.b\s+#2,|tst\.b\s+)obSubtype\(a0\)',
 	'_inc/Object Collision.asm': r'\bmove\.b\s+obSubtype\(a0\),d0',
 }
@@ -116,7 +117,11 @@ for path in [ROOT / 'md-main.asm', *(ROOT / 'objects').rglob('*.asm'), *(ROOT / 
 		if 'obSubtype' in code:
 			if not re.search(r'\b\w+\.b\b|\b(?:btst|bset|bclr|bchg)\b', code):
 				continue
-			bitfield = re.search(r'\b(?:btst|bset|bclr|bchg)\s+#([0-7]),\s*obSubtype(?:\+1)?\(a[0-6]\)', code)
+			bitfield = re.search(r'\b(?:btst|bset|bclr|bchg)\s+#(\w+),\s*obSubtype(?:\+1)?\(a[0-6]\)', code)
+			if bitfield:
+				bit = bitfield[1]
+				# Named bit constants have the same byte range as literal indices.
+				bitfield = 0 <= (int(bit) if bit.isdecimal() else m.s.get(bit, -1)) <= 7
 			high_field = high_byte_fields.get(path.relative_to(ROOT).as_posix())
 			assert bitfield or 'obSubtype+1' in code or (high_field and re.search(high_field, code)), (path, number, code)
 			byte_fields += 1
