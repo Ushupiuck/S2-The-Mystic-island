@@ -171,8 +171,9 @@ check_sonlvl_objects.exe "path/to/SonLVL INI Files/SonLVL.ini" "optional-preview
 
 The SonLVL object-definitions workflow builds the pinned upstream Release API
 on Windows and runs this checker from a project path containing spaces. It
-starts with a fresh cache, rejects blank advertised subtype names, checks every
-MMZ floor length in both modes and retains previews/logs as artifacts.
+rejects tracked cache files before loading, rejects blank advertised subtype
+names, checks every MMZ floor length in both modes and retains previews/logs
+as artifacts.
 
 Keep the API DLL and codec dependencies beside the checker executable. On Linux,
 run it with Mono, libgdiplus and an X display. Test with a distributed Release
@@ -180,8 +181,9 @@ build and a fresh `dllcache` directory: Release builds compile object definition
 in parallel, unlike Debug builds. Each C# object ID deliberately has its own
 `codetype` wrapper in `Common/RuntimeObject.cs` so concurrent compiles write to
 different cache files. Zone overrides reuse their ID's type after list merging.
-The running-disc cache is omitted so a fresh checkout compiles its current
-word settings. Its rebuilt cache stays local; the C# definitions are authoritative.
+SonLVL creates `dllcache/` locally from the C# definitions on first load.
+The directory is ignored and excluded from Git. SonLVL selects cached assemblies
+by timestamp, so shipping generated DLLs can retain old art paths after checkout.
 The marker art in `Common/pathswapper-art.nem` comes from SonLVL's S3&K INIs;
 it is editor-only and does not change the game's graphics.
 
