@@ -597,10 +597,10 @@ MCD_CompressedAssets:
 	dc.l Kosp_MTZ,Kosp_MTZ+$2A96	; art/kosinski/level/8x8 - MTZ.kosp
 	endif
 	if defined(Kosp_SMZ1)
-	dc.l Kosp_SMZ1,Kosp_SMZ1+$207F	; art/kosinski/level/8x8 - SMZ1.kosp
+	dc.l Kosp_SMZ1,Kosp_SMZ1+$1FCA	; art/kosinski/level/8x8 - SMZ1.kosp
 	endif
 	if defined(Kosp_SMZ2)
-	dc.l Kosp_SMZ2,Kosp_SMZ2+$1E17	; art/kosinski/level/8x8 - SMZ2.kosp
+	dc.l Kosp_SMZ2,Kosp_SMZ2+$1D7A	; art/kosinski/level/8x8 - SMZ2.kosp
 	endif
 	if defined(Kosp_Title)
 	dc.l Kosp_Title,Kosp_Title+$166C	; art/kosinski/level/8x8 - Title.kosp
@@ -1002,10 +1002,10 @@ MCD_CompressedAssets:
 	dc.l Level_MTZ4,Level_MTZ4+$82	; level/layout/MTZ_4.kosp
 	endif
 	if defined(Level_SMZ1)
-	dc.l Level_SMZ1,Level_SMZ1+$3D9	; level/layout/SMZ_1.kosp
+	dc.l Level_SMZ1,Level_SMZ1+$3C4	; level/layout/SMZ_1.kosp
 	endif
 	if defined(Level_SMZ2)
-	dc.l Level_SMZ2,Level_SMZ2+$41B	; level/layout/SMZ_2.kosp
+	dc.l Level_SMZ2,Level_SMZ2+$40E	; level/layout/SMZ_2.kosp
 	endif
 	if defined(Level_SMZ3)
 	dc.l Level_SMZ3,Level_SMZ3+$82	; level/layout/SMZ_3.kosp
@@ -1068,10 +1068,10 @@ MCD_CompressedAssets:
 	dc.l Map128_MTZBlank,Map128_MTZBlank+$E	; mappings/128x128/MTZ Blank.kosp
 	endif
 	if defined(Map128_SMZ1)
-	dc.l Map128_SMZ1,Map128_SMZ1+$2921	; mappings/128x128/SMZ1.kosp
+	dc.l Map128_SMZ1,Map128_SMZ1+$280C	; mappings/128x128/SMZ1.kosp
 	endif
 	if defined(Map128_SMZ2)
-	dc.l Map128_SMZ2,Map128_SMZ2+$24E9	; mappings/128x128/SMZ2.kosp
+	dc.l Map128_SMZ2,Map128_SMZ2+$23FE	; mappings/128x128/SMZ2.kosp
 	endif
 	if defined(Map128_SMZBlank)
 	dc.l Map128_SMZBlank,Map128_SMZBlank+$E	; mappings/128x128/SMZ Blank.kosp
@@ -1125,10 +1125,10 @@ MCD_CompressedAssets:
 	dc.l Map16_MTZ,Map16_MTZ+$B89	; mappings/16x16/MTZ.kosp
 	endif
 	if defined(Map16_SMZ1)
-	dc.l Map16_SMZ1,Map16_SMZ1+$B13	; mappings/16x16/SMZ1.kosp
+	dc.l Map16_SMZ1,Map16_SMZ1+$B14	; mappings/16x16/SMZ1.kosp
 	endif
 	if defined(Map16_SMZ2)
-	dc.l Map16_SMZ2,Map16_SMZ2+$ABB	; mappings/16x16/SMZ2.kosp
+	dc.l Map16_SMZ2,Map16_SMZ2+$ABC	; mappings/16x16/SMZ2.kosp
 	endif
 	if defined(Mus_2PResult)
 	dc.l Mus_2PResult,Mus_2PResult+$35B	; sound/music/../generated/2PResult_cmp.bin

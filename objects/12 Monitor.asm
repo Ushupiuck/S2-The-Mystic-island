@@ -13,10 +13,10 @@ Monitor_TopOffset	equ $10
 ; only a draw-queue liveness check. $28-$2A stay zero so the shell has no
 ; hitbox or riders. Collector and mount data begin after the icon velocity.
 Monitor_Icon		equ obColType		; $28-$3F, ordinary sprite header
-Monitor_IconLive		equ Monitor_Icon+code+3
+Monitor_IconLive	equ Monitor_Icon+code+3
 Monitor_IconStamp	equ Monitor_Icon+obXSub	; last update (icon X has no fraction)
 Monitor_IconVelY	equ objoff_40
-Monitor_IconHold		equ ob2ndRout		; reuse the falling flag after break
+Monitor_IconHold	equ ob2ndRout		; reuse the falling flag after break
 
 ; ---------------------------------------------------------------------------
 ; Carriers validate the child's code pointer. A wheel runs this entry from
@@ -55,7 +55,7 @@ Monitor_Init:
 		move.b	#Map_Obj26_height,height_pixels(a0)
 		move.w	#make_art_tile(ArtTile_Monitor,0,0),obGfx(a0)
 		bsr.w	Object_PathPriority
-		move.b	#4,obRender(a0)
+		ori.b	#4,obRender(a0)
 		move.w	#v_player,obParent(a0)	; default collector for scripted/debug breaks
 		move.w	#$180,obPriority(a0)
 		move.b	#sprite_bound($F,Map_Obj26_width),obActWid(a0)
@@ -127,32 +127,16 @@ Monitor_Animate:
 		and.b	Monitor_BlinkFrames(pc,d1.w),d0
 		move.b	d0,obFrame(a0)
 		addq.b	#1,obAniFrame(a0)
-		move.b	obStatus(a0),d0
-		andi.b	#3,d0
-		andi.b	#$FC,obRender(a0)
-		or.b	d0,obRender(a0)
 
 Monitor_Draw:
 		out_of_range2	Monitor_Cull
 		jmp	(MonitorArt_Draw).l
 
-; Both bare and broken frames use resident tiles in every mapping table.
-Monitor_DrawShell:
-		out_of_range2	Monitor_Cull
-		bra.w	DisplaySprite
-
-Monitor_Cull:
-		tst.b	Monitor_IconLive(a0)
-		beq.w	PlatformMount_CullChild
-		tst.w	Mount_parent(a0)
-		bne.w	DisplaySprite
-		rts				; keep the reward alive until it expires
-
+; ---------------------------------------------------------------------------
 Monitor_BlinkFrames:
 		dc.b 0,$FF,$FF,0,$FF,$FF	; bare, icon, icon, repeated
 Monitor_BlinkFramesEnd:
 		even
-
 ; ---------------------------------------------------------------------------
 ; a1 is the actor and d6 selects that actor's rider bit. Initialize only the
 ; geometry the selected solid routine reads.
@@ -214,7 +198,27 @@ Monitor_Break:
 		bset	#status.player.in_air,(v_player2+obStatus).w
 .spawn:
 		addq.b	#2,obRoutine(a0)
-		bsr.w	Monitor_InitIcon
+		; Initialize the icons
+		move.l	#1,Monitor_Icon+code(a0)	; live display header, no box collision
+		move.l	#($180<<16)|make_art_tile(ArtTile_Monitor,0,0),Monitor_Icon+obPriority(a0)
+		move.w	#(Map_Obj26_height<<8)|8,Monitor_Icon+height_pixels(a0)
+		move.w	obX(a0),Monitor_Icon+obX(a0)
+		move.w	obY(a0),Monitor_Icon+obY(a0)
+		clr.w	Monitor_Icon+obYSub(a0)
+		clr.b	Monitor_IconHold(a0)
+		move.b	obRender(a0),d0
+		ori.b	#$24,d0			; foreground coordinates and one mapping piece
+		move.b	d0,Monitor_Icon+obRender(a0)
+		move.w	#-$300,Monitor_IconVelY(a0)
+		moveq	#0,d0
+		move.b	obAnim(a0),d0
+		addq.b	#1,d0
+		move.b	d0,Monitor_Icon+obFrame(a0)
+		lea	(Map_Obj26).l,a1
+		add.w	d0,d0
+		adda.w	(a1,d0.w),a1
+		addq.w	#2,a1
+		move.l	a1,Monitor_Icon+obMap(a0)	; fallback before the cache is selected
 		bsr.w	FindFreeObj
 		bne.s	.consume
 		move.l	#Explosion,code(a1)
@@ -228,39 +232,8 @@ Monitor_Break:
 .no_state:
 		move.b	#Monitor_BrokenAnim,obAnim(a0)
 		move.b	#6,obTimeFrame(a0)	; the next six frames show the bare box
-		jsr	(MonitorArt_Draw).l
-		bra.w	Monitor_UpdateIcon
-
-; ---------------------------------------------------------------------------
-; The shell can move with its carrier. The icon starts at the break position.
-; ---------------------------------------------------------------------------
-Monitor_InitIcon:
-		move.l	#1,Monitor_Icon+code(a0)	; live display header, no box collision
-		move.l	#($180<<16)|make_art_tile(ArtTile_Monitor,0,0),Monitor_Icon+obPriority(a0)
-		move.w	#(Map_Obj26_height<<8)|8,Monitor_Icon+height_pixels(a0)
-		move.w	obX(a0),Monitor_Icon+obX(a0)
-		move.w	obY(a0),Monitor_Icon+obY(a0)
-		clr.w	Monitor_Icon+obYSub(a0)
-		clr.b	Monitor_IconHold(a0)
-		move.b	obRender(a0),d0
-		ori.b	#$24,d0			; foreground coordinates and one mapping piece
-		move.b	d0,Monitor_Icon+obRender(a0)
-		move.w	#-$300,d1
-		btst	#obRender.y_flip,d0
-		beq.s	.velocity
-		moveq	#0,d1			; flipped boxes award on the break frame
-.velocity:
-		move.w	d1,Monitor_IconVelY(a0)
-		moveq	#0,d0
-		move.b	obAnim(a0),d0
-		addq.b	#1,d0
-		move.b	d0,Monitor_Icon+obFrame(a0)
-		lea	(Map_Obj26).l,a1
-		add.w	d0,d0
-		adda.w	(a1,d0.w),a1
-		addq.w	#2,a1
-		move.l	a1,Monitor_Icon+obMap(a0)	; fallback before the cache is selected
-		rts
+		pea	Monitor_UpdateIcon(pc)
+		jmp	(MonitorArt_Draw).l
 
 ; ---------------------------------------------------------------------------
 ; Show the bare box for six frames, then draw its settled shell directly.
@@ -272,7 +245,6 @@ Monitor_Broken:
 		subq.b	#1,obTimeFrame(a0)
 		bmi.s	.settle
 		clr.b	obFrame(a0)
-		andi.b	#$FC,obRender(a0)	; the shell loses its flips at the first blank
 		bra.s	Monitor_ShellAndIcon
 .settle:
 		move.b	#Monitor_BrokenFrame,obFrame(a0)
@@ -281,7 +253,20 @@ Monitor_Broken:
 		move.l	#Monitor_ShellAndIcon,code(a0)
 
 Monitor_ShellAndIcon:
-		bsr.w	Monitor_DrawShell
+		pea	Monitor_UpdateIcon(pc)
+
+Monitor_DrawShell:
+		out_of_range2	Monitor_Cull
+		bra.w	DisplaySprite
+
+Monitor_Cull:
+		tst.b	Monitor_IconLive(a0)
+		beq.w	PlatformMount_CullChild
+		tst.w	Mount_parent(a0)
+		bne.w	DisplaySprite
+		rts				; keep the reward alive until it expires
+; ---------------------------------------------------------------------------
+
 Monitor_UpdateIcon:
 		move.w	(Timer_frames).w,Monitor_IconStamp(a0)
 		tst.b	Monitor_IconHold(a0)
@@ -290,9 +275,16 @@ Monitor_UpdateIcon:
 		bpl.s	.award
 		ext.l	d0			; add 8.8 velocity to a 16.16 position
 		lsl.l	#8,d0
+		btst	#obRender.y_flip,Monitor_Icon+obRender(a0)
+		beq.s	.move
+		neg.l	d0
+.move:
 		add.l	d0,Monitor_Icon+obY(a0)
 		addi.w	#$18,Monitor_IconVelY(a0)
-		bra.s	.draw
+		lea	Monitor_Icon(a0),a0	; queue the embedded draw record
+		jsr	(MonitorArt_DrawContents).l
+		lea	-Monitor_Icon(a0),a0	; the object manager still owns the box SST
+		rts
 .hold:
 		subq.b	#1,Monitor_IconHold(a0)
 		bne.s	.draw
@@ -301,21 +293,19 @@ Monitor_UpdateIcon:
 		cmpi.l	#Monitor_ShellAndIcon,code(a0)
 		bne.s	.return
 		move.l	#Monitor_DrawShell,code(a0)
-.return:	rts
+		rts
 .award:
 		move.b	#30,Monitor_IconHold(a0)
 		movea.w	obParent(a0),a1
 		moveq	#0,d0
 		move.b	Monitor_Icon+obFrame(a0),d0
-		subq.w	#1,d0			; frame 0 is the bare box
 		add.w	d0,d0
-		move.w	Monitor_Rewards(pc,d0.w),d0
+		move.w	Monitor_Rewards-2(pc,d0.w),d0
 		jsr	Monitor_Rewards(pc,d0.w)
-.draw:
-		lea	Monitor_Icon(a0),a0	; queue the embedded draw record
+.draw:		lea	Monitor_Icon(a0),a0	; queue the embedded draw record
 		jsr	(MonitorArt_DrawContents).l
 		lea	-Monitor_Icon(a0),a0	; the object manager still owns the box SST
-		rts
+.return:	rts
 
 ; ---------------------------------------------------------------------------
 ; A carrier can leave while a reward is rising. Retire the shell and let the
@@ -492,7 +482,7 @@ Monitor_Invincibility:
 		bne.s	.return			; if yes, branch
 		bset	#obStatusSecondary_isInvincible,obStatusSecondary(a1)	; give invincibility status
 		move.w	#20*60,invtime(a1)	; 20 seconds
-		bsr.w	Monitor_GetPartner	; either player's pickup also covers the live partner
+		bsr.s	Monitor_GetPartner	; either player's pickup also covers the live partner
 		beq.s	.shared_ready
 		bset	#obStatusSecondary_isInvincible,obStatusSecondary(a2)
 		move.w	#20*60,invtime(a2)
