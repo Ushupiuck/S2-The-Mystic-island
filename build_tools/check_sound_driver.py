@@ -175,6 +175,70 @@ def native(core, rom, listing):
 		unaffected_sfx_notes=22, onchi_psg_note_cases=cases, push_flag_reset=True)
 
 
+def sfx_index_native(core, rom, listing):
+	"""Execute the actual Z80 priority and playback table addressing."""
+	s = symbols(listing)
+	image = rom.read_bytes()
+	program, _ = kosinski_plus_decode(image[s['Snd_Driver']:s['Snd_Driver_End']])
+	m = Native(core, bytes(program), s)
+	bank = s['SoundIndex'] & ~0x7FFF
+	m.ram[0x8000:0x10000] = image[bank:bank+0x8000]
+	m.ram[0x3000] = 0x76
+	queue, request = s['zAbsVar.QueueToPlay'], s['zAbsVar.SFXToPlay']
+	priority = s['zAbsVar.SFXPriorityVal']
+	first, end = s['SndID__First'], s['SndID__End']
+
+	def call(label, bc=0):
+		C.memset(C.addressof(m.regs), 0, C.sizeof(m.regs))
+		m.regs.pc.d = s[label]
+		m.regs.sp.d = 0x3F00
+		m.ram[0x3F00:0x3F02] = bytes((0, 0x30))
+		m.regs.bc.d = bc
+		while not m.regs.halt and m.regs.cycles < 100000:
+			m.core.z80_run(m.regs.cycles+32)
+		assert m.regs.halt and m.regs.pc.d == 0x3000, label
+		return m.regs.cycles
+
+	def queued(sound_id, initial):
+		m.ram[queue:queue+2] = bytes(2)
+		m.ram[request:request+6] = sound_id.to_bytes(2, 'little') + bytes(4)
+		m.ram[priority] = initial
+		clocks = call('zCycleQueue')
+		return int.from_bytes(bytes(m.ram[queue:queue+2]), 'little'), m.ram[priority], clocks
+
+	accepted, lookup = [], []
+	for sound_id in range(first, end):
+		entry = s['SoundIndex'] + 3*(sound_id-first)
+		wanted = image[entry+2]
+		for flags in (0, 0xB000):
+			for initial in (0, 0x7F):
+				word = flags | sound_id
+				actual, after, clocks = queued(word, initial)
+				allow = wanted >= initial
+				assert actual == (word if allow else 0), (hex(word), initial, wanted)
+				assert after == (wanted if allow and wanted < 0x80 else initial)
+				if not flags and not initial:
+					accepted.append(clocks)
+
+		# Stop just after the actual playback index arithmetic.
+		at = s['zSFXIndexResolved']
+		old = m.ram[at]
+		m.ram[at] = 0xC9
+		try:
+			lookup.append(call('zPlaySound', bc=sound_id))
+			assert m.regs.hl.d == 0x8000+(entry & 0x7FFF), hex(sound_id)
+		finally:
+			m.ram[at] = old
+
+	rejections = {}
+	for sound_id in (1, s['MusID__End']-1, s['CmdID_Distortion'], s['CmdID_Stop'], end, 0xFFF):
+		actual, after, clocks = queued(0xA000|sound_id, 0x55)
+		assert actual == (0xA000|sound_id) and after == 0x55, hex(sound_id)
+		rejections[hex(sound_id)] = clocks
+	return dict(first=first, count=end-first, priority_clock_range=[min(accepted), max(accepted)],
+		playback_lookup_clock_range=[min(lookup), max(lookup)], non_sfx_clocks=rejections)
+
+
 def fixture(output, mono):
 	d = output/'expanded sound catalog'
 	if d.exists():
@@ -188,6 +252,12 @@ def fixture(output, mono):
 	for sound_id in range(len(ini.sections())+1, 0x100):
 		ini[f'FixtureReserved{sound_id:03X}'] = dict(Title='Reserved fixture',
 			File='Reserved Stage.asm', Reserved='True', NoSpeedUp='True')
+	# Production starts SFX at $80. This disposable expanded fixture deliberately
+	# relocates the bank to exercise full-width music and sound requests.
+	constants = d/'_definitions/s2.constants.asm'
+	source = constants.read_text()
+	assert 'SFXCatalogBase = $80' in source
+	constants.write_text(source.replace('SFXCatalogBase = $80', 'SFXCatalogBase = $200', 1))
 	ini['HighGHZ'] = dict(Title='High GHZ', File='GHZ.asm')
 	ini['HighLife'] = dict(Title='High 1-up', File='Extra life.asm', ExtraLifeJingle='True', NoSpeedUp='True')
 	ini['UVBProbe'] = dict(Title='Universal voice probe', File='UVB probe.asm')
@@ -249,8 +319,8 @@ ProbeSFX_FM:
 	return d
 
 
-def live(a, d):
-	g = Genesis(a.core, d/'s2built.bin', d/'md-main.lst', a.output/'live',
+def live(a, d, production=False):
+	g = Genesis(a.core, d/'s2built.bin', d/'md-main.lst', a.output/('production-live' if production else 'live'),
 		a.pal, system_directory=a.system_directory)
 	z = g.zram
 	image = (d/'s2built.bin').read_bytes()
@@ -270,16 +340,49 @@ def live(a, d):
 	g.write('v_levselitem', g.s['LevelSelect_SoundItem'], 2);run(5)
 	def play(sound_id):
 		g.write('v_levselsound', sound_id, 2);g.buttons={0};run(2);g.buttons=set();run(3)
-	assert g.s['MusID_HighGHZ'] == 0x100 and g.s['SndID_Jump'] == 0x200
+	assert g.s['SndID_Jump'] == (0x80 if production else 0x200)
 	assert g.s['CmdID_Distortion'] == 0x17A and g.s['CmdID_Stop'] == 0x180
 	# Cursor wrapping and rendered three-digit hexadecimal through real input.
-	for initial, button, expected in ((0, 6, 0x180), (0x180, 7, 0), (0xF8, 1, 0x108)):
+	for initial, button, expected in ((0, 6, 0x180), (0x180, 7, 0), (0xF8, 1, 0x108),
+			(0x170, 1, 0x180), (0x171, 1, 0), (0x17A, 1, 9), (0x180, 1, 0xF)):
 		g.write('v_levselsound', initial, 2);g.buttons={button};run();g.buttons=set();run()
 		assert g.read('v_levselsound', 2) == expected
 		at=g.s['vram_fg']+24*128+2+24
 		glyphs=[int.from_bytes(bytes(g.vram[(at+i*2+j)^1] for j in range(2)), 'big') & 0x7FF for i in range(3)]
 		wanted=[16+n+(4 if n>=10 else 0) for n in ((expected>>8)&15, (expected>>4)&15, expected&15)]
 		assert glyphs == wanted, (glyphs, wanted)
+	if production:
+		# Compare tick-boundary occupancy while repeatedly queuing effects
+		# during a dense streamed score.
+		song = g.s['MusID_GRGZ1']
+		play(song);run(120)
+		assert current_music(g, image, z) == song
+		assert zr('zMusicReadBase', 2) == g.s['Music_ScoreBase'], 'Fixture song is not paged'
+		saved = g.save()
+		results = {}
+		for stress in (False, True):
+			g.restore(saved)
+			busy, longest, active_frames = 0, 0, 0
+			request = g.s['zAbsVar.SFXUnknown']
+			effects = ('Jump', 'Ring', 'SmallBumpers')
+			consecutive = 0
+			for frame in range(240):
+				if stress and frame % 4 == 0:
+					word = g.s['SndID_'+effects[(frame//4)%len(effects)]] | 0xB000
+					z[request:request+2] = word.to_bytes(2, 'little')
+				run()
+				assert current_music(g, image, z) == song
+				consecutive = consecutive+1 if zr('zMusicTickBusy') else 0
+				busy += bool(consecutive)
+				longest = max(longest, consecutive)
+				active_frames += any(zr(g.s['zTracksSFXStart']+i*g.s['zTrack.len']) & 128 for i in range(6))
+			results['with_sfx' if stress else 'without_sfx'] = dict(busy_frames=busy,
+				longest_busy_run=longest, sfx_active_frames=active_frames)
+		assert results['with_sfx']['sfx_active_frames'] > 0
+		assert results['with_sfx']['longest_busy_run'] <= max(1, results['without_sfx']['longest_busy_run'])
+		g.close()
+		return dict(sound_test_wrap=True, streamed_song=song, streaming_stress=results)
+	assert g.s['MusID_HighGHZ'] == 0x100
 	play(0xA100);run(120)
 	assert current_music(g, image, z) == 0x100 and zr('zSongFM1') & 128
 	play(0x101);run(450)
@@ -336,6 +439,14 @@ def main():
 	report={'native': native(a.core, ROOT/'s2built.bin', ROOT/'md-main.lst')}
 	d=fixture(a.output, a.mono)
 	report['live']=live(a,d)
+	report['production_live']=live(a,ROOT,production=True)
+	production=sfx_index_native(a.core, ROOT/'s2built.bin', ROOT/'md-main.lst')
+	aligned=sfx_index_native(a.core, d/'s2built.bin', d/'md-main.lst')
+	# Allow one 32-master-clock sampling slice of native-core quantization.
+	for key in ('priority_clock_range', 'playback_lookup_clock_range'):
+		assert all(abs(x-y)<=32 for x,y in zip(production[key],aligned[key])), (key, production, aligned)
+	assert abs(production['non_sfx_clocks']['0x1']-aligned['non_sfx_clocks']['0x1'])<=32
+	report['sfx_index_timing']=dict(production=production, aligned=aligned)
 	(a.output/'report.json').write_text(json.dumps(report, indent=2)+'\n')
 	print(json.dumps(report), flush=True)
 

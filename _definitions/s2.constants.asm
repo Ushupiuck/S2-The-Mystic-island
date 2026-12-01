@@ -849,6 +849,7 @@ VRAM_Menu_Plane_B_Name_Table             = $E000	; Extends until $EFFF
 VRAM_Menu_Plane_Table_Size               = $1000	; 64 cells x 32 cells x 2 bytes per cell
 ; ===========================================================================
 ; Sound and Music tables
+SFXCatalogBase = $80
 	include "sound/musicids.gen.asm"
 	include "sound/sfxids.gen.asm"
 
@@ -872,6 +873,7 @@ SoundID_None = 0
 SoundID_Mask = $0FFF
 SoundFlags_Mask = $F000
 SoundTest_MaxID = $180
+SoundTest_IDCount = SoundTest_MaxID+1	; inclusive $000-$180
 Music_LevelIDFirst = MusID__First
 Music_LevelIDCount = LevelActCount
 Music_LevelIDEnd = Music_LevelIDFirst+Music_LevelIDCount
@@ -879,7 +881,10 @@ Music_LevelIDEnd = Music_LevelIDFirst+Music_LevelIDCount
 		fatal "Reserve the first 64 music IDs for stage songs."
 	endif
 	if MOMPASS>1
-		if (CmdID__End<>SoundTest_MaxID+1)||(DACSFXID__End>SoundID_Mask+1)
+		if MusID__End>SndID__First
+			fatal "Music IDs overlap the fixed SFX base."
+		endif
+		if (CmdID__End<>SoundTest_IDCount)||(DACSFXID__End>SoundID_Mask+1)
 			fatal "Sound commands must end at the sound-test limit; IDs must fit 12 bits."
 		endif
 		if (MusID__First<CmdID__End)&&(MusID__End>CmdID__First)

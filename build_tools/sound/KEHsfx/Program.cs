@@ -33,7 +33,7 @@ namespace KEHsfx
 			{
 				sw.NewLine = "\r\n";
 				List<string> musids = new List<string>(sfx.Keys) { "_End" };
-				sw.WriteLine("SndID__First = (MusID__End+$FF)&$FF00");
+				sw.WriteLine("SndID__First = SFXCatalogBase ; fixed");
 				string last = "_First";
 				for (int i = 0; i < musids.Count; i++)
 				{

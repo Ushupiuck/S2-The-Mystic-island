@@ -1483,18 +1483,37 @@ zCycleQueue:
 	ret
 .candidate:
 	push	de
-	if SndID__End-SndID__First<100h
-	; A page-aligned, single-page catalog has an 8-bit relative index.
+	if ((SndID__First&0FFh)+(SndID__End-SndID__First)<=100h)&&(SndID__End-SndID__First<100h)
+	; A catalog contained in one ID page has a byte-sized relative index.
 	; Keep the complete queued word (including flags) on the stack.
-	ld	a,d
-	and	0Fh
-	cp	SndID__First>>8
-	jr	nz,.accept
-	ld	a,e
-	cp	SndID__End-SndID__First
-	jr	nc,.accept
-	ld	h,0
-	ld	l,e
+	if (SndID__First>>8)=0
+		; Reject ordinary music by the low byte first: same 30 T-states
+		; as the old high-byte check. Accepted SFX also retain 54 T-states.
+		ld	a,e
+		if SndID__First&0FFh
+			sub	SndID__First&0FFh
+		endif
+		cp	SndID__End-SndID__First
+		jr	nc,.accept
+		ld	l,a
+		ld	a,d
+		and	0Fh
+		jr	nz,.accept
+		ld	h,0
+	else
+		ld	a,d
+		and	0Fh
+		cp	SndID__First>>8
+		jr	nz,.accept
+		ld	a,e
+		if SndID__First&0FFh
+			sub	SndID__First&0FFh
+		endif
+		cp	SndID__End-SndID__First
+		jr	nc,.accept
+		ld	h,0
+		ld	l,a
+	endif
 	else
 	ex	de,hl
 	ld	a,h
@@ -2179,21 +2198,27 @@ zPlaySound_Main:
 zPlaySound:
 	rst	zBankSwitchToSFX			; Switch to SFX banks
 
-	if SndID__End-SndID__First<100h
+	if ((SndID__First&0FFh)+(SndID__End-SndID__First)<=100h)&&(SndID__End-SndID__First<100h)
+	; The ID low byte is an absolute index within this page. Bias the
+	; already-mapped table address, not the ROM address before mapping.
+	; Same instructions and timing as the former page-aligned base.
 	ld	e,c
 	ld	d,0
+	ld	hl,zmake68kPtr(SoundIndex)-3*(SndID__First&0FFh)
 	else
+	; A crossing or larger catalog needs the full relative word index.
 	ld	h,b
 	ld	l,c
 	ld	de,SndID__First
 	or	a
 	sbc	hl,de
 	ex	de,hl
-	endif
 	ld	hl,zmake68kPtr(SoundIndex)
+	endif
 	add	hl,de
 	add	hl,de
 	add	hl,de
+zSFXIndexResolved:
 	ld	a,(hl)
 	inc	hl
 	ld	h,(hl)

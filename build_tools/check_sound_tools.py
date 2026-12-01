@@ -217,6 +217,7 @@ def main():
 		run(([args.mono] if os.name != 'nt' else []) + [d / 'KEHsfx.exe'], d)
 		for name in ('sfxbank', 'dacsfxlist', 'sfxids', 'sfxnames'):
 			assert (d / ('sound/' + name + '.gen.asm')).is_file(), name
+		assert 'SndID__First = SFXCatalogBase ; fixed' in (d/'sound/sfxids.gen.asm').read_text()
 		assert not list(d.glob('*.gen.asm')), 'Generated sound tables leaked into project root'
 
 		# Old and new syntax must retain KeH's relocatable pointer format.

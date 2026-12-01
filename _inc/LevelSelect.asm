@@ -202,9 +202,10 @@ LevelSelect_Controls:
 		move.w	#SoundTest_MaxID,d0
 		bra.s	.soundWrite
 .soundUpper:
-		cmpi.w	#SoundTest_MaxID+1,d0
+		; Wrap the inclusive range: $17A+$10-$181 = $009.
+		cmpi.w	#SoundTest_IDCount,d0
 		blo.s	.soundWrite
-		subi.w	#SoundTest_MaxID+1,d0
+		subi.w	#SoundTest_IDCount,d0
 .soundWrite:
 		move.w	d0,(v_levselsound).w
 		bra.w	LevelSelect_TextLoad

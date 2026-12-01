@@ -68,7 +68,9 @@ Z80 words remain packed, with no even-address padding requirement.
 | `$000` | No request |
 | `$001-$040` | 64 stage-music slots |
 | `$041-$05A` | Shared themes, menus and jingles |
-| `$100-$155` | 86 named SFX |
+| `$05B-$07F` | Reserved music expansion |
+| `$080-$0D7` | 88 named SFX |
+| `$0D8-$179` | Available SFX / DAC SFX expansion |
 | `$17A` | `CmdID_Distortion`: toggle Ristar sound-test ONCHI |
 | `$17B` | `CmdID_StopSFX` |
 | `$17C` | `CmdID_FadeOut` |
@@ -77,8 +79,8 @@ Z80 words remain packed, with no even-address padding requirement.
 | `$17F` | `CmdID_SlowDown` |
 | `$180` | `CmdID_Stop`: stop music and SFX, reset ONCHI |
 
-Sound test displays three hexadecimal digits and wraps at `$180`; A advances
-by `$10`. Its 1,3,5,7 code compares complete words. Higher valid IDs can be
+Sound test displays three hexadecimal digits and wraps modulo `$181` (the
+inclusive range `$000-$180`); A advances by `$10`, so `$17A` becomes `$009`. Its 1,3,5,7 code compares complete words. Higher valid IDs can be
 queued by game code, while unused holes are ignored. Assembly rejects catalogs
 that overlap the reserved command range or exceed 12 bits. Commands are checked
 independently of catalog order, including when SFX occupy a higher page.
@@ -87,9 +89,13 @@ Edit `sound/music/music.ini` and `sound/SFX/SFX.ini`; generated IDs follow their
 entry order. Music uses `MusID_*`, SFX use `SndID_*`, and global commands use
 `CmdID_*`. The misleading legacy `bgm_*`/`sfx_*` aliases have been removed.
 SFX source files and private labels have descriptive names, not obsolete ID
-numbers. SFX begin on the next `$100` boundary after music. A single-page SFX
-catalog uses a proven byte-sized relative index internally; the generic word
-path remains available when the catalog grows beyond one page.
+numbers. Production SFX begin at fixed `SFXCatalogBase = $80`; music must
+not overlap this base. A catalog contained in one ID page uses byte indexing.
+The page-zero priority lookup trades the old high-byte compare for a low-byte
+subtraction; playback biases the mapped sound table at assembly time. Both
+retain the old page-aligned lookup timing on the accepted SFX path. A catalog
+crossing a page boundary uses the generic word index path. The expanded-ID
+regression fixture deliberately overrides the base to `$200`.
 
 The first 64 music entries are reserved even when unassigned. `Reserved=True`
 labels silent placeholders, which share `Reserved Stage.asm`; repeated source
