@@ -6951,17 +6951,17 @@ loc_79D6:
 DynResize_SLZ4:
 		rts
 ; ===========================================================================
-		include	"objects/Platform Mounts.asm"
+		include	"objects/Common/Platform Mounts.asm"
 		include	"objects/0E Animals.asm"
-		include	"objects/17 Swinging Platforms.asm"
-		include	"objects/18 Platforms.asm"
+		include	"objects/Common/17 Swinging Platforms.asm"
+		include	"objects/Common/18 Platforms.asm"
 		include	"objects/D9 Hanging Surface.asm"
-		include	"objects/1A Collapsing Platforms.asm"
+		include	"objects/Common/1A Collapsing Platforms.asm"
 		include	"objects/1C Scenery.asm"
 		include	"objects/1D Bridge.asm"
 		include	"objects/1E HPZ Waterfall.asm"
 		include	"objects/Enemies/21 Ball Hog.asm"
-		include	"objects/12 Monitor.asm"
+		include	"objects/Common/12 Monitor.asm"
 ; ---------------------------------------------------------------------------
 ; Shared across objects $1A and $1B.
 ; Expects time remaining in objoff_3C
@@ -7051,9 +7051,9 @@ Obj1A_Conf_HPZ:
 		dc.b $10,$10,$10,$10
 		even
 ; ---------------------------------------------------------------------------
-		include	"objects/0A Collision Switcher.asm"
+		include	"objects/Common/0A Collision Switcher.asm"
 		include	"objects/84 AutoSpin.asm"
-		include	"objects/20 Morphing Platform.asm"
+		include	"objects/Common/20 Morphing Platform.asm"
 		include	"objects/Empty Slots/24.asm"
 		include	"objects/Empty Slots/25.asm"
 
@@ -7077,7 +7077,7 @@ Obj1A_Conf_HPZ:
 		include	"objects/Empty Slots/28.asm"
 		include	"objects/Empty Slots/2A.asm"
 		include	"objects/Scrap Madness/30 Vertical Door.asm"
-		include	"objects/15 Spikes.asm"
+		include	"objects/Common/15 Spikes.asm"
 		include	"objects/S1/3B Purple Rock.asm"
 		include	"objects/S1/3C Smashable Wall.asm"
 		include	"objects/S1/sub SmashObject.asm"
@@ -8503,7 +8503,7 @@ FindNextFreeObj:
 .lookup_end:
 	even
 ; ===========================================================================
-		include	"objects/14 Springs.asm"
+		include	"objects/Common/14 Springs.asm"
 ; ===========================================================================
 ; byte_E934:
 Springs_SlopeData_DiagUp:
@@ -8532,10 +8532,10 @@ Springs_SlopeData_DiagDown:
 		include	"objects/DA Pull Chain.asm"
 		include	"objects/S1/44 GHZ Edge Walls.asm"
 		include	"_inc/Object Collision.asm"
-		include	"objects/01 Sonic.asm"
-		include	"objects/02 Tails.asm"
+		include	"objects/Common/01 Sonic.asm"
+		include	"objects/Common/02 Tails.asm"
 		include	"_inc/Player Size.asm"
-		include	"objects/03 Tails' Tails.asm"
+		include	"objects/Common/03 Tails' Tails.asm"
 		include	"objects/09 Water Surface.asm"
 		include	"objects/06 Water Splash.asm"
 		include	"_inc/Dynamic Sprite Art.asm"
@@ -12850,8 +12850,8 @@ Kospm_Crabmeat:	binclude	"art/moduled kosinski/Enemy Crabmeat.kospm"
 		include "objects/Scrap Madness/A1 Running Disc.asm"
 		include "objects/A2 Conveyor Belt.asm"
 		include "objects/Scrap Madness/A3 Spinning Platforms.asm"
-		include "objects/Platform Groups.asm"
-		include "objects/1B Collapsing Floors.asm"
+		include "objects/Common/Platform Groups.asm"
+		include "objects/Common/1B Collapsing Floors.asm"
 		include "objects/Metallic Madness/Enemies.asm"
 		include	"objects/Metallic Madness/Twin Walker.asm"
 		include	"objects/Metallic Madness/Seesaw.asm"
@@ -12860,7 +12860,7 @@ Kospm_Crabmeat:	binclude	"art/moduled kosinski/Enemy Crabmeat.kospm"
 		include	"objects/Metallic Madness/Size Laser.asm"
 		include "objects/Scrap Madness/A4 Saws.asm"
 		include "objects/Scrap Madness/A5 Stomper.asm"
-		include "objects/Scrap Madness/A6 Vanishing Platforms.asm"
+		include "objects/Common/A6 Vanishing Platforms.asm"
 		include "objects/Scrap Madness/A7 Flamethrower.asm"
 		include "objects/Scrap Madness/A8 Electrocuter.asm"
 		include "objects/Scrap Madness/A9 Spin Conveyor.asm"
@@ -12871,7 +12871,7 @@ Kospm_Crabmeat:	binclude	"art/moduled kosinski/Enemy Crabmeat.kospm"
 		include "objects/Scrap Madness/A0 Junction.asm"
 		include "_inc/Automatic Paths.asm"
 		include "objects/Scrap Madness/AB Teleporter.asm"
-		include "objects/Scrap Madness/AF Button.asm"
+		include "objects/Common/AF Button.asm"
 		include "objects/B0 Wheel Carrier.asm"
 		include "objects/Enemies/B1 PP Anton.asm"
 		include "objects/Enemies/B2 PP Mosqui.asm"

@@ -328,7 +328,7 @@ zone `$0F`, or when subtype bit 8 is set elsewhere with compatible PLCs:
 
 Vanishing platforms, fixed flippers and both conveyor paths share member
 setup and sprite updates. The flipper and conveyor formations use the allocator in
-`objects/Platform Groups.asm`. Preflight checks the full group before changing
+`objects/Common/Platform Groups.asm`. Preflight checks the full group before changing
 any slot. The root owns the placement and up to seven reciprocal child links.
 Children validate that link before running. Despawn releases each member's
 actual riders. The rectangle still uses its original corner velocities and
@@ -1126,9 +1126,9 @@ the platform working and retries later. See [hanging surfaces](#hanging-surfaces
 
 ## Swinging platforms: S1/S2 coverage and S3&K variants
 
-`objects/17 Swinging Platforms.asm` owns suspension `$17`: angular movement,
+`objects/Common/17 Swinging Platforms.asm` owns suspension `$17`: angular movement,
 anchor, packed chain, release conditions and the placement handle. It spawns one
-regular `$18` body, implemented in `objects/18 Platforms.asm`, which owns its
+regular `$18` body, implemented in `objects/Common/18 Platforms.asm`, which owns its
 art, dimensions, collision, conveyors, damage, grip and released physics.
 An ordinary attached setup uses three SSTs (suspension, body, packed helper);
 a hanging grip adds one. Links still require no individual object slots.
@@ -1273,7 +1273,7 @@ full-frame tests cover both riders and real land/water responses. See
 
 ## Ordinary platforms and Flying Battery's hovering platform
 
-`objects/18 Platforms.asm` combines S3&K's ordinary floating-platform movement
+`objects/Common/18 Platforms.asm` combines S3&K's ordinary floating-platform movement
 core with S1's centred vertical distances and switch rise, the shared S3&K LBZ
 fall, and the shared platform interaction menu above. Existing GHZ/EHZ art and mappings
 stay in use. `ExecuteObjects` calls its update pointer directly;

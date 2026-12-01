@@ -154,7 +154,7 @@ namespace MysticIsland.ObjectDefinitions
 				case "Swing":
 					LoadPlatformBodies();
 					PlatformMountProperties();
-					swingPresets = ReadWordTable("../objects/18 Platforms.asm", "Platform_SwingPresets", "Platform_SwingPresets_End");
+					swingPresets = ReadWordTable("../objects/Common/18 Platforms.asm", "Platform_SwingPresets", "Platform_SwingPresets_End");
 					swingSine = File.ReadAllBytes("../misc/sinewave.bin");
 					Bits("Chain length", 0, 15, "0-8 links; reserved values 9-F safely clamp to 8. The body rests 8 pixels beyond the chain.", Enumerable.Range(0, 9).Select(i => i + " links").ToArray());
 					Bits("Movement", 4, 7, "Independent of collision and detachment. Either player activates the lifts. X flip selects the half-swing side / momentum rail side.", "Normal swing", "Half-swing", "Stationary", "Continuous rotation", "ICZ player momentum", "SOZ half-circle lift", "DEZ quarter-circle lift", "Proximity trap");
