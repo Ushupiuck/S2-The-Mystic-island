@@ -149,6 +149,7 @@ def native(args):
 	m.act('MS_Spark',spark);m.act('MS_Spark',spark)
 	assert m.get(spark,'obX',2)==0x1E84 and m.get(spark,'obRender')&1
 	# A full pool with only the optional spark available still delivers results.
+	m.put(body,'MS_script',m.s['MS_AnimDefeat'],4)
 	m.put(body,'MS_phase',8);m.act('MS_Reward',body)
 	assert m.get(body,'MS_phase')==9 and m.get(spark,'code')==m.s['Signpost']
 	assert not m.get(body,'MS_sign',2)
