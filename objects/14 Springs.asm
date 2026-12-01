@@ -22,10 +22,10 @@ Ani_MovSpring:	dc.w	.frame1-Ani_MovSpring
 .frame1:	dc.b	8,0,1,afEnd
 		even
 ; ============================================================================
-; Manager entry draws on the initialization frame. Direct init callers
-; receive the initialized SST without queuing a sprite.
+; Manager entry draws on the initialization frame.
 Springs:	pea	Springs_Draw(pc)
-		move.w	obSubtype(a0),d0
+		moveq	#$70,d0
+		and.w	obSubtype(a0),d0
 		bsr.s	Springs_GetConfig
 		move.l	(a2)+,code(a0)
 		move.b	(a2)+,obAnim(a0)
@@ -60,9 +60,8 @@ Springs_MountedBehavior:
 		pea	Springs_Draw(pc)
 		bra.s	Springs_Init_Common
 ; ============================================================================
-; d0.w = authored subtype; a2 = orientation record. Preserve d1 and a1.
+; d0.w = subtype & $70; a2 = orientation record. Preserve d1 and a1.
 Springs_GetConfig:
-		andi.w	#$70,d0
 		cmpi.b	#$40,d0
 		bls.s	.valid
 		moveq	#0,d0		; undefined orientations default to upward

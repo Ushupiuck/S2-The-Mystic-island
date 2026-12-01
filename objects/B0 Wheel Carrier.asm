@@ -90,16 +90,7 @@ WheelCarrier:
 		bne.s	.carry
 		jsr	(FindFreeObj).l
 		bne.w	.draw
-		moveq	#0,d0
-		move.w	obSubtype(a0),d0
-		andi.w	#15,d0
-		cmpi.w	#WheelPayload_Count,d0
-		blo.s	.config
-		moveq	#0,d0
-.config:
-		mulu.w	#WheelPayload_size,d0
-		lea	(WheelPayloads).l,a2
-		adda.w	d0,a2
+		bsr.w	WheelCarrier_GetRecipe
 		move.l	(a2)+,d0
 		move.l	d0,code(a1)
 		move.l	d0,wheel_type(a0)
@@ -305,19 +296,11 @@ WheelCarrier_CheckChild:
 		beq.s	.return
 		cmpi.l	#Springs,wheel_type(a0)
 		bne.s	.return
-		moveq	#0,d0
-		move.b	obSubtype+1(a0),d0
-		andi.w	#$F,d0
-		cmpi.w	#WheelPayload_Count,d0
-		blo.s	.recipe
-		moveq	#0,d0		; invalid recipe falls back to red up spring
-.recipe:
-		mulu.w	#WheelPayload_size,d0
-		lea	(WheelPayloads).l,a2
-		adda.w	d0,a2
+		bsr.s	WheelCarrier_GetRecipe
 		cmpi.l	#Springs,(a2)
 		bne.s	.return
-		move.w	6(a2),d0		; recipe's authored spring subtype
+		moveq	#$70,d0
+		and.w	6(a2),d0		; recipe's spring orientation
 		jsr	(Springs_GetConfig).l
 		move.l	(a2),d0
 		cmp.l	code(a1),d0
@@ -325,7 +308,20 @@ WheelCarrier_CheckChild:
 		move.l	d0,wheel_type(a0)
 		cmp.l	d0,d0		; return Z without changing the live code
 .return:	rts
-
+; ===========================================================================
+; a0 = carrier; a2 = selected recipe. Preserve a1 and d1.
+WheelCarrier_GetRecipe:
+		moveq	#$F,d0
+		and.w	obSubtype(a0),d0
+		cmpi.w	#WheelPayload_Count,d0
+		blo.s	.valid
+		moveq	#0,d0		; invalid recipe falls back to red up spring
+.valid:
+		mulu.w	#WheelPayload_size,d0
+		lea	WheelPayloads(pc),a2
+		adda.w	d0,a2
+		rts
+; ===========================================================================
 ; Routine, Y offset, subtype, facing flags, then the payload's collision box
 ; relative to its center (left/right/top/bottom). Right/bottom are exclusive.
 ; Bounds include the table's facing flags; the carrier's flip only steers it.
