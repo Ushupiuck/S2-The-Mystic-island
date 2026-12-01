@@ -22,6 +22,7 @@ DPLC_MechaSonic:
 	dc.w .frame13-DPLC_MechaSonic
 	dc.w .frame14-DPLC_MechaSonic
 	dc.w .frame15-DPLC_MechaSonic
+	dc.w .frame16-DPLC_MechaSonic
 .frame00:	dc.w 5
 	dc.w $F000,$0010,$3011,$B015,$1021
 .frame01:	dc.w 4
@@ -66,4 +67,6 @@ DPLC_MechaSonic:
 	dc.w $F271,$2281,$F284
 .frame15:	dc.w 4
 	dc.w $F294,$22A4,$72A7,$72AF
+.frame16:	dc.w 7
+	dc.w $2000,$02B7,$2004,$02B8,$8008,$12B9,$F013
 	even

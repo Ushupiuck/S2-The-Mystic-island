@@ -863,14 +863,18 @@ sign reuses that bank.
 ### Mecha Sonic standard fight
 
 `import_mecha_sonic.py --source /path/to/skdisasm --extra-raw /path/to/decoded/Mecha_Sonic_Extra.unc`
-imports all 22 body frames, converts the original DPLCs to `Load_DynamicPLC`,
+imports all 22 original body frames plus the open-core standing variant `$16`,
+converts the original DPLCs to `Load_DynamicPLC`,
 and retains the eight standard effect mapping entries plus the released laser
 frames `$0D`, `$16`, `$0C`, `$19` (local frames 8-11, with shared blank frame 0).
 The decoded extra source is the pinned `Mecha Sonic Extra Art.kosm`; its first
 22 tiles serve jets/electric sparks. Original tiles `$5A-$6D` and `$77-$8A`
 are appended as local tiles 22-61; `$19` mirrors `$0C` without duplicate art. Raw body/effect art
 and mappings remain directly editable. Resident effects use moduled Kosinski+;
-the body remains raw ROM data for frame-by-frame DPLC DMA. The original
+the body remains raw ROM data for frame-by-frame DPLC DMA. Frame `$16` uses
+frame `$00`'s exact mappings and foot baseline, four patched tiles from the
+open-port region of frame `$14` shifted down six pixels, and the original
+standing tiles for all remaining pixels. It fits the same 39-tile buffer. The original
 Main/Flash palettes retain source colors in remapped slots; hit/defeat offsets follow them. Mecha sounds retain their source data.
 
 During the SMZ2 fight, `$400-$426` is Mecha's 39-tile streamed bank;

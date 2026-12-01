@@ -58,6 +58,10 @@ def native(args):
 	entry_feet=max(y+((size&3)+1)*8 for y,size,_,_ in entry_map)
 	assert m.s['MS_EntryRadius']+1==entry_feet, ('Entry pose clips the floor',entry_feet)
 	checks.append('entry floor sensor matches the actual frame-2 foot baseline')
+	body_maps=frames((ROOT/'mappings/sprite/Mecha Sonic.bin').read_bytes())
+	assert len(body_maps)==23 and body_maps[0]==body_maps[22]
+	assert len((ROOT/'art/uncompressed/Mecha Sonic.unc').read_bytes())==699*32
+	checks.append('open-core standing frame reuses the original mapping and adds only four patched tiles')
 	for slot in pool:m.put(slot,'code',m.s['MS_Return'])
 	m.put(body,'code',m.s['MechaSonic']);m.act('MS_Init',body)
 	assert m.get(body,'MS_phase')==0
@@ -289,14 +293,27 @@ def native(args):
 	assert m.sounds==[m.s['SndID_BossLaser']],m.sounds
 	assert not m.get(body,'MS_shot_pending') and m.get(ball,'code')==m.s['MS_EnergyBall']
 	assert m.get(ball,'obVelY',2)==0xFC00 and not m.get(ball,'obVelX',2)
-	assert m.get(ball,'obY',2)==0x580 and m.get(ball,'obFrame')==0 and m.get(ball,'obColType')==0x86
+	assert m.get(ball,'obX',2)==0x1EF9 and m.get(ball,'obY',2)==0x59E
+	assert m.get(ball,'obFrame')==0 and m.get(ball,'obColType')==0x86
+	assert m.get(body,'MS_pose_state')==0xE0
+	m.put(body,'obFrame',1)
+	for _ in range(7):
+		m.act('MS_ApplyFirePose',body);assert m.get(body,'obFrame')==m.s['MS_CoreFrame']
+		m.act('MS_RestoreFirePose',body);assert m.get(body,'obFrame')==1
+	m.act('MS_ApplyFirePose',body);assert m.get(body,'obFrame')==1 and not m.get(body,'MS_pose_state')
 	assert m.cpu.reg_read(n.UC_M68K_REG_D7)==0x55
 	m.write('Camera_Y_pos',0x500,2)
 	for i,frame in enumerate([8,9,0,8,10,9,0,8,9,0,8,11,9,0]):
 		m.act('MS_EnergyBall',ball)
-		assert m.get(ball,'obFrame')==frame and m.get(ball,'obY',2)==0x580-4*(i+1)
+		assert m.get(ball,'obFrame')==frame and m.get(ball,'obY',2)==0x59E-4*(i+1)
 		assert m.get(ball,'obColType')==0x86
 	m.put(body,'MS_phase',5);m.act('MS_EnergyBall',ball);assert not m.get(ball,'code')
+	m.put(body,'MS_phase',4);m.put(body,'obRender',5);m.put(body,'MS_shot_pending',255)
+	m.put(body,'MS_flags',0);m.act('MS_FireCounterShot',body)
+	assert m.get(body,'MS_shot_pending') and not m.get(ball,'code')
+	m.put(body,'MS_flags',1);m.act('MS_FireCounterShot',body)
+	assert m.get(ball,'obX',2)==0x1F07 and m.get(ball,'obY',2)==0x59E
+	m.put(body,'MS_phase',5);m.act('MS_EnergyBall',ball)
 	for field,value,size in [('obStatus',0,1),('obVelY',0xFC00,2),('obY',0x5A0,2),('obX',0x1F20,2)]:
 		for f,v,z in [('obX',0x1F00,2),('obY',0x580,2),('obStatus',6,1),('obVelY',0x400,2)]:m.put(player,f,v,z)
 		m.put(body,'MS_phase',4);m.put(body,'MS_head_hits',2)
@@ -488,6 +505,10 @@ def game(args):
 
 	run();balls=objects('MS_EnergyBall');assert len(balls)==1
 	ball=balls[0];assert g.get(ball,'obVelY',2)==0xFC00 and not g.get(ball,'obVelX',2)
+	assert g.get(boss,'obFrame')==g.s['MS_CoreFrame']
+	assert g.get(ball,'obX',2)==g.get(boss,'obX',2)+(7 if g.get(boss,'obRender')&1 else -7)
+	assert g.get(ball,'obY',2)-g.get(boss,'obY',2) in (-2,-6)
+	g.video.save(args.output/'game/open-core-standing.png')
 	# Check the complete packed source bank and all four released laser mappings.
 	from check_sprite_assets import frames
 	raw=(ROOT/'art/uncompressed/Mecha Sonic effects.unc').read_bytes()

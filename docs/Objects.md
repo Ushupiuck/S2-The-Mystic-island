@@ -865,6 +865,12 @@ rematch's aimed rolling dive without importing its transformation or AI.
 
 The third consecutive damaging downward hit from above while Mecha is grounded
 queues one released energy projectile straight upward at four pixels per update.
+The shot originates at the exposed chest port: X -7 (mirrored with facing),
+Y -2 (the rematch muzzle's -8 plus the standing chest's six-pixel shift).
+Frame `$16` is the ordinary standing pose with only the chest port replaced.
+It is displayed for seven updates without pausing movement or the original AI;
+the saved underlying frame is restored before the next AI update. A queued
+shot retries on the ground if allocation fails or Mecha takes off first.
 It uses S&K's `byte_7D6A3` animation (including its blank frames), the original
 laser collision `$86` and Boss Laser sound, rather than the charge sphere `$0A`
 or radial projectile `$15`. Side/underneath
@@ -872,7 +878,7 @@ hits and takeoff reset the count; flashing contacts never count as hits. Both
 actors contribute to the same streak. A full object pool retries the queued shot;
 the final defeating hit cannot fire one. Balls validate the owner, retire above
 the screen and disappear when the fight ends. These counters use the existing
-SST's last two bytes and flag bits 0/1; no object/RAM allocation grows.
+SST's last two bytes, the free byte `$3D` and flag bits 0/1; no object/RAM allocation grows.
 
 Defeat fades the boss music. After the defeat sequence, Mecha creates one
 ordinary `$0001` falling sign, then stays collapsed at the landing position with

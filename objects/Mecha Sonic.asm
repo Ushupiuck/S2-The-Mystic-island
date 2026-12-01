@@ -13,6 +13,7 @@ MS_history = objoff_39           ; byte: original landing history; defeat palett
 MS_attack = objoff_3A            ; byte: attack selector; defeat palette index
 MS_attack_count = objoff_3B      ; byte: original eight-jump sequence
 MS_loaded = objoff_3C            ; byte: last body DPLC uploaded
+MS_pose_state = objoff_3D        ; high 3 bits: open-port ticks; low 5: original AI frame
 MS_sign = objoff_3E              ; word: validated trap sign SST, then zero
 MS_spark = MS_sign               ; after defeat: owned persistent spark SST
 MS_accel = objoff_40             ; word: horizontal acceleration
@@ -41,6 +42,9 @@ MS_ArenaX	=	$1E40		; arena camera, independent of the approach height
 MS_ArenaY	=	$500
 MS_EntryRadius	=	$1F		; entry and standing frames share the same foot baseline
 MS_EnergyFrame = 8              ; first released laser frame (S&K Extra $0D)
+MS_CoreFrame = $16              ; standing frame $00 with the rematch's exposed core
+MS_CoreX = -7                   ; source muzzle, mirrored with Mecha's facing
+MS_CoreY = -2                   ; source -8 plus the standing chest's 6px shift
 
 ; Called only after a crossing of subtype bit 1. A full pool retries without
 ; consuming the crossing or entering results. The sign owns its placement.
@@ -197,7 +201,7 @@ MS_Strike:
 	move.l	#MS_ReturnSweep,MS_callback(a0)
 	rts
 MS_RunFight:
-	bsr.w	MS_FireCounterShot
+	bsr.w	MS_RestoreFirePose
 	moveq	#0,d0
 	move.b	obRoutine(a0),d0
 	lea	MS_AIIndex(pc),a1
@@ -206,6 +210,9 @@ MS_RunFight:
 	bsr.w	MS_HitResponse
 	cmpi.b	#MS_Fight,MS_phase(a0)
 	bne.s	MS_Return
+	; Launch from the actual post-movement standing core, never an airborne roll.
+	bsr.w	MS_FireCounterShot
+	bsr.w	MS_ApplyFirePose
 	btst	#6,obStatus(a0)
 	bne.s	MS_Return
 	moveq	#0,d0
@@ -242,6 +249,7 @@ MS_Defeated:
 		clr.b	obRoutine(a0)
 		clr.b	MS_flags(a0)
 		clr.w	MS_head_hits(a0)
+		clr.b	MS_pose_state(a0)
 		clr.w	MS_spark(a0)
 		clr.b	obColType(a0)
 		move.w	#$7F,MS_timer(a0)
@@ -616,27 +624,58 @@ MS_RecordHit:
 		move.l	(sp)+,d0
 		rts
 
+; The display variant must not feed back into the original animation state.
+MS_RestoreFirePose:
+		cmpi.b	#MS_CoreFrame,obFrame(a0)
+		bne.w	MS_Return
+		move.b	MS_pose_state(a0),d0
+		andi.b	#$1F,d0
+		move.b	d0,obFrame(a0)
+		rts
+MS_ApplyFirePose:
+		move.b	MS_pose_state(a0),d0
+		andi.b	#$E0,d0
+		beq.s	.close
+		btst	#MS_grounded_bit,MS_flags(a0)
+		beq.s	.close
+		subi.b	#$20,d0
+		or.b	obFrame(a0),d0
+		move.b	d0,MS_pose_state(a0)
+		move.b	#MS_CoreFrame,obFrame(a0)
+		rts
+.close:		clr.b	MS_pose_state(a0)
+		rts
+
 MS_FireCounterShot:
 		tst.b	MS_shot_pending(a0)
+		beq.w	MS_Return
+		btst	#MS_grounded_bit,MS_flags(a0)
 		beq.w	MS_Return
 		tst.b	obColProp(a0)
 		beq.w	MS_Return
 		jsr	(FindFreeObj).l
 		bne.w	MS_Return
 		clr.b	MS_shot_pending(a0)
+		move.b	#$E0,MS_pose_state(a0)	; seven displayed updates, no firing delay
 		move.l	#MS_EnergyBall,code(a1)
 		move.w	a0,MS_parent(a1)
 		move.l	#Map_MechaEffects,obMap(a1)
 		move.w	#make_art_tile(ArtTile_MechaEffects,1,1),obGfx(a1)
-		move.w	#$280,obPriority(a1)
+		move.w	#$200,obPriority(a1)	; released laser in front of the exposed core
 		move.b	#4,obRender(a1)
 		move.b	#$18,height_pixels(a1)
 		move.b	#$18,obActWid(a1)
 		clr.b	obFrame(a1)
 		move.b	#$86,obColType(a1)
-		move.w	obX(a0),obX(a1)
-		move.w	obY(a0),obY(a1)
-		subi.w	#$20,obY(a1)
+		moveq	#MS_CoreX,d0
+		btst	#0,obRender(a0)
+		beq.s	.muzzle
+		neg.w	d0
+.muzzle:		add.w	obX(a0),d0
+		move.w	d0,obX(a1)
+		move.w	obY(a0),d0
+		addi.w	#MS_CoreY,d0
+		move.w	d0,obY(a1)
 		move.w	#-$400,obVelY(a1)
 		move.w	#SndID_BossLaser,d0
 		jmp	(PlaySound_Special).l
@@ -1272,6 +1311,7 @@ MS_Collision:
 		dc.b  $23
 		dc.b  $23
 		dc.b  $23
+		dc.b  $23		; open-core standing variant
 		even
 
 
@@ -1298,6 +1338,7 @@ MS_HeadData:
 		dc.b  $10, -$C, ($80|Touch_Size_MechaHead_ID),   2
 		dc.b  $10, -$C, ($80|Touch_Size_MechaHead_ID),   2
 		dc.b  $10, -$C, ($80|Touch_Size_MechaHead_ID),   2
+		dc.b  $10, -$C, ($80|Touch_Size_MechaHead_ID),   2 ; standing core variant
 		even
 
 
