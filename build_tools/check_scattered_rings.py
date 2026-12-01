@@ -264,14 +264,30 @@ def check(args):
 	m.put('v_player', 'obY', 300, 2)
 	m.act('GoddessRings', a)
 	emission_ticks = []
+	animation_frames = set()
 	previous = 0
+	assert m.read('v_ani3_time') == 0
 	for tick in range(1, 541):
+		m.act('Sync4')  # Actual shared lost-ring animation update.
+		remaining = m.read('v_ani3_time')
+		animation_frames.add(m.read('v_ani3_frame'))
 		m.act('GoddessRings_Emit', a)
 		live = [b for b in pool if m.get(b, 'code') == m.s['LostRing_Move']]
 		if len(live) != previous:
 			emission_ticks.append(tick)
 			previous = len(live)
+			assert m.read('v_ani3_time') == 255
+		else:
+			assert m.read('v_ani3_time') == remaining
 	assert emission_ticks == list(range(1, 541, 11))
+	assert animation_frames == set(range(8)), animation_frames
+	# The last successful emission must cover the last ring's full lifetime.
+	for remaining in range(254, -1, -1):
+		m.act('Sync4')
+		assert m.read('v_ani3_time') == remaining
+	last_frame = m.read('v_ani3_frame')
+	m.act('Sync4')
+	assert m.read('v_ani3_time') == 0 and m.read('v_ani3_frame') == last_frame
 	assert len(live) == 50 and m.get(a, 'code') == m.s['MarkObjGone2']
 	for b in live:
 		assert (m.get(b, 'obX', 2), m.get(b, 'obY', 2)) == (224, 284)
@@ -285,9 +301,11 @@ def check(args):
 	for _ in range(22):
 		m.act('GoddessRings_Emit', a)
 	assert m.get(a, 'goddess_remaining') == 50
+	assert m.read('v_ani3_time') == 0, 'failed allocation restarted animation'
 	m.put(pool[1], 'code', 0)
 	m.act('GoddessRings_Emit', a)
 	assert m.get(a, 'goddess_remaining') == 49
+	assert m.read('v_ani3_time') == 255
 
 	# Both characters complete a 64-phase FBZ/MTZ orbit, including short radii.
 	m.start()
