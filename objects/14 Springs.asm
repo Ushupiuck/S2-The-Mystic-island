@@ -1,9 +1,6 @@
-; Straight/diagonal springs: S3&K mappings, shared two-player contact dispatch.
-; One packed V/H/diagonal bank; the static support is a separate shared piece.
-; Cap pixels are shared: red uses line 1, yellow selects line 2 per piece.
-; One contact dispatcher handles both characters in all five orientations.
-; Upward and downward springs only collide with the face they launch from.
-; animation scripts - Spring & Spring wheel
+; ---------------------------------------------------------------------------
+; Object 14 - springs
+; ---------------------------------------------------------------------------
 Ani_obj41:	dc.w byte_E978-Ani_obj41
 		dc.w byte_E97B-Ani_obj41
 		dc.w byte_E987-Ani_obj41
@@ -24,15 +21,10 @@ byte_E999:	dc.b   0,  8,  7,  7,  9,  9,  9,  9
 Ani_MovSpring:	dc.w	.frame1-Ani_MovSpring
 .frame1:	dc.b	8,0,1,afEnd
 		even
-; ---------------------------------------------------------------------------
-; Object 14 - springs
-; ---------------------------------------------------------------------------
-
+; ============================================================================
 ; Manager entry draws on the initialization frame. Direct init callers
 ; receive the initialized SST without queuing a sprite.
-Springs:
-		pea	Springs_Draw(pc)
-Springs_Init:
+Springs:	pea	Springs_Draw(pc)
 		move.w	obSubtype(a0),d0
 		bsr.s	Springs_GetConfig
 		move.l	(a2)+,code(a0)
@@ -58,11 +50,9 @@ Springs_Init_Common:
 		beq.s	.return
 		move.l	#Map_obj41a,obMap(a0)
 .return:	rts
-
+; ============================================================================
 ; Platform mounts are parent-driven. Their manager turn only validates
 ; ownership; the parent initializes or runs the vertical spring once.
-Springs_Mounted:
-		jmp	(PlatformMount_Child).l
 Springs_MountedBehavior:
 		tst.b	obRoutine(a0)
 		bne.w	Springs_Up
@@ -80,10 +70,9 @@ Springs_GetConfig:
 		lsr.w	#1,d0		; orientation nibble -> eight-byte record
 		lea	Springs_Config(pc,d0.w),a2
 		rts
-
+; ===========================================================================
 ; Manager entry, animation, mapping frame, status mask, orientation state.
-Springs_Config:
-		dc.l Springs_Up
+Springs_Config:	dc.l Springs_Up
 		dc.b 0,0,0,2
 		dc.l Springs_Horizontal
 		dc.b 2,3,0,4
@@ -93,11 +82,12 @@ Springs_Config:
 		dc.b 4,7,0,8
 		dc.l Springs_DiagonallyDown
 		dc.b 4,$A,2,$A
-
+; ===========================================================================
 Springs_Strengths:
+		; Horizontal & Vertical springs
 		dc.l $F000F000	; Red: -$1000, -$1000
 		dc.l $F600F600	; Yellow: -$A00, -$A00
-Springs_DiagonalStrengths:
+		; Diagonal springs
 		dc.l $F4B0F4B0	; Red: -$B50 per axis
 		dc.l $F8EEF8EE	; Yellow: -$712 per axis
 ; ===========================================================================
