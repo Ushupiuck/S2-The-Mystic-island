@@ -194,7 +194,9 @@ default_y_radius:       equ $48     ; byte; standing collision Y radius
 default_x_radius:       equ $49     ; byte; standing collision X radius
 character_id:           equ $4A     ; byte; Sonic = 0, Tails = 1
 CharacterID_Tails:      equ 1
-tails_flight_flag:      equ $4B     ; byte; falling/flapping state
+double_jump_flag:	equ $4B	; character-specific aerial ability state
+knuckles_glide_flag:	equ double_jump_flag
+tails_flight_flag:	equ double_jump_flag
 tails_flight_energy:    equ $4C     ; byte; half-frame flight budget
 conveyor_applied:	equ $4D	; byte; prevents stacked belt pushes in one player update
 tails_width:		equ 9
@@ -237,7 +239,8 @@ Tails_CPU_reach_state:	equ v_player2tails+objoff_32	; word; 0 normal, 1 ledge ap
 Tails_CPU_target_X:	equ v_player2tails+objoff_44
 Tails_CPU_target_Y:	equ v_player2tails+objoff_46
 Tails_CPU_auto_jump_flag:	equ v_player2tails+objoff_39
-Flying_carrying_Sonic_flag: equ v_player2tails+objoff_3C
+Tails_CarryingPlayer_flag:	equ v_player2tails+objoff_3C
+Flying_carrying_Sonic_flag:	equ Tails_CarryingPlayer_flag
 Tails_Carry_RegrabDelay:	equ v_player2tails+objoff_3D
 Tails_Carry_SavedXSpeed:	equ v_player2tails+objoff_3E
 Tails_Carry_SavedYSpeed:	equ v_player2tails+objoff_40
@@ -730,7 +733,7 @@ AniIDSonAni_Carried		= id(SonAni_Carried_ptr)	; 35 ; $23 ; Sonic carried by Tail
 ; AniIDTailsAni_Balance		= id(TailsAni_Balance_ptr)	;  6 ;   6
 ; AniIDTailsAni_LookUp		= id(TailsAni_LookUp_ptr)	;  7 ;   7
 ; AniIDTailsAni_Duck		= id(TailsAni_Duck_ptr)		;  8 ;   8
-; AniIDTailsAni_Spindash		= id(TailsAni_Spindash_ptr)	;  9 ;   9
+; AniIDTailsAni_Spindash	= id(TailsAni_Spindash_ptr)	;  9 ;   9
 ; AniIDTailsAni_Dummy1		= id(TailsAni_Dummy1_ptr)	; 10 ;  $A
 ; AniIDTailsAni_Dummy2		= id(TailsAni_Dummy2_ptr)	; 11 ;  $B
 ; AniIDTailsAni_Dummy3		= id(TailsAni_Dummy3_ptr)	; 12 ;  $C
@@ -920,9 +923,9 @@ MCD_TerrainIndexBytes:	ds.w	1	; level-load index size derived from decoded block
 MCD_ObjectReplyPending:	ds.w	1
 MCD_DecompCachedStart:	ds.l	1
 MCD_DecompCachedEnd:	ds.l	1
-MCD_KosDMAWords:		ds.w	1
+MCD_KosDMAWords:	ds.w	1
 MCD_KosDMADest:		ds.w	1
-MCD_PLCPrepared:		ds.w	1
+MCD_PLCPrepared:	ds.w	1
 MCD_MainWorkEnd:
 ; Uncompressed sources for the existing effect DPLCs and ring-frame uploads.
 ; Rebuild effects on level entry, and rings on either level or S1 stage entry.
@@ -1047,6 +1050,7 @@ Sprite_Table:			ds.b	Sprite_Table_Max*8		; Sprite attribute table buffer
 Sprite_Table_end:
 System_Stack_Start:		ds.b	$200		; stack grows down from v_systemstack
 v_systemstack:
+f_switch_count	=		v_ssbg_sines		; unused outside of special stages
 v_ssbg_sines:			ds.l	10		; S1 stage background: sine offset/phase word pairs
 v_ssbg_sines_end:
 

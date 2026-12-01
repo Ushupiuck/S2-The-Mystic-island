@@ -24,177 +24,186 @@ dbug:	macro map,object,subtype,frame,vram
 	endm
 
 Debug_GHZ:	dc.w (Debug_GHZ_End-Debug_GHZ-2)/DebugEntry_size
-;		mappings	object		subtype	frame	VRAM setting
-	dbug	Map_Ring,	Ring,	0,	0,	make_art_tile(ArtTile_Ring,1,0)
-	dbug	Map_Obj26,	Monitor,	MonitorType_Eggman,	1,	make_art_tile(ArtTile_Monitor,0,0)
-	dbug	Map_Obj26,	Monitor,	MonitorType_Rings,	2,	make_art_tile(ArtTile_Monitor,0,0)	; Rings
-	dbug	Map_Obj26,	Monitor,	MonitorType_Shield,	3,	make_art_tile(ArtTile_Monitor,0,0)	; Shield
-	dbug	Map_Obj26,	Monitor,	MonitorType_Invincibility,	8,	make_art_tile(ArtTile_Monitor,0,0)	; Invincibility
-	dbug	Map_Obj26,	Monitor,	MonitorType_Shoes,	7,	make_art_tile(ArtTile_Monitor,0,0)	; Speed shoes
-	dbug	Map_Obj03,	CollisionSwitcher,	0,	0,	make_art_tile(ArtTile_Ring,1,0)
-	dbug	Map_Obj03,	CollisionSwitcher,	9,	1,	make_art_tile(ArtTile_Ring,1,0)
-	dbug	Map_Obj03,	CollisionSwitcher,	$D,	5,	make_art_tile(ArtTile_Ring,1,0)
-	dbug	Map_Obj17,	SwingingPtfm,	$0005,	0,	make_art_tile(ArtTile_GHZ_MZ_Swing,0,0)
-	dbug	Map_Obj17,	SwingingPtfm,	$0015,	0,	make_art_tile(ArtTile_GHZ_MZ_Swing,0,0)
-	dbug	Map_Obj17,	SwingingPtfm,	$0025,	0,	make_art_tile(ArtTile_GHZ_MZ_Swing,0,0)
-	dbug	Map_Obj17,	SwingingPtfm,	$0035,	0,	make_art_tile(ArtTile_GHZ_MZ_Swing,0,0)
-	dbug	Map_SwingRail,	SwingingPtfm_ArtRail,	$0045,	0,	make_art_tile(ArtTile_GHZ_MZ_Swing,0,0)
-	dbug	Map_Obj17,	SwingingPtfm,	$0055,	0,	make_art_tile(ArtTile_GHZ_MZ_Swing,0,0)
-	dbug	Map_Obj17,	SwingingPtfm,	$0065,	0,	make_art_tile(ArtTile_GHZ_MZ_Swing,0,0)
-	dbug	Map_GBall,	SwingingPtfm_ArtBall,	$0275,	1,	make_art_tile(ArtTile_GHZ_Giant_Ball,2,0)
-	dbug	Map_GBall,	SwingingPtfm_ArtBall,	$0205,	1,	make_art_tile(ArtTile_GHZ_Giant_Ball,2,0)
-	dbug	Map_Obj17,	SwingingPtfm,	$1005,	0,	make_art_tile(ArtTile_GHZ_MZ_Swing,0,0)
-;	dbug	Map_Obj17,	id_Obj17,	8,	0,	make_art_tile(ArtTile_GHZ_MZ_Swing,0,0)
-	dbug	Map_Crab,	Crabmeat,	0,	0,	make_art_tile(ArtTile_Crabmeat,0,0)
-	dbug	Map_obj22,	Obj22,	0,	0,	make_art_tile(ArtTile_Buzz_Bomber,0,0)
-	dbug	Map_Obj2B,	Obj2B,	7,	0,	make_art_tile(ArtTile_Chopper,0,0)
-;	dbug	Map_BallHogV,	Ballhog,	$12,	0,	make_art_tile(ArtTile_Ball_HogV,1,0)
-;	dbug	Map_BallHogV,	Ballhog,	$13,	0,	make_art_tile(ArtTile_Ball_HogV,1,0)
-;	dbug	Map_BallHogH,	Ballhog,	$00,	0,	make_art_tile(ArtTile_Ball_HogH,1,0)
-;	dbug	Map_BallHogH,	Ballhog,	$06,	0,	make_art_tile(ArtTile_Ball_HogH,1,0)
-	dbug	Map_Obj36,	Spikes,	0,	0,	make_art_tile(ArtTile_Spikes,0,0)
-	dbug	Map_Obj18_GHZ,	Obj18,	$0080,	0,	make_art_tile(ArtTile_Level,2,0)
-	dbug	Map_Obj18_GHZ,	Obj18,	$0601,	0,	make_art_tile(ArtTile_Level,2,0)
-	dbug	Map_Ring,	HangingSurface,	$0000,	0,	make_art_tile(ArtTile_Ring,1,0)
-	dbug	Map_PRock,	Obj3B,	0,	0,	make_art_tile(ArtTile_GHZ_Purple_Rock,3,0)
-	dbug	Map_obj40,	MotoBug,	0,	0,	make_art_tile(ArtTile_Moto_Bug,0,0)
-	dbug	Map_obj41_GHZ,	Springs,	0,	0,	make_art_tile(ArtTile_Springs,0,0)
-	dbug	Map_Newtron,	Newtron,	0,	0,	make_art_tile(ArtTile_Newtron,0,0)
-	dbug	Map_Newtron,	Newtron,	1,	0,	make_art_tile(ArtTile_Newtron,1,0)
-	dbug	Map_obj44,	Obj44,	0,	0,	make_art_tile(ArtTile_GHZ_Edge_Wall,2,0)
-	dbug	Map_Obj79,	Obj79,	1,	0,	0
-	dbug	Map_GiantRing,	GiantRing,	0,	0,	make_art_tile(ArtTile_Giant_Ring,1,0)
-	dbug	Map_Ring,	GoddessRings,	0,	0,	make_art_tile(ArtTile_Ring,1,0)
-	dbug	Map_Obj03,	AutoSpin,	$20,	0,	make_art_tile(ArtTile_Ring,1,0)
-	dbug	Map_Obj03,	AutoSpin,	4,	4,	make_art_tile(ArtTile_Ring,1,0)
+;		mappings	object			subtype				frame	VRAM setting
+	dbug	Map_Ring,	Ring,			0,				0,	make_art_tile(ArtTile_Ring,1,0)
+	dbug	Map_Obj26,	Monitor,		MonitorType_Eggman,		1,	make_art_tile(ArtTile_Monitor,0,0)
+	dbug	Map_Obj26,	Monitor,		MonitorType_Rings,		2,	make_art_tile(ArtTile_Monitor,0,0)	; Rings
+	dbug	Map_Obj26,	Monitor,		MonitorType_Shield,		3,	make_art_tile(ArtTile_Monitor,0,0)	; Shield
+	dbug	Map_Obj26,	Monitor,		MonitorType_Invincibility,	8,	make_art_tile(ArtTile_Monitor,0,0)	; Invincibility
+	dbug	Map_Obj26,	Monitor,		MonitorType_Shoes,		7,	make_art_tile(ArtTile_Monitor,0,0)	; Speed shoes
+	dbug	Map_Obj03,	CollisionSwitcher,	0,				0,	make_art_tile(ArtTile_Ring,1,0)
+	dbug	Map_Obj03,	CollisionSwitcher,	9,				1,	make_art_tile(ArtTile_Ring,1,0)
+	dbug	Map_Obj03,	CollisionSwitcher,	$D,				5,	make_art_tile(ArtTile_Ring,1,0)
+	dbug	Map_Obj36,	Spikes,			0,				0,	make_art_tile(ArtTile_Spikes,0,0)
+	dbug	Map_obj41,	Springs,		$00,				0,	make_art_tile(ArtTile_Springs,0,0)
+	dbug	Map_obj41,	Springs,		$10,				3,	make_art_tile(ArtTile_Springs,0,0)
+	dbug	Map_obj41,	Springs,		$20,				6,	make_art_tile(ArtTile_Springs,0,0)
+	dbug	Map_obj41,	Springs,		$30,				7,	make_art_tile(ArtTile_Springs,0,0)
+	dbug	Map_obj41,	Springs,		$40,				$A,	make_art_tile(ArtTile_Springs,0,0)
+	dbug	Map_Obj17,	SwingingPtfm,		$0005,				0,	make_art_tile(ArtTile_GHZ_MZ_Swing,0,0)
+	dbug	Map_Obj17,	SwingingPtfm,		$0015,				0,	make_art_tile(ArtTile_GHZ_MZ_Swing,0,0)
+	dbug	Map_Obj17,	SwingingPtfm,		$0025,				0,	make_art_tile(ArtTile_GHZ_MZ_Swing,0,0)
+	dbug	Map_Obj17,	SwingingPtfm,		$0035,				0,	make_art_tile(ArtTile_GHZ_MZ_Swing,0,0)
+	dbug	Map_SwingRail,	SwingingPtfm_ArtRail,	$0045,				0,	make_art_tile(ArtTile_GHZ_MZ_Swing,0,0)
+	dbug	Map_Obj17,	SwingingPtfm,		$0055,				0,	make_art_tile(ArtTile_GHZ_MZ_Swing,0,0)
+	dbug	Map_Obj17,	SwingingPtfm,		$0065,				0,	make_art_tile(ArtTile_GHZ_MZ_Swing,0,0)
+	dbug	Map_GBall,	SwingingPtfm_ArtBall,	$0205,				1,	make_art_tile(ArtTile_GHZ_Giant_Ball,2,0)
+	dbug	Map_GBall,	SwingingPtfm_ArtBall,	$0275,				1,	make_art_tile(ArtTile_GHZ_Giant_Ball,2,0)
+	dbug	Map_Obj17,	SwingingPtfm,		$1005,				0,	make_art_tile(ArtTile_GHZ_MZ_Swing,0,0)
+	dbug	Map_Crab,	Crabmeat,		0,				0,	make_art_tile(ArtTile_Crabmeat,0,0)
+	dbug	Map_obj22,	Obj22,			0,				0,	make_art_tile(ArtTile_Buzz_Bomber,0,0)
+	dbug	Map_Obj2B,	Obj2B,			7,				0,	make_art_tile(ArtTile_Chopper,0,0)
+;	dbug	Map_BallHogV,	Ballhog,		$12,				0,	make_art_tile(ArtTile_Ball_HogV,1,0)
+;	dbug	Map_BallHogV,	Ballhog,		$13,				0,	make_art_tile(ArtTile_Ball_HogV,1,0)
+;	dbug	Map_BallHogH,	Ballhog,		$00,				0,	make_art_tile(ArtTile_Ball_HogH,1,0)
+;	dbug	Map_BallHogH,	Ballhog,		$06,				0,	make_art_tile(ArtTile_Ball_HogH,1,0)
+	dbug	Map_Obj18_GHZ,	Obj18,			$0080,				0,	make_art_tile(ArtTile_Level,2,0)
+	dbug	Map_Obj18_GHZ,	Obj18,			$0601,				0,	make_art_tile(ArtTile_Level,2,0)
+	dbug	Map_Ring,	HangingSurface,		$0000,				0,	make_art_tile(ArtTile_Ring,1,0)
+	dbug	Map_PRock,	Obj3B,			0,				0,	make_art_tile(ArtTile_GHZ_Purple_Rock,3,0)
+	dbug	Map_obj40,	MotoBug,		0,				0,	make_art_tile(ArtTile_Moto_Bug,0,0)
+	dbug	Map_Newtron,	Newtron,		0,				0,	make_art_tile(ArtTile_Newtron,0,0)
+	dbug	Map_Newtron,	Newtron,		1,				0,	make_art_tile(ArtTile_Newtron,1,0)
+	dbug	Map_obj44,	Obj44,			0,				0,	make_art_tile(ArtTile_GHZ_Edge_Wall,2,0)
+	dbug	Map_Obj79,	Obj79,			1,				0,	0
+	dbug	Map_GiantRing,	GiantRing,		0,				0,	make_art_tile(ArtTile_Giant_Ring,1,0)
+	dbug	Map_Ring,	GoddessRings,		0,				0,	make_art_tile(ArtTile_Ring,1,0)
+	dbug	Map_Obj03,	AutoSpin,		$20,				0,	make_art_tile(ArtTile_Ring,1,0)
+	dbug	Map_Obj03,	AutoSpin,		4,				4,	make_art_tile(ArtTile_Ring,1,0)
 Debug_GHZ_End:
 
 Debug_GHZ4:	dc.w (Debug_GHZ4_End-Debug_GHZ4-2)/DebugEntry_size
 ; Act-specific kit: these are the art banks loaded by GHZ4's PLCs.
-	dbug	Map_Ring,	Ring,	0,	0,	make_art_tile(ArtTile_Ring,1,0)
-	dbug	Map_Obj26,	Monitor,	MonitorType_Eggman,	1,	make_art_tile(ArtTile_Monitor,0,0)
-	dbug	Map_Obj26,	Monitor,	MonitorType_Rings,	2,	make_art_tile(ArtTile_Monitor,0,0)	; Rings
-	dbug	Map_Obj26,	Monitor,	MonitorType_Shield,	3,	make_art_tile(ArtTile_Monitor,0,0)	; Shield
-	dbug	Map_Obj26,	Monitor,	MonitorType_Invincibility,	8,	make_art_tile(ArtTile_Monitor,0,0)	; Invincibility
-	dbug	Map_Obj26,	Monitor,	MonitorType_Shoes,	7,	make_art_tile(ArtTile_Monitor,0,0)	; Speed shoes
-	dbug	Map_Obj03,	CollisionSwitcher,	0,	0,	make_art_tile(ArtTile_Ring,1,0)
-	dbug	Map_Obj03,	CollisionSwitcher,	9,	1,	make_art_tile(ArtTile_Ring,1,0)
-	dbug	Map_Obj03,	CollisionSwitcher,	$D,	5,	make_art_tile(ArtTile_Ring,1,0)
-	dbug	Map_Obj17,	SwingingPtfm,	$0005,	0,	make_art_tile(ArtTile_GHZ_MZ_Swing,0,0)
-	dbug	Map_Obj17,	SwingingPtfm,	$0015,	0,	make_art_tile(ArtTile_GHZ_MZ_Swing,0,0)
-	dbug	Map_Obj17,	SwingingPtfm,	$0025,	0,	make_art_tile(ArtTile_GHZ_MZ_Swing,0,0)
-	dbug	Map_Obj17,	SwingingPtfm,	$0035,	0,	make_art_tile(ArtTile_GHZ_MZ_Swing,0,0)
-	dbug	Map_SwingRail,	SwingingPtfm_ArtRail,	$0045,	0,	make_art_tile(ArtTile_GHZ_MZ_Swing,0,0)
-	dbug	Map_Obj17,	SwingingPtfm,	$0055,	0,	make_art_tile(ArtTile_GHZ_MZ_Swing,0,0)
-	dbug	Map_Obj17,	SwingingPtfm,	$0065,	0,	make_art_tile(ArtTile_GHZ_MZ_Swing,0,0)
-	dbug	Map_GBall,	SwingingPtfm_ArtBall,	$0275,	1,	make_art_tile(ArtTile_GHZ_Giant_Ball,2,0)
-	dbug	Map_GBall,	SwingingPtfm_ArtBall,	$0205,	1,	make_art_tile(ArtTile_GHZ_Giant_Ball,2,0)
-	dbug	Map_Obj17,	SwingingPtfm,	$1005,	0,	make_art_tile(ArtTile_GHZ_MZ_Swing,0,0)
-	dbug	Map_Obj36,	Spikes,	0,	0,	make_art_tile(ArtTile_Spikes,0,0)
-	dbug	Map_Obj18_GHZ,	Obj18,	$0080,	0,	make_art_tile(ArtTile_Level,2,0)
-	dbug	Map_Obj18_GHZ,	Obj18,	$0601,	0,	make_art_tile(ArtTile_Level,2,0)
-	dbug	Map_Ring,	HangingSurface,	$0000,	0,	make_art_tile(ArtTile_Ring,1,0)
-	dbug	Map_HangingSurface,	HangingSurface,	$0084,	3,	make_art_tile(ArtTile_HangingSurface,0,0)
-	dbug	Map_PullChain,	PullChain,	$0410,	4,	make_art_tile(ArtTile_HangingSurface,0,0)
-	dbug	Map_PullChain,	PullChain,	$0490,	4,	make_art_tile(ArtTile_HangingSurface,0,0)
-	dbug	Map_obj41_GHZ,	Springs,	0,	0,	make_art_tile(ArtTile_Springs,0,0)
-	dbug	Map_Obj17,	SwingingPtfm,	$0025,	0,	make_art_tile(ArtTile_GHZ_MZ_Swing,0,0)
-	dbug	Map_Obj18_GHZ,	Obj18,	$0000,	0,	make_art_tile(ArtTile_Level,2,0)
-	dbug	Map_Obj17,	SwingingPtfm,	$0125,	0,	make_art_tile(ArtTile_GHZ_MZ_Swing,0,0)
-	dbug	Map_Obj18_GHZ,	Obj18,	$0100,	0,	make_art_tile(ArtTile_Level,2,0)
-	dbug	Map_GBall,	SwingingPtfm_ArtBall,	$0225,	1,	make_art_tile(ArtTile_GHZ_Giant_Ball,2,0)
-	dbug	Map_Obj18_GHZ,	Obj18,	$0200,	0,	make_art_tile(ArtTile_Level,2,0)
-	dbug	Map_Obj17,	SwingingPtfm,	$0325,	0,	make_art_tile(ArtTile_GHZ_MZ_Swing,0,0)
-	dbug	Map_Obj18_GHZ,	Obj18,	$0300,	0,	make_art_tile(ArtTile_Level,2,0)
-	dbug	Map_Obj17,	SwingingPtfm,	$0425,	0,	make_art_tile(ArtTile_GHZ_MZ_Swing,0,0)
-	dbug	Map_Obj18_GHZ,	Obj18,	$0400,	0,	make_art_tile(ArtTile_Level,2,0)
-	dbug	Map_GBall,	SwingingPtfm_ArtBall,	$0525,	1,	make_art_tile(ArtTile_GHZ_Giant_Ball,2,0)
-	dbug	Map_Obj18_GHZ,	Obj18,	$0500,	0,	make_art_tile(ArtTile_Level,2,0)
-	dbug	Map_Obj17,	SwingingPtfm,	$0625,	0,	make_art_tile(ArtTile_GHZ_MZ_Swing,0,0)
-	dbug	Map_Obj18_GHZ,	Obj18,	$0600,	0,	make_art_tile(ArtTile_Level,2,0)
-	dbug	Map_Obj17,	SwingingPtfm,	$0725,	0,	make_art_tile(ArtTile_GHZ_MZ_Swing,0,0)
-	dbug	Map_Obj18_GHZ,	Obj18,	$0700,	0,	make_art_tile(ArtTile_Level,2,0)
-	dbug	Map_GBall,	SwingingPtfm_ArtBall,	$0A25,	1,	make_art_tile(ArtTile_GHZ_Giant_Ball,2,0)
-	dbug	Map_Obj18_GHZ,	Obj18,	$0A00,	0,	make_art_tile(ArtTile_Level,2,0)
-	dbug	Map_GBall,	SwingingPtfm_ArtBall,	$0B25,	1,	make_art_tile(ArtTile_GHZ_Giant_Ball,2,0)
-	dbug	Map_Obj18_GHZ,	Obj18,	$0B00,	0,	make_art_tile(ArtTile_Level,2,0)
-	dbug	Map_Obj17,	SwingingPtfm,	$0825,	0,	make_art_tile(ArtTile_GHZ_MZ_Swing,0,0)
-	dbug	Map_Obj18_GHZ,	Obj18,	$0800,	0,	make_art_tile(ArtTile_Level,2,0)
-	dbug	Map_Obj17,	SwingingPtfm,	$0925,	0,	make_art_tile(ArtTile_GHZ_MZ_Swing,0,0)
-	dbug	Map_Obj18_GHZ,	Obj18,	$0900,	0,	make_art_tile(ArtTile_Level,2,0)
-	dbug	Map_Obj18_GHZ,	Obj18,	$1901,	0,	make_art_tile(ArtTile_Level,2,0)
-	dbug	Map_Obj03,	AutoSpin,	$20,	0,	make_art_tile(ArtTile_Ring,1,0)
-	dbug	Map_Obj03,	AutoSpin,	4,	4,	make_art_tile(ArtTile_Ring,1,0)
+;		mappings	object			subtype				frame	VRAM setting
+	dbug	Map_Ring,	Ring,			0,				0,	make_art_tile(ArtTile_Ring,1,0)
+	dbug	Map_Obj26,	Monitor,		MonitorType_Eggman,		1,	make_art_tile(ArtTile_Monitor,0,0)
+	dbug	Map_Obj26,	Monitor,		MonitorType_Rings,		2,	make_art_tile(ArtTile_Monitor,0,0)	; Rings
+	dbug	Map_Obj26,	Monitor,		MonitorType_Shield,		3,	make_art_tile(ArtTile_Monitor,0,0)	; Shield
+	dbug	Map_Obj26,	Monitor,		MonitorType_Invincibility,	8,	make_art_tile(ArtTile_Monitor,0,0)	; Invincibility
+	dbug	Map_Obj26,	Monitor,		MonitorType_Shoes,		7,	make_art_tile(ArtTile_Monitor,0,0)	; Speed shoes
+	dbug	Map_Obj03,	CollisionSwitcher,	0,				0,	make_art_tile(ArtTile_Ring,1,0)
+	dbug	Map_Obj03,	CollisionSwitcher,	9,				1,	make_art_tile(ArtTile_Ring,1,0)
+	dbug	Map_Obj03,	CollisionSwitcher,	$D,				5,	make_art_tile(ArtTile_Ring,1,0)
+	dbug	Map_Obj36,	Spikes,			0,				0,	make_art_tile(ArtTile_Spikes,0,0)
+	dbug	Map_obj41,	Springs,		$00,				0,	make_art_tile(ArtTile_Springs,0,0)
+	dbug	Map_obj41,	Springs,		$10,				3,	make_art_tile(ArtTile_Springs,0,0)
+	dbug	Map_obj41,	Springs,		$20,				6,	make_art_tile(ArtTile_Springs,0,0)
+	dbug	Map_obj41,	Springs,		$30,				7,	make_art_tile(ArtTile_Springs,0,0)
+	dbug	Map_obj41,	Springs,		$40,				$A,	make_art_tile(ArtTile_Springs,0,0)
+	dbug	Map_Obj03,	AutoSpin,		$20,				0,	make_art_tile(ArtTile_Ring,1,0)
+	dbug	Map_Obj03,	AutoSpin,		4,				4,	make_art_tile(ArtTile_Ring,1,0)
+	dbug	Map_Obj17,	SwingingPtfm,		$0005,				0,	make_art_tile(ArtTile_GHZ_MZ_Swing,0,0)
+	dbug	Map_Obj17,	SwingingPtfm,		$0015,				0,	make_art_tile(ArtTile_GHZ_MZ_Swing,0,0)
+	dbug	Map_Obj17,	SwingingPtfm,		$0025,				0,	make_art_tile(ArtTile_GHZ_MZ_Swing,0,0)
+	dbug	Map_Obj17,	SwingingPtfm,		$0035,				0,	make_art_tile(ArtTile_GHZ_MZ_Swing,0,0)
+	dbug	Map_SwingRail,	SwingingPtfm_ArtRail,	$0045,				0,	make_art_tile(ArtTile_GHZ_MZ_Swing,0,0)
+	dbug	Map_Obj17,	SwingingPtfm,		$0055,				0,	make_art_tile(ArtTile_GHZ_MZ_Swing,0,0)
+	dbug	Map_Obj17,	SwingingPtfm,		$0065,				0,	make_art_tile(ArtTile_GHZ_MZ_Swing,0,0)
+	dbug	Map_Obj17,	SwingingPtfm,		$0125,				0,	make_art_tile(ArtTile_GHZ_MZ_Swing,0,0)
+	dbug	Map_GBall,	SwingingPtfm_ArtBall,	$0205,				1,	make_art_tile(ArtTile_GHZ_Giant_Ball,2,0)
+	dbug	Map_GBall,	SwingingPtfm_ArtBall,	$0225,				1,	make_art_tile(ArtTile_GHZ_Giant_Ball,2,0)
+	dbug	Map_GBall,	SwingingPtfm_ArtBall,	$0275,				1,	make_art_tile(ArtTile_GHZ_Giant_Ball,2,0)
+	dbug	Map_Obj17,	SwingingPtfm,		$0325,				0,	make_art_tile(ArtTile_GHZ_MZ_Swing,0,0)
+	dbug	Map_Obj17,	SwingingPtfm,		$0425,				0,	make_art_tile(ArtTile_GHZ_MZ_Swing,0,0)
+	dbug	Map_GBall,	SwingingPtfm_ArtBall,	$0525,				1,	make_art_tile(ArtTile_GHZ_Giant_Ball,2,0)
+	dbug	Map_Obj17,	SwingingPtfm,		$0625,				0,	make_art_tile(ArtTile_GHZ_MZ_Swing,0,0)
+	dbug	Map_Obj17,	SwingingPtfm,		$0725,				0,	make_art_tile(ArtTile_GHZ_MZ_Swing,0,0)
+	dbug	Map_Obj17,	SwingingPtfm,		$0825,				0,	make_art_tile(ArtTile_GHZ_MZ_Swing,0,0)
+	dbug	Map_Obj17,	SwingingPtfm,		$0925,				0,	make_art_tile(ArtTile_GHZ_MZ_Swing,0,0)
+	dbug	Map_GBall,	SwingingPtfm_ArtBall,	$0A25,				1,	make_art_tile(ArtTile_GHZ_Giant_Ball,2,0)
+	dbug	Map_GBall,	SwingingPtfm_ArtBall,	$0B25,				1,	make_art_tile(ArtTile_GHZ_Giant_Ball,2,0)
+	dbug	Map_Obj17,	SwingingPtfm,		$1005,				0,	make_art_tile(ArtTile_GHZ_MZ_Swing,0,0)
+	dbug	Map_Ring,	HangingSurface,		$0000,				0,	make_art_tile(ArtTile_Ring,1,0)
+	dbug	Map_HangingSurface,	HangingSurface,	$0084,				3,	make_art_tile(ArtTile_HangingSurface,0,0)
+	dbug	Map_PullChain,	PullChain,		$0410,				4,	make_art_tile(ArtTile_HangingSurface,0,0)
+	dbug	Map_PullChain,	PullChain,		$0490,				4,	make_art_tile(ArtTile_HangingSurface,0,0)
+	dbug	Map_Obj18_GHZ,	Obj18,			$0000,				0,	make_art_tile(ArtTile_Level,2,0)
+	dbug	Map_Obj18_GHZ,	Obj18,			$0080,				0,	make_art_tile(ArtTile_Level,2,0)
+	dbug	Map_Obj18_GHZ,	Obj18,			$0100,				0,	make_art_tile(ArtTile_Level,2,0)
+	dbug	Map_Obj18_GHZ,	Obj18,			$0200,				0,	make_art_tile(ArtTile_Level,2,0)
+	dbug	Map_Obj18_GHZ,	Obj18,			$0300,				0,	make_art_tile(ArtTile_Level,2,0)
+	dbug	Map_Obj18_GHZ,	Obj18,			$0400,				0,	make_art_tile(ArtTile_Level,2,0)
+	dbug	Map_Obj18_GHZ,	Obj18,			$0500,				0,	make_art_tile(ArtTile_Level,2,0)
+	dbug	Map_Obj18_GHZ,	Obj18,			$0600,				0,	make_art_tile(ArtTile_Level,2,0)
+	dbug	Map_Obj18_GHZ,	Obj18,			$0601,				0,	make_art_tile(ArtTile_Level,2,0)
+	dbug	Map_Obj18_GHZ,	Obj18,			$0700,				0,	make_art_tile(ArtTile_Level,2,0)
+	dbug	Map_Obj18_GHZ,	Obj18,			$0A00,				0,	make_art_tile(ArtTile_Level,2,0)
+	dbug	Map_Obj18_GHZ,	Obj18,			$0B00,				0,	make_art_tile(ArtTile_Level,2,0)
+	dbug	Map_Obj18_GHZ,	Obj18,			$0800,				0,	make_art_tile(ArtTile_Level,2,0)
+	dbug	Map_Obj18_GHZ,	Obj18,			$0900,				0,	make_art_tile(ArtTile_Level,2,0)
+	dbug	Map_Obj18_GHZ,	Obj18,			$1901,				0,	make_art_tile(ArtTile_Level,2,0)
 Debug_GHZ4_End:
 
 Debug_LZ:	dc.w (Debug_LZ_End-Debug_LZ-2)/DebugEntry_size
-;		mappings	object		subtype	frame	VRAM setting
-	dbug	Map_Ring,	Ring,	0,	0,	make_art_tile(ArtTile_Ring,1,0)
-	dbug	Map_Obj26,	Monitor,	MonitorType_Eggman,	1,	make_art_tile(ArtTile_Monitor,0,0)
-	dbug	Map_Obj26,	Monitor,	MonitorType_Rings,	2,	make_art_tile(ArtTile_Monitor,0,0)	; Rings
-	dbug	Map_Obj26,	Monitor,	MonitorType_Shield,	3,	make_art_tile(ArtTile_Monitor,0,0)	; Shield
-	dbug	Map_Obj26,	Monitor,	MonitorType_Invincibility,	8,	make_art_tile(ArtTile_Monitor,0,0)	; Invincibility
-	dbug	Map_Obj26,	Monitor,	MonitorType_Shoes,	7,	make_art_tile(ArtTile_Monitor,0,0)	; Speed shoes
-	dbug	Map_Obj03,	CollisionSwitcher,	0,	0,	make_art_tile(ArtTile_Ring,1,0)
-	dbug	Map_Obj03,	CollisionSwitcher,	9,	1,	make_art_tile(ArtTile_Ring,1,0)
-	dbug	Map_Obj03,	CollisionSwitcher,	$D,	5,	make_art_tile(ArtTile_Ring,1,0)
+;		mappings	object			subtype				frame	VRAM setting
+	dbug	Map_Ring,	Ring,			0,				0,	make_art_tile(ArtTile_Ring,1,0)
+	dbug	Map_Obj26,	Monitor,		MonitorType_Eggman,		1,	make_art_tile(ArtTile_Monitor,0,0)
+	dbug	Map_Obj26,	Monitor,		MonitorType_Rings,		2,	make_art_tile(ArtTile_Monitor,0,0)	; Rings
+	dbug	Map_Obj26,	Monitor,		MonitorType_Shield,		3,	make_art_tile(ArtTile_Monitor,0,0)	; Shield
+	dbug	Map_Obj26,	Monitor,		MonitorType_Invincibility,	8,	make_art_tile(ArtTile_Monitor,0,0)	; Invincibility
+	dbug	Map_Obj26,	Monitor,		MonitorType_Shoes,		7,	make_art_tile(ArtTile_Monitor,0,0)	; Speed shoes
+	dbug	Map_Obj03,	CollisionSwitcher,	0,				0,	make_art_tile(ArtTile_Ring,1,0)
+	dbug	Map_Obj03,	CollisionSwitcher,	9,				1,	make_art_tile(ArtTile_Ring,1,0)
+	dbug	Map_Obj03,	CollisionSwitcher,	$D,				5,	make_art_tile(ArtTile_Ring,1,0)
+	dbug	Map_Obj36,	Spikes,			0,				0,	make_art_tile(ArtTile_Spikes,0,0)
+	dbug	Map_obj41,	Springs,		$00,				0,	make_art_tile(ArtTile_Springs,0,0)
+	dbug	Map_obj41,	Springs,		$10,				3,	make_art_tile(ArtTile_Springs,0,0)
+	dbug	Map_obj41,	Springs,		$20,				6,	make_art_tile(ArtTile_Springs,0,0)
+	dbug	Map_obj41,	Springs,		$30,				7,	make_art_tile(ArtTile_Springs,0,0)
+	dbug	Map_obj41,	Springs,		$40,				$A,	make_art_tile(ArtTile_Springs,0,0)
 	dbug	Map_Mplat,	MorphingPlatform,	0,	0,	make_art_tile(ArtTile_MorphingOrbs,0,0)
 	dbug	Map_Mplat,	MorphingPlatform,	0,	3,	make_art_tile(ArtTile_MorphingOrbs,0,0)
-	dbug	Map_Obj36,	Spikes,	0,	0,	make_art_tile(ArtTile_Spikes,0,0)
-	dbug	Map_obj41,	Springs,	$81,	0,	make_art_tile(ArtTile_Springs,0,0)
-	dbug	Map_obj41,	Springs,	$A0,	6,	make_art_tile(ArtTile_Springs,0,0)
-	dbug	Map_obj41,	Springs,	$90,	3,	make_art_tile(ArtTile_Springs,0,0)
-	dbug	Map_obj41,	Springs,	$30,	7,	make_art_tile(ArtTile_Springs,0,0)
-	dbug	Map_obj41,	Springs,	$40,	$A,	make_art_tile(ArtTile_Springs,0,0)
 Debug_LZ_End:
 
 Debug_CPZ:	dc.w (Debug_CPZ_End-Debug_CPZ-2)/DebugEntry_size
-;		mappings	object		subtype	frame	VRAM setting
-	dbug	Map_Ring,	Ring,	0,	0,	make_art_tile(ArtTile_Ring,1,0)
-	dbug	Map_Obj26,	Monitor,	MonitorType_Eggman,	1,	make_art_tile(ArtTile_Monitor,0,0)
-	dbug	Map_Obj26,	Monitor,	MonitorType_Rings,	2,	make_art_tile(ArtTile_Monitor,0,0)	; Rings
-	dbug	Map_Obj26,	Monitor,	MonitorType_Shield,	3,	make_art_tile(ArtTile_Monitor,0,0)	; Shield
-	dbug	Map_Obj26,	Monitor,	MonitorType_Invincibility,	8,	make_art_tile(ArtTile_Monitor,0,0)	; Invincibility
-	dbug	Map_Obj26,	Monitor,	MonitorType_Shoes,	7,	make_art_tile(ArtTile_Monitor,0,0)	; Speed shoes
-	dbug	Map_Obj03,	CollisionSwitcher,	0,	0,	make_art_tile(ArtTile_Ring,1,0)
-	dbug	Map_Obj03,	CollisionSwitcher,	9,	1,	make_art_tile(ArtTile_Ring,1,0)
-	dbug	Map_Obj03,	CollisionSwitcher,	$D,	5,	make_art_tile(ArtTile_Ring,1,0)
+;		mappings	object			subtype				frame	VRAM setting
+	dbug	Map_Ring,	Ring,			0,				0,	make_art_tile(ArtTile_Ring,1,0)
+	dbug	Map_Obj26,	Monitor,		MonitorType_Eggman,		1,	make_art_tile(ArtTile_Monitor,0,0)
+	dbug	Map_Obj26,	Monitor,		MonitorType_Rings,		2,	make_art_tile(ArtTile_Monitor,0,0)	; Rings
+	dbug	Map_Obj26,	Monitor,		MonitorType_Shield,		3,	make_art_tile(ArtTile_Monitor,0,0)	; Shield
+	dbug	Map_Obj26,	Monitor,		MonitorType_Invincibility,	8,	make_art_tile(ArtTile_Monitor,0,0)	; Invincibility
+	dbug	Map_Obj26,	Monitor,		MonitorType_Shoes,		7,	make_art_tile(ArtTile_Monitor,0,0)	; Speed shoes
+	dbug	Map_Obj03,	CollisionSwitcher,	0,				0,	make_art_tile(ArtTile_Ring,1,0)
+	dbug	Map_Obj03,	CollisionSwitcher,	9,				1,	make_art_tile(ArtTile_Ring,1,0)
+	dbug	Map_Obj03,	CollisionSwitcher,	$D,				5,	make_art_tile(ArtTile_Ring,1,0)
+	dbug	Map_Obj36,	Spikes,			0,				0,	make_art_tile(ArtTile_Spikes,0,0)
+	dbug	Map_Obj36,	Spikes,			0,				0,	make_art_tile(ArtTile_Spikes,0,0)
+	dbug	Map_obj41,	Springs,		$00,				0,	make_art_tile(ArtTile_Springs,0,0)
+	dbug	Map_obj41,	Springs,		$10,				3,	make_art_tile(ArtTile_Springs,0,0)
+	dbug	Map_obj41,	Springs,		$20,				6,	make_art_tile(ArtTile_Springs,0,0)
+	dbug	Map_obj41,	Springs,		$30,				7,	make_art_tile(ArtTile_Springs,0,0)
+	dbug	Map_obj41,	Springs,		$40,				$A,	make_art_tile(ArtTile_Springs,0,0)
 	dbug	Map_Obj0B,	TiltingPlatform,	0,	0,	make_art_tile(ArtTile_Level,3,1)
 	dbug	Map_Flap,	FlapDoor,	2,	0,	make_art_tile(ArtTile_LZ_Flapping_Door,2,0)
 	dbug	Map_Obj19,	Obj19,	1,	0,	make_art_tile(ArtTile_CPZ_Platform,3,0)
-	dbug	Map_Obj36,	Spikes,	0,	0,	make_art_tile(ArtTile_Spikes,0,0)
-	dbug	Map_obj41,	Springs,	$81,	0,	make_art_tile(ArtTile_Springs,0,0)
-	dbug	Map_obj41,	Springs,	$90,	3,	make_art_tile(ArtTile_Springs,0,0)
-	dbug	Map_obj41,	Springs,	$A0,	6,	make_art_tile(ArtTile_Springs,0,0)
-	dbug	Map_obj41,	Springs,	$30,	7,	make_art_tile(ArtTile_Springs,0,0)
-	dbug	Map_obj41,	Springs,	$40,	$A,	make_art_tile(ArtTile_Springs,0,0)
 	dbug	Map_GiantRing,	GiantRing,	0,	0,	make_art_tile(ArtTile_Giant_Ring,1,0)
 Debug_CPZ_End:
 
 Debug_EHZ:	dc.w (Debug_EHZ_End-Debug_EHZ-2)/DebugEntry_size
-;		mappings	object		subtype	frame	VRAM setting
-	dbug	Map_Ring,	Ring,	1,	0,	make_art_tile(ArtTile_Ring,1,0)
-	dbug	Map_Obj26,	Monitor,	MonitorType_Rings,	2,	make_art_tile(ArtTile_Monitor,0,0)
-	dbug	Map_Obj26,	Monitor,	MonitorType_Shield,	3,	make_art_tile(ArtTile_Monitor,0,0)	; Shield
-	dbug	Map_Obj26,	Monitor,	MonitorType_Invincibility,	8,	make_art_tile(ArtTile_Monitor,0,0)	; Invincibility
-	dbug	Map_Obj26,	Monitor,	MonitorType_Shoes,	7,	make_art_tile(ArtTile_Monitor,0,0)	; Speed shoes
-	dbug	Map_Obj03,	CollisionSwitcher,	0,	0,	make_art_tile(ArtTile_Ring,1,0)
-	dbug	Map_Obj03,	CollisionSwitcher,	9,	1,	make_art_tile(ArtTile_Ring,1,0)
-	dbug	Map_Obj03,	CollisionSwitcher,	$D,	5,	make_art_tile(ArtTile_Ring,1,0)
-	dbug	Map_Obj79,	Obj79,	1,	0,	0
+;		mappings	object			subtype				frame	VRAM setting
+	dbug	Map_Ring,	Ring,			0,				0,	make_art_tile(ArtTile_Ring,1,0)
+	dbug	Map_Obj26,	Monitor,		MonitorType_Eggman,		1,	make_art_tile(ArtTile_Monitor,0,0)
+	dbug	Map_Obj26,	Monitor,		MonitorType_Rings,		2,	make_art_tile(ArtTile_Monitor,0,0)	; Rings
+	dbug	Map_Obj26,	Monitor,		MonitorType_Shield,		3,	make_art_tile(ArtTile_Monitor,0,0)	; Shield
+	dbug	Map_Obj26,	Monitor,		MonitorType_Invincibility,	8,	make_art_tile(ArtTile_Monitor,0,0)	; Invincibility
+	dbug	Map_Obj26,	Monitor,		MonitorType_Shoes,		7,	make_art_tile(ArtTile_Monitor,0,0)	; Speed shoes
+	dbug	Map_Obj03,	CollisionSwitcher,	0,				0,	make_art_tile(ArtTile_Ring,1,0)
+	dbug	Map_Obj03,	CollisionSwitcher,	9,				1,	make_art_tile(ArtTile_Ring,1,0)
+	dbug	Map_Obj03,	CollisionSwitcher,	$D,				5,	make_art_tile(ArtTile_Ring,1,0)
+	dbug	Map_Obj36,	Spikes,			0,				0,	make_art_tile(ArtTile_Spikes,0,0)
+	dbug	Map_obj41,	Springs,		$00,				0,	make_art_tile(ArtTile_Springs,0,0)
+	dbug	Map_obj41,	Springs,		$10,				3,	make_art_tile(ArtTile_Springs,0,0)
+	dbug	Map_obj41,	Springs,		$20,				6,	make_art_tile(ArtTile_Springs,0,0)
+	dbug	Map_obj41,	Springs,		$30,				7,	make_art_tile(ArtTile_Springs,0,0)
+	dbug	Map_obj41,	Springs,		$40,				$A,	make_art_tile(ArtTile_Springs,0,0)
+	dbug	Map_Obj79,	Obj79,			1,				0,	0
 	dbug	Map_Waterfall1,	Obj49,	0,	0,	make_art_tile(ArtTile_Waterfall,1,0)
 	dbug	Map_Waterfall1,	Obj49,	2,	3,	make_art_tile(ArtTile_Waterfall,1,0)
 	dbug	Map_Waterfall1,	Obj49,	4,	5,	make_art_tile(ArtTile_Waterfall,1,0)
 	dbug	Map_Obj18_EHZ,	Obj18,	$0082,	0,	make_art_tile(ArtTile_Level,2,0)
 	dbug	Map_Obj18_EHZ,	Obj18,	$0093,	1,	make_art_tile(ArtTile_Level,2,0)
 	dbug	Map_Obj3C,	Obj3C,	0,	3,	make_art_tile(ArtTile_Level,2,0)
-	dbug	Map_Obj36,	Spikes,	0,	0,	make_art_tile(ArtTile_Spikes,0,0)
 	dbug	Map_obj5E,	Obj5E,	0,	0,	make_art_tile(ArtTile_EHZ_Seesaw,0,0)
-	dbug	Map_obj41,	Springs,	$81,	0,	make_art_tile(ArtTile_Springs,0,0)
-	dbug	Map_obj41,	Springs,	$90,	3,	make_art_tile(ArtTile_Springs,0,0)
-	dbug	Map_obj41,	Springs,	$A0,	6,	make_art_tile(ArtTile_Springs,0,0)
-	dbug	Map_obj41,	Springs,	$30,	7,	make_art_tile(ArtTile_Springs,0,0)
-	dbug	Map_obj41,	Springs,	$40,	$A,	make_art_tile(ArtTile_Springs,0,0)
 	dbug	Map_Buzzer,	Obj4B,	0,	0,	make_art_tile(ArtTile_Buzzer,0,0)
 	dbug	Map_Snailbot,	Obj54,	0,	0,	make_art_tile(ArtTile_Snail,0,0)
 	dbug	Map_Obj2B,	Obj2B,	3,	0,	make_art_tile(ArtTile_Masher,0,0)
@@ -211,15 +220,21 @@ Debug_EHZ_End:
 
 Debug_HTZ:	dc.w (Debug_HTZ_End-Debug_HTZ-2)/DebugEntry_size
 ;		mappings	object		subtype	frame	VRAM setting
-	dbug	Map_Ring,	Ring,	0,	0,	make_art_tile(ArtTile_Ring,1,0)
-	dbug	Map_Obj26,	Monitor,	MonitorType_Eggman,	1,	make_art_tile(ArtTile_Monitor,0,0)
-	dbug	Map_Obj26,	Monitor,	MonitorType_Rings,	2,	make_art_tile(ArtTile_Monitor,0,0)	; Rings
-	dbug	Map_Obj26,	Monitor,	MonitorType_Shield,	3,	make_art_tile(ArtTile_Monitor,0,0)	; Shield
-	dbug	Map_Obj26,	Monitor,	MonitorType_Invincibility,	8,	make_art_tile(ArtTile_Monitor,0,0)	; Invincibility
-	dbug	Map_Obj26,	Monitor,	MonitorType_Shoes,	7,	make_art_tile(ArtTile_Monitor,0,0)	; Speed shoes
-	dbug	Map_Obj03,	CollisionSwitcher,	0,	0,	make_art_tile(ArtTile_Ring,1,0)
-	dbug	Map_Obj03,	CollisionSwitcher,	9,	1,	make_art_tile(ArtTile_Ring,1,0)
-	dbug	Map_Obj03,	CollisionSwitcher,	$D,	5,	make_art_tile(ArtTile_Ring,1,0)
+	dbug	Map_Ring,	Ring,			0,				0,	make_art_tile(ArtTile_Ring,1,0)
+	dbug	Map_Obj26,	Monitor,		MonitorType_Eggman,		1,	make_art_tile(ArtTile_Monitor,0,0)
+	dbug	Map_Obj26,	Monitor,		MonitorType_Rings,		2,	make_art_tile(ArtTile_Monitor,0,0)	; Rings
+	dbug	Map_Obj26,	Monitor,		MonitorType_Shield,		3,	make_art_tile(ArtTile_Monitor,0,0)	; Shield
+	dbug	Map_Obj26,	Monitor,		MonitorType_Invincibility,	8,	make_art_tile(ArtTile_Monitor,0,0)	; Invincibility
+	dbug	Map_Obj26,	Monitor,		MonitorType_Shoes,		7,	make_art_tile(ArtTile_Monitor,0,0)	; Speed shoes
+	dbug	Map_Obj03,	CollisionSwitcher,	0,				0,	make_art_tile(ArtTile_Ring,1,0)
+	dbug	Map_Obj03,	CollisionSwitcher,	9,				1,	make_art_tile(ArtTile_Ring,1,0)
+	dbug	Map_Obj03,	CollisionSwitcher,	$D,				5,	make_art_tile(ArtTile_Ring,1,0)
+	dbug	Map_Obj36,	Spikes,			0,				0,	make_art_tile(ArtTile_Spikes,0,0)
+	dbug	Map_obj41,	Springs,		$00,				0,	make_art_tile(ArtTile_Springs,0,0)
+	dbug	Map_obj41,	Springs,		$10,				3,	make_art_tile(ArtTile_Springs,0,0)
+	dbug	Map_obj41,	Springs,		$20,				6,	make_art_tile(ArtTile_Springs,0,0)
+	dbug	Map_obj41,	Springs,		$30,				7,	make_art_tile(ArtTile_Springs,0,0)
+	dbug	Map_obj41,	Springs,		$40,				$A,	make_art_tile(ArtTile_Springs,0,0)
 	dbug	Map_Obj79,	Obj79,	1,	0,	0
 	dbug	Map_Obj18_GHZ,	Obj18,	$0082,	0,	make_art_tile(ArtTile_Level,2,0)
 	dbug	Map_Obj18_GHZ,	Obj18,	$0093,	1,	make_art_tile(ArtTile_Level,2,0)
@@ -245,14 +260,21 @@ Debug_HTZ_End:
 Debug_HPZ:	dc.w (Debug_HPZ_End-Debug_HPZ-2)/DebugEntry_size
 	dbug	Map_Obj26,	Monitor,	MonitorType_Rings,	2,	make_art_tile(ArtTile_Monitor,0,0)	; Rings
 ;		mappings	object		subtype	frame	VRAM setting
-	dbug	Map_Ring,	Ring,	0,	0,	make_art_tile(ArtTile_Ring,1,0)
-	dbug	Map_Obj26,	Monitor,	MonitorType_Eggman,	1,	make_art_tile(ArtTile_Monitor,0,0)
-	dbug	Map_Obj26,	Monitor,	MonitorType_Shield,	3,	make_art_tile(ArtTile_Monitor,0,0)	; Shield
-	dbug	Map_Obj26,	Monitor,	MonitorType_Invincibility,	8,	make_art_tile(ArtTile_Monitor,0,0)	; Invincibility
-	dbug	Map_Obj26,	Monitor,	MonitorType_Shoes,	7,	make_art_tile(ArtTile_Monitor,0,0)	; Speed shoes
-	dbug	Map_Obj03,	CollisionSwitcher,	0,	0,	make_art_tile(ArtTile_Ring,1,0)
-	dbug	Map_Obj03,	CollisionSwitcher,	9,	1,	make_art_tile(ArtTile_Ring,1,0)
-	dbug	Map_Obj03,	CollisionSwitcher,	$D,	5,	make_art_tile(ArtTile_Ring,1,0)
+	dbug	Map_Ring,	Ring,			0,				0,	make_art_tile(ArtTile_Ring,1,0)
+	dbug	Map_Obj26,	Monitor,		MonitorType_Eggman,		1,	make_art_tile(ArtTile_Monitor,0,0)
+	dbug	Map_Obj26,	Monitor,		MonitorType_Rings,		2,	make_art_tile(ArtTile_Monitor,0,0)	; Rings
+	dbug	Map_Obj26,	Monitor,		MonitorType_Shield,		3,	make_art_tile(ArtTile_Monitor,0,0)	; Shield
+	dbug	Map_Obj26,	Monitor,		MonitorType_Invincibility,	8,	make_art_tile(ArtTile_Monitor,0,0)	; Invincibility
+	dbug	Map_Obj26,	Monitor,		MonitorType_Shoes,		7,	make_art_tile(ArtTile_Monitor,0,0)	; Speed shoes
+	dbug	Map_Obj03,	CollisionSwitcher,	0,				0,	make_art_tile(ArtTile_Ring,1,0)
+	dbug	Map_Obj03,	CollisionSwitcher,	9,				1,	make_art_tile(ArtTile_Ring,1,0)
+	dbug	Map_Obj03,	CollisionSwitcher,	$D,				5,	make_art_tile(ArtTile_Ring,1,0)
+	dbug	Map_Obj36,	Spikes,			0,				0,	make_art_tile(ArtTile_Spikes,0,0)
+	dbug	Map_obj41,	Springs,		$00,				0,	make_art_tile(ArtTile_Springs,0,0)
+	dbug	Map_obj41,	Springs,		$10,				3,	make_art_tile(ArtTile_Springs,0,0)
+	dbug	Map_obj41,	Springs,		$20,				6,	make_art_tile(ArtTile_Springs,0,0)
+	dbug	Map_obj41,	Springs,		$30,				7,	make_art_tile(ArtTile_Springs,0,0)
+	dbug	Map_obj41,	Springs,		$40,				$A,	make_art_tile(ArtTile_Springs,0,0)
 	dbug	Map_Waterfall2,	HPZ_Waterfall,	4,	4,	make_art_tile(ArtTile_HPZ_Waterfall,3,1)
 	dbug	Map_Piranha,	Piranha,	0,	0,	make_art_tile(ArtTile_BFish,1,0)
 	dbug	Map_Splats,	Splats,	0,	0,	make_art_tile(ArtTile_Splats,1,0)
@@ -265,10 +287,23 @@ Debug_HPZ:	dc.w (Debug_HPZ_End-Debug_HPZ-2)/DebugEntry_size
 	dbug	Map_GiantRing,	GiantRing,	0,	0,	make_art_tile(ArtTile_Giant_Ring,1,0)
 Debug_HPZ_End:
 
-Debug_SMZObjects:	macro
+Debug_SMZ:	dc.w (Debug_SMZ_End-Debug_SMZ-2)/DebugEntry_size
+	dbug	Map_Ring,	Ring,			0,				0,	make_art_tile(ArtTile_Ring,1,0)
+	dbug	Map_Obj26,	Monitor,		MonitorType_Eggman,		1,	make_art_tile(ArtTile_Monitor,0,0)
+	dbug	Map_Obj26,	Monitor,		MonitorType_Rings,		2,	make_art_tile(ArtTile_Monitor,0,0)	; Rings
+	dbug	Map_Obj26,	Monitor,		MonitorType_Shield,		3,	make_art_tile(ArtTile_Monitor,0,0)	; Shield
+	dbug	Map_Obj26,	Monitor,		MonitorType_Invincibility,	8,	make_art_tile(ArtTile_Monitor,0,0)	; Invincibility
+	dbug	Map_Obj26,	Monitor,		MonitorType_Shoes,		7,	make_art_tile(ArtTile_Monitor,0,0)	; Speed shoes
+	dbug	Map_Obj03,	CollisionSwitcher,	0,				0,	make_art_tile(ArtTile_Ring,1,0)
+	dbug	Map_Obj03,	CollisionSwitcher,	9,				1,	make_art_tile(ArtTile_Ring,1,0)
+	dbug	Map_Obj03,	CollisionSwitcher,	$D,				5,	make_art_tile(ArtTile_Ring,1,0)
+	dbug	Map_Obj36,	Spikes,			0,				0,	make_art_tile(ArtTile_Spikes,0,0)
+	dbug	Map_obj41,	Springs,		$00,				0,	make_art_tile(ArtTile_Springs,0,0)
+	dbug	Map_obj41,	Springs,		$10,				3,	make_art_tile(ArtTile_Springs,0,0)
+	dbug	Map_obj41,	Springs,		$20,				6,	make_art_tile(ArtTile_Springs,0,0)
+	dbug	Map_obj41,	Springs,		$30,				7,	make_art_tile(ArtTile_Springs,0,0)
+	dbug	Map_obj41,	Springs,		$40,				$A,	make_art_tile(ArtTile_Springs,0,0)
 		dbug	Map_SMZ_Bomb,Bomb,0,0,ArtTile_Bomb
-		dbug	Map_Ring,Ring,0,0,make_art_tile(ArtTile_Ring,1,0)
-		dbug	Map_obj41,Springs,0,0,make_art_tile(ArtTile_Springs,0,0)
 		dbug	Map_SMZ_Spin,SMZ_SpinPlatform,$80,0,ArtTile_SMZ_Spin
 		dbug	Map_SMZ_Saw,SMZ_Saws,0,0,ArtTile_SMZ_Saw|$4000
 		dbug	Map_SMZ_Saw,SMZ_Saws,$016,2,ArtTile_SMZ_Saw|$4000
@@ -278,30 +313,47 @@ Debug_SMZObjects:	macro
 		dbug	Map_SMZ_VanP,SMZ_VanishPlatform,0,0,ArtTile_SMZ_VanP|$4000
 		dbug	Map_SMZ_Door,Obj30,0,1,ArtTile_SMZ_Atlas
 		dbug	Map_SMZ_Cat,Caterkiller,0,0,ArtTile_SMZ_Atlas
-		endm
-
-Debug_SMZ:	dc.w (Debug_SMZ_End-Debug_SMZ-2)/DebugEntry_size
-	dbug	Map_Obj26,	Monitor,	MonitorType_Rings,	2,	make_art_tile(ArtTile_Monitor,0,0)	; Rings
-	dbug	Map_Obj26,	Monitor,	MonitorType_Shield,	3,	make_art_tile(ArtTile_Monitor,0,0)	; Shield
-	dbug	Map_Obj26,	Monitor,	MonitorType_Invincibility,	8,	make_art_tile(ArtTile_Monitor,0,0)	; Invincibility
-	dbug	Map_Obj26,	Monitor,	MonitorType_Shoes,	7,	make_art_tile(ArtTile_Monitor,0,0)	; Speed shoes
-		Debug_SMZObjects
 Debug_SMZ_End:
 
 Debug_SMZIndoor:	dc.w (Debug_SMZIndoor_End-Debug_SMZIndoor-2)/DebugEntry_size
+	dbug	Map_Ring,	Ring,			0,				0,	make_art_tile(ArtTile_Ring,1,0)
+	dbug	Map_Obj26,	Monitor,		MonitorType_Eggman,		1,	make_art_tile(ArtTile_Monitor,0,0)
+	dbug	Map_Obj26,	Monitor,		MonitorType_Rings,		2,	make_art_tile(ArtTile_Monitor,0,0)	; Rings
+	dbug	Map_Obj26,	Monitor,		MonitorType_Shield,		3,	make_art_tile(ArtTile_Monitor,0,0)	; Shield
+	dbug	Map_Obj26,	Monitor,		MonitorType_Invincibility,	8,	make_art_tile(ArtTile_Monitor,0,0)	; Invincibility
+	dbug	Map_Obj26,	Monitor,		MonitorType_Shoes,		7,	make_art_tile(ArtTile_Monitor,0,0)	; Speed shoes
+	dbug	Map_Obj03,	CollisionSwitcher,	0,				0,	make_art_tile(ArtTile_Ring,1,0)
+	dbug	Map_Obj03,	CollisionSwitcher,	9,				1,	make_art_tile(ArtTile_Ring,1,0)
+	dbug	Map_Obj03,	CollisionSwitcher,	$D,				5,	make_art_tile(ArtTile_Ring,1,0)
+	dbug	Map_Obj36,	Spikes,			0,				0,	make_art_tile(ArtTile_Spikes,0,0)
+	dbug	Map_obj41,	Springs,		$00,				0,	make_art_tile(ArtTile_Springs,0,0)
+	dbug	Map_obj41,	Springs,		$10,				3,	make_art_tile(ArtTile_Springs,0,0)
+	dbug	Map_obj41,	Springs,		$20,				6,	make_art_tile(ArtTile_Springs,0,0)
+	dbug	Map_obj41,	Springs,		$30,				7,	make_art_tile(ArtTile_Springs,0,0)
+	dbug	Map_obj41,	Springs,		$40,				$A,	make_art_tile(ArtTile_Springs,0,0)
 	dbug	Map_SMZ_Disc,	SMZ_RunningDisc,	$4088,	0,	ArtTile_SMZ_Atlas
 	dbug	Map_SMZ_Disc,	SMZ_RunningDisc,	$C088,	0,	ArtTile_SMZ_Atlas
-	dbug	Map_Obj26,	Monitor,	MonitorType_Rings,	2,	make_art_tile(ArtTile_Monitor,0,0)	; Rings
-	dbug	Map_Obj26,	Monitor,	MonitorType_Shield,	3,	make_art_tile(ArtTile_Monitor,0,0)	; Shield
-	dbug	Map_Obj26,	Monitor,	MonitorType_Invincibility,	8,	make_art_tile(ArtTile_Monitor,0,0)	; Invincibility
-	dbug	Map_Obj26,	Monitor,	MonitorType_Shoes,	7,	make_art_tile(ArtTile_Monitor,0,0)	; Speed shoes
-		Debug_SMZObjects
 		dbug	Map_Kemusi,Caterkiller,1,2,make_art_tile(ArtTile_SMZ_Kemusi,1,0)
 		dbug	Map_Kemusi,Caterkiller,2,3,make_art_tile(ArtTile_SMZ_Kemusi,1,0)
 Debug_SMZIndoor_End:
 
 ; LV0A is an editable asset/behavior library, not a port of the PP stage.
 Debug_PP: dc.w (Debug_PP_End-Debug_PP-2)/DebugEntry_size
+	dbug	Map_Ring,	Ring,			0,				0,	make_art_tile(ArtTile_Ring,1,0)
+	dbug	Map_Obj26,	Monitor,		MonitorType_Eggman,		1,	make_art_tile(ArtTile_Monitor,0,0)
+	dbug	Map_Obj26,	Monitor,		MonitorType_Rings,		2,	make_art_tile(ArtTile_Monitor,0,0)	; Rings
+	dbug	Map_Obj26,	Monitor,		MonitorType_Shield,		3,	make_art_tile(ArtTile_Monitor,0,0)	; Shield
+	dbug	Map_Obj26,	Monitor,		MonitorType_Invincibility,	8,	make_art_tile(ArtTile_Monitor,0,0)	; Invincibility
+	dbug	Map_Obj26,	Monitor,		MonitorType_Shoes,		7,	make_art_tile(ArtTile_Monitor,0,0)	; Speed shoes
+	dbug	Map_Obj03,	CollisionSwitcher,	0,				0,	make_art_tile(ArtTile_Ring,1,0)
+	dbug	Map_Obj03,	CollisionSwitcher,	9,				1,	make_art_tile(ArtTile_Ring,1,0)
+	dbug	Map_Obj03,	CollisionSwitcher,	$D,				5,	make_art_tile(ArtTile_Ring,1,0)
+	dbug	Map_Obj36,	Spikes,			0,				0,	make_art_tile(ArtTile_Spikes,0,0)
+	dbug	Map_obj41,	Springs,		$00,				0,	make_art_tile(ArtTile_Springs,0,0)
+	dbug	Map_obj41,	Springs,		$10,				3,	make_art_tile(ArtTile_Springs,0,0)
+	dbug	Map_obj41,	Springs,		$20,				6,	make_art_tile(ArtTile_Springs,0,0)
+	dbug	Map_obj41,	Springs,		$30,				7,	make_art_tile(ArtTile_Springs,0,0)
+	dbug	Map_obj41,	Springs,		$40,				$A,	make_art_tile(ArtTile_Springs,0,0)
 		dbug	Map_PP_Anton,PP_Anton,0,0,ArtTile_PP_Anton
 		dbug	Map_PP_Anton,PP_Anton,1,0,ArtTile_PP_Anton
 		dbug	Map_PP_Mosqui1,PP_Mosqui,0,0,ArtTile_PP_Mosqui
@@ -313,12 +365,6 @@ Debug_PP: dc.w (Debug_PP_End-Debug_PP-2)/DebugEntry_size
 		dbug	Map_PP_Tamabboh1,PP_Tamabboh,0,0,ArtTile_PP_Tamabboh
 		dbug	Map_PP_Tamabboh2,PP_Tamabboh,1,0,ArtTile_PP_Tamabboh
 		dbug	Map_MM_PropellerBase,MM_Propeller,0,0,ArtTile_Propeller
-		dbug	Map_Ring,Ring,0,0,make_art_tile(ArtTile_Ring,1,0)
-		dbug	Map_Obj26,Monitor,MonitorType_Rings,2,ArtTile_Monitor
-	dbug	Map_Obj26,	Monitor,	MonitorType_Shield,	3,	make_art_tile(ArtTile_Monitor,0,0)	; Shield
-	dbug	Map_Obj26,	Monitor,	MonitorType_Invincibility,	8,	make_art_tile(ArtTile_Monitor,0,0)	; Invincibility
-	dbug	Map_Obj26,	Monitor,	MonitorType_Shoes,	7,	make_art_tile(ArtTile_Monitor,0,0)	; Speed shoes
-		dbug	Map_obj41,Springs,0,0,ArtTile_Springs
 		dbug	Map_MovSpring,WheelCarrier,0,0,ArtTile_Wheel
 		dbug	Map_MovSpring,WheelCarrier,1,0,ArtTile_Wheel
 		dbug	Map_MovSpring,WheelCarrier,2,0,ArtTile_Wheel
@@ -331,13 +377,21 @@ Debug_PP_End:
 
 ; MMZ1 only: all entries use art resident in every era.
 Debug_MMZ1:	dc.w (Debug_MMZ1_End-Debug_MMZ1-2)/DebugEntry_size
-	dbug	Map_Ring,	Ring,	0,	0,	make_art_tile(ArtTile_Ring,1,0)
-	dbug	Map_Obj26,	Monitor,	MonitorType_Rings,	2,	ArtTile_Monitor
-	dbug	Map_Obj26,	Monitor,	MonitorType_Shield,	3,	ArtTile_Monitor
-	dbug	Map_Obj26,	Monitor,	MonitorType_Invincibility,	8,	ArtTile_Monitor
-	dbug	Map_Obj26,	Monitor,	MonitorType_Shoes,	7,	ArtTile_Monitor
-	dbug	Map_obj41,	Springs,	0,	0,	ArtTile_Springs
-	dbug	Map_Obj36,	Spikes,	0,	0,	ArtTile_Spikes
+	dbug	Map_Ring,	Ring,			0,				0,	make_art_tile(ArtTile_Ring,1,0)
+	dbug	Map_Obj26,	Monitor,		MonitorType_Eggman,		1,	make_art_tile(ArtTile_Monitor,0,0)
+	dbug	Map_Obj26,	Monitor,		MonitorType_Rings,		2,	make_art_tile(ArtTile_Monitor,0,0)	; Rings
+	dbug	Map_Obj26,	Monitor,		MonitorType_Shield,		3,	make_art_tile(ArtTile_Monitor,0,0)	; Shield
+	dbug	Map_Obj26,	Monitor,		MonitorType_Invincibility,	8,	make_art_tile(ArtTile_Monitor,0,0)	; Invincibility
+	dbug	Map_Obj26,	Monitor,		MonitorType_Shoes,		7,	make_art_tile(ArtTile_Monitor,0,0)	; Speed shoes
+	dbug	Map_Obj03,	CollisionSwitcher,	0,				0,	make_art_tile(ArtTile_Ring,1,0)
+	dbug	Map_Obj03,	CollisionSwitcher,	9,				1,	make_art_tile(ArtTile_Ring,1,0)
+	dbug	Map_Obj03,	CollisionSwitcher,	$D,				5,	make_art_tile(ArtTile_Ring,1,0)
+	dbug	Map_Obj36,	Spikes,			0,				0,	make_art_tile(ArtTile_Spikes,0,0)
+	dbug	Map_obj41,	Springs,		$00,				0,	make_art_tile(ArtTile_Springs,0,0)
+	dbug	Map_obj41,	Springs,		$10,				3,	make_art_tile(ArtTile_Springs,0,0)
+	dbug	Map_obj41,	Springs,		$20,				6,	make_art_tile(ArtTile_Springs,0,0)
+	dbug	Map_obj41,	Springs,		$30,				7,	make_art_tile(ArtTile_Springs,0,0)
+	dbug	Map_obj41,	Springs,		$40,				$A,	make_art_tile(ArtTile_Springs,0,0)
 	dbug	Map_Obj36,	Spikes,	$E0,	0,	ArtTile_Spikes
 	dbug	Map_MMZ_Saw,	SMZ_Saws,	$216,	0,	ArtTile_MMZ_Atlas
 	dbug	Map_MMZ_Saw,	SMZ_Saws,	$296,	16,	ArtTile_MMZ_Atlas
@@ -369,7 +423,7 @@ Debug_MMZ1:	dc.w (Debug_MMZ1_End-Debug_MMZ1-2)/DebugEntry_size
 	dbug	Map_MMZ_MechaBu,MMZ_MechaBu,0,0,ArtTile_MMZ_Atlas
 	dbug	Map_MMZ_MechaBu,MMZ_MechaBu,1,0,ArtTile_MMZ_Atlas
 	dbug	Map_TimeGenerator,TimeGenerator,0,0,ArtTile_MMZ_Atlas
-		dbug	Map_SMZ_Bomb,Bomb,0,0,ArtTile_Bomb_MMZ
+	dbug	Map_SMZ_Bomb,Bomb,0,0,ArtTile_Bomb_MMZ
 	dbug	Map_MMZ_Seesaw,MMZ_Seesaw,0,9,ArtTile_MMZ_Atlas
 	dbug	Map_MMZ_PohBee,MMZ_PohBee,0,4,ArtTile_MMZ_Atlas
 	dbug	Map_MMZ_PohBeeSlow,MMZ_PohBee,1,4,ArtTile_MMZ_Atlas
@@ -377,15 +431,23 @@ Debug_MMZ1_End:
 
 ; MMZ2 common/implemented object families; remaining mechanisms are being ported.
 Debug_MMZ2:	dc.w (Debug_MMZ2_End-Debug_MMZ2-2)/DebugEntry_size
-	dbug	Map_Ring,	SMZ_RunningDisc,	$0188,	0,	make_art_tile(ArtTile_Ring,1,0)
-	dbug	Map_Ring,	Ring,	0,	0,	make_art_tile(ArtTile_Ring,1,0)
-	dbug	Map_Obj26,	Monitor,	MonitorType_Rings,	2,	ArtTile_Monitor
-	dbug	Map_Obj26,	Monitor,	MonitorType_Shield,	3,	ArtTile_Monitor
-	dbug	Map_Obj26,	Monitor,	MonitorType_Invincibility,	8,	ArtTile_Monitor
-	dbug	Map_Obj26,	Monitor,	MonitorType_Shoes,	7,	ArtTile_Monitor
-	dbug	Map_obj41,	Springs,	0,	0,	ArtTile_Springs
-	dbug	Map_Obj36,	Spikes,	0,	0,	ArtTile_Spikes
+	dbug	Map_Ring,	Ring,			0,				0,	make_art_tile(ArtTile_Ring,1,0)
+	dbug	Map_Obj26,	Monitor,		MonitorType_Eggman,		1,	make_art_tile(ArtTile_Monitor,0,0)
+	dbug	Map_Obj26,	Monitor,		MonitorType_Rings,		2,	make_art_tile(ArtTile_Monitor,0,0)	; Rings
+	dbug	Map_Obj26,	Monitor,		MonitorType_Shield,		3,	make_art_tile(ArtTile_Monitor,0,0)	; Shield
+	dbug	Map_Obj26,	Monitor,		MonitorType_Invincibility,	8,	make_art_tile(ArtTile_Monitor,0,0)	; Invincibility
+	dbug	Map_Obj26,	Monitor,		MonitorType_Shoes,		7,	make_art_tile(ArtTile_Monitor,0,0)	; Speed shoes
+	dbug	Map_Obj03,	CollisionSwitcher,	0,				0,	make_art_tile(ArtTile_Ring,1,0)
+	dbug	Map_Obj03,	CollisionSwitcher,	9,				1,	make_art_tile(ArtTile_Ring,1,0)
+	dbug	Map_Obj03,	CollisionSwitcher,	$D,				5,	make_art_tile(ArtTile_Ring,1,0)
+	dbug	Map_Obj36,	Spikes,			0,				0,	make_art_tile(ArtTile_Spikes,0,0)
+	dbug	Map_obj41,	Springs,		$00,				0,	make_art_tile(ArtTile_Springs,0,0)
+	dbug	Map_obj41,	Springs,		$10,				3,	make_art_tile(ArtTile_Springs,0,0)
+	dbug	Map_obj41,	Springs,		$20,				6,	make_art_tile(ArtTile_Springs,0,0)
+	dbug	Map_obj41,	Springs,		$30,				7,	make_art_tile(ArtTile_Springs,0,0)
+	dbug	Map_obj41,	Springs,		$40,				$A,	make_art_tile(ArtTile_Springs,0,0)
 	dbug	Map_Obj36,	Spikes,	$E0,	0,	ArtTile_Spikes
+	dbug	Map_Ring,	SMZ_RunningDisc,	$0188,	0,	make_art_tile(ArtTile_Ring,1,0)
 	dbug	Map_MMZ_Crusher,	SMZ_ScrapStomp,	$100,	0,	ArtTile_MMZ_Atlas
 	dbug	Map_MMZ_Crusher,	SMZ_ScrapStomp,	$101,	1,	ArtTile_MMZ_Atlas
 	dbug	Map_MMZ_Crusher,	SMZ_ScrapStomp,	$141,	1,	ArtTile_MMZ_Atlas

@@ -41,84 +41,71 @@ Springs_Behavior:
 		bra.w	DisplaySprite
 ; ===========================================================================
 Springs_Index:
-		dc.w Springs_Init-Springs_Index		; 0
-		dc.w Springs_Up-Springs_Index		; 2
-		dc.w Springs_Horizontal-Springs_Index	; 4
-		dc.w Springs_Down-Springs_Index		; 6
-		dc.w Springs_DiagonallyUp-Springs_Index	; 8
+		dc.w Springs_Init-Springs_Index			; 0
+		dc.w Springs_Up-Springs_Index			; 2
+		dc.w Springs_Horizontal-Springs_Index		; 4
+		dc.w Springs_Down-Springs_Index			; 6
+		dc.w Springs_DiagonallyUp-Springs_Index		; 8
 		dc.w Springs_DiagonallyDown-Springs_Index	; $A
 ; ============================================================================
 ; loc_E204:
 Springs_Init:
-		addq.b	#2,obRoutine(a0)	; goto Up
-		move.l #Map_obj41,obMap(a0)
-		move.b #Map_obj41_height,height_pixels(a0)
-		move.w #make_art_tile(ArtTile_Springs,0,0),obGfx(a0)
-
-loc_E22A:
+		move.l	#Map_obj41,obMap(a0)
+		move.w	#(Map_obj41_height<<8)|Map_obj41_width,height_pixels(a0)	; height & width
+		move.l	#($200<<16)|make_art_tile(ArtTile_Springs,0,0),obPriority(a0)	; priority & art
 		ori.b	#4,obRender(a0)
-		move.b	#sprite_bound($10,sprite_bound(Map_obj41_GHZ_width,sprite_bound(Map_obj41_width,Map_obj41a_width))),obActWid(a0)
-		move.w	#$200,obPriority(a0)
-		move.w	obSubtype(a0),d0
-		lsr.w	#3,d0
-		andi.w	#$E,d0
-		move.w	Springs_Init_Subtypes(pc,d0.w),d0
+		moveq	#$70,d0
+		and.b	obSubtype+1(a0),d0
+		lsr.b	#3,d0
+		addq.b	#2,d0
+		move.b	d0,obRoutine(a0)
+		move.w	Springs_Init_Subtypes-2(pc,d0.w),d0
 		jmp	Springs_Init_Subtypes(pc,d0.w)
 ; ===========================================================================
 Springs_Init_Subtypes:
-		dc.w Springs_Init_Common-Springs_Init_Subtypes	; 0
+		dc.w Springs_Init_Common-Springs_Init_Subtypes		; 0
 		dc.w Springs_Init_Horizontal-Springs_Init_Subtypes	; 2
-		dc.w Springs_Init_Down-Springs_Init_Subtypes	; 4
-		dc.w Springs_Init_DiagUp-Springs_Init_Subtypes	; 6
+		dc.w Springs_Init_Down-Springs_Init_Subtypes		; 4
+		dc.w Springs_Init_DiagUp-Springs_Init_Subtypes		; 6
 		dc.w Springs_Init_DiagDown-Springs_Init_Subtypes	; 8
 ; ===========================================================================
 ; loc_E258:
 Springs_Init_Horizontal:
-		move.b	#4,obRoutine(a0)	; goto Horizontal
 		move.b	#2,obAnim(a0)
 		move.b	#3,obFrame(a0)
-
-loc_E27C:
-		move.b	#sprite_bound(8,sprite_bound(Map_obj41_GHZ_width,sprite_bound(Map_obj41_width,Map_obj41a_width))),obActWid(a0)
 		bra.s	Springs_Init_Common
 ; ===========================================================================
 ; loc_E284:
 Springs_Init_Down:
-		move.b	#6,obRoutine(a0)	; goto Down
 		move.b	#6,obFrame(a0)
 		bset	#1,obStatus(a0)
 		bra.s	Springs_Init_Common
 ; ===========================================================================
 ; loc_E298:
 Springs_Init_DiagUp:
-		move.b	#8,obRoutine(a0)	; goto DiagonallyUp
 		move.b	#4,obAnim(a0)
 		move.b	#7,obFrame(a0)
 		bra.s	Springs_Init_Common
 ; ===========================================================================
 ; loc_E2B2:
 Springs_Init_DiagDown:
-		move.b	#$A,obRoutine(a0)	; goto DiagonallyDown
 		move.b	#4,obAnim(a0)
 		move.b	#$A,obFrame(a0)
 		bset	#1,obStatus(a0)
 ; loc_E2D0:
 Springs_Init_Common:
-		move.w	obSubtype(a0),d0
-		andi.w	#2,d0
-		move.w	Springs_Strengths(pc,d0.w),objoff_34(a0)
-		btst	#1,d0
+		moveq	#2,d0
+		and.w	obSubtype(a0),d0
+		add.w	d0,d0
+		move.l	Springs_Strengths(pc,d0.w),objoff_34(a0)
+		tst.b	d0
 		beq.s	.return
 		move.l	#Map_obj41a,obMap(a0)
-		move.b	#Map_obj41a_height,height_pixels(a0)
-
-.return:
-		rts
+.return:	rts
 ; ===========================================================================
-; word_E2FE:
 Springs_Strengths:
-		dc.w -$1000
-		dc.w -$A00
+		dc.l $F000F000	; Red: -$1000, -$1000
+		dc.l $F600F600	; Yellow: -$A00, -$A00
 ; ===========================================================================
 ; loc_E302:
 Springs_Up:
@@ -133,17 +120,10 @@ Springs_Up:
 .actor:
 		jsr	(PlatformObject_SingleCharacter).l
 		btst	d6,obStatus(a0)
-		beq.s	.return
+		beq.s	Springs_Init_Common.return
 		jsr	(ReleaseObjectRider).l
-		bra.w	sub_E34E
-.return:
-		rts
-
-sub_E34E:
-		clr.b	jumping(a1)
-		clr.b	spindash_flag(a1)
-		clr.b	tails_flight_flag(a1)
-		bclr	#status.player.rolljumping,obStatus(a1)
+		bsr.w	Springs_ResetPlayer
+		move.w	obYSub(a0),obYSub(a1)
 		move.w	#$100,obAnim(a0)
 		addq.w	#8,obY(a1)
 		move.w	objoff_34(a0),obVelY(a1)
@@ -151,47 +131,62 @@ sub_E34E:
 		bclr	#3,obStatus(a1)
 		move.b	#$10,obAnim(a1)
 		move.b	#2,obRoutine(a1)
-		move.w	obSubtype(a0),d0
-		btst	#7,d0
-		beq.s	loc_E382
-		move.w	#0,obVelX(a1)
+		move.b	obSubtype+1(a0),d0
+		bpl.s	Springs_LaunchTail
+		clr.w	obVelX(a1)
 
-loc_E382:
-		btst	#0,d0
-		beq.s	loc_E3C2
-		move.w	#1,obInertia(a1)
-		move.b	#1,flip_angle(a1)
-		move.b	#0,obAnim(a1)
-		move.b	#0,flips_remaining(a1)
-		move.b	#4,flip_speed(a1)
-		btst	#1,d0
-		bne.s	loc_E3B2
-		move.b	#1,flips_remaining(a1)
+Springs_LaunchTail:
+		moveq	#$D,d4
+		and.b	d0,d4
+		bne.s	Springs_LaunchSpecial
 
-loc_E3B2:
-		btst	#0,obStatus(a1)
-		beq.s	loc_E3C2
-		neg.b	flip_angle(a1)
-		neg.w	obInertia(a1)
-
-loc_E3C2:
-		andi.b	#$C,d0
-		cmpi.b	#4,d0
-		bne.s	loc_E3D8
-		move.b	#$C,obTopSolidBit(a1)
-		move.b	#$D,obLRBSolidBit(a1)
-
-loc_E3D8:
-		cmpi.b	#8,d0
-		bne.s	loc_E3EA
-		move.b	#$E,obTopSolidBit(a1)
-		move.b	#$F,obLRBSolidBit(a1)
-
-loc_E3EA:
+Springs_PlaySound:
 		move.w	#SndID_Spring,d0
 		jmp	(PlaySound_Special).l
-; End of function sub_E34E
+; End of function Springs_Up
+; ===========================================================================
 
+Springs_LaunchSpecial:
+		btst	#0,d0
+		beq.s	Springs_FinishLaunch
+		moveq	#1,d4
+		move.w	d4,obInertia(a1)
+		move.b	d4,flip_angle(a1)
+		clr.b	obAnim(a1)
+		moveq	#$50,d4
+		and.b	d0,d4
+		beq.s	.vertical
+		move.w	#$0108,flips_remaining(a1)
+		btst	#1,d0
+		bne.s	.facing
+		addq.b	#2,flips_remaining(a1)
+		bra.s	.facing
+
+.vertical:
+		move.w	#$0004,flips_remaining(a1)
+		btst	#1,d0
+		bne.s	.facing
+		addq.b	#1,flips_remaining(a1)
+
+.facing:
+		btst	#0,obStatus(a1)
+		beq.s	Springs_FinishLaunch
+		neg.b	flip_angle(a1)
+		neg.w	obInertia(a1)
+; ===========================================================================
+Springs_FinishLaunch:
+		andi.b	#$C,d0
+		beq.s	Springs_PlaySound
+		subq.b	#4,d0
+		beq.s	.primary
+		subq.b	#4,d0
+		bne.s	Springs_PlaySound
+		move.w	#$0E0F,obTopSolidBit(a1)
+		bra.s	Springs_PlaySound
+
+.primary:
+		move.w	#$0C0D,obTopSolidBit(a1)
+		bra.s	Springs_PlaySound
 ; ===========================================================================
 ; loc_E3F4:
 Springs_Horizontal:
@@ -206,25 +201,19 @@ Springs_Horizontal:
 		jmp	(AnimateSprite).l
 .actor:
 		jsr	(SolidObject_Always_SingleCharacter).l
-		cmpi.w	#1,d4 ; S3&K side-contact result, including airborne actors
+		subq.w	#1,d4 ; S3&K side-contact result, including airborne actors
 		bne.s	.return
 		move.b	obStatus(a0),d1
 		move.w	obX(a0),d0
-		sub.w	obX(a1),d0
-		bcs.s	.facing
-		eori.b	#1,d1
-.facing:
-		andi.b	#1,d1
-		bne.s	.return
-		jmp	(sub_E474).l
-.return:
-		rts
+		cmp.w	obX(a1),d0
+		scc	d0
+		eor.b	d0,d1
+		lsr.b	#1,d1
+		bcc.s	sub_E474
+.return:	rts
 
 sub_E474:
-		clr.b	jumping(a1)
-		clr.b	spindash_flag(a1)
-		clr.b	tails_flight_flag(a1)
-		bclr	#status.player.rolljumping,obStatus(a1)
+		bsr.w	Springs_ResetPlayer
 		move.w	#$300,obAnim(a0)
 		move.w	objoff_34(a0),obVelX(a1)
 		addq.w	#8,obX(a1)
@@ -243,49 +232,17 @@ loc_E4A2:
 		clr.b	obAnim(a1)
 
 loc_E4BC:
-		move.w	obSubtype(a0),d0
-		btst	#7,d0
-		beq.s	loc_E4C8
+		move.b	obSubtype+1(a0),d0
+		bpl.s	loc_E4C8
 		clr.w	obVelY(a1)
 
 loc_E4C8:
-		btst	#0,d0
-		beq.s	loc_E508
-		move.w	#1,obInertia(a1)
-		move.b	#1,flip_angle(a1)
-		clr.b	obAnim(a1)
-		move.b	#1,flips_remaining(a1)
-		move.b	#8,flip_speed(a1)
-		btst	#1,d0
-		bne.s	loc_E4F8
-		move.b	#3,flips_remaining(a1)
-
-loc_E4F8:
-		btst	#0,obStatus(a1)
-		beq.s	loc_E508
-		neg.b	flip_angle(a1)
-		neg.w	obInertia(a1)
-
-loc_E508:
-		andi.b	#$C,d0
-		cmpi.b	#4,d0
-		bne.s	loc_E51E
-		move.b	#$C,obTopSolidBit(a1)
-		move.b	#$D,obLRBSolidBit(a1)
-
-loc_E51E:
-		cmpi.b	#8,d0
-		bne.s	loc_E530
-		move.b	#$E,obTopSolidBit(a1)
-		move.b	#$F,obLRBSolidBit(a1)
-
-loc_E530:
-		bclr	#5,obStatus(a0)
-		bclr	#6,obStatus(a0)
-		bclr	#5,obStatus(a1)
-		move.w	#SndID_Spring,d0
-		jmp	(PlaySound_Special).l
-; End of function sub_E474
+		andi.b	#$9F,obStatus(a0)
+		bclr	#status.player.pushing,obStatus(a1)
+		moveq	#$D,d4
+		and.b	d0,d4
+		beq.w	Springs_PlaySound
+		bra.w	Springs_LaunchSpecial
 
 
 ; ||||||||||||||| S U B R O U T I N E |||||||||||||||||||||||||||||||||||||||
@@ -294,9 +251,9 @@ loc_E530:
 sub_E54C:
 		; The proximity launch runs outside SolidObject. It must ignore the cursor.
 		cmpi.b	#DebugType_Placement,(Debug_placement_type).w
-		beq.w	.return
+		beq.w	Springs_Down.return
 		cmpi.b	#3,obAnim(a0)
-		beq.w	.return
+		beq.w	Springs_Down.return
 		move.w	obX(a0),d0
 		move.w	d0,d1
 		addi.w	#$28,d1
@@ -307,17 +264,17 @@ sub_E54C:
 +
 		move.w	obY(a0),d2
 		move.w	d2,d3
-		subi.w	#$18,d2
-		addi.w	#$18,d3
+		moveq	#$18,d4
+		sub.w	d4,d2
+		add.w	d4,d3
 		lea	(v_player).w,a1
-		btst	#1,obStatus(a1)
+		btst	#status.player.in_air,obStatus(a1)
 		bne.s	.loc_E5C2
 		move.w	obInertia(a1),d4
 		btst	#0,obStatus(a0)
 		beq.s	+
 		neg.w	d4
 +
-		tst.w	d4
 		bmi.s	.loc_E5C2
 		move.w	obX(a1),d4
 		cmp.w	d0,d4
@@ -329,109 +286,78 @@ sub_E54C:
 		bcs.s	.loc_E5C2
 		cmp.w	d3,d4
 		bcc.s	.loc_E5C2
+		jsr	(Player_CanInteract).l
+		bcc.s	.loc_E5C2
 		move.w	d0,-(sp)
 		bsr.w	sub_E474
 		move.w	(sp)+,d0
 
 .loc_E5C2:
 		lea	(v_player2).w,a1
-		btst	#1,obStatus(a1)
-		bne.s	.return
+		btst	#status.player.in_air,obStatus(a1)
+		bne.s	Springs_Down.return
 		move.w	obInertia(a1),d4
 		btst	#0,obStatus(a0)
 		beq.s	+
 		neg.w	d4
 +
-		tst.w	d4
-		bmi.s	.return
+		bmi.s	Springs_Down.return
 		move.w	obX(a1),d4
 		cmp.w	d0,d4
-		bcs.w	.return
+		bcs.s	Springs_Down.return
 		cmp.w	d1,d4
-		bcc.s	.return
+		bcc.s	Springs_Down.return
 		move.w	obY(a1),d4
 		cmp.w	d2,d4
-		bcs.s	.return
+		bcs.s	Springs_Down.return
 		cmp.w	d3,d4
-		bcc.s	.return
+		bcc.s	Springs_Down.return
+		jsr	(Player_CanInteract).l
+		bcc.s	Springs_Down.return
 		bra.w	sub_E474
-
-.return:
-		rts
 ; End of function sub_E54C
 
 ; ===========================================================================
 ; loc_E606:
 Springs_Down:
-		moveq	#0,d1
-		move.b	obActWid(a0),d1
 		lea	.actor(pc),a5
-		bsr.w	Springs_TestFaceBoth
+		bsr.w	Springs_TestUndersideBoth
 		lea	Ani_obj41(pc),a1
 		jmp	(AnimateSprite).l
 .actor:
-		bsr.w	Springs_CheckFaceX
+		moveq	#0,d1
+		move.b	obActWid(a0),d1
+		move.l	obX(a1),d0
+		sub.l	obX(a0),d0
+		swap	d0
+		add.w	d1,d0
+		add.w	d1,d1
+		cmp.w	d1,d0
 		bcc.s	.return
 		move.w	obY(a0),d0
 		addq.w	#8,d0
 		bsr.w	Springs_CheckUnderside
-		bcc.s	.return
-		bra.w	sub_E64E
-.return:
-		rts
-
+		bcs.s	sub_E64E
+.return:	rts
 sub_E64E:
-		clr.b	jumping(a1)
-		clr.b	spindash_flag(a1)
-		clr.b	tails_flight_flag(a1)
-		bclr	#status.player.rolljumping,obStatus(a1)
+		bsr.w	Springs_ResetPlayer
 		move.w	#$100,obAnim(a0)
 		subq.w	#8,obY(a1)
-		move.w	objoff_34(a0),obVelY(a1)
-		neg.w	obVelY(a1)
-		move.w	obSubtype(a0),d0
-		btst	#7,d0
-		beq.s	loc_E66E
+		move.w	objoff_34(a0),d0
+		neg.w	d0
+		move.w	d0,obVelY(a1)
+		move.b	obSubtype+1(a0),d0
+		bpl.s	loc_E66E
 		clr.w	obVelX(a1)
 
 loc_E66E:
-		btst	#0,d0
-		beq.s	loc_E6AE
-		move.w	#1,obInertia(a1)
-		move.b	#1,flip_angle(a1)
-		clr.b	obAnim(a1)
-		clr.b	flips_remaining(a1)
-		move.b	#4,flip_speed(a1)
-		btst	#1,d0
-		bne.s	loc_E69E
-		move.b	#1,flips_remaining(a1)
-
-loc_E69E:
-		btst	#0,obStatus(a1)
-		beq.s	loc_E6AE
-		neg.b	flip_angle(a1)
-		neg.w	obInertia(a1)
-
-loc_E6AE:
-		andi.b	#$C,d0
-		cmpi.b	#4,d0
-		bne.s	loc_E6C4
-		move.b	#$C,obTopSolidBit(a1)
-		move.b	#$D,obLRBSolidBit(a1)
-
-loc_E6C4:
-		cmpi.b	#8,d0
-		bne.s	loc_E6D6
-		move.b	#$E,obTopSolidBit(a1)
-		move.b	#$F,obLRBSolidBit(a1)
-
-loc_E6D6:
-		bset	#1,obStatus(a1)
-		bclr	#3,obStatus(a1)
+		bset	#status.player.in_air,obStatus(a1)
+		bclr	#status.player.on_object,obStatus(a1)
 		move.b	#2,obRoutine(a1)
-		move.w	#SndID_Spring,d0
-		jmp	(PlaySound_Special).l
-; End of function sub_E64E
+		moveq	#$D,d4
+		and.b	d0,d4
+		beq.w	Springs_PlaySound
+		bra.w	Springs_LaunchSpecial
 
 ; ===========================================================================
 ; loc_E6F2:
@@ -443,101 +369,103 @@ Springs_DiagonallyUp:
 		lea	Ani_obj41(pc),a1
 		jmp	(AnimateSprite).l
 .actor:
+		move.l	obVelX(a1),-(sp)
 		lea	Springs_SlopeData_DiagUp(pc),a2
 		jsr	(SlopedPlatform_SingleCharacter).l
 		btst	d6,obStatus(a0)
-		beq.s	.return
-		bra.w	sub_E73E
-.return:
-		rts
+		beq.s	sub_E73E.return
 
 sub_E73E:
+		move.w	obX(a0),d0
 		btst	#0,obStatus(a0)
 		bne.s	loc_E754
-		move.w	obX(a0),d0
 		subq.w	#4,d0
 		cmp.w	obX(a1),d0
 		bcs.s	loc_E762
+.return:
+		addq.l	#4,sp
 		rts
 ; ===========================================================================
 
 loc_E754:
-		move.w	obX(a0),d0
 		addq.w	#4,d0
 		cmp.w	obX(a1),d0
-		bcc.s	loc_E762
-		rts
+		bcs.s	sub_E73E.return
 ; ===========================================================================
 
 loc_E762:
 		jsr	(ReleaseObjectRider).l
-		clr.b	jumping(a1)
-		clr.b	spindash_flag(a1)
-		clr.b	tails_flight_flag(a1)
-		bclr	#status.player.rolljumping,obStatus(a1)
-		move.w	#$500,obAnim(a0)
-		move.w	objoff_34(a0),obVelY(a1)
-		move.w	objoff_34(a0),obVelX(a1)
+		bsr.w	Springs_ResetPlayer
+		move.w	obYSub(a0),obYSub(a1)
 		addq.w	#6,obY(a1)
+		move.b	#$10,obAnim(a1)
+		move.l	objoff_34(a0),d0
+
+Springs_DiagonalLaunch:
+		move.w	#$500,obAnim(a0)
 		addq.w	#6,obX(a1)
 		bset	#0,obStatus(a1)
 		btst	#0,obStatus(a0)
-		bne.s	loc_E79A
+		bne.s	.velocity
 		bclr	#0,obStatus(a1)
 		subi.w	#$C,obX(a1)
-		neg.w	obVelX(a1)
+		swap	d0
+		neg.w	d0
+		swap	d0
+.velocity:	movem.w	(sp)+,d1-d2
+		btst	#7,obSubtype+1(a0)
+		bne.s	.store
+		move.l	d0,d4
+		swap	d4
+		eor.w	d0,d4
+		bmi.s	.opposite
+		sub.l	d2,d1
+		bra.s	.project
 
-loc_E79A:
-		bset	#1,obStatus(a1)
-		bclr	#3,obStatus(a1)
-		move.b	#$10,obAnim(a1)
+.opposite:	add.l	d2,d1
+.project:	asr.l	#1,d1
+		move.w	objoff_34(a0),d2	; Prevent signed 8.8 velocity overflow.
+		addi.w	#$7FFF,d2
+		cmp.w	d2,d1
+		ble.s	.check_min
+		move.w	d2,d1
+		bra.s	.apply
+
+.check_min:	neg.w	d2
+		cmp.w	d2,d1
+		bge.s	.apply
+		move.w	d2,d1
+.apply:		swap	d0
+		add.w	d1,d0
+		swap	d0
+		tst.w	d4
+		bmi.s	.apply_y
+		neg.w	d1
+.apply_y:	add.w	d1,d0
+.store:		move.l	d0,obVelX(a1)
+		bset	#status.player.in_air,obStatus(a1)
+		bclr	#status.player.on_object,obStatus(a1)
 		move.b	#2,obRoutine(a1)
-		move.w	obSubtype(a0),d0
-		btst	#0,d0
-		beq.s	loc_E7F6
-		move.w	#1,obInertia(a1)
-		move.b	#1,flip_angle(a1)
-		clr.b	obAnim(a1)
-		move.b	#1,flips_remaining(a1)
-		move.b	#8,flip_speed(a1)
-		btst	#1,d0
-		bne.s	loc_E7E6
-		move.b	#3,flips_remaining(a1)
-
-loc_E7E6:
-		btst	#0,obStatus(a1)
-		beq.s	loc_E7F6
-		neg.b	flip_angle(a1)
-		neg.w	obInertia(a1)
-
-loc_E7F6:
-		andi.b	#$C,d0
-		cmpi.b	#4,d0
-		bne.s	loc_E80C
-		move.b	#$C,obTopSolidBit(a1)
-		move.b	#$D,obLRBSolidBit(a1)
-
-loc_E80C:
-		cmpi.b	#8,d0
-		bne.s	loc_E81E
-		move.b	#$E,obTopSolidBit(a1)
-		move.b	#$F,obLRBSolidBit(a1)
-
-loc_E81E:
-		move.w	#SndID_Spring,d0
-		jmp	(PlaySound_Special).l
-; End of function sub_E73E
-
+		move.b	obSubtype+1(a0),d0
+		moveq	#$D,d4
+		and.b	d0,d4
+		beq.w	Springs_PlaySound
+		bra.w	Springs_LaunchSpecial
 ; ===========================================================================
 ; loc_E828:
 Springs_DiagonallyDown:
-		moveq	#27,d1
 		lea	.actor(pc),a5
-		bsr.w	Springs_TestFaceBoth
+		bsr.w	Springs_TestUndersideBoth
 		lea	Ani_obj41(pc),a1
 		jmp	(AnimateSprite).l
 .actor:
-		bsr.w	Springs_CheckFaceX
+		moveq	#27,d1
+		move.l	obX(a1),d0
+		sub.l	obX(a0),d0
+		swap	d0
+		add.w	d1,d0
+		add.w	d1,d1
+		cmp.w	d1,d0
 		bcc.s	.return
 		btst	#0,obRender(a0)
 		beq.s	.sample
@@ -552,121 +480,102 @@ Springs_DiagonallyDown:
 		addq.w	#4,d0			; ceiling surface from the slope's authored origin
 		sub.w	d2,d0
 		bsr.w	Springs_CheckUnderside
-		bcc.s	.return
-		bra.w	sub_E870
-.return:
-		rts
+		bcs.s	sub_E870
+.return:	rts
 
 sub_E870:
-		clr.b	jumping(a1)
-		clr.b	spindash_flag(a1)
-		clr.b	tails_flight_flag(a1)
-		bclr	#status.player.rolljumping,obStatus(a1)
-		move.w	#$500,obAnim(a0)
-		move.w	objoff_34(a0),obVelY(a1)
-		neg.w	obVelY(a1)
-		move.w	objoff_34(a0),obVelX(a1)
+		move.l	obVelX(a1),-(sp)
+		bsr.w	Springs_ResetPlayer
 		subq.w	#6,obY(a1)
-		addq.w	#6,obX(a1)
-		bset	#0,obStatus(a1)
-		btst	#0,obStatus(a0)
-		bne.s	loc_E8AC
-		bclr	#0,obStatus(a1)
-		subi.w	#$C,obX(a1)
-		neg.w	obVelX(a1)
-
-loc_E8AC:
-		bset	#1,obStatus(a1)
-		bclr	#3,obStatus(a1)
-		move.b	#2,obRoutine(a1)
-		move.w	obSubtype(a0),d0
-		btst	#0,d0
-		beq.s	loc_E902
-		move.w	#1,obInertia(a1)
-		move.b	#1,flip_angle(a1)
-		clr.b	obAnim(a1)
-		move.b	#1,flips_remaining(a1)
-		move.b	#8,flip_speed(a1)
-		btst	#1,d0
-		bne.s	loc_E8F2
-		move.b	#3,flips_remaining(a1)
-
-loc_E8F2:
-		btst	#0,obStatus(a1)
-		beq.s	loc_E902
-		neg.b	flip_angle(a1)
-		neg.w	obInertia(a1)
-
-loc_E902:
-		andi.b	#$C,d0
-		cmpi.b	#4,d0
-		bne.s	loc_E918
-		move.b	#$C,obTopSolidBit(a1)
-		move.b	#$D,obLRBSolidBit(a1)
-
-loc_E918:
-		cmpi.b	#8,d0
-		bne.s	loc_E92A
-		move.b	#$E,obTopSolidBit(a1)
-		move.b	#$F,obLRBSolidBit(a1)
-
-loc_E92A:
-		move.w	#SndID_Spring,d0
-		jmp	(PlaySound_Special).l
-; End of function sub_E870
-
-; Index into the face at the player's X. Carry set inside the width.
-Springs_CheckFaceX:
-		move.w	obX(a1),d0
-		sub.w	obX(a0),d0
-		add.w	d1,d0
-		add.w	d1,d1
-		cmp.w	d1,d0
-		rts
-
+		move.l	objoff_34(a0),d0
+		neg.w	d0
+		bra.w	Springs_DiagonalLaunch
+; ===========================================================================
 ; d0.w is the ceiling surface. Mirror the platform's 4px approach allowance
 ; and 12px penetration allowance around it. Adjust Y only on a cap contact.
 Springs_CheckUnderside:
 		tst.w	obVelY(a1)
-		bgt.s	.miss
-		jsr	(Player_CanInteract).l
-		bcc.s	.miss
+		bgt.s	.return
 		moveq	#0,d1
 		move.b	obHeight(a1),d1
 		add.w	d1,d0
+		; Cheap integer broad-phase rejection
 		move.w	obY(a1),d2
 		sub.w	d0,d2
 		addi.w	#12,d2
 		cmpi.w	#16,d2
-		bhi.s	.miss
-		move.w	d0,obY(a1)
-		ori	#1,ccr
-		rts
-.miss:
-		andi	#$FE,ccr
-		rts
+		bhi.s	.return
+		; Construct the exact 16.16 contact position
+		swap	d0
+		move.w	obYSub(a0),d0
+		; Full-precision contact window
+		move.l	obY(a1),d2
+		sub.l	d0,d2
+		addi.l	#$000C0000,d2
+		cmpi.l	#$00100000,d2
+		bhi.s	.return
+		jsr	(Player_CanInteract).l
+		bcc.s	.return
+		move.l	d0,obY(a1)
+		cmpi.l	#$00100001,d2
+.return:	rts
+; ===========================================================================
+; Underside callbacks initialize their own geometry.
+; Only the callback address must survive the primary actor.
+Springs_TestUndersideBoth:
+		tst.w	(Debug_placement_mode).w
+		bne.s	Springs_CheckUnderside.return
+		tst.b	(f_playerctrl).w
+		bmi.s	Springs_CheckUnderside.return
 
+		lea	(v_player).w,a1
+		moveq	#3,d6
+		tst.l	code(a1)
+		beq.s	Springs_TestBoth.secondary
+		move.l	a5,-(sp)
+		jsr	(a5)
+		movea.l	(sp)+,a5
+		bra.s	Springs_TestBoth.secondary
+; ===========================================================================
 ; Face contacts bypass the full-solid wall and crushing paths.
 Springs_TestFaceBoth:
 		tst.w	(Debug_placement_mode).w
-		bne.s	Springs_TestBoth.return
+		bne.s	Springs_CheckUnderside.return
 		tst.b	(f_playerctrl).w
-		bmi.s	Springs_TestBoth.return
-
+		bmi.s	Springs_CheckUnderside.return
+; ===========================================================================
 ; Input d1-d4 is shared; a5 names one direction's actor callback.
 Springs_TestBoth:
 		lea	(v_player).w,a1
 		moveq	#3,d6
 		tst.l	code(a1)
 		beq.s	.secondary
-		movem.l	d1-d4/a5,-(sp)
+		movem.w	d1-d4,-(sp)
+		move.l	a5,-(sp)
 		jsr	(a5)
-		movem.l	(sp)+,d1-d4/a5
+		movea.l	(sp)+,a5
+		movem.w	(sp)+,d1-d4
 .secondary:
 		lea	(v_player2).w,a1
 		tst.l	code(a1)
-		beq.s	.return
+		beq.s	Springs_CheckUnderside.return
 		moveq	#4,d6
 		jmp	(a5)
-.return:
-		rts
+; ===========================================================================
+; Cancel incompatible movement abilities and release any active player grip.
+; Input: a1 = launched player
+; Clobbers: d0, CCR
+; ===========================================================================
+
+Springs_ResetPlayer:
+		moveq	#0,d0
+		move.b	d0,jumping(a1)
+		move.b	d0,spindash_flag(a1)
+		move.b	d0,double_jump_flag(a1)
+		bclr	#status.player.rolljumping,obStatus(a1)
+
+		tst.b	(Tails_CarryingPlayer_flag).w
+		beq.s	.return
+		jsr	(Tails_ReleaseCarry).l
+		move.b	#$3C,(Tails_Carry_RegrabDelay).w
+.return:	rts

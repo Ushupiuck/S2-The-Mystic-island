@@ -32,9 +32,8 @@ Obj79:
 ; Zero handles belong to Debug or scripted objects, never placement entry zero.
 Pole_ReadState:
 		move.w	respawn_addr(a0),d0
-		beq.s	.return
+		beq.s	Pole_Consume.return
 		jmp	(Object_RespawnRead).l
-.return:	rts
 
 Pole_Consume:
 		move.w	respawn_addr(a0),d0

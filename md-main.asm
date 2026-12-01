@@ -2350,11 +2350,12 @@ Level_ClrRam:
 		move.b	(Current_Timezone).w,d2	; level selection survives clearing transient RAM
 		clr.w	(Debug_placement_mode).w	; retire the old cursor before creating the new player
 		clr.b	(Signpost_ArtActive).w	; the new act owns its object art again
+		clr.w	(Collision_response_list).l
 		clearRAM v_spritequeue,v_spritequeue_end
 		clearRAM v_objspace,v_objend
-		clr.w	(Collision_response_list).l
 		clearRAM v_levelvariables,v_levelvariables_end
 		clearRAM v_misc_variables,v_misc_variables_end
+		clearRAM v_ssbg_sines,v_ssbg_sines_end	; f_switch_count shares it's pool with this
 		clearRAM v_timingvariables,v_timingvariables_end
 		move.b	d2,(Current_Timezone).w	; clearRAM only changes d0-d1/a1
 		jsr	(LCon_ResetWheels).l
@@ -7230,7 +7231,7 @@ ptr_Obj0F:		dc.l Ring		; A ring
 ptr_Obj10:		dc.l LostRings		; Scattered rings from the primary character
 ptr_Obj11:		dc.l GoddessRings	; Wacky Workbench goddess ring spill
 ptr_Obj12:		dc.l Monitor		; Monitor
-ptr_Obj13:		dc.l ObjNull			; Monitor reward now runs within Obj12
+ptr_Obj13:		dc.l ObjNull
 ptr_Obj14:		dc.l Springs		; Spring
 ptr_Obj15:		dc.l Spikes		; Vertical spikes
 ptr_Obj16:		dc.l Obj16		; Diagonally moving lift from HTZ
@@ -8526,18 +8527,6 @@ Springs_SlopeData_DiagDown:
 		dc.b   4,  4,  4,  4
 		even
 ; ----------------------------------------------------------------------------
-; Primary sprite mappings for springs
-; ----------------------------------------------------------------------------
-Map_obj41: binclude "mappings/sprite/Spring.bin"
-		even
-Map_obj41a: binclude "mappings/sprite/Spring (Yellow).bin"
-		even
-
-Map_obj41_GHZ:	binclude	"mappings/sprite/obj41_GHZ.bin"
-		even
-Map_MovSpring:	binclude	"mappings/sprite/Wheel for the moving spring.bin"
-		even
-
 		include	"objects/0C Tilting platform.asm"
 		include	"objects/0D Labyrinth Flapdoor.asm"
 		include	"objects/DA Pull Chain.asm"
@@ -14867,9 +14856,15 @@ Map_Pri:	binclude	"mappings/sprite/Prison Capsule.bin"
 		even
 Map_obj40:	binclude	"mappings/sprite/Motobug.bin"
 		even
-Map_Newtron:	include	"mappings/sprite/Newtron.asm"			; $42
+Map_obj41:	binclude	"mappings/sprite/Spring.bin"
 		even
-Map_obj44:	include	"mappings/sprite/GHZ Edge Walls.asm"
+Map_obj41a:	binclude	"mappings/sprite/Spring (Yellow).bin"
+		even
+Map_MovSpring:	binclude	"mappings/sprite/Wheel for the moving spring.bin"
+		even
+Map_Newtron:	include		"mappings/sprite/Newtron.asm"			; $42
+		even
+Map_obj44:	include		"mappings/sprite/GHZ Edge Walls.asm"
 		even
 Map_Bump:	binclude	"mappings/sprite/Bumper.bin"			; $47
 		even

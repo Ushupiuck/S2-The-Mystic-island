@@ -3,6 +3,7 @@
 ; Flight/swimming, carry and normal CPU behaviors are adapted from skdisasm
 ; 73de97c6b55055bcb8089c1d55d006b02136f163. Stage-specific cutscenes stay out.
 ; ---------------------------------------------------------------------------
+
 Obj02:
 		clr.b	player_unfolding(a0)
 		clr.b	conveyor_applied(a0)

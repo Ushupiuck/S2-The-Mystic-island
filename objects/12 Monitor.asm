@@ -8,6 +8,7 @@ Monitor_ContactWidth	equ $1A
 Monitor_ContactHeight	equ $F
 Monitor_TopOffset	equ $10
 
+; ---------------------------------------------------------------------------
 ; Breaking the box gives its unused collision fields to a second draw header.
 ; The header has its own coordinates, flip and tile base. Its code long is
 ; only a draw-queue liveness check. $28-$2A stay zero so the shell has no
@@ -17,7 +18,6 @@ Monitor_IconLive	equ Monitor_Icon+code+3
 Monitor_IconStamp	equ Monitor_Icon+obXSub	; last update (icon X has no fraction)
 Monitor_IconVelY	equ objoff_40
 Monitor_IconHold	equ ob2ndRout		; reuse the falling flag after break
-
 ; ---------------------------------------------------------------------------
 ; Carriers validate the child's code pointer. A wheel runs this entry from
 ; the manager, while a platform positions its child before calling it.
@@ -98,45 +98,11 @@ Monitor_Solid:
 		; Each contact prepares its own inputs after any primary-player response.
 		lea	(v_player).w,a1
 		moveq	#status.player.on_object,d6
-		bsr.w	Monitor_SolidCharacter
+		bsr.s	Monitor_SolidCharacter
 		lea	(v_player2).w,a1
 		moveq	#status.sidekick.on_object,d6
-		bsr.w	Monitor_SolidCharacter
+		pea	Monitor_Animate(pc)
 
-; ---------------------------------------------------------------------------
-; All intact kinds blink at the same cadence, using their own icon frame.
-; ---------------------------------------------------------------------------
-Monitor_Animate:
-		move.b	obAnim(a0),d0
-		cmp.b	obPrevAni(a0),d0
-		beq.s	.tick
-		move.b	d0,obPrevAni(a0)
-		clr.w	obTimeFrame(a0)		; timer and animation index
-.tick:
-		subq.b	#1,obTimeFrame(a0)
-		bpl.s	Monitor_Draw
-		moveq	#0,d1
-		move.b	obAniFrame(a0),d1
-		move.b	#1,obTimeFrame(a0)
-		cmpi.b	#Monitor_BlinkFramesEnd-Monitor_BlinkFrames,d1
-		blo.s	.blink
-		clr.b	obAniFrame(a0)
-		moveq	#0,d1
-.blink:
-		addq.b	#1,d0			; type + 1 is the icon's frame
-		and.b	Monitor_BlinkFrames(pc,d1.w),d0
-		move.b	d0,obFrame(a0)
-		addq.b	#1,obAniFrame(a0)
-
-Monitor_Draw:
-		out_of_range2	Monitor_Cull
-		jmp	(MonitorArt_Draw).l
-
-; ---------------------------------------------------------------------------
-Monitor_BlinkFrames:
-		dc.b 0,$FF,$FF,0,$FF,$FF	; bare, icon, icon, repeated
-Monitor_BlinkFramesEnd:
-		even
 ; ---------------------------------------------------------------------------
 ; a1 is the actor and d6 selects that actor's rider bit. Initialize only the
 ; geometry the selected solid routine reads.
@@ -168,14 +134,47 @@ Monitor_SolidCharacter:
 		cmp.w	d5,d0
 		beq.w	SolidObject_Always_SingleCharacter
 .stale:		bclr	d6,obStatus(a0)
-.contact:	cmpi.b	#AniIDSonAni_Roll,obAnim(a1)
-		beq.s	.return
-		; Charging stays solid. A released roll breaks through TouchResponse.
-		moveq	#Monitor_ContactWidth,d1
+.contact:	moveq	#Monitor_ContactWidth,d1
 		moveq	#Monitor_ContactHeight,d2
-		bra.w	SolidObject_cont
+		cmpi.b	#AniIDSonAni_Roll,obAnim(a1)
+		bne.w	SolidObject_cont
+		; Charging stays solid. A released roll breaks through TouchResponse.
 .return:	rts
 
+; ---------------------------------------------------------------------------
+; All intact kinds blink at the same cadence, using their own icon frame.
+; ---------------------------------------------------------------------------
+Monitor_Animate:
+		move.b	obAnim(a0),d0
+		cmp.b	obPrevAni(a0),d0
+		beq.s	.tick
+		move.b	d0,obPrevAni(a0)
+		clr.w	obTimeFrame(a0)		; timer and animation index
+.tick:
+		subq.b	#1,obTimeFrame(a0)
+		bpl.s	Monitor_Draw
+		moveq	#0,d1
+		move.b	obAniFrame(a0),d1
+		move.b	#1,obTimeFrame(a0)
+		cmpi.b	#Monitor_BlinkFramesEnd-Monitor_BlinkFrames,d1
+		blo.s	.blink
+		moveq	#0,d1
+		move.b	d1,obAniFrame(a0)
+.blink:
+		addq.b	#1,d0			; type + 1 is the icon's frame
+		and.b	Monitor_BlinkFrames(pc,d1.w),d0
+		move.b	d0,obFrame(a0)
+		addq.b	#1,obAniFrame(a0)
+
+Monitor_Draw:
+		out_of_range2	Monitor_Cull
+		jmp	(MonitorArt_Draw).l
+
+; ---------------------------------------------------------------------------
+Monitor_BlinkFrames:
+		dc.b 0,$FF,$FF,0,$FF,$FF	; bare, icon, icon, repeated
+Monitor_BlinkFramesEnd:
+		even
 ; ---------------------------------------------------------------------------
 ; Detach riders and initialize the in-slot reward. The explosion is optional
 ; when the pool is full. Either kind of placement records the break.
@@ -408,19 +407,17 @@ Monitor_Rings:
 		move.w	#SndID_Ring,d0
 		jmp	(PlaySound).l
 ; ---------------------------------------------------------------------------
-
 ; Give both live players speed shoes, then change the shared tempo once.
 ; ---------------------------------------------------------------------------
 Monitor_Shoes:
 		movea.l	a1,a2
-		bsr.w	Monitor_GiveShoes
-		bsr.w	Monitor_GetPartner
+		bsr.s	Monitor_GiveShoes
+		bsr.s	Monitor_GetPartner
 		beq.s	.sound
-		bsr.w	Monitor_GiveShoes
+		bsr.s	Monitor_GiveShoes
 .sound:
 		moveq	#8,d0
 		jmp	(ChangeMusicTempo).l
-
 ; ---------------------------------------------------------------------------
 ; Grant speed shoes to the player in a2 without retriggering the audio.
 ; ---------------------------------------------------------------------------
@@ -433,14 +430,13 @@ Monitor_GiveShoes:
 ; ---------------------------------------------------------------------------
 Monitor_Shield:
 		movea.l	a1,a2
-		bsr.w	Monitor_GiveShield
-		bsr.w	Monitor_GetPartner
+		bsr.s	Monitor_GiveShield
+		bsr.s	Monitor_GetPartner
 		beq.s	.sound
-		bsr.w	Monitor_GiveShield
+		bsr.s	Monitor_GiveShield
 .sound:
 		move.w	#SndID_Shield,d0
 		jmp	(PlaySound).l
-
 ; ---------------------------------------------------------------------------
 ; Apply a shield to one player. Pickup sharing calls this once per live
 ; player; damage/death clear only the affected player's shield status.

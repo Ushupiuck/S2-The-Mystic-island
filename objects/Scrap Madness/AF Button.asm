@@ -28,34 +28,54 @@ SMZ_Button_Behavior:
 .active:
 		moveq	#27,d1
 		moveq	#5,d2
-		moveq	#6,d3			; keep the same foot row as the initial landing
+		moveq	#6,d3
 		move.w	obX(a0),d4
 		jsr	(SolidObject).l
-		moveq	#0,d0
-		move.w	obSubtype(a0),d0
-		andi.w	#15,d0
-		lea	(f_switch).w,a3
-		adda.w	d0,a3
-		clr.b	obFrame(a0)
+
 		move.b	obStatus(a0),d0
-		andi.b	#$18,d0
+		andi.b	#standing_mask,d0
 		beq.s	.off
-		tst.b	(a3)
-		bne.s	.on
+
+		tst.b	obFrame(a0)
+		bne.s	.on_display
+
+		; Newly pressed button
+		move.b	#1,obFrame(a0)
+		moveq	#$F,d0
+		and.w	obSubtype(a0),d0
+
+		lea	(f_switch_count).w,a1
+		addq.b	#1,(a1,d0.w)
+
+		lea	(f_switch).w,a1
+		bset	#0,(a1,d0.w)
+
 		move.w	#SndID_Blip,d0
 		jsr	(PlaySound_Special).l
-.on:		bset	#0,(a3)
-		move.b	#1,obFrame(a0)
+
+.on_display:
 		tst.w	Mount_parent(a0)
 		beq.s	.ordinary
 		jmp	(DisplaySprite).l
 ; ===========================================================================
 
-.off:		bclr	#0,(a3)
+.off:
+		tst.b	obFrame(a0)
+		beq.s	.off_display
+		clr.b	obFrame(a0)
+		moveq	#$F,d0
+		and.w	obSubtype(a0),d0
+		lea	(f_switch_count).w,a1
+		subq.b	#1,(a1,d0.w)
+		bne.s	.off_display
+		lea	(f_switch).w,a1
+		bclr	#0,(a1,d0.w)
+
+.off_display:
 		tst.w	Mount_parent(a0)
 		beq.s	.ordinary
 		jmp	(DisplaySprite).l
-; ---------------------------------------------------------------------------
+; ===========================================================================
 
 .ordinary:
 		jmp	(RememberState).l

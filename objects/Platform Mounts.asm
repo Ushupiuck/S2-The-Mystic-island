@@ -6,16 +6,16 @@
 ; touch-response identity; their manager entry only checks ownership. The body
 ; invokes their behavior once after positioning, independent of SST order.
 ; ---------------------------------------------------------------------------
-PlatformMount_settings = obWidth       ; byte: unused collision radius on Obj17/18
-PlatformMount_head = obAngle           ; word: unused angle on Obj18 only
-PlatformMount_count = obAniFrame       ; byte: number of mounted children
-PlatformMount_standing = obAnim        ; byte: riders supported by payloads
-PlatformMount_flags = obPrevAni        ; byte: bit 0 state loaded, bit 1 monitor used
-Mount_parent = objoff_44               ; word: owning Obj18
-Mount_next = objoff_46                 ; word: next child, at most two total
-Mount_x = objoff_48                    ; word: local X
-Mount_y = objoff_4A                    ; word: local Y, from physical platform top
-Mount_kind = objoff_4C                 ; word: 0 spring, 1 spikes, 2 monitor, 3 button
+PlatformMount_settings =	obWidth		; byte: unused collision radius on Obj17/18
+PlatformMount_head =		obAngle		; word: unused angle on Obj18 only
+PlatformMount_count =		obAniFrame	; byte: number of mounted children
+PlatformMount_standing =	obAnim		; byte: riders supported by payloads
+PlatformMount_flags =		obPrevAni	; byte: bit 0 state loaded, bit 1 monitor used
+Mount_parent =			objoff_44	; word: owning Obj18
+Mount_next =			objoff_46	; word: next child, at most two total
+Mount_x =			objoff_48	; word: local X
+Mount_y =			objoff_4A	; word: local Y, from physical platform top
+Mount_kind =			objoff_4C	; word: 0 spring, 1 spikes, 2 monitor, 3 button
 PlatformMount_Count = 22+MonitorType_Count
 
 ; MD placement loader: a0 placement, a1 SST. Preserve its free-slot counter d0.
@@ -37,8 +37,7 @@ PlatformMount_LoadSettings:
 		andi.w	#ObjectLayout_MountLowMask,d1
 		or.b	d1,d2
 		move.b	d2,PlatformMount_settings(a1)
-.return:
-		rts
+.return:	rts
 ; Mode 1 reply carries six mount bits above the two ordinary flip bits.
 PlatformMount_ApplyReply:
 		cmpi.l	#SwingingPtfm,code(a1)
@@ -53,8 +52,7 @@ PlatformMount_ApplyReply:
 .platform:
 		lsr.b	#2,d1
 		move.b	d1,PlatformMount_settings(a1)
-.return:
-		rts
+.return:	rts
 
 ; Mounted monitors use the membership check directly for their manager turn.
 PlatformMount_Codes:
@@ -74,11 +72,10 @@ PlatformMount_CheckChild:
 		lea	PlatformMount_Codes(pc),a2
 		move.l	(a2,d0.w),d0
 		cmp.l	code(a1),d0
-.return:
 		rts
 .invalid:
 		moveq	#1,d0
-		rts
+.return:	rts
 
 ; Child's ordinary manager entry. Real behavior is parent-driven exactly once.
 PlatformMount_Child:
@@ -88,23 +85,20 @@ PlatformMount_Child:
 		cmpi.l	#Plat_FallingIntangible,code(a1)
 		beq.s	.member
 		cmpi.l	#Platform_SuspendedBody,code(a1)
-		bne.s	.orphan
+		bne.w	PlatformMount_DeleteChild
 .member:
 		move.w	a0,d0
 		cmp.w	PlatformMount_head(a1),d0
-		beq.s	.return
+		beq.s	PlatformMount_CheckChild.return
 		movea.w	PlatformMount_head(a1),a2
 		move.w	a2,d1
-		beq.s	.orphan
+		beq.w	PlatformMount_DeleteChild
 		move.w	a1,d1
 		cmp.w	Mount_parent(a2),d1
-		bne.s	.orphan
+		bne.w	PlatformMount_DeleteChild
 		cmp.w	Mount_next(a2),d0
-		beq.s	.return
-.orphan:
+		beq.s	PlatformMount_CheckChild.return
 		bra.w	PlatformMount_DeleteChild
-.return:
-		rts
 
 ; Supported objects branch here only when their ordinary cull would unload.
 PlatformMount_CullChild:
@@ -342,12 +336,19 @@ PlatformMount_DeleteChild:
 		bne.s	.release
 		cmpi.l	#SMZ_Button,code(a0)
 		bne.s	.release
-		move.w	obSubtype(a0),d0
-		andi.w	#15,d0
+		tst.b	obFrame(a0)
+		beq.s	.release
+		clr.b	obFrame(a0)
+		moveq	#$F,d0
+		and.w	obSubtype(a0),d0
+		lea	(f_switch_count).w,a1
+		subq.b	#1,(a1,d0.w)
+		bne.s	.release
 		lea	(f_switch).w,a1
 		bclr	#0,(a1,d0.w)
+
 .release:
 		jsr	(ReleaseObjectRiders).l
 		cmpi.l	#PlatformMount_Child,code(a0)
-		beq.w	Monitor_Retire		; keep an in-flight monitor reward
+		beq.w	Monitor_Retire
 		jmp	(DeleteObject).l
