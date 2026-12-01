@@ -561,6 +561,11 @@ def placements(source, act):
 			inverted = sub != 0xFF if act == 1 else not (sub & 1)
 			if inverted:
 				y |= 0x4000
+			# Only these two 64px pits have ledges flush with the original
+			# spike tips. Recess the ordinary spikes to retain their clearance.
+			if act == 2 and (x, y) in ((0x0490, 0x00B0), (0x04B0, 0x00B0),
+												(0x0D90, 0x02B0), (0x0DB0, 0x02B0)):
+				y += 8
 			sub = path_flags
 		elif family == 'MechaBuObject':
 			assert sub in (0, 1) and variant in (0, 1)

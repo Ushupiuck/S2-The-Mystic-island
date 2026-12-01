@@ -198,7 +198,10 @@ Act 2's vertical door placements move the source Y up 16 pixels to anchor the
 [shared door](Objects.md#vertical-doors) at its closed seam. The original era
 masks and lamp sides carry through to the placement records.
 Act 2 keeps CD's primary, secondary and shared spike placements using the
-ordinary stationary arrangement `$00`. The source `$FB` secondary spikes face upward. The Past's two `$F8` placements at
+ordinary stationary arrangement `$00`. The source `$FB` secondary spikes face upward.
+The two 64-pixel pits at X `$0490/$04B0` and `$0D90/$0DB0` have
+spikes recessed eight pixels to preserve their original upper contact
+boundary without a special hitbox. All other spike coordinates are unchanged. The Past's two `$F8` placements at
 `$0A18,$03F0` and `$0C18,$03F0` reuse the 48-pixel static slab and
 are solid on the secondary path.
 Ordinary springs translate CD's direction/color bits and placement flips to
