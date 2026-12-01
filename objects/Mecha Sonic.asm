@@ -33,7 +33,6 @@ MS_jet2 = obSubtype              ; word: second jet; boss is event-spawned
 MS_parent = objoff_38            ; word: child -> validated MechaSonic owner
 MS_Fight = 4
 MS_Defeat = 5
-MS_RevealSeconds = 2		; hold the settled portrait before the entry dash
 MS_HitPoints = 16
 MS_CampRadius = $18             ; player centre within the rolling landing footprint
 MS_CampHeight = $100            ; detect before the descent reaches the player
@@ -147,21 +146,16 @@ MS_AwaitPortrait:
 		cmpi.b	#6,signpost_loaded(a1)
 		bne.w	MS_Return
 		tst.w	MS_timer(a0)
-		bne.s	.reveal_wait
-		; Arm only after the final portrait's complete DPLC is queued.
-		; One extra update allows its first DMA/VBlank before the full hold.
-		move.w	#MS_RevealSeconds*60+1,MS_timer(a0)
-		btst	#6,(v_megadrive).w
-		beq.w	MS_Return
-		move.w	#MS_RevealSeconds*50+1,MS_timer(a0)
+		bne.s	.camera_ready
+		; One update lets the queued portrait DMA reach VRAM.
+		; No artificial hold once the camera and portrait are ready.
+		move.w	#1,MS_timer(a0)
 		rts
 
-.reveal_wait:
+.camera_ready:
 		cmpi.w	#MS_ArenaY,(Camera_Y_pos).w
 		bne.w	MS_Return
 		cmpi.w	#MS_ArenaX,(Camera_X_pos).w
-		bne.w	MS_Return
-		subq.w	#1,MS_timer(a0)
 		bne.w	MS_Return
 	move.b	#3,MS_phase(a0)
 	move.b	#2,obFrame(a0)
