@@ -8,7 +8,8 @@ from pathlib import Path
 import argparse
 import json
 import struct
-from native_test_core import Native, UC_M68K_REG_A1, UC_M68K_REG_D7
+from native_test_core import (Native, UC_M68K_REG_A1, UC_M68K_REG_D1,
+	UC_M68K_REG_D2, UC_M68K_REG_D3, UC_M68K_REG_D7)
 
 ROOT = Path(__file__).resolve().parents[1]
 SENTINEL = 0x3579006F
@@ -185,6 +186,51 @@ def dango_native(a):
 			assert n.get(actor, 'obRoutine') == 2
 			cases.append(dict(subtype=subtype, actor=actor, facing=facing))
 	return cases
+
+
+def dango_step_native(a):
+	"""Exercise CD-style grounded movement with controlled terrain distances."""
+	n = Native(a.rom, a.listing)
+	s = n.s
+	body = s['v_lvlobjspace']
+	# The stubs preserve d3 so we can inspect the signed probe offset.
+	# Each wall stub sets a direction marker in d2 and loads a signed
+	# distance from a scratch SST field. The floor supplies another distance.
+	def distance_stub(field):
+		# move.w field(a0),d1; rts (MOVE sets N/Z from the distance)
+		return struct.pack('>HHH', 0x3228, s[field], 0x4E75)
+
+	n.cpu.mem_write(s['ObjHitWallRight'], bytes.fromhex('7401') + distance_stub('objoff_38'))
+	n.cpu.mem_write(s['ObjHitWallLeft'], bytes.fromhex('74FF') + distance_stub('objoff_38'))
+	n.cpu.mem_write(s['ObjHitFloor'], distance_stub('objoff_3A'))
+	n.start()
+	cases = 0
+	x, y = 0x0258F123, 0x01F04567
+	for width in (3, 14, 23):
+		for velocity in (-0x400, -0x60, -0x10, 0, 0x10, 0x60, 0x400):
+			for wall in (-1, 0, 1):
+				for floor in (-8, -7, 0, 6, 7):
+					n.put(body, 'obX', x, 4)
+					n.put(body, 'obY', y, 4)
+					n.put(body, 'obVelX', velocity, 2)
+					n.put(body, 'obVelY', 0x180, 2)  # must not affect grounded Y
+					n.put(body, 'obWidth', width)
+					n.put(body, 'obActWid', 31)  # deliberately unrelated render width
+					n.put(body, 'objoff_38', wall, 2)
+					n.put(body, 'objoff_3A', floor, 2)
+					n.act('MMZ_Dango_Step', body)
+					blocked = wall < 0 or not -7 <= floor < 7
+					direction = -1 if velocity < 0 else 1
+					assert n.cpu.reg_read(UC_M68K_REG_D2) & 0xFFFFFFFF == direction & 0xFFFFFFFF
+					assert n.cpu.reg_read(UC_M68K_REG_D3) & 0xFFFF == (direction * width) & 0xFFFF
+					assert n.cpu.reg_read(UC_M68K_REG_D1) & 0xFFFFFFFF == (0xFFFFFFFF if blocked else 0)
+					assert n.get(body, 'obX', 4) == (x if blocked else x + (velocity << 8))
+					assert n.get(body, 'obY', 4) == (y if blocked else y + (floor << 16))
+					assert n.get(body, 'obVelX', 2) == velocity & 0xFFFF
+					assert n.get(body, 'obVelY', 2) == 0x180
+					cases += 1
+	return dict(cases=cases, dynamic_radius=True, horizontal_only=True,
+		fractional_rollback=True, floor_tolerance=[-7, 6])
 
 
 def poh_bee_native(a):
@@ -467,7 +513,8 @@ def main():
 	p.add_argument('--system-directory', type=Path)
 	p.add_argument('--pal', action='store_true')
 	a = p.parse_args()
-	report = {'native': native(a), 'dango_native': dango_native(a), 'poh_bee_native': poh_bee_native(a)}
+	report = {'native': native(a), 'dango_native': dango_native(a),
+		'dango_step_native': dango_step_native(a), 'poh_bee_native': poh_bee_native(a)}
 	if a.core:
 		report['game'] = game(a)
 	a.output.parent.mkdir(parents=True, exist_ok=True)

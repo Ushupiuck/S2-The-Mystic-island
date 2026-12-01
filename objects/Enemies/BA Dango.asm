@@ -182,32 +182,42 @@ MMZ_Dango_Animate:
 		movea.l	MMZ_dango_anim(a0),a1
 		jmp	(AnimateSprite).l
 
-; Test the leading wall, then the floor. An obstruction rolls back the
-; fractional step as well as the integer coordinate.
+; ---------------------------------------------------------------------------
+; Grounded step, following CD's r7/r8 Dango movement routine.
+; Apply only X velocity (8.8 -> 16.16); probe the leading collision radius,
+; not the sprite bounds. Accept floor corrections from -7 through +6.
+; On failure subtract the same displacement, including the fractional X.
+; Returns d1 = 0 (clear) or -1 (blocked); callers test N.
+; ---------------------------------------------------------------------------
 MMZ_Dango_Step:
-		move.l	obX(a0),-(sp)
-		jsr	(SpeedToPos).l
-		moveq	#14,d3
+		move.w	obVelX(a0),d0
+		ext.l	d0
+		lsl.l	#8,d0
+		add.l	d0,obX(a0)
+		moveq	#0,d3
+		move.b	obWidth(a0),d3
 		tst.w	obVelX(a0)
 		bmi.s	.left
 		jsr	(ObjHitWallRight).l
 		bra.s	.floor
 .left:
-		moveq	#-14,d3
+		neg.w	d3
 		jsr	(ObjHitWallLeft).l
 .floor:
 		bmi.s	.blocked
 		jsr	(ObjHitFloor).l
-		addq.w	#7,d1
-		cmpi.w	#14,d1
+		move.w	d1,d0
+		addq.w	#7,d0
+		cmpi.w	#14,d0
 		bhs.s	.blocked
-		subq.w	#7,d1
 		add.w	d1,obY(a0)
-		addq.l	#4,sp
 		moveq	#0,d1
 		rts
 .blocked:
-		move.l	(sp)+,obX(a0)
+		move.w	obVelX(a0),d0
+		ext.l	d0
+		lsl.l	#8,d0
+		sub.l	d0,obX(a0)
 		moveq	#-1,d1
 		rts
 
