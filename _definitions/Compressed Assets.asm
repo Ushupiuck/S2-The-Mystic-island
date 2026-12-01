@@ -756,7 +756,7 @@ MCD_CompressedAssets:
 	dc.l Kospm_MTZBossWeapons,Kospm_MTZBossWeapons+$76A	; art/moduled kosinski/MTZ boss weapons.kospm
 	endif
 	if defined(Kospm_MechaEffects)
-	dc.l Kospm_MechaEffects,Kospm_MechaEffects+$110	; art/moduled kosinski/Mecha Sonic effects.kospm
+	dc.l Kospm_MechaEffects,Kospm_MechaEffects+$10C	; art/moduled kosinski/Mecha Sonic effects.kospm
 	endif
 	if defined(Kospm_MiniSonic)
 	dc.l Kospm_MiniSonic,Kospm_MiniSonic+$1A4	; art/moduled kosinski/Mini Sonic Continue.kospm

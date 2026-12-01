@@ -865,7 +865,10 @@ actors and an inactive companion do not trigger it. This borrows the super
 rematch's aimed rolling dive without importing its transformation or AI.
 
 The third consecutive damaging downward hit from above while Mecha is grounded
-queues one energy ball straight upward at four pixels per update. Side/underneath
+queues one energy ball straight upward at four pixels per update. The sprite
+uses S&K Mecha Sonic Extra frame `$0A` (solid sphere, tile `$53`), with two
+baked top-half tiles and vertically mirrored mappings; not the hollow ring
+from frame `$15`. Side/underneath
 hits and takeoff reset the count; flashing contacts never count as hits. Both
 actors contribute to the same streak. A full object pool retries the queued shot;
 the final defeating hit cannot fire one. Balls validate the owner, retire above

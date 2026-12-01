@@ -40,7 +40,7 @@ MS_CampMinDrop = $18            ; enough separation to commit the aimed dive
 MS_ArenaX	=	$1E40		; arena camera, independent of the approach height
 MS_ArenaY	=	$500
 MS_EntryRadius	=	$1F		; entry and standing frames share the same foot baseline
-MS_EnergyFrame = 8              ; compact copy of the rematch's energy ball
+MS_EnergyFrame = 8              ; S&K Extra frame $0A, solid energy sphere
 
 ; Called only after a crossing of subtype bit 1. A full pool retries without
 ; consuming the crossing or entering results. The sign owns its placement.
@@ -611,7 +611,6 @@ MS_EnergyBall:
 		sub.w	(Camera_Y_pos).w,d0
 		cmpi.w	#-$10,d0
 		blt.w	MS_Delete
-		bchg	#0,obRender(a0)
 		jmp	(DisplaySprite).l
 
 MS_CopyPalette:

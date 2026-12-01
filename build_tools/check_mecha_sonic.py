@@ -439,15 +439,21 @@ def game(args):
 
 	run();balls=objects('MS_EnergyBall');assert len(balls)==1
 	ball=balls[0];assert g.get(ball,'obVelY',2)==0xFC00 and not g.get(ball,'obVelX',2)
-	# Check its actual rendered tile bytes and hardware sprite-table entry.
+	# Pin the actual S&K solid sphere (Extra frame $0A, tile $53), not the
+	# hollow ring in frame $15. The two baked top tiles mirror vertically.
 	raw=(ROOT/'art/uncompressed/Mecha Sonic effects.unc').read_bytes()[22*32:24*32]
+	assert raw == bytes.fromhex('0000000000000bbb000bbaaa00baaa660baa66660ba66666ba666666ba66666600000000bbb00000aaabb00066aaab006666aab066666ab0666666ab666666ab')
+	maps=(ROOT/'mappings/sprite/Mecha Sonic effects.bin').read_bytes()
+	offset=int.from_bytes(maps[16:18],'big')
+	assert maps[offset:offset+14] == bytes.fromhex('0002f8040016fff800041016fff8')
 	assert bytes(g.vram[((g.s['ArtTile_MechaEffects']+22)*32+i)^1] for i in range(len(raw)))==raw
 	visible=False
 	for _ in range(4):
 		index=0
 		for _ in range(g.s['Sprite_Table_Max']):
 			address=g.s['Sprite_Table']+index*8
-			visible |= g.read(address+4,2)&2047==g.s['ArtTile_MechaEffects']+22
+			visible |= (g.read(address+4,2)&2047==g.s['ArtTile_MechaEffects']+22
+				and g.read(address+2)&15==4) # 2x1 horizontal sphere half
 			index=g.read(address+3)&127
 			if not index:break
 		if visible:break
