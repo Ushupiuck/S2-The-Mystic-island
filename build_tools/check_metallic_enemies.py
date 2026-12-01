@@ -8,7 +8,7 @@ from pathlib import Path
 import argparse
 import json
 import struct
-from native_test_core import (Native, UC_M68K_REG_A1, UC_M68K_REG_D1,
+from native_test_core import (Native, UC_M68K_REG_A1, UC_M68K_REG_D0, UC_M68K_REG_D1,
 	UC_M68K_REG_D2, UC_M68K_REG_D3, UC_M68K_REG_D7)
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -130,6 +130,7 @@ def dango_native(a):
 	s = n.s
 	body = s['v_lvlobjspace']
 	# Test state timing on level ground and cross the actual touch dispatcher.
+	n.cpu.mem_write(s['PlaySound'], bytes.fromhex('4E75'))
 	for label in ('ObjHitFloor', 'ObjHitWallLeft', 'ObjHitWallRight'):
 		n.cpu.mem_write(s[label], bytes.fromhex('72004E75'))
 	cases = []
@@ -178,11 +179,17 @@ def dango_native(a):
 			n.put(actor, 'obY', n.get(body, 'obY', 2)-8, 2)
 			n.put(actor, 'obAnim', s['AniIDSonAni_Roll'])
 			n.put(actor, 'obStatus', 6)
+			n.put(actor, 'obVelX', -0x600, 2)
+			n.put(body, 'obVelX', 0x100, 2)
 			n.act('Touch_Special', actor, regs={UC_M68K_REG_A1:body})
 			assert n.get(body, 'obRoutine') == s['MMZ_Dango_Rebounding']
 			assert 0 < n.get(actor, 'obVelX', 2) < 0x8000
 			assert n.get(actor, 'obVelY', 2) >= 0x8000
-			assert n.get(body, 'obVelX', 2) == (-n.get(actor, 'obVelX', 2)) & 0xFFFF
+			assert n.get(body, 'obVelX', 2) == 0xFA00
+			assert n.get(actor, 'obVelX', 2) == 0x400
+			assert n.get(actor, 'obVelY', 2) == 0xFE00
+			assert n.get(body, 'MMZ_dango_roll_delay') == 30
+			assert n.cpu.reg_read(UC_M68K_REG_D0) & 0xFFFF == s['SndID_SmallBumpers']
 			assert n.get(actor, 'obRoutine') == 2
 			cases.append(dict(subtype=subtype, actor=actor, facing=facing))
 	return cases
@@ -210,27 +217,91 @@ def dango_step_native(a):
 		for velocity in (-0x400, -0x60, -0x10, 0, 0x10, 0x60, 0x400):
 			for wall in (-1, 0, 1):
 				for floor in (-8, -7, 0, 6, 7):
-					n.put(body, 'obX', x, 4)
-					n.put(body, 'obY', y, 4)
-					n.put(body, 'obVelX', velocity, 2)
-					n.put(body, 'obVelY', 0x180, 2)  # must not affect grounded Y
-					n.put(body, 'obWidth', width)
-					n.put(body, 'obActWid', 31)  # deliberately unrelated render width
-					n.put(body, 'objoff_38', wall, 2)
-					n.put(body, 'objoff_3A', floor, 2)
-					n.act('MMZ_Dango_Step', body)
-					blocked = wall < 0 or not -7 <= floor < 7
-					direction = -1 if velocity < 0 else 1
-					assert n.cpu.reg_read(UC_M68K_REG_D2) & 0xFFFFFFFF == direction & 0xFFFFFFFF
-					assert n.cpu.reg_read(UC_M68K_REG_D3) & 0xFFFF == (direction * width) & 0xFFFF
-					assert n.cpu.reg_read(UC_M68K_REG_D1) & 0xFFFFFFFF == (0xFFFFFFFF if blocked else 0)
-					assert n.get(body, 'obX', 4) == (x if blocked else x + (velocity << 8))
-					assert n.get(body, 'obY', 4) == (y if blocked else y + (floor << 16))
-					assert n.get(body, 'obVelX', 2) == velocity & 0xFFFF
-					assert n.get(body, 'obVelY', 2) == 0x180
-					cases += 1
+					for angle in (0, 1, 0x10, 0x12, 0x7E, 0x80, 0x82, 0xEE, 0xF0):
+						n.write('Primary_Angle', angle)
+						n.put(body, 'obX', x, 4)
+						n.put(body, 'obY', y, 4)
+						n.put(body, 'obVelX', velocity, 2)
+						n.put(body, 'obVelY', 0x180, 2)  # must not affect grounded Y
+						n.put(body, 'obWidth', width)
+						n.put(body, 'obActWid', 31)  # deliberately unrelated render width
+						n.put(body, 'objoff_38', wall, 2)
+						n.put(body, 'objoff_3A', floor, 2)
+						n.act('MMZ_Dango_Step', body)
+						uphill = not angle & 1 and (0x10 < angle < 0x80 if velocity < 0 else 0x81 <= angle <= 0xEF)
+						blocked = wall < 0 or not -7 <= floor < 7 or uphill
+						direction = -1 if velocity < 0 else 1
+						assert n.cpu.reg_read(UC_M68K_REG_D2) & 0xFFFFFFFF == direction & 0xFFFFFFFF
+						assert n.cpu.reg_read(UC_M68K_REG_D3) & 0xFFFF == (direction * width) & 0xFFFF
+						assert n.cpu.reg_read(UC_M68K_REG_D1) & 0xFFFFFFFF == (0xFFFFFFFF if blocked else 0)
+						assert n.get(body, 'obX', 4) == (x if blocked else x + (velocity << 8))
+						assert n.get(body, 'obY', 4) == (y if blocked else y + (floor << 16))
+						assert n.get(body, 'obVelX', 2) == velocity & 0xFFFF
+						assert n.get(body, 'obVelY', 2) == 0x180
+						cases += 1
 	return dict(cases=cases, dynamic_radius=True, horizontal_only=True,
-		fractional_rollback=True, floor_tolerance=[-7, 6])
+		fractional_rollback=True, floor_tolerance=[-7, 6], slope_limits=True)
+
+
+def dango_air_native(a):
+	"""Loss of existing support, landing, and attack cooldown."""
+	n = Native(a.rom, a.listing)
+	s = n.s
+	body = s['v_lvlobjspace']
+	n.cpu.mem_write(s['ObjHitFloor'], struct.pack('>HHH', 0x3228, s['objoff_3A'], 0x4E75))
+	for label in ('ObjHitWallLeft', 'ObjHitWallRight'):
+		n.cpu.mem_write(s[label], bytes.fromhex('72004E75'))
+
+	def setup():
+		n.start()
+		n.write('Camera_X_pos', 440, 2)
+		n.put(body, 'code', s['MMZ_Dango'])
+		n.put(body, 'obStatus', 1)
+		n.put(body, 'obX', 600, 2)
+		n.put(body, 'obY', 500, 2)
+		n.act('MMZ_Dango', body)
+
+	for routine, air, height, anim, speed in (
+		(4, s['MMZ_Dango_FallingWalk'], 9, 0, 0x60),
+		(14, s['MMZ_Dango_FallingRoll'], 13, 3, 0x400),
+		(s['MMZ_Dango_Rebounding'], s['MMZ_Dango_FallingRoll'], 13, 4, 0x200)):
+		setup()
+		n.put(body, 'obRoutine', routine)
+		n.put(body, 'obHeight', height)
+		n.put(body, 'obAnim', anim)
+		n.put(body, 'obVelX', speed, 2)
+		n.put(body, 'obVelY', 0, 2)
+		n.put(body, 'objoff_3A', 12, 2)
+		x = n.get(body, 'obX', 4)
+		y = n.get(body, 'obY', 4)
+		n.act('MMZ_Dango_Run', body)
+		assert n.get(body, 'obRoutine') == air
+		assert n.get(body, 'obX', 4) == x + (speed << 8)
+		assert n.get(body, 'obVelY', 2) == s['Player_AirGravity']
+		n.act('MMZ_Dango_Run', body)
+		assert n.get(body, 'obRoutine') == air
+		assert n.get(body, 'obY', 4) == y + (s['Player_AirGravity'] << 8)
+		n.put(body, 'objoff_3A', 0, 2)
+		n.act('MMZ_Dango_Run', body)
+		assert n.get(body, 'obRoutine') == routine
+		assert n.get(body, 'obVelY', 2) == 0
+		assert n.get(body, 'obVelX', 2) == speed
+		assert n.get(body, 'obHeight') == height
+
+	setup()
+	n.put(body, 'obRoutine', 4)
+	n.put(body, 'MMZ_dango_roll_delay', 30)
+	for player in ('v_player', 'v_player2'):
+		n.put(player, 'obX', 664, 2)
+		n.put(player, 'obY', 500, 2)
+	for remaining in range(29, 0, -1):
+		n.act('MMZ_Dango_Run', body)
+		assert n.get(body, 'obRoutine') == 4
+		assert n.get(body, 'MMZ_dango_roll_delay') == remaining
+	n.act('MMZ_Dango_Run', body)
+	assert n.get(body, 'MMZ_dango_roll_delay') == 0
+	assert n.get(body, 'obRoutine') == 6
+	return dict(falling_states=3, cooldown_frames=30)
 
 
 def poh_bee_native(a):
@@ -514,7 +585,7 @@ def main():
 	p.add_argument('--pal', action='store_true')
 	a = p.parse_args()
 	report = {'native': native(a), 'dango_native': dango_native(a),
-		'dango_step_native': dango_step_native(a), 'poh_bee_native': poh_bee_native(a)}
+		'dango_step_native': dango_step_native(a), 'dango_air_native': dango_air_native(a), 'poh_bee_native': poh_bee_native(a)}
 	if a.core:
 		report['game'] = game(a)
 	a.output.parent.mkdir(parents=True, exist_ok=True)

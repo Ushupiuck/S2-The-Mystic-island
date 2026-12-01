@@ -5,7 +5,11 @@
 ; ===========================================================================
 
 MMZ_dango_anim = objoff_30
+MMZ_dango_roll_delay = objoff_34 ; byte; cooldown after uncurling
+MMZ_dango_air_return = objoff_34+1 ; byte; rolling/rebound state to resume
 MMZ_Dango_Rebounding = $16
+MMZ_Dango_FallingWalk = $18
+MMZ_Dango_FallingRoll = $1A
 
 ; ---------------------------------------------------------------------------
 ; Initialize fast/slow variants from subtype bit 0; suppress in Good Future.
@@ -17,6 +21,7 @@ MMZ_Dango:
 .setup:
 		move.l	#MMZ_Dango_Run,code(a0)
 		move.b	#2,obRoutine(a0)
+		clr.b	MMZ_dango_roll_delay(a0)
 		move.l	#Map_MMZ_Dango,obMap(a0)
 		lea	Ani_MMZ_Dango(pc),a1
 		btst	#0,obSubtype+1(a0)
@@ -39,6 +44,10 @@ MMZ_Dango:
 ; Dispatch the even routine values; then perform normal placement culling.
 ; ---------------------------------------------------------------------------
 MMZ_Dango_Run:
+		tst.b	MMZ_dango_roll_delay(a0)
+		beq.s	.dispatch
+		subq.b	#1,MMZ_dango_roll_delay(a0)
+.dispatch:
 		moveq	#0,d0
 		move.b	obRoutine(a0),d0
 		move.w	.states-2(pc,d0.w),d0
@@ -51,23 +60,56 @@ MMZ_Dango_Run:
 		dc.w MMZ_Dango_Roll-.states,MMZ_Dango_Uncurl-.states
 		dc.w MMZ_Dango_Animate-.states,MMZ_Dango_ResumeWalk-.states
 		dc.w MMZ_Dango_Rebound-.states
+		dc.w MMZ_Dango_FallWalk-.states,MMZ_Dango_FallRoll-.states
 
 ; ---------------------------------------------------------------------------
 ; Settle onto the floor, then enter walking state.
 ; ---------------------------------------------------------------------------
 MMZ_Dango_Fall:
-		addq.w	#1,obY(a0)
-		jsr	(ObjHitFloor).l
+		bsr.w	MMZ_Dango_AirStep
 		bpl.s	.return
-		add.w	d1,obY(a0)
 		move.b	#4,obRoutine(a0)
-		bra.s	MMZ_Dango_WalkSpeed
+		bra.w	MMZ_Dango_WalkSpeed
 .return:	rts
+
+; Lost current support (not merely a rejected forward step): retain horizontal
+; momentum, use the engine gravity, and resume the appropriate body state.
+MMZ_Dango_FallWalk:
+		bsr.s	MMZ_Dango_AirStep
+		bpl.w	MMZ_Dango_Animate
+		move.b	#4,obRoutine(a0)
+		bra.w	MMZ_Dango_Animate
+
+MMZ_Dango_FallRoll:
+		bsr.s	MMZ_Dango_AirStep
+		bpl.w	MMZ_Dango_Animate
+		move.b	MMZ_dango_air_return(a0),obRoutine(a0)
+		cmpi.b	#MMZ_Dango_Rebounding,obRoutine(a0)
+		beq.w	MMZ_Dango_Animate
+		move.b	#3,obAnim(a0)
+		bra.w	MMZ_Dango_Animate
+
+; Return N set on landing, clear while airborne. The floor probe uses the
+; current SST height, including the different standing/curled geometries.
+MMZ_Dango_AirStep:
+		jsr	(ObjectMoveAndFall).l
+		tst.w	obVelY(a0)
+		bmi.s	.airborne
+		jsr	(ObjHitFloor).l
+		bgt.s	.airborne
+		add.w	d1,obY(a0)
+		clr.w	obVelY(a0)
+		moveq	#-1,d1
+		rts
+.airborne:
+		moveq	#0,d1
+		rts
 
 ; ---------------------------------------------------------------------------
 ; Restore standing geometry and speed after the uncurl animation.
 ; ---------------------------------------------------------------------------
 MMZ_Dango_ResumeWalk:
+		move.b	#30,MMZ_dango_roll_delay(a0)
 		addq.w	#7,obY(a0)
 		move.b	#9,obHeight(a0)
 		move.b	#4,obRoutine(a0)
@@ -89,8 +131,13 @@ MMZ_Dango_SetSpeed:
 ; Check both players ahead; wind up when either is in the detection envelope.
 ; ---------------------------------------------------------------------------
 MMZ_Dango_Patrol:
+		jsr	(ObjHitFloor).l
+		cmpi.w	#2,d1
+		bgt.s	.fall
 		bsr.w	MMZ_Dango_Step
 		bmi.s	.reverse
+		tst.b	MMZ_dango_roll_delay(a0)
+		bne.w	MMZ_Dango_Animate
 		tst.w	(Debug_placement_mode).w
 		bne.w	MMZ_Dango_Animate
 		lea	(v_player).w,a1
@@ -103,6 +150,10 @@ MMZ_Dango_Patrol:
 		move.b	#6,obRoutine(a0)
 		move.b	#1,obAnim(a0)
 		bra.w	MMZ_Dango_Animate
+.fall:
+		move.b	#MMZ_Dango_FallingWalk,obRoutine(a0)
+		clr.w	obVelY(a0)
+		bra.w	MMZ_Dango_FallWalk
 .reverse:
 		bchg	#0,obStatus(a0)
 		neg.w	obVelX(a0)
@@ -143,7 +194,7 @@ MMZ_Dango_Curl:
 		move.b	#16,obHeight(a0)
 		move.b	#10,obRoutine(a0)
 		move.b	#2,obAnim(a0)
-		bra.s	MMZ_Dango_Animate
+		bra.w	MMZ_Dango_Animate
 
 ; ---------------------------------------------------------------------------
 ; Enable shell collision and select rolling speed for the variant.
@@ -167,8 +218,18 @@ MMZ_Dango_Rebound:
 		tst.w	obVelX(a0)
 		beq.s	MMZ_Dango_Uncurl
 MMZ_Dango_Roll:
-		bsr.s	MMZ_Dango_Step
+		jsr	(ObjHitFloor).l
+		cmpi.w	#2,d1
+		bgt.s	.fall
+		bsr.w	MMZ_Dango_Step
 		bpl.s	MMZ_Dango_Animate
+		bra.s	MMZ_Dango_Uncurl
+.fall:
+		move.b	obRoutine(a0),MMZ_dango_air_return(a0)
+		move.b	#MMZ_Dango_FallingRoll,obRoutine(a0)
+		move.b	#4,obAnim(a0)	; looping shell animation, no afRoutine
+		clr.w	obVelY(a0)
+		bra.w	MMZ_Dango_FallRoll
 ; ---------------------------------------------------------------------------
 ; Restore ordinary enemy contact and start the uncurl sequence.
 ; ---------------------------------------------------------------------------
@@ -187,6 +248,10 @@ MMZ_Dango_Animate:
 ; Apply only X velocity (8.8 -> 16.16); probe the leading collision radius,
 ; not the sprite bounds. Accept floor corrections from -7 through +6.
 ; On failure subtract the same displacement, including the fractional X.
+; Reject steep uphill angles before committing Y (Mania). The existing
+; floor request already returns Primary_Angle; odd values are special markers.
+; TODO: experimentally compare cosine-projected displacement against this
+; CD-style constant horizontal speed, in both subtypes and on real slopes.
 ; Returns d1 = 0 (clear) or -1 (blocked); callers test N.
 ; ---------------------------------------------------------------------------
 MMZ_Dango_Step:
@@ -210,6 +275,22 @@ MMZ_Dango_Step:
 		addq.w	#7,d0
 		cmpi.w	#14,d0
 		bhs.s	.blocked
+		move.b	(Primary_Angle).w,d0
+		btst	#0,d0
+		bne.s	.commit
+		tst.w	obVelX(a0)
+		bmi.s	.uphillLeft
+		cmpi.b	#$81,d0
+		blo.s	.commit
+		cmpi.b	#$EF,d0
+		bls.s	.blocked
+		bra.s	.commit
+.uphillLeft:
+		cmpi.b	#$10,d0
+		bls.s	.commit
+		cmpi.b	#$80,d0
+		blo.s	.blocked
+.commit:
 		add.w	d1,obY(a0)
 		moveq	#0,d1
 		rts
@@ -221,34 +302,82 @@ MMZ_Dango_Step:
 		moveq	#-1,d1
 		rts
 
-; The special touch type routes only a curled shell here. The ordinary
-; enemy response still handles upright contact and Tails's flight attack.
+; ---------------------------------------------------------------------------
+; Shell touch: retain the engine's rolling-status attack classification.
+; Mania-style momentum exchange: faster incoming movement can accelerate
+; the shell (minimum redirect speed 2 px/frame), then direct it away from
+; the player. Player rebound is separation / 4, in standard 8.8 velocity.
+; ---------------------------------------------------------------------------
 MMZ_Dango_Touch:
 		btst	#status.player.rolling,obStatus(a0)
 		bne.s	.bounce
+		cmpi.b	#AniIDSonAni_Spindash,obAnim(a0)
+		beq.s	.bounce
 		jmp	(Touch_Enemy).l
 .bounce:
-		move.w	obX(a0),d1
-		sub.w	obX(a1),d1
-		move.w	obY(a0),d2
-		sub.w	obY(a1),d2
-		jsr	(CalcAngle).l
-		jsr	(CalcSine).l
-		muls.w	#$700,d1
-		asr.l	#8,d1
-		muls.w	#$700,d0
-		asr.l	#8,d0
-		move.w	d1,obVelX(a0)
+		move.w	obVelX(a1),d2
+		move.w	obVelX(a0),d0
+		ble.s	.incomingLeft
+		cmp.w	d2,d0
+		ble.s	.separate
+		move.w	d0,d2
+		cmpi.w	#$200,d2
+		bge.s	.separate
+		move.w	#$200,d2
+		bra.s	.separate
+.incomingLeft:
+		cmp.w	d2,d0
+		bge.s	.separate
+		move.w	d0,d2
+		cmpi.w	#-$200,d2
+		ble.s	.separate
+		move.w	#-$200,d2
+.separate:
+		move.w	obX(a0),d0
+		sub.w	obX(a1),d0
+		beq.s	.shellSpeed
+		bmi.s	.playerLeft
+		tst.w	d2
+		bmi.s	.shellSpeed
+		neg.w	d2
+		bra.s	.shellSpeed
+.playerLeft:
+		tst.w	d2
+		bpl.s	.shellSpeed
+		neg.w	d2
+.shellSpeed:
+		move.w	d2,obVelX(a1)
+		beq.s	.playerBounce
+		bclr	#0,obStatus(a1)
+		tst.w	d2
+		bmi.s	.playerBounce
+		bset	#0,obStatus(a1)
+.playerBounce:
+		asl.w	#6,d0
+		move.w	d0,obVelX(a0)
+		move.w	d0,obInertia(a0)
+		move.w	obY(a0),d0
+		sub.w	obY(a1),d0
+		asl.w	#6,d0
 		move.w	d0,obVelY(a0)
-		neg.w	d1
-		move.w	d1,obVelX(a1)
 		bset	#status.player.in_air,obStatus(a0)
+		bset	#status.player.rolling,obStatus(a0)
 		bclr	#status.player.on_object,obStatus(a0)
 		bclr	#status.player.pushing,obStatus(a0)
 		clr.b	jumping(a0)
+		clr.b	spindash_flag(a0)
+		clr.w	spindash_counter(a0)
+		move.b	#AniIDSonAni_Roll,obAnim(a0)
+		cmpi.b	#MMZ_Dango_FallingRoll,obRoutine(a1)
+		bne.s	.groundedRebound
+		move.b	#MMZ_Dango_Rebounding,MMZ_dango_air_return(a1)
+		bra.s	.anim
+.groundedRebound:
 		move.b	#MMZ_Dango_Rebounding,obRoutine(a1)
+.anim:
 		move.b	#4,obAnim(a1)
-		rts
+		move.w	#SndID_SmallBumpers,d0
+		jmp	(PlaySound).l
 
 ; ---------------------------------------------------------------------------
 ; Animation scripts for the normal and slow variants.

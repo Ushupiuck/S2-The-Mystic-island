@@ -86,6 +86,7 @@ SoundIndex:
 	zSoundIndexEntry	Snd_MechaSpark,$70
 	zSoundIndexEntry	Snd_Thump,$70
 	zSoundIndexEntry	Snd_BossLaser,$70
+	zSoundIndexEntry	Snd_SmallBumpers,$70
 
 Snd_Jump:	include "sound/SFX/Jump.asm"
 Snd_Checkpoint:	include "sound/SFX/Checkpoint.asm"
@@ -174,4 +175,5 @@ Snd_MechaLand:	include "sound/SFX/MechaLand.asm"
 Snd_MechaSpark:	include "sound/SFX/MechaSpark.asm"
 Snd_Thump:	include "sound/SFX/Thump.asm"
 Snd_BossLaser:	include "sound/SFX/BossLaser.asm"
+Snd_SmallBumpers:	include "sound/SFX/SmallBumpers.asm"
 
