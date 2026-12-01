@@ -294,7 +294,8 @@ WheelCarrier:
 ; Validate the placement handle and current payload code. A spring is the only
 ; payload here whose constructor changes its manager pointer. Adopt exactly
 ; the orientation selected by this carrier's recipe, not an arbitrary object.
-; Z = valid; d0.l = live code on success. Preserve wall-probe d1.
+; Z = valid; d0.l = live code on success. Preserve wall-probe d1 and a1.
+; a2 is scratch on the one-time spring transition.
 WheelCarrier_CheckChild:
 		move.w	respawn_addr(a1),d0
 		cmp.w	respawn_addr(a0),d0
@@ -307,19 +308,23 @@ WheelCarrier_CheckChild:
 		moveq	#0,d0
 		move.b	obSubtype+1(a0),d0
 		andi.w	#$F,d0
-		cmpi.w	#5,d0
-		blo.s	.spring
+		cmpi.w	#WheelPayload_Count,d0
+		blo.s	.recipe
 		moveq	#0,d0		; invalid recipe falls back to red up spring
-.spring:
-		lsl.w	#2,d0
-		move.l	.states(pc,d0.w),d0
+.recipe:
+		mulu.w	#WheelPayload_size,d0
+		lea	(WheelPayloads).l,a2
+		adda.w	d0,a2
+		cmpi.l	#Springs,(a2)
+		bne.s	.return
+		move.w	6(a2),d0		; recipe's authored spring subtype
+		jsr	(Springs_GetConfig).l
+		move.l	(a2),d0
 		cmp.l	code(a1),d0
 		bne.s	.return
 		move.l	d0,wheel_type(a0)
-		cmp.l	code(a1),d0	; MOVE sets CCR; return Z for a valid transition
+		cmp.l	d0,d0		; return Z without changing the live code
 .return:	rts
-.states:
-		dc.l Springs_Up,Springs_Up,Springs_Horizontal,Springs_Horizontal,Springs_DiagonallyUp
 
 ; Routine, Y offset, subtype, facing flags, then the payload's collision box
 ; relative to its center (left/right/top/bottom). Right/bottom are exclusive.

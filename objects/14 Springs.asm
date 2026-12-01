@@ -28,11 +28,14 @@ Ani_MovSpring:	dc.w	.frame1-Ani_MovSpring
 ; Object 14 - springs
 ; ---------------------------------------------------------------------------
 
-; The manager executes the constructor once, then the selected orientation.
-Springs:
-		bsr.w	Springs_Init
-		bra.s	Springs_Draw
-
+Springs_Horizontal:
+		moveq	#19,d1
+		moveq	#15,d2
+		moveq	#16,d3
+		move.w	obX(a0),d4
+		lea	Springs_HorizontalActor(pc),a5
+		bsr.w	Springs_TestBoth
+		bsr.w	sub_E54C
 Springs_AnimateAndDraw:
 		lea	Ani_obj41(pc),a1
 		jsr	(AnimateSprite).l
@@ -47,63 +50,54 @@ Springs_Mounted:
 Springs_MountedBehavior:
 		tst.b	obRoutine(a0)
 		bne.w	Springs_Up
-		bsr.w	Springs_Init
-		move.l	#Springs_Mounted,code(a0)
-		bra.s	Springs_Draw
+		move.b	#2,obRoutine(a0)
+		pea	Springs_Draw(pc)
+		bra.s	Springs_Init_Common
 ; ============================================================================
+; Manager entry draws on the initialization frame. Direct init callers
+; receive the initialized SST without queuing a sprite.
+Springs:
+		pea	Springs_Draw(pc)
 Springs_Init:
+		move.w	obSubtype(a0),d0
+		bsr.s	Springs_GetConfig
+		move.l	(a2)+,code(a0)
+		move.b	(a2)+,obAnim(a0)
+		move.b	(a2)+,obFrame(a0)
+		move.b	(a2)+,d0
+		or.b	d0,obStatus(a0)
+		move.b	(a2),obRoutine(a0)
+		bra.s	Springs_Init_Common
+
+; d0.w = authored subtype; a2 = orientation record. Preserve d1 and a1.
+Springs_GetConfig:
+		andi.w	#$70,d0
+		cmpi.b	#$40,d0
+		bls.s	.valid
+		moveq	#0,d0		; undefined orientations default to upward
+.valid:
+		lsr.w	#1,d0		; orientation nibble -> eight-byte record
+		lea	Springs_Config(pc,d0.w),a2
+		rts
+
+; Manager entry, animation, mapping frame, status mask, orientation state.
+Springs_Config:
+		dc.l Springs_Up
+		dc.b 0,0,0,2
+		dc.l Springs_Horizontal
+		dc.b 2,3,0,4
+		dc.l Springs_Down
+		dc.b 0,6,2,6
+		dc.l Springs_DiagonallyUp
+		dc.b 4,7,0,8
+		dc.l Springs_DiagonallyDown
+		dc.b 4,$A,2,$A
+
+Springs_Init_Common:
 		move.l	#Map_obj41,obMap(a0)
 		move.w	#(Map_obj41_height<<8)|Map_obj41_width,height_pixels(a0)	; height & width
 		move.l	#($200<<16)|make_art_tile(ArtTile_Springs,0,0),obPriority(a0)	; priority & art
 		ori.b	#4,obRender(a0)
-		moveq	#$70,d0
-		and.b	obSubtype+1(a0),d0
-		lsr.b	#3,d0
-		addq.b	#2,d0
-		move.b	d0,obRoutine(a0)
-		move.w	Springs_Init_Subtypes-2(pc,d0.w),d0
-		jmp	Springs_Init_Subtypes(pc,d0.w)
-; ===========================================================================
-Springs_Init_Subtypes:
-		dc.w Springs_Init_Up-Springs_Init_Subtypes		; 0
-		dc.w Springs_Init_Horizontal-Springs_Init_Subtypes	; 2
-		dc.w Springs_Init_Down-Springs_Init_Subtypes		; 4
-		dc.w Springs_Init_DiagUp-Springs_Init_Subtypes		; 6
-		dc.w Springs_Init_DiagDown-Springs_Init_Subtypes	; 8
-; ===========================================================================
-Springs_Init_Up:
-		move.l	#Springs_Up,code(a0)
-		bra.s	Springs_Init_Common
-; ===========================================================================
-; loc_E258:
-Springs_Init_Horizontal:
-		move.l	#Springs_Horizontal,code(a0)
-		move.b	#2,obAnim(a0)
-		move.b	#3,obFrame(a0)
-		bra.s	Springs_Init_Common
-; ===========================================================================
-; loc_E284:
-Springs_Init_Down:
-		move.l	#Springs_Down,code(a0)
-		move.b	#6,obFrame(a0)
-		bset	#1,obStatus(a0)
-		bra.s	Springs_Init_Common
-; ===========================================================================
-; loc_E298:
-Springs_Init_DiagUp:
-		move.l	#Springs_DiagonallyUp,code(a0)
-		move.b	#4,obAnim(a0)
-		move.b	#7,obFrame(a0)
-		bra.s	Springs_Init_Common
-; ===========================================================================
-; loc_E2B2:
-Springs_Init_DiagDown:
-		move.l	#Springs_DiagonallyDown,code(a0)
-		move.b	#4,obAnim(a0)
-		move.b	#$A,obFrame(a0)
-		bset	#1,obStatus(a0)
-; loc_E2D0:
-Springs_Init_Common:
 		moveq	#2,d0
 		and.w	obSubtype(a0),d0
 		add.w	d0,d0
@@ -131,8 +125,7 @@ Springs_Up:
 		moveq	#9,d3
 		move.w	obX(a0),d4
 		lea	.actor(pc),a5
-		bsr.w	Springs_TestFaceBoth
-		bra.w	Springs_AnimateAndDraw
+		bra.w	Springs_TestFaceBoth
 .actor:
 		jsr	(PlatformObject_SingleCharacter).l
 		btst	d6,obStatus(a0)
@@ -201,16 +194,7 @@ Springs_FinishLaunch:
 		bra.s	Springs_PlaySound
 ; ===========================================================================
 ; loc_E3F4:
-Springs_Horizontal:
-		moveq	#19,d1
-		moveq	#15,d2
-		moveq	#16,d3
-		move.w	obX(a0),d4
-		lea	.actor(pc),a5
-		bsr.w	Springs_TestBoth
-		bsr.w	sub_E54C
-		bra.w	Springs_AnimateAndDraw
-.actor:
+Springs_HorizontalActor:
 		jsr	(SolidObject_Always_SingleCharacter).l
 		subq.w	#1,d4 ; S3&K side-contact result, including airborne actors
 		bne.s	.return
@@ -328,8 +312,7 @@ sub_E54C:
 ; loc_E606:
 Springs_Down:
 		lea	.actor(pc),a5
-		bsr.w	Springs_TestUndersideBoth
-		bra.w	Springs_AnimateAndDraw
+		bra.w	Springs_TestUndersideBoth
 .actor:
 		moveq	#0,d1
 		move.b	obActWid(a0),d1
@@ -367,8 +350,7 @@ Springs_DiagonallyUp:
 		moveq	#27,d1
 		move.w	obX(a0),d4
 		lea	.actor(pc),a5
-		bsr.w	Springs_TestFaceBoth
-		bra.w	Springs_AnimateAndDraw
+		bra.w	Springs_TestFaceBoth
 .actor:
 		move.l	obVelX(a1),-(sp)
 		lea	Springs_SlopeData_DiagUp(pc),a2
@@ -454,8 +436,7 @@ Springs_DiagonalLaunch:
 ; loc_E828:
 Springs_DiagonallyDown:
 		lea	.actor(pc),a5
-		bsr.w	Springs_TestUndersideBoth
-		bra.w	Springs_AnimateAndDraw
+		bra.w	Springs_TestUndersideBoth
 .actor:
 		moveq	#27,d1
 		move.l	obX(a1),d0
@@ -520,7 +501,10 @@ Springs_CheckUnderside:
 ; ===========================================================================
 ; Underside callbacks initialize their own geometry.
 ; Only the callback address must survive the primary actor.
+; Face/underside entries push the shared animation continuation once;
+; both early exits and the final actor's RTS reach it.
 Springs_TestUndersideBoth:
+		pea	Springs_AnimateAndDraw(pc)
 		tst.w	(Debug_placement_mode).w
 		bne.s	Springs_CheckUnderside.return
 		tst.b	(f_playerctrl).w
@@ -537,6 +521,7 @@ Springs_TestUndersideBoth:
 ; ===========================================================================
 ; Face contacts bypass the full-solid wall and crushing paths.
 Springs_TestFaceBoth:
+		pea	Springs_AnimateAndDraw(pc)
 		tst.w	(Debug_placement_mode).w
 		bne.s	Springs_CheckUnderside.return
 		tst.b	(f_playerctrl).w
