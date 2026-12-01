@@ -2092,7 +2092,6 @@ ArtTile_Spiker:			equ $520
 ArtTile_Gator:			equ $300
 ArtTile_Rhinobot:		equ $3C4
 ArtTile_Octus:			equ $38A
-ArtTile_Redz:			equ $500
 ArtTile_BFish:			equ $530
 ArtTile_Aquis:			equ $570
 ArtTile_Aquis_Child:		equ $4E0
