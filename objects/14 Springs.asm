@@ -54,21 +54,6 @@ Springs_MountedBehavior:
 		pea	Springs_Draw(pc)
 		bra.s	Springs_Init_Common
 ; ============================================================================
-; Manager entry draws on the initialization frame. Direct init callers
-; receive the initialized SST without queuing a sprite.
-Springs:
-		pea	Springs_Draw(pc)
-Springs_Init:
-		move.w	obSubtype(a0),d0
-		bsr.s	Springs_GetConfig
-		move.l	(a2)+,code(a0)
-		move.b	(a2)+,obAnim(a0)
-		move.b	(a2)+,obFrame(a0)
-		move.b	(a2)+,d0
-		or.b	d0,obStatus(a0)
-		move.b	(a2),obRoutine(a0)
-		bra.s	Springs_Init_Common
-
 ; d0.w = authored subtype; a2 = orientation record. Preserve d1 and a1.
 Springs_GetConfig:
 		andi.w	#$70,d0
@@ -93,6 +78,19 @@ Springs_Config:
 		dc.l Springs_DiagonallyDown
 		dc.b 4,$A,2,$A
 
+; Manager entry draws on the initialization frame. Direct init callers
+; receive the initialized SST without queuing a sprite.
+Springs:
+		pea	Springs_Draw(pc)
+Springs_Init:
+		move.w	obSubtype(a0),d0
+		bsr.s	Springs_GetConfig
+		move.l	(a2)+,code(a0)
+		move.b	(a2)+,obAnim(a0)
+		move.b	(a2)+,obFrame(a0)
+		move.b	(a2)+,d0
+		or.b	d0,obStatus(a0)
+		move.b	(a2),obRoutine(a0)
 Springs_Init_Common:
 		move.l	#Map_obj41,obMap(a0)
 		move.w	#(Map_obj41_height<<8)|Map_obj41_width,height_pixels(a0)	; height & width
