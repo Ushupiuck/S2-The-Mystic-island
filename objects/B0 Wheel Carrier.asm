@@ -23,13 +23,10 @@ WheelCarrier:
 		bne.s	.ready
 		move.b	#2,obRoutine(a0)
 		move.l	#Map_MovSpring,obMap(a0)
-		move.b	#Map_MovSpring_height,height_pixels(a0)
-		move.b	#Map_MovSpring_width,width_pixels(a0)
-		move.w	#ArtTile_Wheel,obGfx(a0)
+		move.w	#(Map_MovSpring_height<<8)|Map_MovSpring_width,height_pixels(a0)
+		move.l	#($200<<16)|ArtTile_Wheel,obPriority(a0)
 		move.b	#4,obRender(a0)
-		move.w	#$200,obPriority(a0)
-		move.b	#8,obWidth(a0)
-		move.b	#7,obHeight(a0)
+		move.w	#$0708,obHeight(a0)
 		move.w	#$180,obVelX(a0)
 		btst	#0,obStatus(a0)
 		beq.s	.patrol_setup
@@ -62,7 +59,11 @@ WheelCarrier:
 		move.w	obX(a0),wheel_home(a0)
 		bra.s	.mount
 .roll:
-		jsr	(ObjectMove).l
+		; Landing clears Y velocity; rolling only integrates horizontal speed.
+		move.w	obVelX(a0),d0
+		ext.l	d0
+		lsl.l	#8,d0
+		add.l	d0,obX(a0)
 		tst.b	wheel_limit(a0)
 		beq.s	.probe_roll
 		bsr.w	.limit_step
@@ -70,10 +71,10 @@ WheelCarrier:
 		bsr.w	.wall
 		bmi.s	.reverse
 		jsr	(ObjHitFloor).l
-		cmpi.w	#12,d1
-		bgt.s	.reverse
-		cmpi.w	#-12,d1
-		blt.s	.reverse
+		moveq	#12,d0
+		add.w	d1,d0
+		cmpi.w	#24,d0
+		bhi.s	.reverse
 		add.w	d1,obY(a0)
 		tst.b	wheel_turn(a0)
 		beq.s	.mount
@@ -106,9 +107,9 @@ WheelCarrier:
 		move.b	#1,wheel_spawned(a0)
 		bra.s	.position
 .carry:
-		movea.l	wheel_child(a0),a1
-		move.l	a1,d0
+		move.l	wheel_child(a0),d0
 		beq.s	.draw
+		movea.l	d0,a1
 		bsr.w	WheelCarrier_CheckChild
 		bne.s	.consumed
 		movea.l	a1,a2
@@ -121,13 +122,10 @@ WheelCarrier:
 		movea.l	a2,a1
 .position:
 		move.l	obX(a0),obX(a1)
-		moveq	#0,d0
+		move.l	obY(a0),obY(a1)
 		move.w	wheel_offset(a0),d0
-		swap	d0
-		add.l	obY(a0),d0
-		move.l	d0,obY(a1)
-		clr.w	obVelX(a1)
-		clr.w	obVelY(a1)
+		add.w	d0,obY(a1)
+		clr.l	obVelX(a1)
 		bra.s	.draw
 .consumed:
 		clr.l	wheel_child(a0)
@@ -163,9 +161,9 @@ WheelCarrier:
 .return:
 		rts
 .unload:
-		movea.l	wheel_child(a0),a1
-		move.l	a1,d0
+		move.l	wheel_child(a0),d0
 		beq.s	.delete
+		movea.l	d0,a1
 		bsr.w	WheelCarrier_CheckChild
 		bne.s	.delete
 		move.l	a0,-(sp)
@@ -198,9 +196,9 @@ WheelCarrier:
 		addq.w	#8,obY(a0)
 		tst.w	d1
 		bmi.w	.wallreturn
-		movea.l	wheel_child(a0),a1
-		move.l	a1,d0
+		move.l	wheel_child(a0),d0
 		beq.w	.wallreturn
+		movea.l	d0,a1
 		bsr.w	WheelCarrier_CheckChild
 		bne.w	.wallreturn
 		cmpi.l	#Monitor_Carried,d0
@@ -210,36 +208,32 @@ WheelCarrier:
 .payloadlive:
 		; Check the payload at its own height. Eight-pixel spacing also
 		; catches low overhangs that do not meet the wheels themselves.
-		movem.l	d7/a5-a6,-(sp)
+		movem.l	d5/d7/a5-a6,-(sp)
 		move.w	obY(a0),-(sp)
+		move.w	obY(a0),d0
+		add.w	wheel_offset(a0),d0
 		move.b	wheel_payload_y(a0),d7
 		ext.w	d7
-		add.w	wheel_offset(a0),d7
-		add.w	obY(a0),d7
-		move.b	wheel_payload_y+1(a0),d0
-		ext.w	d0
-		add.w	wheel_offset(a0),d0
-		add.w	obY(a0),d0
-		subq.w	#1,d0
-		movea.w	d0,a5
-		move.b	wheel_payload_x+1(a0),d0
+		add.w	d0,d7
+		move.b	wheel_payload_y+1(a0),d1
+		ext.w	d1
+		add.w	d0,d1
+		subq.w	#1,d1
+		movea.w	d1,a5
+		; Direction and horizontal offset are constant throughout this sweep.
+		lea	(ObjHitWallRight).l,a6
+		move.b	wheel_payload_x+1(a0),d5
 		tst.w	obVelX(a0)
 		bpl.s	.payloadside
-		move.b	wheel_payload_x(a0),d0
-		subq.b	#1,d0
+		lea	(ObjHitWallLeft).l,a6
+		move.b	wheel_payload_x(a0),d5
+		subq.b	#1,d5
 .payloadside:
-		ext.w	d0
-		movea.w	d0,a6
+		ext.w	d5
 .payloadwall:
 		move.w	d7,obY(a0)
-		move.w	a6,d3
-		tst.w	obVelX(a0)
-		bmi.s	.payloadleft
-		jsr	(ObjHitWallRight).l
-		bra.s	.payloadtested
-.payloadleft:
-		jsr	(ObjHitWallLeft).l
-.payloadtested:
+		move.w	d5,d3
+		jsr	(a6)
 		tst.w	d1
 		bmi.s	.payloadreturn
 		cmp.w	a5,d7
@@ -251,7 +245,7 @@ WheelCarrier:
 		bra.s	.payloadwall
 .payloadreturn:
 		move.w	(sp)+,obY(a0)
-		movem.l	(sp)+,d7/a5-a6
+		movem.l	(sp)+,d5/d7/a5-a6
 .wallreturn:
 		tst.w	d1
 		rts
@@ -309,7 +303,7 @@ WheelCarrier_CheckChild:
 		cmp.l	d0,d0		; return Z without changing the live code
 .return:	rts
 ; ===========================================================================
-; a0 = carrier; a2 = selected recipe. Preserve a1 and d1.
+; a0 = carrier; a2 = selected recipe. Scratch d0/d2; preserve a1/d1.
 WheelCarrier_GetRecipe:
 		moveq	#$F,d0
 		and.w	obSubtype(a0),d0
@@ -317,9 +311,12 @@ WheelCarrier_GetRecipe:
 		blo.s	.valid
 		moveq	#0,d0		; invalid recipe falls back to red up spring
 .valid:
-		mulu.w	#WheelPayload_size,d0
-		lea	WheelPayloads(pc),a2
-		adda.w	d0,a2
+		; Fourteen-byte records: (index * 8 - index) * 2.
+		move.w	d0,d2
+		lsl.w	#3,d0
+		sub.w	d2,d0
+		add.w	d0,d0
+		lea	WheelPayloads(pc,d0.w),a2
 		rts
 ; ===========================================================================
 ; Routine, Y offset, subtype, facing flags, then the payload's collision box
@@ -368,3 +365,6 @@ WheelPayloads:
 		dc.b 0,0; single S1 upward spike
 		dc.b	-4,4,-16,16
 WheelPayload_Count = (*-WheelPayloads)/WheelPayload_size
+		if WheelPayload_size<>14
+		fatal "Wheel payload lookup assumes fourteen-byte records."
+		endif

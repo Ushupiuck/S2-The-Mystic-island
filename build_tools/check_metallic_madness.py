@@ -773,6 +773,7 @@ def floor_wheel_native(args):
 				assert n.get(child,'obSubtype')==(2 if yellow else 0)
 				n.act('Springs', child)
 				assert n.get(child,'code')==n.s['Springs_Up']
+				n.put(a,'obYSub',0xA531,2) # preserve fractional Y while carrying
 				reached=set()
 				for _ in range(800):
 					old_x=n.get(a,'obX',4);run(a)
@@ -780,6 +781,8 @@ def floor_wheel_native(args):
 					assert (center-limit)<<16 <= x <= (center+limit)<<16
 					assert n.get(a,'obY',2)==599
 					assert n.get(child,'obX',4)==x
+					assert n.get(child,'obY',4)==(n.get(a,'obY',4)-(16<<16))&0xffffffff
+					assert n.get(child,'obVelX',4)==0
 					assert n.get(a,'wheel_type',4)==n.s['Springs_Up']
 					if x in ((center-limit)<<16,(center+limit)<<16):
 						reached.add(x)
