@@ -30,6 +30,7 @@ GoddessRings_Emit:
 		jsr	(FindFreeObj).l
 		jne	(MarkObjGone2).l
 		bsr.w	LostRing_Init
+		st.b	(v_ani3_time).w		; Keep shared lost-ring art animating through the last ring's lifetime.
 		move.w	obX(a0),obX(a1)
 		move.w	obY(a0),obY(a1)
 		addi.w	#24,obX(a1)
