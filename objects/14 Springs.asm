@@ -97,8 +97,12 @@ Springs_Init_Common:
 		moveq	#2,d0
 		and.w	obSubtype(a0),d0
 		add.w	d0,d0
+		cmpi.b	#8,obRoutine(a0)	; Diagonal up/down use normalized components.
+		blo.s	.loadStrength
+		addq.w	#8,d0
+.loadStrength:
 		move.l	Springs_Strengths(pc,d0.w),objoff_34(a0)
-		tst.b	d0
+		btst	#2,d0			; Color bit after scaling; ignore orientation offset.
 		beq.s	.return
 		move.l	#Map_obj41a,obMap(a0)
 .return:	rts
@@ -106,6 +110,9 @@ Springs_Init_Common:
 Springs_Strengths:
 		dc.l $F000F000	; Red: -$1000, -$1000
 		dc.l $F600F600	; Yellow: -$A00, -$A00
+Springs_DiagonalStrengths:
+		dc.l $F4B0F4B0	; Red: -$B50 per axis
+		dc.l $F8EEF8EE	; Yellow: -$712 per axis
 ; ===========================================================================
 ; loc_E302:
 Springs_Up:
