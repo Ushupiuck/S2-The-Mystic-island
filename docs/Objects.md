@@ -819,11 +819,12 @@ reuses the former unused P2 scroll-lock byte, so no RAM or SST sizes grow.
 The former HUD-tail signpost reservation is free again.
 
 SMZ2's trap spins from Eggman through its own mixed frames to Mecha's bust.
-After it settles and the final portrait DPLC is queued, one update allows
-the portrait's first DMA/VBlank. Mecha enters as soon as the arena camera
-has settled, with no additional warning delay on NTSC or PAL. Players retain
-control, and diagonal arrivals cannot start the dash at an intermediate
-camera height.
+After it settles and the final portrait DPLC is queued, allow its first
+DMA/VBlank and a half-second warning (30 NTSC / 25 PAL updates). The countdown
+runs concurrently with camera travel, not after it. Mecha starts his entry
+dash as soon as the warning has elapsed and the camera has settled, then
+smashes the sign on contact. Players retain control; diagonal arrivals cannot
+start the dash at an intermediate camera height.
 The act clock resumes for the fight; the normal sign-art approach loader is
 suppressed while the trap owns the arena, so it cannot repeatedly replace the
 boss PLC queue. Mecha enters from the right, breaks the existing sign into

@@ -45,6 +45,8 @@ MS_EnergyFrame = 8              ; first released laser frame (S&K Extra $0D)
 MS_CoreFrame = $16              ; standing frame $00 with the rematch's exposed core
 MS_CoreX = -7                   ; source muzzle, mirrored with Mecha's facing
 MS_CoreY = -2                   ; source -8 plus the standing chest's 6px shift
+MS_RevealTicksNTSC = 30          ; half-second portrait warning
+MS_RevealTicksPAL = 25
 
 ; Called only after a crossing of subtype bit 1. A full pool retries without
 ; consuming the crossing or entering results. The sign owns its placement.
@@ -150,12 +152,21 @@ MS_AwaitPortrait:
 		cmpi.b	#6,signpost_loaded(a1)
 		bne.w	MS_Return
 		tst.w	MS_timer(a0)
-		bne.s	.camera_ready
-		; One update lets the queued portrait DMA reach VRAM.
-		; No artificial hold once the camera and portrait are ready.
-		move.w	#1,MS_timer(a0)
-		rts
+		bne.s	.countdown
+		; Arm on the final portrait, not on camera arrival.
+		; Extra update covers the queued portrait DMA; 1 is the elapsed sentinel.
+		move.w	#MS_RevealTicksNTSC+1,MS_timer(a0)
+		btst	#6,(v_megadrive).w
+		beq.s	.armed
+		move.w	#MS_RevealTicksPAL+1,MS_timer(a0)
+.armed:		rts
 
+.countdown:
+		cmpi.w	#1,MS_timer(a0)
+		beq.s	.camera_ready
+		subq.w	#1,MS_timer(a0)
+		cmpi.w	#1,MS_timer(a0)
+		bhi.w	MS_Return
 .camera_ready:
 		cmpi.w	#MS_ArenaY,(Camera_Y_pos).w
 		bne.w	MS_Return
