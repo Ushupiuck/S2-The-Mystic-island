@@ -131,7 +131,7 @@ Checkpoint_Ball:
 		bne.s	.delete
 		subq.b	#1,Pole_timer(a0)
 		beq.s	.finish
-		addq.b	#1,Pole_phase(a0)
+		subq.b	#1,Pole_phase(a0)	; original checkpoint orbit direction
 		andi.b	#31,Pole_phase(a0)
 		moveq	#0,d0
 		move.b	Pole_phase(a0),d0
