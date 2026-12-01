@@ -1287,7 +1287,7 @@ def hazard_game(args):
 	return report
 
 
-def spike_beds_native(args):
+def spike_paths_native(args):
 	n = Native(args.rom, args.listing)
 	s = n.s
 	spike = s['v_lvlobjspace']
@@ -1302,13 +1302,15 @@ def spike_beds_native(args):
 		n.put(spike, 'code', s['Spikes'])
 		n.put(spike, 'obX', 600, 2)
 		n.put(spike, 'obY', 500, 2)
-		n.put(spike, 'obSubtype', 0xE0|flags)
+		n.put(spike, 'obSubtype', flags)
 		n.put(spike, 'obStatus', 2 if inverted else 0)
 		n.put(spike, 'obRender', 0x86 if inverted else 0x84)
 		n.act('Spikes', spike)
 		assert n.get(spike, 'obMap', 4) == s['Map_Obj36']
-		assert n.get(spike, 'obRoutine') == (8 if inverted else 10)
-		assert n.get(spike, 'obHeight') == 8
+		assert n.get(spike, 'obRoutine') == (6 if inverted else 2)
+		assert n.get(spike, 'obHeight') == 16
+		assert n.get(spike, 'obSubtype') == flags
+		assert n.get(spike, 'obColType') == 0
 		assert bool(n.get(spike, 'obGfx', 2) & 0x8000) == (flags == paths[1])
 		n.put(actor, 'obX', 600, 2)
 		n.put(actor, 'obHeight', radius)
@@ -1321,12 +1323,12 @@ def spike_beds_native(args):
 			for path in range(2):
 				matches = flags in (0, paths[path+1])
 				setup(flags, False, actor, radius, path)
-				n.put(actor, 'obY', 492-radius, 2)
+				n.put(actor, 'obY', 484-radius, 2)
 				n.put(actor, 'obVelY', 0x100, 2)
 				n.act('Spikes', spike)
 				assert n.get(actor, 'obRoutine') == (4 if matches else 2), (flags, actor, path, 'landing')
 				if not matches:
-					assert n.get(actor, 'obY', 2) == 492-radius
+					assert n.get(actor, 'obY', 2) == 484-radius
 					assert not (n.get(spike, 'obStatus') & bit)
 
 				setup(flags, False, actor, radius, path)
@@ -1338,13 +1340,22 @@ def spike_beds_native(args):
 				assert n.get(actor, 'obRoutine') == 2, (flags, actor, path, 'walk against side')
 				assert n.get(actor, 'obX', 2) == (627 if matches else 626)
 
-				for dense in (False, True):
-					setup(flags, True, actor, radius, path)
-					n.put(actor, 'obY', 522, 2)
-					n.write('Collision_response_list', 0xFFFF if dense else 2, 2)
-					n.cpu.mem_write((s['Collision_response_list'] & 0xFFFFFF)+2, struct.pack('>H', spike & 0xFFFF))
-					n.act('TouchResponse', actor)
-					assert n.get(actor, 'obRoutine') == (4 if matches else 2), (flags, actor, path, dense)
+				# The ordinary ceiling spike harms only on underside contact.
+				setup(flags, True, actor, radius, path)
+				bottom = 500+16+radius-5
+				n.put(actor, 'obY', bottom, 2)
+				n.put(actor, 'obVelY', -0x100, 2)
+				n.act('Spikes', spike)
+				assert n.get(actor, 'obRoutine') == (4 if matches else 2), (flags, actor, path, 'underside')
+				if not matches:
+					assert n.get(actor, 'obY', 2) == bottom
+
+				setup(flags, True, actor, radius, path)
+				n.put(actor, 'obY', 484-radius, 2)
+				n.put(actor, 'obVelY', 0x100, 2)
+				n.act('Spikes', spike)
+				assert n.get(actor, 'obRoutine') == 2, (flags, actor, path, 'safe backing')
+				assert bool(n.get(spike, 'obStatus') & bit) == matches
 
 	for actor, radius, bit in actors:
 		setup(paths[2], False, actor, radius, 0)
@@ -1354,8 +1365,28 @@ def spike_beds_native(args):
 		n.act('Spikes', spike)
 		assert n.get(actor, 'obStatus') & 10 == 2
 		assert not (n.get(spike, 'obStatus') & bit)
+	# Every real arrangement and movement dispatcher must retain the path byte.
+	configurations = 0
+	for arrangement in range(14):
+		for flags in paths:
+			for movement in range(4):
+				n.start()
+				n.put(spike, 'code', s['Spikes'])
+				n.put(spike, 'obX', 600, 2)
+				n.put(spike, 'obY', 500, 2)
+				n.put(spike, 'obSubtype', flags | arrangement << 4 | movement)
+				n.act('Spikes', spike)
+				assert n.get(spike, 'obFrame') == arrangement
+				assert n.get(spike, 'obSubtype') == flags | movement*2
+				assert bool(n.get(spike, 'obGfx', 2) & 0x8000) == (flags == paths[1])
+				n.act('MoveSpikes', spike)
+				assert n.get(spike, 'obX', 2) == 600 + (8 if movement == 2 else 0)
+				assert n.get(spike, 'obY', 2) == 500 + (8 if movement == 1 else 0)
+				assert n.get(spike, 'obSubtype') == flags | movement*2
+				configurations += 1
 	return {'floor_damage': True, 'floor_sides_safe': True, 'inverted_damage': True,
-		'collision_paths': 2, 'both_characters': True, 'off_path_riders_released': True}
+		'ceiling_backing_safe': True, 'configurations': configurations, 'collision_paths': 2,
+		'both_characters': True, 'off_path_riders_released': True}
 
 
 def seesaw_game(args):
@@ -1415,13 +1446,13 @@ def seesaw_game(args):
 	return dict(placements=traps, eras=4, actor_launches=24)
 
 
-def spike_beds_game(args):
+def spike_paths_game(args):
 	from check_object_course import boot_level
 	from check_rising_crushers import seek
 	from object_layout import decode
 	from genesis_test_core import Genesis
 
-	output = args.output/'spike-beds'
+	output = args.output/'spike-paths'
 	g = Genesis(args.core, args.rom, args.listing, output, args.pal, system_directory=args.system_directory)
 	initial = g.save()
 	s = g.s
@@ -1429,7 +1460,7 @@ def spike_beds_game(args):
 	report = []
 	for act, expected in ((1, 33), (2, 55)):
 		rows = [r for r in decode((ROOT/f'level/objects/LV0F_{act}.bin').read_bytes())
-			if r[2] == 0x15 and r[4] & 0xF0 == 0xE0]
+			if r[2] == 0x15 and r[4] & 0xFF == 0]
 		assert len(rows) == expected
 		for era, mask in enumerate((0x40, 0x20, 0x80, 0x80)):
 			g.restore(initial)
@@ -1447,8 +1478,9 @@ def spike_beds_game(args):
 				seek(g, x, max(132, y))
 				bed = next(slot for slot in slots if g.get(slot, 'code') == s['Spikes']
 					and g.get(slot, 'obX', 2) == x and g.get(slot, 'obY', 2) == y)
-				assert g.get(bed, 'obRoutine') == (8 if inverted else 10), (act, era, x, y)
-				assert g.get(bed, 'obHeight') == 8 and not g.read('v_errortype')
+				assert g.get(bed, 'obRoutine') == (6 if inverted else 2), (act, era, x, y)
+				assert g.get(bed, 'obHeight') == 16 and not g.read('v_errortype')
+				assert g.get(bed, 'obColType') == 0
 				assert bool(g.get(bed, 'obRender') & 2) == inverted
 				assert g.get(bed, 'obSubtype', 2) == subtype
 				assert bool(g.get(bed, 'obGfx', 2) & 0x8000) == bool(subtype & 0x1000 and not subtype & 0x800)
@@ -1474,7 +1506,7 @@ def main():
 	p.add_argument('--pal',action='store_true')
 	args=p.parse_args();args.output.mkdir(parents=True,exist_ok=True)
 	report=dict(native=native(args),placements=placement_native(args),ring_layouts=ring_layouts(args),
-		morphing_platform=morph_native(args),configured_saws=configured_saws(args),spike_beds=spike_beds_native(args))
+		morphing_platform=morph_native(args),configured_saws=configured_saws(args),spike_paths=spike_paths_native(args))
 	if args.source:
 		report['animations']=animation_checks(args)
 		report['platforms']=platform_native(args)
@@ -1486,7 +1518,7 @@ def main():
 		report['platform_game']=platform_game(args)
 		report['hazard_game']=hazard_game(args)
 		report['floor_wheel_game']=floor_wheel_game(args)
-		report['spike_beds_game']=spike_beds_game(args)
+		report['spike_paths_game']=spike_paths_game(args)
 		report['seesaws']=seesaw_game(args)
 	if args.before_rom or args.before_listing:
 		assert args.before_rom and args.before_listing,'Supply the matching ROM and listing together'

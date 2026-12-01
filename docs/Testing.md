@@ -415,9 +415,9 @@ all-era entrance at `$1880,$02D0`; the carry fixtures open its authored hatch
 and lower Sonic using the live carry update. `check_metallic_madness.py` also checks all eight
 ring tables, both pickup paths in MMZ2, time poles, all 21 timed bursts at
 each Past generator and crossing the finish signs inside their vertical
-corridors. Its spike bed fixtures check both characters' floor, side and
-inverted contacts on each
-collision path and visit each authored bed in both acts. The Act 2 terrain
+corridors. Its spike fixtures check both characters' floor, side and inverted
+contacts on each collision path, the safe ceiling-spike backing, path flags
+through every arrangement/movement dispatcher, and every authored spike in both acts. The Act 2 terrain
 check samples all six Past panel frames in VRAM and the rendered panel at
 `$0730,$0050`. The MMZ2 laser fixtures visit all five emitters in the 18
 placements across eras. They transform Sonic, solo Tails and controller-2

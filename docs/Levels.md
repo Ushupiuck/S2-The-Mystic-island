@@ -179,7 +179,7 @@ in the act even though they share the rotating door's `$0A` slot.
 | Automatic pipe / steering junction | `$AB` | 0 | 41 |
 | Running disc | `$A1` | 0 | 11 |
 | Invisible block | `$AC` | 0 | 14 |
-| Shallow spike bed | `$15` | 33 | 55 |
+| Stationary spikes | `$15` | 33 | 55 |
 | Size-changing laser | `$BF` | 0 | 5 |
 
 In each act the Past generator has a solid body and a larger attack hitbox.
@@ -197,8 +197,11 @@ moving yellow-up spring to carrier preset 1 (preset 2 is sideward here).
 Act 2's vertical door placements move the source Y up 16 pixels to anchor the
 [shared door](Objects.md#vertical-doors) at its closed seam. The original era
 masks and lamp sides carry through to the placement records.
-Act 2 keeps CD's primary, secondary and shared spike beds. The `$FB`
-secondary beds face upward. The Past's two `$F8` placements at
+Act 2 keeps CD's primary, secondary and shared spike placements using the
+ordinary stationary arrangement `$00`. The source `$FB` secondary spikes face upward.
+The two 64-pixel pits at X `$0490/$04B0` and `$0D90/$0DB0` have
+spikes recessed eight pixels to preserve their original upper contact
+boundary without a special hitbox. All other spike coordinates are unchanged. The Past's two `$F8` placements at
 `$0A18,$03F0` and `$0C18,$03F0` reuse the 48-pixel static slab and
 are solid on the secondary path.
 Ordinary springs translate CD's direction/color bits and placement flips to

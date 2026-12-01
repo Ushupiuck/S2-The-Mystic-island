@@ -428,16 +428,15 @@ Act-2 source placements, including facing and era masks. Both forms are
 available in both MMZ Debug lists and SonLVL definitions; the existing shared
 48-tile Mecha-Bu bank is reused without another art copy or PLC.
 
-### Shallow spike beds
+### Shared spike collision paths
 
-Subtype arrangement `$E0` on shared object `$15` is a stationary 32-pixel bed
-with an 8-pixel collision radius in Y. A floor bed hurts a rider on top
-through the shared spike routine. Y flip selects an inverted bed with
-12-by-16 half-size touch damage and per-actor solid backing outside the
-32-pixel Y band. Both poses accept the shared collision-path flags
-`$1000` (filter) and `$0800` (secondary), tested per player. A player
-switching away from the bed's path loses its support. Floor beds deal
-damage on landing. Their sides can block a grounded player safely.
+All fourteen S1/S3&K spike arrangements on object `$15` use their ordinary
+solid dimensions and directional contact damage. The high-byte path flags
+`$1000` (filter) and `$0800` (secondary) apply independently of arrangement,
+movement and placement flips. Collision and rider release are evaluated for
+each player; primary-only objects draw in front of the path cover. The MMZ
+layouts use stationary arrangement `$00` with their original path and era
+flags. The former shallow `$E0` arrangement is no longer used.
 
 ### Size-changing lasers
 
@@ -459,7 +458,7 @@ and persistence rules.
 The compound crusher (`$BD`) at `$1A80,$010C` remains overhead until
 either actor reaches the shaft below it. The panels lower half a pixel per
 update and each stops against the terrain on its own floor probe. The two
-end panels use the same solid backing as the inverted spike beds. Their
+end panels retain their dedicated backing collision. Their
 undersides have separate damage boxes that retire when their panel lands.
 
 The main placement releases four more groups at 300, 600, 840 and 1080

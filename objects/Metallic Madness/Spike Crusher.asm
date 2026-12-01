@@ -161,8 +161,33 @@ MMZ_SpikeCrusher_MovePanel:
 		st	spikecrusher_landed(a0)
 		rts
 
+; Preserve the crusher's existing backing collision, independently of Spikes.
 MMZ_SpikeCrusher_Solid:
-		jmp	(Spike_BackSolidPair).l
+		lea	(v_player).w,a1
+		moveq	#3,d6
+		bsr.s	.backing
+		lea	(v_player2).w,a1
+		moveq	#4,d6
+.backing:
+		tst.l	code(a1)
+		beq.s	.return
+		jsr	(Object_MatchesPath).l
+		jne	(SolidObject_IgnoreActor).l
+		move.w	obY(a1),d0
+		sub.w	obY(a0),d0
+		addi.w	#31,d0
+		cmpi.w	#63,d0
+		blo.s	.release
+		moveq	#0,d1
+		move.b	obActWid(a0),d1
+		addi.w	#sonic_solid_width,d1
+		moveq	#8,d2
+		moveq	#9,d3
+		move.w	obX(a0),d4
+		jmp	(SolidObject.sub_F456).l
+.release:
+		jmp	(ReleaseObjectRider).l
+.return:	rts
 
 ; Carry means the active player or partner lies in [left,right) and below
 ; the threshold. Inactive, carried and placement-mode players cannot start it.
