@@ -2052,11 +2052,13 @@ ArtTile_Art_EHZPulseBall:	equ $39C
 ArtTile_EHZ_Static_End:		equ $3F0	; foreground/background staging limit
 ArtTile_Waterfall:		equ $400
 ArtTile_EHZ_Bridge:		equ $418
-ArtTile_Buzzer:			equ $420
+ArtTile_Buzzer:			equ ArtTile_Moto_Bug+$1D ; 28 tiles after Moto Bug
 ArtTile_Buzzer_Fireball:	equ $3BE	; Actually unused
-ArtTile_Snail:			equ $43C
-ArtTile_Masher:			equ $456
-ArtTile_EHZ_Seesaw:		equ $46C	; 62 tiles; ends at $4AA, below springs
+ArtTile_Masher:			equ ArtTile_Buzzer+$1C ; 22 tiles
+ArtTile_EHZ_Seesaw:		equ ArtTile_Masher+$16 ; 62 tiles; ends at $4AD, below fireball art
+	if ArtTile_EHZ_Seesaw+$3E>ArtTile_Fireball
+		fatal "EHZ badnik and seesaw art overlaps fireballs."
+	endif
 ArtTile_Art_EHZMountains:	equ $500
 
 ; EHZ boss

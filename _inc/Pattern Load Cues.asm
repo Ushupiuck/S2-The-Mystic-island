@@ -575,7 +575,6 @@ PLC_EHZ1_Main_End:	plccheck PLC_EHZ1_Main,ActPLC_Main_Reserve
 
 PLC_EHZ1_Extra:		dc.w (PLC_EHZ1_Extra_End-PLC_EHZ1_Extra-2)/6-1
 		plcm	Nem_Buzzer,	ArtTile_Buzzer
-		plcm	Nem_Snail,	ArtTile_Snail
 		plcm	Nem_Masher,	ArtTile_Masher
 PLC_EHZ1_Extra_End:	plccheck PLC_EHZ1_Extra,0
 
@@ -592,7 +591,6 @@ PLC_EHZ2_Main_End:	plccheck PLC_EHZ2_Main,ActPLC_Main_Reserve
 
 PLC_EHZ2_Extra:		dc.w (PLC_EHZ2_Extra_End-PLC_EHZ2_Extra-2)/6-1
 		plcm	Nem_Buzzer,	ArtTile_Buzzer
-		plcm	Nem_Snail,	ArtTile_Snail
 		plcm	Nem_Masher,	ArtTile_Masher
 PLC_EHZ2_Extra_End:	plccheck PLC_EHZ2_Extra,0
 
@@ -609,7 +607,6 @@ PLC_EHZ3_Main_End:	plccheck PLC_EHZ3_Main,ActPLC_Main_Reserve
 
 PLC_EHZ3_Extra:		dc.w (PLC_EHZ3_Extra_End-PLC_EHZ3_Extra-2)/6-1
 		plcm	Nem_Buzzer,	ArtTile_Buzzer
-		plcm	Nem_Snail,	ArtTile_Snail
 		plcm	Nem_Masher,	ArtTile_Masher
 PLC_EHZ3_Extra_End:	plccheck PLC_EHZ3_Extra,0
 
@@ -626,7 +623,6 @@ PLC_EHZ4_Main_End:	plccheck PLC_EHZ4_Main,ActPLC_Main_Reserve
 
 PLC_EHZ4_Extra:		dc.w (PLC_EHZ4_Extra_End-PLC_EHZ4_Extra-2)/6-1
 		plcm	Nem_Buzzer,	ArtTile_Buzzer
-		plcm	Nem_Snail,	ArtTile_Snail
 		plcm	Nem_Masher,	ArtTile_Masher
 PLC_EHZ4_Extra_End:	plccheck PLC_EHZ4_Extra,0
 
@@ -1792,6 +1788,7 @@ PLCKosM_AWZ4_End
 PLCKosM_EHZ1:	plrKosMlistheader
 	plreqKosM	ArtTile_Fireball, Kospm_Fireballs
 	plreqKosM	ArtTile_FireballMaker, Kospm_FireballMaker
+	plreqKosM	ArtTile_Moto_Bug, Kospm_Motobug
 PLCKosM_EHZ1_End
 
 ; ---------------------------------------------------------------------------
@@ -1799,6 +1796,7 @@ PLCKosM_EHZ1_End
 PLCKosM_EHZ2:	plrKosMlistheader
 	plreqKosM	ArtTile_Fireball, Kospm_Fireballs
 	plreqKosM	ArtTile_FireballMaker, Kospm_FireballMaker
+	plreqKosM	ArtTile_Moto_Bug, Kospm_Motobug
 PLCKosM_EHZ2_End
 
 ; ---------------------------------------------------------------------------
@@ -1806,6 +1804,7 @@ PLCKosM_EHZ2_End
 PLCKosM_EHZ3:	plrKosMlistheader
 	plreqKosM	ArtTile_Fireball, Kospm_Fireballs
 	plreqKosM	ArtTile_FireballMaker, Kospm_FireballMaker
+	plreqKosM	ArtTile_Moto_Bug, Kospm_Motobug
 PLCKosM_EHZ3_End
 
 ; ---------------------------------------------------------------------------
@@ -1813,6 +1812,7 @@ PLCKosM_EHZ3_End
 PLCKosM_EHZ4:	plrKosMlistheader
 	plreqKosM	ArtTile_Fireball, Kospm_Fireballs
 	plreqKosM	ArtTile_FireballMaker, Kospm_FireballMaker
+	plreqKosM	ArtTile_Moto_Bug, Kospm_Motobug
 PLCKosM_EHZ4_End
 
 ; ---------------------------------------------------------------------------

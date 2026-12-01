@@ -7065,7 +7065,6 @@ Obj1A_Conf_HPZ:
 		include	"objects/Enemies/40 Moto Bug.asm"
 		include	"objects/Enemies/42 Newtron.asm"
 		include	"objects/Enemies/4B Buzzer.asm"
-		include	"objects/Enemies/54 Snailbot.asm"
 		include	"objects/Enemies/60 Caterkiller.asm"
 		include	"objects/Enemies/61 Crabmeat.asm"
 		include	"objects/Enemies/62 Basaran.asm"
@@ -7296,7 +7295,7 @@ ptr_Obj50:		dc.l Obj50		; Seahorse/Aquis from HPZ
 ptr_Obj51:		dc.l Obj51		; Skyhorse from HPZ
 ptr_Obj52:		dc.l Piranha		; Piranha from HPZ
 ptr_Obj53:		dc.l Obj53		; Empty
-ptr_Obj54:		dc.l Obj54		; Snail badnik from EHZ
+ptr_Obj54:		dc.l ObjNull		; Free: retired Snailbot
 ptr_Obj55:		dc.l EHZBoss		; Sonic 2 final EHZ boss
 ptr_Obj56:		dc.l ObjNull		; Free: prototype EHZ boss part 2
 ptr_Obj57:		dc.l ObjNull		; Free: prototype EHZ boss part 3
@@ -12919,8 +12918,6 @@ Nem_MBubbler:	binclude	"art/nemesis/Enemy Bubbler's Mother.nem"
 		even
 Nem_Bubbler:	binclude	"art/nemesis/Enemy Bubbler.nem"
 		even
-Nem_Snail:	binclude	"art/nemesis/Enemy Snail.nem"
-		even
 Nem_Crawl:	binclude	"art/nemesis/Enemy Crawl.nem"
 		even
 Nem_Masher:	binclude	"art/nemesis/Enemy Masher.nem"
@@ -14867,8 +14864,6 @@ Map_Rhinobot:	binclude	"mappings/sprite/Rhinobot.bin"			; $4D
 Map_Splats:	binclude	"mappings/sprite/Splats.bin"			; $4F
 		even
 Map_Piranha:	binclude	"mappings/sprite/Piranha.bin"			; $52
-		even
-Map_Snailbot:	binclude	"mappings/sprite/obj54.bin"
 		even
 Map_obj5E:	binclude	"mappings/sprite/obj5E_a.bin"
 		even

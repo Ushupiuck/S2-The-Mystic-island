@@ -235,7 +235,7 @@ Debug_EHZ:	dc.w (Debug_EHZ_End-Debug_EHZ-2)/DebugEntry_size
 	dbug	Map_Obj3C,		Obj3C,			0,				3,			make_art_tile(ArtTile_Level,2,0)
 	dbug	Map_obj5E,		Obj5E,			0,				0,			make_art_tile(ArtTile_EHZ_Seesaw,0,0)
 	dbug	Map_Buzzer,		Obj4B,			0,				0,			make_art_tile(ArtTile_Buzzer,0,0)
-	dbug	Map_Snailbot,		Obj54,			0,				0,			make_art_tile(ArtTile_Snail,0,0)
+	dbug	Map_obj40,		MotoBug,		0,				0,			make_art_tile(ArtTile_Moto_Bug,0,0)
 	dbug	Map_Obj2B,		Obj2B,			3,				0,			make_art_tile(ArtTile_Masher,0,0)
 	dbug	Map_Obj2B,		Obj2B,			4,				0,			make_art_tile(ArtTile_Masher,0,0)
 	dbug	Map_GiantRing,		GiantRing,		0,				0,			make_art_tile(ArtTile_Giant_Ring,1,0)
