@@ -28,20 +28,36 @@ Ani_MovSpring:	dc.w	.frame1-Ani_MovSpring
 ; Object 14 - springs
 ; ---------------------------------------------------------------------------
 
-Springs_Horizontal:
-		moveq	#19,d1
-		moveq	#15,d2
-		moveq	#16,d3
-		move.w	obX(a0),d4
-		lea	Springs_HorizontalActor(pc),a5
-		bsr.w	Springs_TestBoth
-		bsr.w	sub_E54C
-Springs_AnimateAndDraw:
-		lea	Ani_obj41(pc),a1
-		jsr	(AnimateSprite).l
-Springs_Draw:
-		out_of_range2	PlatformMount_CullChild
-		bra.w	DisplaySprite
+; Manager entry draws on the initialization frame. Direct init callers
+; receive the initialized SST without queuing a sprite.
+Springs:
+		pea	Springs_Draw(pc)
+Springs_Init:
+		move.w	obSubtype(a0),d0
+		bsr.s	Springs_GetConfig
+		move.l	(a2)+,code(a0)
+		move.b	(a2)+,obAnim(a0)
+		move.b	(a2)+,obFrame(a0)
+		move.b	(a2)+,d0
+		or.b	d0,obStatus(a0)
+		move.b	(a2),obRoutine(a0)
+Springs_Init_Common:
+		move.l	#Map_obj41,obMap(a0)
+		move.w	#(Map_obj41_height<<8)|Map_obj41_width,height_pixels(a0)	; height & width
+		move.l	#($200<<16)|make_art_tile(ArtTile_Springs,0,0),obPriority(a0)	; priority & art
+		ori.b	#4,obRender(a0)
+		moveq	#2,d0
+		and.w	obSubtype(a0),d0
+		add.w	d0,d0
+		cmpi.b	#8,obRoutine(a0)	; Diagonal up/down use normalized components.
+		blo.s	.loadStrength
+		addq.w	#8,d0
+.loadStrength:
+		move.l	Springs_Strengths(pc,d0.w),objoff_34(a0)
+		btst	#2,d0			; Color bit after scaling; ignore orientation offset.
+		beq.s	.return
+		move.l	#Map_obj41a,obMap(a0)
+.return:	rts
 
 ; Platform mounts are parent-driven. Their manager turn only validates
 ; ownership; the parent initializes or runs the vertical spring once.
@@ -78,37 +94,6 @@ Springs_Config:
 		dc.l Springs_DiagonallyDown
 		dc.b 4,$A,2,$A
 
-; Manager entry draws on the initialization frame. Direct init callers
-; receive the initialized SST without queuing a sprite.
-Springs:
-		pea	Springs_Draw(pc)
-Springs_Init:
-		move.w	obSubtype(a0),d0
-		bsr.s	Springs_GetConfig
-		move.l	(a2)+,code(a0)
-		move.b	(a2)+,obAnim(a0)
-		move.b	(a2)+,obFrame(a0)
-		move.b	(a2)+,d0
-		or.b	d0,obStatus(a0)
-		move.b	(a2),obRoutine(a0)
-Springs_Init_Common:
-		move.l	#Map_obj41,obMap(a0)
-		move.w	#(Map_obj41_height<<8)|Map_obj41_width,height_pixels(a0)	; height & width
-		move.l	#($200<<16)|make_art_tile(ArtTile_Springs,0,0),obPriority(a0)	; priority & art
-		ori.b	#4,obRender(a0)
-		moveq	#2,d0
-		and.w	obSubtype(a0),d0
-		add.w	d0,d0
-		cmpi.b	#8,obRoutine(a0)	; Diagonal up/down use normalized components.
-		blo.s	.loadStrength
-		addq.w	#8,d0
-.loadStrength:
-		move.l	Springs_Strengths(pc,d0.w),objoff_34(a0)
-		btst	#2,d0			; Color bit after scaling; ignore orientation offset.
-		beq.s	.return
-		move.l	#Map_obj41a,obMap(a0)
-.return:	rts
-; ===========================================================================
 Springs_Strengths:
 		dc.l $F000F000	; Red: -$1000, -$1000
 		dc.l $F600F600	; Yellow: -$A00, -$A00
@@ -127,7 +112,9 @@ Springs_Up:
 .actor:
 		jsr	(PlatformObject_SingleCharacter).l
 		btst	d6,obStatus(a0)
-		beq.s	Springs_Init_Common.return
+		bne.s	.launch
+		rts
+.launch:
 		jsr	(ReleaseObjectRider).l
 		bsr.w	Springs_ResetPlayer
 		move.w	obYSub(a0),obYSub(a1)
@@ -191,7 +178,21 @@ Springs_FinishLaunch:
 		move.w	#$0C0D,obTopSolidBit(a1)
 		bra.s	Springs_PlaySound
 ; ===========================================================================
-; loc_E3F4:
+Springs_Horizontal:
+		moveq	#19,d1
+		moveq	#15,d2
+		moveq	#16,d3
+		move.w	obX(a0),d4
+		lea	Springs_HorizontalActor(pc),a5
+		bsr.w	Springs_TestBoth
+		bsr.w	sub_E54C
+Springs_AnimateAndDraw:
+		lea	Ani_obj41(pc),a1
+		jsr	(AnimateSprite).l
+Springs_Draw:
+		out_of_range2	PlatformMount_CullChild
+		bra.w	DisplaySprite
+; Horizontal spring's solid-contact callback.
 Springs_HorizontalActor:
 		jsr	(SolidObject_Always_SingleCharacter).l
 		subq.w	#1,d4 ; S3&K side-contact result, including airborne actors
