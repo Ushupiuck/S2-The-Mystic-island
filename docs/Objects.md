@@ -407,7 +407,7 @@ for an SMZ layout or use `metal` for an MMZ1 layout.
 
 `$B8` selects Mecha-Bu in either MMZ act. Low subtype bit 0 selects an
 alternating blade (61-update holds) or a fixed low blade; placement X flip
-mirrors its reach. `objects/Metallic Madness/Enemies.asm` owns the named body
+mirrors its reach. `objects/Enemies/MMZ Enemies.asm` owns the named body
 and blade fields and direct update entries. The body retains CD's 16.16
 `$5000` steps and 410-update reversals, one-pixel initial fall, floor following,
 and 32-visible-update buzzing cadence. Its normal hitbox is 16 by 14 half-size;
