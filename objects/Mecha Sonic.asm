@@ -14,6 +14,7 @@ MS_attack = objoff_3A            ; byte: attack selector; defeat palette index
 MS_attack_count = objoff_3B      ; byte: original eight-jump sequence
 MS_loaded = objoff_3C            ; byte: last body DPLC uploaded
 MS_sign = objoff_3E              ; word: validated trap sign SST, then zero
+MS_spark = MS_sign               ; after defeat: owned persistent spark SST
 MS_accel = objoff_40             ; word: horizontal acceleration
 MS_left = objoff_42              ; word: left attack boundary
 MS_right = objoff_44             ; word: right attack boundary
@@ -247,6 +248,7 @@ MS_Defeated:
 		clr.b	obRoutine(a0)
 		clr.b	MS_flags(a0)
 		clr.w	MS_head_hits(a0)
+		clr.w	MS_spark(a0)
 		clr.b	obColType(a0)
 		move.w	#$7F,MS_timer(a0)
 		clr.b	(f_timecount).w
@@ -292,7 +294,22 @@ MS_Crumple:
 		move.b	#8,MS_phase(a0)
 MS_Reward:
 		jsr	(FindFreeObj).l
+		beq.s	.create
+		; A persistent effect must not starve the mandatory results sign.
+		movea.w	MS_spark(a0),a1
+		cmpi.l	#MS_Spark,code(a1)
 		bne.w	MS_Return
+		move.w	a0,d0
+		cmp.w	MS_parent(a1),d0
+		bne.w	MS_Return
+		move.l	a0,-(sp)
+		movea.l	a1,a0
+		jsr	(DeleteObject).l
+		movea.l	(sp)+,a0
+		clr.w	MS_spark(a0)
+		jsr	(FindFreeObj).l
+		bne.w	MS_Return
+.create:
 		move.l	#Signpost,code(a1)
 		move.w	(Camera_X_pos).w,d0
 		addi.w	#$A0,d0
@@ -381,7 +398,7 @@ MS_MaintainJets:
 		movem.l	(sp)+,d2/a3
 		bne.s	.return
 		move.l	#MS_Jet,code(a1)
-		move.b	#1,obFrame(a1)
+		clr.b	obFrame(a1)	; first update advances to visible frame 1
 		move.w	a0,MS_parent(a1)
 		move.w	a1,(a3)
 		move.l	#Map_MechaEffects,obMap(a1)
@@ -431,7 +448,9 @@ MS_Jet:
 		addq.b	#1,obFrame(a0)
 		cmpi.b	#4,obFrame(a0)
 		blo.s	.draw
+		; Source byte_7D65F: 1/1, 2/1, 3/1, 0/0 (one blank update).
 		clr.b	obFrame(a0)
+		clr.b	obTimeFrame(a0)
 .draw:  jmp     (DisplaySprite).l
 MS_JetsFly: dc.w 0
 MS_JetsDash:dc.w 0
@@ -512,38 +531,65 @@ MS_DefeatPalette:
 		lea	(Pal_MechaFlash2).l,a2
 .copy:  bsr.w   MS_CopyPalette
 .sparks:
-		cmpi.w	#$E88,(v_palette+$36).w
-		bne.w	MS_Return
+		; Keep one child, as Obj_MechaSonic_Sparks does upstream.
+		; Retry allocation, but never reset its alternating phase on a flash.
+		movea.w	MS_spark(a0),a1
+		cmpi.l	#MS_Spark,code(a1)
+		bne.s	.allocate
+		move.w	a0,d0
+		cmp.w	MS_parent(a1),d0
+		beq.w	MS_Return
+.allocate:
 		jsr	(FindFreeObj).l
 		bne.w	MS_Return
 		move.l	#MS_Spark,code(a1)
+		move.w	a0,MS_parent(a1)
+		move.w	a1,MS_spark(a0)
 		move.l	#Map_MechaEffects,obMap(a1)
 		move.w	#make_art_tile(ArtTile_MechaEffects,1,1),obGfx(a1)
 		move.w	#$200,obPriority(a1)
 		move.b	#4,obRender(a1)
 		move.b	#Map_MechaEffects_height,height_pixels(a1)
 		move.b	#Map_MechaEffects_width,obActWid(a1)
-		move.w	obX(a0),obX(a1)
-		move.w	obY(a0),obY(a1)
-		addi.w	#12,obY(a1)
-		moveq	#-4,d0
-		btst	#0,obRender(a0)
-		beq.s	.spark_x
-		neg.w	d0
-.spark_x:
-		add.w	d0,obX(a1)
-		move.b	#4,obFrame(a1)
-		move.b	#1,obTimeFrame(a1)
-		bchg	#0,MS_attack_count(a0)
-		beq.s	.sound
-		move.b	#5,obFrame(a1)
-		move.w	obX(a0),obX(a1)
-		subq.w	#4,obY(a1)
-.sound: move.w  #SndID_MechaSpark,d0
-		jmp	(PlaySound_Special).l
+		rts
 MS_Spark:
-		subq.b	#1,obTimeFrame(a0)
-		bmi.w	MS_Delete
+		movea.w	MS_parent(a0),a1
+		cmpi.l	#MechaSonic,code(a1)
+		bne.w	MS_Delete
+		cmpi.b	#7,MS_phase(a1)
+		blo.w	MS_Delete
+		move.w	a0,d0
+		cmp.w	MS_spark(a1),d0
+		bne.w	MS_Delete
+		; Source palette gate, remapped from palette slot 9 to slot B.
+		cmpi.w	#$E88,(v_palette+$36).w
+		bne.w	MS_Return
+		moveq	#-4,d0
+		moveq	#12,d1
+		move.b	#4,obFrame(a0)
+		bchg	#0,obAniFrame(a0)
+		bne.s	.offset
+		moveq	#0,d0
+		moveq	#8,d1
+		move.b	#5,obFrame(a0)
+.offset:
+		move.b	#4,obRender(a0)
+		btst	#0,obRender(a1)
+		beq.s	.x
+		neg.w	d0
+		bset	#0,obRender(a0)
+.x:
+		add.w	obX(a1),d0
+		move.w	d0,obX(a0)
+		btst	#1,obRender(a1)
+		beq.s	.y
+		neg.w	d1
+		bset	#1,obRender(a0)
+.y:
+		add.w	obY(a1),d1
+		move.w	d1,obY(a0)
+		move.w	#SndID_MechaSpark,d0
+		jsr	(PlaySound_Special).l
 		jmp	(DisplaySprite).l
 ; Touch_Enemy calls this before reflecting the successful attacker's velocity.
 ; a0 = player, a1 = boss. Preserve the touch scanner's registers and pointers.
