@@ -113,8 +113,23 @@ try:
 		act('Springs_Horizontal',spring)
 		stood=g.get(who,'obY',2)+g.get(who,'obHeight')
 		record(who+' horizontal spring top',landed==0x3F0 and stood==landed,landed_feet=landed,standing_feet=stood)
+	# Straight strengths stay unchanged; diagonal components are normalized.
+	for orientation in (0x00, 0x10, 0x20, 0x30, 0x40):
+		for color in (0, 2):
+			g.restore(stage);isolate(g)
+			subtype = orientation | color
+			spring = spawn(g, 'Springs', 0x180, 0x400, subtype)
+			act('Springs_Init', spring)
+			strength = (0x712 if color else 0xB50) if orientation >= 0x30 else (0xA00 if color else 0x1000)
+			word = -strength & 0xFFFF
+			actual = g.get(spring, 'objoff_34', 4)
+			mapping = g.get(spring, 'obMap', 4)
+			record(f'spring init subtype={subtype:02X}', actual == (word << 16 | word)
+				and mapping == g.s['Map_obj41a' if color else 'Map_obj41'], strength=actual, mapping=mapping)
 	# Spring faces catch the feet (or the head when inverted) without a wall hit.
-	for subtype, inverted in ((0x30, False), (0x40, True)):
+	# Retain the incoming transverse projection, not the old fixed launch vector.
+	for subtype, inverted in ((0x30, False), (0x32, False), (0x40, True), (0x42, True)):
+		strength = 0x712 if subtype & 2 else 0xB50
 		for flipped in (0, 1):
 			g.restore(stage)
 			isolate(g)
@@ -126,20 +141,25 @@ try:
 			saved_spring = g.save()
 			direction = -1 if flipped else 1
 			for who in ('v_player', 'v_player2'):
-				g.restore(saved_spring)
-				other = 'v_player2' if who == 'v_player' else 'v_player'
-				place(g, other, 0x240, 0x400, False)
-				radius = g.get(who, 'default_y_radius')
-				contact_y = 0x400 + radius - 3 if inverted else 0x404 - radius + 3
-				place(g, who, 0x180 + 24 * direction, contact_y, False)
-				g.put(who, 'obVelX', -0x600 * direction & 0xFFFF, 2)
-				act('Springs', spring)
-				vx = g.get(who, 'obVelX', 2)
-				vy = g.get(who, 'obVelY', 2)
-				launched = vx == (direction * 0x1000 & 0xFFFF) and vy == (0x1000 if inverted else 0xF000)
-				released = g.get(who, 'obStatus') & 0x2A == 2 and not g.get(spring, 'obStatus') & 0x78
-				record(f'{who} diagonal side launch inverted={inverted} flip={flipped}',
-					launched and released, vx=vx, vy=vy, released=released)
+				for incoming in (0, -0x600):
+					g.restore(saved_spring)
+					other = 'v_player2' if who == 'v_player' else 'v_player'
+					place(g, other, 0x240, 0x400, False)
+					radius = g.get(who, 'default_y_radius')
+					contact_y = 0x400 + radius - 3 if inverted else 0x404 - radius + 3
+					place(g, who, 0x180 + 24 * direction, contact_y, False)
+					g.put(who, 'obVelX', incoming * direction & 0xFFFF, 2)
+					act('Springs', spring)
+					vx = g.get(who, 'obVelX', 2)
+					vy = g.get(who, 'obVelY', 2)
+					# Incoming Y is zero; half the X component is retained
+					# perpendicular to the diagonal impulse.
+					expected_x = direction * (strength + incoming // 2) & 0xFFFF
+					expected_y = (1 if inverted else -1) * (strength - incoming // 2) & 0xFFFF
+					launched = vx == expected_x and vy == expected_y
+					released = g.get(who, 'obStatus') & 0x2A == 2 and not g.get(spring, 'obStatus') & 0x78
+					record(f'{who} diagonal side launch subtype={subtype:02X} flip={flipped} incoming={incoming}',
+						launched and released, vx=vx, vy=vy, expected_x=expected_x, expected_y=expected_y, released=released)
 	for subtype, inverted in ((0, False), (0x20, True)):
 		g.restore(stage)
 		isolate(g)
