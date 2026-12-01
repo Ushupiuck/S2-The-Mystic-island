@@ -542,6 +542,9 @@ Debug_MMZ2:	dc.w (Debug_MMZ2_End-Debug_MMZ2-2)/DebugEntry_size
 	dbug	Map_Bigbom,		Bomb,			$10,				0,			make_art_tile(ArtTile_MMZ_Atlas,0,1)
 	dbug	Map_MMZ_Dango,		MMZ_Dango,		0,				0,			make_art_tile(ArtTile_MMZ_Atlas,0,0)
 	dbug	Map_MMZ_DangoSlow,	MMZ_Dango,		1,				0,			make_art_tile(ArtTile_MMZ_Atlas,0,0)
+	; TEST ONLY: cosine-projected Dango, fast and slow (object C2).
+	dbug	Map_MMZ_Dango,		MMZ_Dango_Test,		0,				0,			make_art_tile(ArtTile_MMZ_Atlas,0,0)
+	dbug	Map_MMZ_DangoSlow,	MMZ_Dango_Test,		1,				0,			make_art_tile(ArtTile_MMZ_Atlas,0,0)
 	dbug	Map_MMZ_TwinWalker,	MMZ_TwinWalker,		0,				2,			make_art_tile(ArtTile_MMZ2_TwinWalker,0,0)
 	dbug	Map_MMZ_SpikeCrusher,	MMZ_SpikeCrusher,	0,				7,			make_art_tile(ArtTile_MMZ_Atlas,0,0)
 	dbug	Map_MMZ_Laser1,		MMZ_Laser,		0,				1,			make_art_tile(ArtTile_MMZ_Atlas,0,0)
