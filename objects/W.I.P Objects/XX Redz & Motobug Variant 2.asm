@@ -1,7 +1,7 @@
 ; ---------------------------------------------------------------------------
 ; Object 40 - Wanderers
 ; subtype 0 = MotoBug (GHZ)
-; subtype 1 = Redz (HPZ)
+; subtype 1 = reserved (replacement enemy TBD)
 ; subtype 2 = Yadrin (SYZ)
 ; ---------------------------------------------------------------------------
 
@@ -21,6 +21,8 @@ Wanderer_Index:
 MotoBug_Init:
 		moveq	#0,d0
 		move.w	obSubtype(a0),d0
+		cmpi.w	#1,d0				; reserved subtype: do not initialize
+		beq.w	MotoBug_Delete
 		move.w	d0,d1
 		lsl.w	#3,d0				; d0*8
 		add.w	d1,d0
@@ -46,15 +48,15 @@ MotoBug_Init:
 		bchg	#0,obStatus(a0)
 .return:	rts
 ; ===========================================================================
-; Stat table — 10 bytes per entry (matches Scenery object layout)
+; Stat table â€” 10 bytes per entry (matches Scenery object layout)
 ; map(4), gfx(2), actWid(1), height(1), width(1), colType(1)
 Wanderer_StatTable:
 		dc.l Map_obj40						; MotoBug
 		dc.w make_art_tile(ArtTile_Moto_Bug,0,0)
 		dc.b $14, $E, 8, $C
-		dc.l Map_Redz						; Redz
-		dc.w make_art_tile(ArtTile_Redz,0,0)
-		dc.b $10, $10, 6, $C
+		dc.l 0							; reserved subtype 1
+		dc.w 0
+		dc.b 0, 0, 0, 0
 		dc.l Map_Yad						; Yadrin
 		dc.w make_art_tile(ArtTile_Yadrin,1,0)
 		dc.b $14, $11, 8, $CC
@@ -85,7 +87,7 @@ MotoBug_Main:
 ; ===========================================================================
 Wanderer_AniIndex:
 		dc.w Ani_MotoBug-Wanderer_AniIndex	; subtype 0
-		dc.w Ani_Redz-Wanderer_AniIndex		; subtype 1
+		dc.w 0						; subtype 1 (reserved)
 		dc.w Ani_Yadrin-Wanderer_AniIndex	; subtype 2
 ; ===========================================================================
 MotoBug_Main_Index:
@@ -108,10 +110,10 @@ MotoBug_Move:
 		neg.w	obVelX(a0)
 .return:	rts
 ; ===========================================================================
-; Speed table — one word per subtype (always negative = leftward base)
+; Speed table â€” one word per subtype (always negative = leftward base)
 Wanderer_SpeedTable:
 		dc.w -$100				; MotoBug
-		dc.w -$80				; Redz
+		dc.w 0					; reserved subtype 1
 		dc.w -$100				; Yadrin
 ; ===========================================================================
 
@@ -141,10 +143,10 @@ MotoBug_Floor:
 
 .notmotobug:
 		cmpi.b	#2,d0				; subtype 2 only: Yadrin wall check
-		bne.s	.return				; Redz: nothing extra
+		bne.s	.return
 		bsr.w	ChkHitLeftRightWall		; shared wall check routine
-		beq.s	.return				; no wall — keep going
-		neg.w	obVelX(a0)			; wall hit — reverse
+		beq.s	.return				; no wall â€” keep going
+		neg.w	obVelX(a0)			; wall hit â€” reverse
 		bchg	#0,obRender(a0)
 		bchg	#0,obStatus(a0)
 .return:	rts
@@ -169,12 +171,6 @@ byte_F386:	dc.b	$F,  2,afEnd
 byte_F389:	dc.b	7,  0,  1,  0,  2,afEnd
 byte_F38F:	dc.b	1,  3,  6,  3,  6,  4,  6,  4
 		dc.b	6,  4,  6,  5,afRoutine
-		even
-
-Ani_Redz:	dc.w byte_Redz0-Ani_Redz
-		dc.w byte_Redz1-Ani_Redz
-byte_Redz0:	dc.b	9,  1,afEnd
-byte_Redz1:	dc.b	9,  0,  1,  2,  1,afEnd
 		even
 
 Ani_Yadrin:	dc.w .stand-Ani_Yadrin
