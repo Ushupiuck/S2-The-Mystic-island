@@ -154,7 +154,7 @@ def native(args):
 	assert not m.get(body,'MS_sign',2)
 	checks.append('persistent defeat spark, exact alternating offsets, mirrored stance and full-pool reward priority')
 
-	for pal,ticks in ((0,120),(0x40,100)):
+	for pal in (0,0x40):
 		m.start();body,sign=pool[:2]
 		m.put(body,'code',m.s['MechaSonic']);m.put(body,'MS_phase',2)
 		m.put(body,'MS_sign',sign,2);m.put(body,'MS_sign_y',0x5A4,2)
@@ -162,24 +162,25 @@ def native(args):
 		m.put(sign,'code',m.s['Signpost']);m.put(sign,'obRoutine',16)
 		m.put(sign,'obFrame',6);m.put(sign,'signpost_loaded',6)
 		m.write('v_megadrive',pal)
-		for _ in range(ticks+10):m.act('MS_AwaitPortrait',body)
+		for _ in range(130):m.act('MS_AwaitPortrait',body)
 		assert not m.get(body,'MS_timer',2) and m.get(body,'MS_phase')==2
 		m.put(sign,'obRoutine',18);m.put(sign,'signpost_loaded',255)
 		m.act('MS_AwaitPortrait',body);assert not m.get(body,'MS_timer',2)
 		m.put(sign,'signpost_loaded',6);m.put(sign,'obFrame',4)
 		m.act('MS_AwaitPortrait',body);assert not m.get(body,'MS_timer',2)
 		m.put(sign,'obFrame',6);m.act('MS_AwaitPortrait',body)
-		assert m.get(body,'MS_timer',2)==ticks+1
+		assert m.get(body,'MS_timer',2)==1
 		for y in (0x440,0x560):
 			m.write('Camera_Y_pos',y,2);m.act('MS_AwaitPortrait',body)
-			assert m.get(body,'MS_timer',2)==ticks+1 and m.get(body,'MS_phase')==2
+			assert m.get(body,'MS_timer',2)==1 and m.get(body,'MS_phase')==2
 		m.write('Camera_Y_pos',m.s['MS_ArenaY'],2)
-		for _ in range(ticks):
-			m.act('MS_AwaitPortrait',body)
-			assert m.get(body,'MS_phase')==2 and not m.get(body,'obVelX',2)
+		m.write('Camera_X_pos',m.s['MS_ArenaX']-1,2)
+		m.act('MS_AwaitPortrait',body)
+		assert m.get(body,'MS_phase')==2 and not m.get(body,'obVelX',2)
+		m.write('Camera_X_pos',m.s['MS_ArenaX'],2)
 		m.act('MS_AwaitPortrait',body)
 		assert m.get(body,'MS_phase')==3 and m.get(body,'obVelX',2)==0xF800
-	checks.append('settled final portrait/DPLC gates a separate two-second NTSC/PAL warning plus first-DMA grace')
+	checks.append('settled portrait and camera gate entry immediately after one DMA grace update on NTSC/PAL')
 	for actor,mode,dx,change,expected in (
 			('v_player',0,0,None,True),('v_player',2,-24,None,True),
 			('v_player2',0,24,None,True),('v_player2',1,0,None,False),
@@ -354,7 +355,7 @@ def game(args):
 	address=g.s['zAbsVar.QueueToPlay']
 	zram[address:address+2]=g.s['MusID_Invincible'].to_bytes(2,'little')
 	g.put('v_player','obControl',0);g.put('v_player','obVelX',0x600,2);g.put('v_player','obInertia',0x600,2);g.buttons={7};spin=set();seen=set();broken=False;boss=None
-	settled=None;entry=None;warning_ticks=100 if args.pal else 120
+	settled=None;entry=None;ready=None
 	root=g.s['DPLC_Signpost'];cue=root+struct.unpack_from('>h',args.rom.read_bytes(),root+12)[0]
 	portrait=bytearray()
 	for i in range(struct.unpack_from('>H',rom,cue)[0]):
@@ -374,6 +375,8 @@ def game(args):
 				actual=bytes(g.vram[(g.s['ArtTile_Signpost']*32+i)^1] for i in range(len(portrait)))
 				if actual==portrait:
 					settled=g.frame;g.video.save(args.output/'game/settled-warning.png')
+		if settled is not None and ready is None and g.read('Camera_X_pos',2)==g.s['MS_ArenaX'] and g.read('Camera_Y_pos',2)==g.s['MS_ArenaY']:
+			ready=g.frame
 		if objects('MechaSonic'):
 			boss=objects('MechaSonic')[0];g.buttons=set();seen.add(g.get(boss,'MS_phase'))
 			if g.get(boss,'MS_phase')>=3 and entry is None:
@@ -381,8 +384,8 @@ def game(args):
 				assert g.get(boss,'obY',2)+g.get(boss,'obHeight')+1==0x5C0
 				assert g.get(boss,'obY',2)+32==0x5C0, 'Entry sprite feet clip the authored floor'
 				g.video.save(args.output/'game/entry.png')
-				assert settled is not None and entry-settled>=warning_ticks,(settled,entry,warning_ticks)
-			if settled is not None and g.frame-settled<warning_ticks:
+				assert settled is not None and ready is not None and 0<=entry-ready<=2,(settled,ready,entry)
+			if ready is None:
 				assert g.get(boss,'MS_phase')<3 and not objects('MS_SignDebris')
 			if objects('MS_SignDebris') and not broken:g.video.save(args.output/'game/sign-destroyed.png');broken=True
 			if g.get(boss,'MS_phase')==4:break
@@ -398,7 +401,7 @@ def game(args):
 	assert playing_song()==song_entry('MusID_Boss3') and all(not g.get(a,'obStatusSecondary')&2 for a in actors)
 	(args.output/'game/camera.json').write_bytes((json.dumps({'approach':args.approach,'y':camera})+'\n').replace('\n','\r\n').encode())
 	checks=['authored SMZ2 sign: controller crossing, Eggman/Mecha mixed frames, side entry, debris and no early results']
-	checks.append(f'settled visible portrait gets {entry-settled} frames before Mecha enters; minimum {warning_ticks}')
+	checks.append(f'Mecha enters {entry-ready} frames after portrait and camera are ready, without artificial warning delay')
 	fight=g.save()
 	place(g,'v_player',0x1F60,0x5AD,False);g.put('v_player','obStatusSecondary',2);g.put('v_player','invtime',600,2)
 	g.buttons={7}
