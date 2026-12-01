@@ -74,9 +74,9 @@ GoddessRings_Emit:
 ; ---------------------------------------------------------------------------
 
 		subq.b	#1,goddess_remaining(a0)
-		bne.s	GoddessRings_Cull
+		bne.s	+
 		move.l	#MarkObjGone2,code(a0)
-		bra.s	GoddessRings_Cull
++		jmp	(MarkObjGone2).l	; Invisible controller: never queue a sprite
 
 ; ===========================================================================
 ; Horizontal launch velocities (8.8 fixed point).
