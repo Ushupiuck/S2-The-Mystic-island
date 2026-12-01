@@ -40,7 +40,7 @@ MS_CampMinDrop = $18            ; enough separation to commit the aimed dive
 MS_ArenaX	=	$1E40		; arena camera, independent of the approach height
 MS_ArenaY	=	$500
 MS_EntryRadius	=	$1F		; entry and standing frames share the same foot baseline
-MS_EnergyFrame = 8              ; S&K Extra frame $0A, solid energy sphere
+MS_EnergyFrame = 8              ; first released laser frame (S&K Extra $0D)
 
 ; Called only after a crossing of subtype bit 1. A full pool retries without
 ; consuming the crossing or entering results. The sign owns its placement.
@@ -630,15 +630,15 @@ MS_FireCounterShot:
 		move.w	#make_art_tile(ArtTile_MechaEffects,1,1),obGfx(a1)
 		move.w	#$280,obPriority(a1)
 		move.b	#4,obRender(a1)
-		move.b	#8,height_pixels(a1)
-		move.b	#8,obActWid(a1)
-		move.b	#MS_EnergyFrame,obFrame(a1)
-		move.b	#$87,obColType(a1)
+		move.b	#$18,height_pixels(a1)
+		move.b	#$18,obActWid(a1)
+		clr.b	obFrame(a1)
+		move.b	#$86,obColType(a1)
 		move.w	obX(a0),obX(a1)
 		move.w	obY(a0),obY(a1)
 		subi.w	#$20,obY(a1)
 		move.w	#-$400,obVelY(a1)
-		move.w	#SndID_LaserBurst,d0
+		move.w	#SndID_BossLaser,d0
 		jmp	(PlaySound_Special).l
 MS_EnergyBall:
 		movea.w	MS_parent(a0),a1
@@ -646,12 +646,26 @@ MS_EnergyBall:
 		bne.w	MS_Delete
 		cmpi.b	#MS_Fight,MS_phase(a1)
 		bne.w	MS_Delete
+		; Source byte_7D6A3: one update per frame, including intentional blanks.
+		moveq	#0,d0
+		move.b	obAniFrame(a0),d0
+		addq.w	#1,d0
+		cmpi.w	#MS_EnergyFrames_End-MS_EnergyFrames,d0
+		blo.s	.frame
+		moveq	#0,d0
+.frame:		move.b	d0,obAniFrame(a0)
+		lea	MS_EnergyFrames(pc),a1
+		move.b	(a1,d0.w),obFrame(a0)
 		jsr	(ObjectMove).l
 		move.w	obY(a0),d0
 		sub.w	(Camera_Y_pos).w,d0
-		cmpi.w	#-$10,d0
+		cmpi.w	#-$18,d0
 		blt.w	MS_Delete
 		jmp	(DisplaySprite).l
+MS_EnergyFrames:
+		dc.b 0,MS_EnergyFrame,9,0,MS_EnergyFrame,10,9,0,MS_EnergyFrame,9,0,MS_EnergyFrame,11,9
+MS_EnergyFrames_End:
+		even
 
 MS_CopyPalette:
 		lea	(v_palette+$20).w,a1

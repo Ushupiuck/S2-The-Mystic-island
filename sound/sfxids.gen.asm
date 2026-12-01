@@ -11,6 +11,6 @@ SndID__First = (MusID__End+$FF)&$FF00
 	enum SndID_Rumbling2=SndID_SpindashRev+1,SndID_CNZLaunch,SndID_Flipper,SndID_HTZLiftClick,SndID_Leaves,SndID_MegaMackDrop,SndID_DrawbridgeMove
 	enum SndID_QuickDoorSlam=SndID_DrawbridgeMove+1,SndID_DrawbridgeDown,SndID_LaserBurst,SndID_LaserFloor,SndID_Teleport,SndID_Error,SndID_MechaSonicBuzz
 	enum SndID_LargeLaser=SndID_MechaSonicBuzz+1,SndID_OilSlide,SndID_Goal,SndID_TailsGrab,SndID_TailsFlying,SndID_TailsFlyingTired,SndID_MechaLand
-	enum SndID_MechaSpark=SndID_MechaLand+1,SndID_Thump,SndID__End
+	enum SndID_MechaSpark=SndID_MechaLand+1,SndID_Thump,SndID_BossLaser,SndID__End
 DACSFXID__First = SndID__End
 	enum DACSFXID__End=DACSFXID__First

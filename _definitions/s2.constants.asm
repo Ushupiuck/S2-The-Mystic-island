@@ -2156,7 +2156,7 @@ ArtTile_SMZ_Smoke2:	equ $4D1
 ArtTile_SMZ_Kemusi: equ ArtTile_SMZ_Smoke1 ; 22 tiles; Act 2 has no smoke animation
 ; SMZ2 ambush/fight replaces the otherwise inactive atlas window here.
 ArtTile_MechaSonic:	equ $400 ; 39 streamed tiles, through $426
-ArtTile_MechaEffects:	equ $427 ; 24 resident jet/spark/energy tiles, through $43E
+ArtTile_MechaEffects:	equ $427 ; 62 resident jet/spark/laser tiles, through $464
 
 ; Resident LV0A enemy art; verified by import_palmtree_enemies.py.
 ArtTile_PP_Anton: equ $32B ; 22 tiles

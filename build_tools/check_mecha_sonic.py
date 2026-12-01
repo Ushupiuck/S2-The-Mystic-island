@@ -283,13 +283,18 @@ def native(args):
 	for slot in pool[1:]:m.put(slot,'code',m.s['MS_Return'])
 	m.act('MS_FireCounterShot',body);assert m.get(body,'MS_shot_pending')
 	ball=pool[-1];m.put(ball,'code',0)
+	m.sounds=[]
 	m.act('MS_FireCounterShot',body,{n.UC_M68K_REG_D7:0x55})
+	assert m.sounds==[m.s['SndID_BossLaser']],m.sounds
 	assert not m.get(body,'MS_shot_pending') and m.get(ball,'code')==m.s['MS_EnergyBall']
 	assert m.get(ball,'obVelY',2)==0xFC00 and not m.get(ball,'obVelX',2)
-	assert m.get(ball,'obY',2)==0x580 and m.get(ball,'obFrame')==8 and m.get(ball,'obColType')==0x87
+	assert m.get(ball,'obY',2)==0x580 and m.get(ball,'obFrame')==0 and m.get(ball,'obColType')==0x86
 	assert m.cpu.reg_read(n.UC_M68K_REG_D7)==0x55
-	m.write('Camera_Y_pos',0x500,2);m.act('MS_EnergyBall',ball)
-	assert m.get(ball,'obY',2)==0x57C
+	m.write('Camera_Y_pos',0x500,2)
+	for i,frame in enumerate([8,9,0,8,10,9,0,8,9,0,8,11,9,0]):
+		m.act('MS_EnergyBall',ball)
+		assert m.get(ball,'obFrame')==frame and m.get(ball,'obY',2)==0x580-4*(i+1)
+		assert m.get(ball,'obColType')==0x86
 	m.put(body,'MS_phase',5);m.act('MS_EnergyBall',ball);assert not m.get(ball,'code')
 	for field,value,size in [('obStatus',0,1),('obVelY',0xFC00,2),('obY',0x5A0,2),('obX',0x1F20,2)]:
 		for f,v,z in [('obX',0x1F00,2),('obY',0x580,2),('obStatus',6,1),('obVelY',0x400,2)]:m.put(player,f,v,z)
@@ -482,26 +487,28 @@ def game(args):
 
 	run();balls=objects('MS_EnergyBall');assert len(balls)==1
 	ball=balls[0];assert g.get(ball,'obVelY',2)==0xFC00 and not g.get(ball,'obVelX',2)
-	# Pin the actual S&K solid sphere (Extra frame $0A, tile $53), not the
-	# hollow ring in frame $15. The two baked top tiles mirror vertically.
-	raw=(ROOT/'art/uncompressed/Mecha Sonic effects.unc').read_bytes()[22*32:24*32]
-	assert raw == bytes.fromhex('0000000000000bbb000bbaaa00baaa660baa66660ba66666ba666666ba66666600000000bbb00000aaabb00066aaab006666aab066666ab0666666ab666666ab')
-	maps=(ROOT/'mappings/sprite/Mecha Sonic effects.bin').read_bytes()
-	offset=int.from_bytes(maps[16:18],'big')
-	assert maps[offset:offset+14] == bytes.fromhex('0002f8040016fff800041016fff8')
-	assert bytes(g.vram[((g.s['ArtTile_MechaEffects']+22)*32+i)^1] for i in range(len(raw)))==raw
+	# Check the complete packed source bank and all four released laser mappings.
+	from check_sprite_assets import frames
+	raw=(ROOT/'art/uncompressed/Mecha Sonic effects.unc').read_bytes()
+	assert len(raw)==62*32
+	assert bytes(g.vram[(g.s['ArtTile_MechaEffects']*32+i)^1] for i in range(len(raw)))==raw
+	maps=frames((ROOT/'mappings/sprite/Mecha Sonic effects.bin').read_bytes())
+	assert len(maps)==12
+	assert [len(maps[i]) for i in range(8,12)]==[4,4,1,1]
+	assert {piece[2]&2047 for piece in maps[8]}=={38}
+	assert maps[10][0][2]&2047==22 and maps[11][0][2]&2047==22
+	assert (maps[10][0][2]^maps[11][0][2])==0x800
 	visible=False
-	for _ in range(4):
+	for _ in range(16):
 		index=0
 		for _ in range(g.s['Sprite_Table_Max']):
 			address=g.s['Sprite_Table']+index*8
-			visible |= (g.read(address+4,2)&2047==g.s['ArtTile_MechaEffects']+22
-				and g.read(address+2)&15==4) # 2x1 horizontal sphere half
+			visible |= g.s['ArtTile_MechaEffects']+22<=g.read(address+4,2)&2047<g.s['ArtTile_MechaEffects']+62
 			index=g.read(address+3)&127
 			if not index:break
 		if visible:break
 		run()
-	assert visible,'Counter ball absent from the hardware sprite table'
+	assert visible,'Released counter laser absent from the hardware sprite table'
 	g.video.save(args.output/'game/third-head-hit-shot.png')
 	for _ in range(80):
 		run()

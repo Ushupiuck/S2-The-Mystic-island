@@ -42,16 +42,25 @@ def main():
     (ROOT/'mappings/sprite/Mecha Sonic.bin').write_bytes(mapping_file(rows))
     source_effects=maps(src/'Map - Mecha Sonic Extra.asm')
     effects=source_effects[:8]
-    # Keep the rematch's small energy ball in a compact two-tile bank after
-    # the standard jets/sparks; importing the entire rematch is unnecessary.
-    effects.append([(y,size,(tile&0xF800)|((tile&0x7FF)-0x75+22),x)
-                    for y,size,tile,x in source_effects[0x15]])
+    # Preserve the released laser, not the charge sphere or radial fake ring.
+    # Pack the required source tile runs; frame $19 mirrors $0C.
+    runs=((0x5A,0x6E,22),(0x77,0x8B,42))
+    for frame in (0x0D,0x16,0x0C,0x19):
+        pieces=[]
+        for y,size,tile,x in source_effects[frame]:
+            index=tile&0x7FF
+            count=((size>>2&3)+1)*((size&3)+1)
+            lo,hi,base=next(r for r in runs if r[0]<=index and index+count<=r[1])
+            pieces.append((y,size,(tile&0xF800)|(index-lo+base),x))
+        effects.append(pieces)
     (ROOT/'mappings/sprite/Mecha Sonic effects.bin').write_bytes(mapping_file(effects))
     source_extra=a.extra_raw.read_bytes()
     extra=source_extra[:22*32];assert len(extra)==22*32
     extra=extra[:9*32]+remap_pixels(extra[9*32:],MECHA_FROM_SK)
-    ball=source_extra[0x75*32:0x77*32];assert len(ball)==2*32
-    extra+=remap_pixels(ball,MECHA_FROM_SK)
+    for lo,hi,base in runs:
+        assert len(extra)==base*32
+        extra+=remap_pixels(source_extra[lo*32:hi*32],MECHA_FROM_SK)
+    assert len(extra)==62*32
     (ROOT/'art/uncompressed/Mecha Sonic effects.unc').write_bytes(extra)
     (ROOT/'art/moduled kosinski/Mecha Sonic effects.kospm').write_bytes(pack_moduled(extra))
     b=blocks(src/'DPLC - Mecha Sonic.asm');base=next(iter(b));runs=[]
@@ -68,5 +77,7 @@ def main():
     for short,file,prefix in [('Land','96 - Mecha Land.asm','Sound_96'),('Spark','5C - Mecha Spark.asm','Sound_5C'),('Thump','49 - Thump.asm','Sound_49')]:
         text=(a.source/'Sound/SFX'/file).read_text().replace(prefix,'Mecha'+short)
         (ROOT/f'sound/SFX/Mecha {short}.asm').write_text('; From pinned skdisasm; legacy SMPS voice format 0.\n'+text.rstrip()+'\n')
-    print('Imported 22 body frames, 9 effect frames, 39-tile body buffer and 24 resident effect tiles.')
+    laser=(a.source/'Sound/SFX/54 - Boss Laser.asm').read_text().replace('Sound_54','Sfx_BossLaser')
+    (ROOT/'sound/SFX/BossLaser.asm').write_text('; From pinned skdisasm; legacy SMPS voice format 0.\n'+laser.rstrip()+'\n')
+    print('Imported 22 body frames, 12 effect frames, 39-tile body buffer and 62 resident effect tiles.')
 if __name__=='__main__':main()
