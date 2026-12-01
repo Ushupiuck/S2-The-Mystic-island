@@ -91,7 +91,6 @@ Spike_Init:
 		btst	#render_flags.y_flip,obStatus(a0)
 		beq.s	.position
 		move.b	#6,obRoutine(a0)
-		bra.s	.position
 .position:
 		move.w	#spikes_travel,spikes_push_distance(a0)
 		move.w	obX(a0),spikes_base_x_pos(a0)
