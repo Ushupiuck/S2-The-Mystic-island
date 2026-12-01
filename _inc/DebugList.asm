@@ -290,7 +290,6 @@ Debug_HTZ:	dc.w (Debug_HTZ_End-Debug_HTZ-2)/DebugEntry_size
 Debug_HTZ_End:
 
 Debug_HPZ:	dc.w (Debug_HPZ_End-Debug_HPZ-2)/DebugEntry_size
-	dbug	Map_Obj26,		Monitor,		MonitorType_Rings,		2,			make_art_tile(ArtTile_Monitor,0,0)	; Rings
 ;		mappings		object			subtype				frame			VRAM setting
 	dbug	Map_Ring,		Ring,			0,				0,			make_art_tile(ArtTile_Ring,1,0)
 	dbug	Map_Obj26,		Monitor,		MonitorType_Eggman,		1,			make_art_tile(ArtTile_Monitor,0,0)
@@ -301,6 +300,8 @@ Debug_HPZ:	dc.w (Debug_HPZ_End-Debug_HPZ-2)/DebugEntry_size
 	dbug	Map_Obj03,		CollisionSwitcher,	0,				0,			make_art_tile(ArtTile_Ring,1,0)
 	dbug	Map_Obj03,		CollisionSwitcher,	9,				1,			make_art_tile(ArtTile_Ring,1,0)
 	dbug	Map_Obj03,		CollisionSwitcher,	$D,				5,			make_art_tile(ArtTile_Ring,1,0)
+	dbug	Map_Obj03,		AutoSpin,		$20,				0,			make_art_tile(ArtTile_Ring,1,0)
+	dbug	Map_Obj03,		AutoSpin,		4,				4,			make_art_tile(ArtTile_Ring,1,0)
 	dbug	Map_Obj36,		Spikes,			0,				0,			make_art_tile(ArtTile_Spikes,0,0)
 	dbug	Map_obj41,		Springs,		$00,				0,			make_art_tile(ArtTile_Springs,0,0)
 	dbug	Map_obj41a,		Springs,		$02,				0,			make_art_tile(ArtTile_Springs,0,0)
@@ -334,6 +335,8 @@ Debug_SMZ:	dc.w (Debug_SMZ_End-Debug_SMZ-2)/DebugEntry_size
 	dbug	Map_Obj03,		CollisionSwitcher,	0,				0,			make_art_tile(ArtTile_Ring,1,0)
 	dbug	Map_Obj03,		CollisionSwitcher,	9,				1,			make_art_tile(ArtTile_Ring,1,0)
 	dbug	Map_Obj03,		CollisionSwitcher,	$D,				5,			make_art_tile(ArtTile_Ring,1,0)
+	dbug	Map_Obj03,		AutoSpin,		$20,				0,			make_art_tile(ArtTile_Ring,1,0)
+	dbug	Map_Obj03,		AutoSpin,		4,				4,			make_art_tile(ArtTile_Ring,1,0)
 	dbug	Map_Obj36,		Spikes,			0,				0,			make_art_tile(ArtTile_Spikes,0,0)
 	dbug	Map_obj41,		Springs,		$00,				0,			make_art_tile(ArtTile_Springs,0,0)
 	dbug	Map_obj41a,		Springs,		$02,				0,			make_art_tile(ArtTile_Springs,0,0)
@@ -367,6 +370,8 @@ Debug_SMZIndoor:	dc.w (Debug_SMZIndoor_End-Debug_SMZIndoor-2)/DebugEntry_size
 	dbug	Map_Obj03,		CollisionSwitcher,	0,				0,			make_art_tile(ArtTile_Ring,1,0)
 	dbug	Map_Obj03,		CollisionSwitcher,	9,				1,			make_art_tile(ArtTile_Ring,1,0)
 	dbug	Map_Obj03,		CollisionSwitcher,	$D,				5,			make_art_tile(ArtTile_Ring,1,0)
+	dbug	Map_Obj03,		AutoSpin,		$20,				0,			make_art_tile(ArtTile_Ring,1,0)
+	dbug	Map_Obj03,		AutoSpin,		4,				4,			make_art_tile(ArtTile_Ring,1,0)
 	dbug	Map_Obj36,		Spikes,			0,				0,			make_art_tile(ArtTile_Spikes,0,0)
 	dbug	Map_obj41,		Springs,		$00,				0,			make_art_tile(ArtTile_Springs,0,0)
 	dbug	Map_obj41a,		Springs,		$02,				0,			make_art_tile(ArtTile_Springs,0,0)
@@ -395,6 +400,8 @@ Debug_PP: dc.w (Debug_PP_End-Debug_PP-2)/DebugEntry_size
 	dbug	Map_Obj03,		CollisionSwitcher,	0,				0,			make_art_tile(ArtTile_Ring,1,0)
 	dbug	Map_Obj03,		CollisionSwitcher,	9,				1,			make_art_tile(ArtTile_Ring,1,0)
 	dbug	Map_Obj03,		CollisionSwitcher,	$D,				5,			make_art_tile(ArtTile_Ring,1,0)
+	dbug	Map_Obj03,		AutoSpin,		$20,				0,			make_art_tile(ArtTile_Ring,1,0)
+	dbug	Map_Obj03,		AutoSpin,		4,				4,			make_art_tile(ArtTile_Ring,1,0)
 	dbug	Map_Obj36,		Spikes,			0,				0,			make_art_tile(ArtTile_Spikes,0,0)
 	dbug	Map_obj41,		Springs,		$00,				0,			make_art_tile(ArtTile_Springs,0,0)
 	dbug	Map_obj41a,		Springs,		$02,				0,			make_art_tile(ArtTile_Springs,0,0)
@@ -438,6 +445,8 @@ Debug_MMZ1:	dc.w (Debug_MMZ1_End-Debug_MMZ1-2)/DebugEntry_size
 	dbug	Map_Obj03,		CollisionSwitcher,	0,				0,			make_art_tile(ArtTile_Ring,1,0)
 	dbug	Map_Obj03,		CollisionSwitcher,	9,				1,			make_art_tile(ArtTile_Ring,1,0)
 	dbug	Map_Obj03,		CollisionSwitcher,	$D,				5,			make_art_tile(ArtTile_Ring,1,0)
+	dbug	Map_Obj03,		AutoSpin,		$20,				0,			make_art_tile(ArtTile_Ring,1,0)
+	dbug	Map_Obj03,		AutoSpin,		4,				4,			make_art_tile(ArtTile_Ring,1,0)
 	dbug	Map_Obj36,		Spikes,			0,				0,			make_art_tile(ArtTile_Spikes,0,0)
 	dbug	Map_obj41,		Springs,		$00,				0,			make_art_tile(ArtTile_Springs,0,0)
 	dbug	Map_obj41a,		Springs,		$02,				0,			make_art_tile(ArtTile_Springs,0,0)
