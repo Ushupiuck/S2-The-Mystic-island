@@ -59,7 +59,6 @@
 		<BitsProperty name="Color" type="SpringColor" startbit="1" length="1" />
 		<BitsProperty name="Layer" type="SpringLayer" startbit="2" length="2" />
 		<BitsProperty name="Direction" type="SpringDirection" startbit="4" length="3" />
-		<BitsProperty name="KillTransverseSpeed" displayname="Kill Transverse Speed" type="bool" startbit="7" length="1" />
 	</Properties>
 	<Enums>
 		<Enum name="SpringColor">

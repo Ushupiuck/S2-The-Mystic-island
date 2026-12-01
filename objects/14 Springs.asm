@@ -132,10 +132,6 @@ Springs_Up:
 		move.b	#$10,obAnim(a1)
 		move.b	#2,obRoutine(a1)
 		move.b	obSubtype+1(a0),d0
-		bpl.s	Springs_LaunchTail
-		clr.w	obVelX(a1)
-
-Springs_LaunchTail:
 		moveq	#$D,d4
 		and.b	d0,d4
 		bne.s	Springs_LaunchSpecial
@@ -233,10 +229,6 @@ loc_E4A2:
 
 loc_E4BC:
 		move.b	obSubtype+1(a0),d0
-		bpl.s	loc_E4C8
-		clr.w	obVelY(a1)
-
-loc_E4C8:
 		andi.b	#$9F,obStatus(a0)
 		bclr	#status.player.pushing,obStatus(a1)
 		moveq	#$D,d4
@@ -347,10 +339,6 @@ sub_E64E:
 		neg.w	d0
 		move.w	d0,obVelY(a1)
 		move.b	obSubtype+1(a0),d0
-		bpl.s	loc_E66E
-		clr.w	obVelX(a1)
-
-loc_E66E:
 		bset	#status.player.in_air,obStatus(a1)
 		bclr	#status.player.on_object,obStatus(a1)
 		move.b	#2,obRoutine(a1)
@@ -413,8 +401,6 @@ Springs_DiagonalLaunch:
 		neg.w	d0
 		swap	d0
 .velocity:	movem.w	(sp)+,d1-d2
-		btst	#7,obSubtype+1(a0)
-		bne.s	.store
 		move.l	d0,d4
 		swap	d4
 		eor.w	d0,d4
@@ -442,7 +428,7 @@ Springs_DiagonalLaunch:
 		bmi.s	.apply_y
 		neg.w	d1
 .apply_y:	add.w	d1,d0
-.store:		move.l	d0,obVelX(a1)
+		move.l	d0,obVelX(a1)
 		bset	#status.player.in_air,obStatus(a1)
 		bclr	#status.player.on_object,obStatus(a1)
 		move.b	#2,obRoutine(a1)
