@@ -256,7 +256,7 @@ Obj02_MdNormal:
 		bsr.w	Tails_InputAcceleration_Path
 		bsr.w	Tails_Roll
 Obj02_MdNormal_Skip:
-		bsr.w	Tails_LevelBound
+		jsr	(Player_LevelBound).l
 		jsr	(ObjectMove).l
 		jsr	(AnglePos).l
 		jmp	(Sonic_SlopeRepel).l
@@ -268,7 +268,7 @@ Obj02_MdRoll:
 .forced:
 		jsr	(Sonic_RollRepel).l
 		bsr.w	Tails_RollSpeed
-		bsr.w	Tails_LevelBound
+		jsr	(Player_LevelBound).l
 		jsr	(ObjectMove).l
 		jsr	(AnglePos).l
 		jmp	(Sonic_SlopeRepel).l
@@ -279,7 +279,7 @@ Obj02_MdJump:
 		bne.s	Tails_FlyingSwimming
 		bsr.w	Tails_JumpHeight
 		bsr.w	Tails_JumpDirection
-		bsr.w	Tails_LevelBound
+		jsr	(Player_LevelBound).l
 		jsr	(ObjectMoveAndFall).l
 		btst	#status.player.underwater,obStatus(a0)
 		beq.s	.collision
@@ -290,7 +290,7 @@ Obj02_MdJump:
 Tails_FlyingSwimming:
 		bsr.w	Tails_Move_FlySwim
 		bsr.w	Tails_JumpDirection
-		bsr.w	Tails_LevelBound
+		jsr	(Player_LevelBound).l
 		jsr	(ObjectMove).l
 		bsr.w	Tails_JumpAngle
 		bsr.w	Tails_DoLevelCollision
@@ -1619,23 +1619,7 @@ TailS3_loc_14B58:
 		move.w	d0,obInertia(a0)
 
 TailS3_loc_14B5C:
-		move.b	obAngle(a0),d0
-		bne.s	.slope
-		; Flat ground keeps the full inertia on X.
-		move.w	obInertia(a0),obVelX(a0)
-		clr.w	obVelY(a0)
-		bra.s	TailS3_loc_14B7A
-.slope:
-		jsr	(CalcSine).l
-		muls.w	obInertia(a0),d1
-		asr.l	#8,d1
-		move.w	d1,obVelX(a0)
-		muls.w	obInertia(a0),d0
-		asr.l	#8,d0
-		move.w	d0,obVelY(a0)
-
-TailS3_loc_14B7A:
-		jmp	(Player_CheckWallsOnGround).l
+		jmp	(Player_Traction).l
 ; End of function Tails_InputAcceleration_Path
 
 
@@ -2013,65 +1997,6 @@ TailPhysics_locret_10190:
 
 ; =============== S U B R O U T I N E =======================================
 
-Tails_LevelBound:
-		move.l	obX(a0),d1
-		move.w	obVelX(a0),d0
-		ext.l	d0
-		asl.l	#8,d0
-		add.l	d0,d1
-		swap	d1
-		move.w	(Camera_Min_X_pos).w,d0
-		addi.w	#$10,d0
-		cmp.w	d1,d0
-		bhi.s	.clip_x
-		move.w	(Camera_Max_X_pos).w,d0
-		addi.w	#$128,d0
-		tst.b	(f_lockscreen).w
-		bne.s	.right_edge
-		addi.w	#$40,d0
-
-.right_edge:
-		cmp.w	d1,d0
-		bls.s	.clip_x
-.check_y:
-		; Use the larger of the current and target limits while the camera pans.
-		move.w	(Camera_Max_Y_pos).w,d0
-		cmp.w	(Camera_Max_Y_pos_target).w,d0
-		bhs.s	.bottom
-		move.w	(Camera_Max_Y_pos_target).w,d0
-.bottom:
-		addi.w	#224,d0
-		cmp.w	obY(a0),d0
-		blt.s	.below_level
-		rts
-
-.clip_x:
-		move.w	d0,obX(a0)
-		clr.w	obXSub(a0)
-		clr.w	obVelX(a0)
-		clr.w	obInertia(a0)
-		bra.s	.check_y
-
-.below_level:
-		movea.l	a0,a2			; damage routines use the actor in a2
-		cmpa.w	#v_player,a0
-		bne.w	KillCharacter
-		cmpi.w	#(id_SBZ<<8)+1,(Current_ZoneAndAct).w
-		bne.w	KillCharacter
-		cmpi.w	#$2000,obX(a0)
-		blo.w	KillCharacter
-		clr.b	(v_lastlamp).w
-		move.w	#1,(Level_Inactive_flag).w
-		move.w	#(id_LZ<<8)+3,(Current_ZoneAndAct).w
-		rts
-; ---------------------------------------------------------------------------
-
-; End of function Tails_LevelBoundaries
-
-
-; =============== S U B R O U T I N E =======================================
-
-
 Tails_Roll:
 		tst.b	(f_slidemode).w
 		bne.s	Obj02_NoRoll
@@ -2260,6 +2185,7 @@ Tails_UpdateSpindash:
 .right:
 		move.w	#SndID_SpindashRelease,d0
 		jsr	(PlaySound_Special).l
+		jsr	(Player_InertiaToVelocity).l
 		bra.s	Tails_SpindashGround
 
 Tails_SpindashSpeeds:
@@ -2296,7 +2222,7 @@ Tails_ChargingSpindash:
 Tails_SpindashGround:
 		addq.l	#4,sp			; skip the rest of MdNormal on start, charge and release
 		bsr.w	Player_ResetScr
-		bsr.w	Tails_LevelBound
+		jsr	(Player_LevelBound).l
 		bra.w	AnglePos			; follow the ground while charging
 
 
@@ -2404,7 +2330,7 @@ TailPhysics_loc_1077E:
 		andi.w	#Level_YWrapMask,obY(a0)
 .no_wrap:
 		bsr.w	Tails_HurtStop
-		bsr.w	Tails_LevelBound
+		jsr	(Player_LevelBound).l
 		bsr.w	RecordTailsMoves
 		bsr.w	Tails_Water
 		bsr.w	Tails_Animate

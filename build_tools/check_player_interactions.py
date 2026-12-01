@@ -302,6 +302,63 @@ def live_checks(args):
 	return report
 
 
+def spindash_boundary_checks(args):
+	"""Run release and next-frame jump through the real movement entry points."""
+	n = Native(args.rom, args.listing)
+	# Isolate the player code from terrain: a flat support and clear headroom.
+	for label, code in (('AnglePos', '4E75'), ('sub_13102', '72084E75')):
+		stub = bytes.fromhex(code)
+		n.cpu.mem_write(n.s[label], stub)
+		n.cpu.ctl_remove_cache(n.s[label], n.s[label] + len(stub))
+	results = []
+	for character, actor, prefix, pad in (
+			('Sonic', 'v_player', 'Obj01', ''),
+			('Tails', 'v_player', 'Obj02', '2'),
+			('Tails', 'v_player2', 'Obj02', '2')):
+		for locked in (0, 1):
+			for facing in (0, 1):
+				for edge in ('left', 'right', 'center'):
+					for charge in (0, 8):
+						n.start()
+						n.write('Camera_Min_X_pos', 0x100, 2)
+						n.write('Camera_Max_X_pos', 0x100, 2)
+						n.write('Camera_Max_Y_pos', 0x200, 2)
+						n.write('Camera_Max_Y_pos_target', 0x200, 2)
+						n.write('f_lockscreen', locked)
+						left = 0x110
+						right = 0x228 + (0 if locked else 0x40)
+						x = {'left': left, 'right': right, 'center': 0x180}[edge]
+						for field, value, size in (
+								('obX', x << 16, 4), ('obY', 116 << 16, 4),
+								('obStatus', facing, 1), ('obAngle', 0, 1),
+								('obVelX', 0, 2), ('obVelY', 0, 2),
+								('obInertia', 0, 2), ('spindash_flag', 1, 1),
+								('spindash_counter', charge << 8, 2)):
+							n.put(actor, field, value, size)
+						n.write('v_jpadholdlogical' + pad, 0)
+						n.write('v_jpadpresslogical' + pad, 0)
+						speed = n.s['Sonic_SpindashMinSpeed'] + charge * n.s['Sonic_SpindashSpeedStep']
+						expected = (-speed if facing else speed) & 0xffff
+						blocked = (edge == 'left' and facing) or (edge == 'right' and not facing)
+						if blocked:
+							expected = 0
+						n.act(prefix + '_MdNormal', actor)
+						actual = n.get(actor, 'obVelX', 2)
+						inertia = n.get(actor, 'obInertia', 2)
+						released = (actual == inertia == expected and
+							n.get(actor, 'obVelY', 2) == 0 and
+							not n.get(actor, 'spindash_flag') and n.get(actor, 'obStatus') & 4)
+						n.write('v_jpadpresslogical' + pad, n.s['btnABC'])
+						n.act(prefix + '_MdRoll', actor)
+						jumped = (n.get(actor, 'obVelX', 2) == expected and
+							n.get(actor, 'obVelY', 2) == (-n.s['Sonic_JumpSpeed']) & 0xffff and
+							bool(n.get(actor, 'obStatus') & 2))
+						results.append(dict(character=character, actor=actor, locked=locked,
+							edge=edge, facing=facing, charge=charge, expected=expected,
+							actual=actual, inertia=inertia, passed=bool(released and jumped)))
+	return results
+
+
 def main():
 	p = argparse.ArgumentParser(description=__doc__)
 	p.add_argument('--rom', type=Path, default=ROOT / 's2built.bin')
@@ -313,7 +370,8 @@ def main():
 	p.add_argument('--probe', action='store_true', help='Record older failures without accepting them as a pass')
 	args = p.parse_args()
 	args.output.mkdir(parents=True, exist_ok=True)
-	report = dict(animations=animation_checks(args), walls=wall_checks(args))
+	report = dict(animations=animation_checks(args), walls=wall_checks(args),
+		spindash_boundaries=spindash_boundary_checks(args))
 	if args.core:
 		report['live'] = live_checks(args)
 	(args.output / 'report.json').write_text(json.dumps(report, indent=2) + '\n')
@@ -321,6 +379,7 @@ def main():
 	if not args.probe:
 		assert report['animations']['failures'] == 0
 		assert all(row['passed'] for row in report['walls'])
+		assert all(row['passed'] for row in report['spindash_boundaries'])
 
 
 if __name__ == '__main__':

@@ -415,7 +415,7 @@ Obj01_MdNormal:
 		bsr.w	Sonic_Move
 		bsr.w	Sonic_Roll
 Obj01_MdNormal_Skip:
-		bsr.w	Sonic_LevelBound
+		bsr.w	Player_LevelBound
 		movem.w	obVelX(a0),d0/d2			; load xy speed
 		lsl.l	#8,d0					; shift velocity to line up with the middle 16 bits of the 32-bit position
 		lsl.l	#8,d2					; shift velocity to line up with the middle 16 bits of the 32-bit position
@@ -432,7 +432,7 @@ Obj01_MdJump:
 Obj01_MdAir:
 		bsr.w	Sonic_JumpHeight
 		bsr.w	Sonic_JumpDirection
-		bsr.w	Sonic_LevelBound
+		bsr.w	Player_LevelBound
 		movem.w	obVelX(a0),d0/d2			; load xy speed
 		lsl.l	#8,d0					; shift velocity to line up with the middle 16 bits of the 32-bit position
 		lsl.l	#8,d2					; shift velocity to line up with the middle 16 bits of the 32-bit position
@@ -459,7 +459,7 @@ Obj01_MdRoll:
 .forcedroll:
 		bsr.w	Sonic_RollRepel
 		bsr.w	Sonic_RollSpeed
-		bsr.w	Sonic_LevelBound
+		bsr.w	Player_LevelBound
 		movem.w	obVelX(a0),d0/d2			; load xy speed
 		lsl.l	#8,d0					; shift velocity to line up with the middle 16 bits of the 32-bit position
 		lsl.l	#8,d2					; shift velocity to line up with the middle 16 bits of the 32-bit position
@@ -664,12 +664,15 @@ Player_SettleLeft:
 ; increase or decrease speed on the ground
 ; loc_FE58:
 Player_Traction:
+		pea	Player_CheckWallsOnGround(pc)
+; Project signed ground inertia without running the ordinary movement logic.
+Player_InertiaToVelocity:
 		move.b	obAngle(a0),d0
 		bne.s	.slope
 		; At angle zero, cos is one and sin is zero in 8.8 fixed point.
 		move.w	obInertia(a0),obVelX(a0)
 		clr.w	obVelY(a0)
-		bra.s	Player_CheckWallsOnGround
+		rts
 .slope:
 		jsr	(CalcSine).l
 		muls.w	obInertia(a0),d1
@@ -678,6 +681,7 @@ Player_Traction:
 		muls.w	obInertia(a0),d0
 		asr.l	#8,d0
 		move.w	d0,obVelY(a0)
+		rts
 
 ; stops Sonic from running through walls that meet the ground
 ; loc_FE76:
@@ -1048,8 +1052,8 @@ locret_10190:
 
 ; =============== S U B R O U T I N E =======================================
 
-; Sonic_LevelBoundaries:
-Sonic_LevelBound:
+; Shared boundary check; the special level transition belongs to player 1.
+Player_LevelBound:
 		move.l	obX(a0),d1
 		move.w	obVelX(a0),d0
 		ext.l	d0
@@ -1089,12 +1093,12 @@ Sonic_LevelBound:
 		bra.s	.check_y
 
 .below_level:
-		; a2 needs to be set here, otherwise KillCharacter
-		; will access a dangling pointer!
-		movea.l	a0,a2
+		movea.l	a0,a2			; damage routines use the actor in a2
+		cmpa.w	#v_player,a0
+		bne.w	KillCharacter
 		cmpi.w	#(id_SBZ<<8)+1,(Current_ZoneAndAct).w
 		bne.w	KillCharacter
-		cmpi.w	#$2000,(v_player+obX).w
+		cmpi.w	#$2000,obX(a0)
 		blo.w	KillCharacter
 		clr.b	(v_lastlamp).w
 		move.w	#1,(Level_Inactive_flag).w
@@ -1102,7 +1106,7 @@ Sonic_LevelBound:
 		rts
 ; ---------------------------------------------------------------------------
 
-; End of function Sonic_LevelBound
+; End of function Player_LevelBound
 
 
 ; =============== S U B R O U T I N E =======================================
@@ -1518,6 +1522,7 @@ Sonic_UpdateSpindash:
 .right:
 		move.w	#SndID_SpindashRelease,d0
 		jsr	(PlaySound_Special).l
+		bsr.w	Player_InertiaToVelocity
 		bra.s	Sonic_SpindashGround
 
 Sonic_SpindashSpeeds:
@@ -1554,7 +1559,7 @@ Sonic_ChargingSpindash:
 Sonic_SpindashGround:
 		addq.l	#4,sp			; skip the rest of MdNormal on start, charge and release
 		bsr.w	Player_ResetScr
-		bsr.w	Sonic_LevelBound
+		bsr.w	Player_LevelBound
 		bra.w	AnglePos			; follow the ground while charging
 
 
@@ -1766,7 +1771,7 @@ loc_1077E:
 		andi.w	#Level_YWrapMask,obY(a0)
 .no_wrap:
 		bsr.w	Sonic_HurtStop
-		bsr.w	Sonic_LevelBound
+		bsr.w	Player_LevelBound
 		bsr.w	Sonic_RecordPos
 		bsr.w	Sonic_Water
 		bsr.w	Sonic_Animate
