@@ -114,6 +114,46 @@ def native(args):
 	assert m.sounds==[m.s['SndID_Roll']],m.sounds
 	checks.append('jet allocation/recovery and a reused pair changing kind play Roll once; full-pool retries and maintenance do not retrigger it')
 
+	# Source byte_7D65F uses two updates on each visible exhaust frame
+	# and one blank update, including the first update of a new child.
+	m.start();body,jet=pool[:2]
+	m.put(body,'code',m.s['MechaSonic']);m.put(body,'MS_flags',4)
+	m.put(jet,'code',m.s['MS_Jet']);m.put(jet,'MS_parent',body,2)
+	jet_frames=[]
+	for _ in range(14):
+		m.act('MS_Jet',jet);jet_frames.append(m.get(jet,'obFrame'))
+	assert jet_frames==[1,1,2,2,3,3,0]*2,jet_frames
+	checks.append('original seven-update exhaust cycle, including one blank update')
+
+	# The collapsed boss owns one reusable spark, even between palette flashes.
+	# It is allocated late if the object pool is temporarily full.
+	m.start();body=pool[0]
+	for slot in pool:m.put(slot,'code',m.s['MS_Return'])
+	m.put(body,'code',m.s['MechaSonic']);m.put(body,'MS_phase',7)
+	m.put(body,'MS_history',50);m.put(body,'obX',0x1E80,2);m.put(body,'obY',0x5A0,2)
+	m.put(body,'obRender',4)
+	m.act('MS_DefeatPalette',body);assert not m.get(body,'MS_sign',2)
+	spark=pool[-1];m.put(spark,'code',0)
+	m.act('MS_DefeatPalette',body)
+	assert m.get(body,'MS_sign',2)==spark&65535 and m.get(spark,'code')==m.s['MS_Spark']
+	palette=(m.s['v_palette']+0x36)&0xFFFFFF
+	m.cpu.mem_write(palette,b'\x0e\x88')
+	for frame,x,y in ((5,0x1E80,0x5A8),(4,0x1E7C,0x5AC)):
+		m.act('MS_Spark',spark)
+		assert (m.get(spark,'obFrame'),m.get(spark,'obX',2),m.get(spark,'obY',2))==(frame,x,y)
+	m.cpu.mem_write(palette,b'\0\0')
+	m.act('MS_Spark',spark);m.act('MS_DefeatPalette',body)
+	assert m.get(spark,'code')==m.s['MS_Spark']
+	assert sum(m.get(o,'code')==m.s['MS_Spark'] for o in pool)==1
+	m.cpu.mem_write(palette,b'\x0e\x88');m.put(body,'obRender',5)
+	m.act('MS_Spark',spark);m.act('MS_Spark',spark)
+	assert m.get(spark,'obX',2)==0x1E84 and m.get(spark,'obRender')&1
+	# A full pool with only the optional spark available still delivers results.
+	m.put(body,'MS_phase',8);m.act('MS_Reward',body)
+	assert m.get(body,'MS_phase')==9 and m.get(spark,'code')==m.s['Signpost']
+	assert not m.get(body,'MS_sign',2)
+	checks.append('persistent defeat spark, exact alternating offsets, mirrored stance and full-pool reward priority')
+
 	for pal,ticks in ((0,120),(0x40,100)):
 		m.start();body,sign=pool[:2]
 		m.put(body,'code',m.s['MechaSonic']);m.put(body,'MS_phase',2)
