@@ -66,11 +66,11 @@ class Native:
 		# Keep the fixture-only ID projection useful throughout their lifetime.
 		for constructor, states in (
 				('Springs', ('Springs_Up', 'Springs_Horizontal', 'Springs_Down',
-				             'Springs_DiagonallyUp', 'Springs_DiagonallyDown', 'Springs_Mounted')),
+				             'Springs_DiagonallyUp', 'Springs_DiagonallyDown')),
 				('SMZ_RunningDisc', ('SMZ_Disc_Action', 'SMZ_Disc_Hidden')),
 				('Ring', ('Ring_Animate', 'Ring_Collect', 'Ring_Sparkle')),
 				('Monitor', ('Monitor_Active', 'Monitor_Break', 'Monitor_Broken', 'Monitor_ShellAndIcon',
-					'Monitor_DrawShell', 'PlatformMount_Child', 'Monitor_Carried', 'Monitor_Retired')),
+					'Monitor_DrawShell', 'Monitor_Carried', 'Monitor_Retired')),
 				('CollisionSwitcher', ('CollisionSwitcher_Run', 'CollisionSwitcher_Line')),
 				('Obj79', ('Checkpoint_Main','Checkpoint_WaitBall','Checkpoint_Active','Pole_Active','TimePole_Main','TimePole_Spin')),
 				('LostRings', ('LostRing_Move', 'LostRing_Collect')),
@@ -291,6 +291,10 @@ class Native:
 		if isinstance(obj, str):
 			obj = self.s[obj]
 		value = int.from_bytes(self.cpu.mem_read((obj + self.s[field]) & 0xFFFFFF, size), 'big')
+		# Mounted springs and monitors share the ownership-only manager entry.
+		if projected and value == self.s.get('PlatformMount_Child'):
+			kind = self.get(obj, 'Mount_kind', 2)
+			return {0: 0x14, 2: 0x12}.get(kind, value)
 		if projected and value in (self.s.get('MMZ_Platform_Run'), self.s.get('PlatformGroup_Run')):
 			mapping = self.get(obj, 'obMap', 4)
 			return 0xA6 if mapping in (self.s.get('Map_MMZ_Vanish'), self.s.get('Map_SMZ_VanP')) else 0xA9

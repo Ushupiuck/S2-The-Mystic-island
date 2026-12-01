@@ -105,7 +105,7 @@ try:
 			record(who+' disc acquisition '+str((dx,dy)),attached==inside,attached=attached)
 	# First landing and continued standing must use the same visible 16px top.
 	g.restore(stage);isolate(g);spring=spawn(g,'Springs',0x180,0x400,0x10)
-	g.write('Camera_X_pos',0x100,2);act('Springs_Init',spring);sbase=g.save()
+	g.write('Camera_X_pos',0x100,2);act('Springs',spring);sbase=g.save()
 	for who in ('v_player','v_player2'):
 		g.restore(sbase);place(g,who,0x180,0x400-16-g.get(who,'obHeight')+2,True)
 		g.put(who,'obVelY',0x100,2);act('Springs_Horizontal',spring)
@@ -140,7 +140,7 @@ try:
 			spring = spawn(g, 'Springs', 0x180, 0x400, subtype)
 			g.write('Camera_X_pos', 0x100, 2)
 			g.put(spring, 'obStatus', flipped)
-			act('Springs_Init', spring)
+			act('Springs', spring)
 			g.put(spring, 'obRender', g.get(spring, 'obRender') | flipped)
 			saved_spring = g.save()
 			direction = -1 if flipped else 1
@@ -169,7 +169,7 @@ try:
 		isolate(g)
 		spring = spawn(g, 'Springs', 0x180, 0x400, subtype)
 		g.write('Camera_X_pos', 0x100, 2)
-		act('Springs_Init', spring)
+		act('Springs', spring)
 		place(g, 'v_player', 0x168, 0x400, False)
 		place(g, 'v_player2', 0x198, 0x400, False)
 		g.put('v_player', 'obVelX', 0x600, 2)

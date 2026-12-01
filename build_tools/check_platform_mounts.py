@@ -99,11 +99,16 @@ def main():
         elif setting <= 20:
             by_x = sorted(group, key=lambda a: m.get(a, 'obX', 2))
             assert [m.get(a, 'obSubtype') for a in by_x] == [((setting - 17) >> 1) * 2, ((setting - 17) & 1) * 2]
-            assert all(m.get(a, 'code') == m.s['Springs_Mounted'] for a in by_x)
+            assert all(m.get(a, 'code') == m.s['PlatformMount_Child'] for a in by_x)
+            assert all(m.get(a, 'Mount_kind', 2) == 0 for a in by_x)
+            assert all(m.get(a, 'layout_id') == 0x14 for a in by_x)
             assert all(m.get(a, 'obRoutine') == 2 for a in by_x)
         elif setting == 21:
             assert m.get(group[0], 'obFrame') == 8 and m.get(group[0], 'obSubtype') == 0
-        else: assert m.get(group[0], 'obAnim') == setting - 22
+        else:
+            assert m.get(group[0], 'obAnim') == setting - 22
+            assert m.get(group[0], 'Mount_kind', 2) == 2
+            assert m.get(group[0], 'layout_id') == 0x12
         before = {a: (m.get(a, 'obX', 2), m.get(a, 'obY', 2)) for a in group}
         m.put(body, 'obX', 0x830, 2);m.put(body, 'obY', 0x412, 2)
         act('PlatformMount_Update', body)
