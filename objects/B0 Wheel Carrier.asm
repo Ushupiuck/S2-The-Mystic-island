@@ -1,6 +1,7 @@
 ; Wheeled carrier derived from Sonic CD's ObjMovingSpring (scddisasm main).
 ; The mount table names any ordinary object routine and its subtype/flip.
-; Payload code remains unchanged; the carrier owns position and lifetime.
+; The carrier owns position and lifetime. Spring constructors may make one
+; validated transition to their direct orientation handler.
 wheel_child = objoff_30           ; long, child SST
 wheel_type = objoff_34            ; long, expected child routine
 wheel_old_x = objoff_38           ; word
@@ -117,11 +118,7 @@ WheelCarrier:
 		movea.l	wheel_child(a0),a1
 		move.l	a1,d0
 		beq.s	.draw
-		move.l	code(a1),d0
-		cmp.l	wheel_type(a0),d0
-		bne.s	.consumed
-		move.w	respawn_addr(a1),d0
-		cmp.w	respawn_addr(a0),d0
+		bsr.w	WheelCarrier_CheckChild
 		bne.s	.consumed
 		movea.l	a1,a2
 		lea	(v_player).w,a1
@@ -178,11 +175,7 @@ WheelCarrier:
 		movea.l	wheel_child(a0),a1
 		move.l	a1,d0
 		beq.s	.delete
-		move.l	code(a1),d0
-		cmp.l	wheel_type(a0),d0
-		bne.s	.delete
-		move.w	respawn_addr(a1),d0
-		cmp.w	respawn_addr(a0),d0
+		bsr.w	WheelCarrier_CheckChild
 		bne.s	.delete
 		move.l	a0,-(sp)
 		movea.l	a1,a0
@@ -217,17 +210,13 @@ WheelCarrier:
 		movea.l	wheel_child(a0),a1
 		move.l	a1,d0
 		beq.w	.wallreturn
-		move.l	code(a1),d0
-		cmp.l	wheel_type(a0),d0
+		bsr.w	WheelCarrier_CheckChild
 		bne.w	.wallreturn
 		cmpi.l	#Monitor_Carried,d0
 		bne.s	.payloadlive
 		cmpi.b	#4,obRoutine(a1)	; the carried shell has no intact monitor collision
 		bhs.w	.wallreturn
 .payloadlive:
-		move.w	respawn_addr(a1),d0
-		cmp.w	respawn_addr(a0),d0
-		bne.w	.wallreturn
 		; Check the payload at its own height. Eight-pixel spacing also
 		; catches low overhangs that do not meet the wheels themselves.
 		movem.l	d7/a5-a6,-(sp)
@@ -301,6 +290,36 @@ WheelCarrier:
 		st	wheel_turn(a0)
 .within:
 		rts
+
+; Validate the placement handle and current payload code. A spring is the only
+; payload here whose constructor changes its manager pointer. Adopt exactly
+; the orientation selected by this carrier's recipe, not an arbitrary object.
+; Z = valid; d0.l = live code on success. Preserve wall-probe d1.
+WheelCarrier_CheckChild:
+		move.w	respawn_addr(a1),d0
+		cmp.w	respawn_addr(a0),d0
+		bne.s	.return
+		move.l	code(a1),d0
+		cmp.l	wheel_type(a0),d0
+		beq.s	.return
+		cmpi.l	#Springs,wheel_type(a0)
+		bne.s	.return
+		moveq	#0,d0
+		move.b	obSubtype+1(a0),d0
+		andi.w	#$F,d0
+		cmpi.w	#5,d0
+		blo.s	.spring
+		moveq	#0,d0		; invalid recipe falls back to red up spring
+.spring:
+		lsl.w	#2,d0
+		move.l	.states(pc,d0.w),d0
+		cmp.l	code(a1),d0
+		bne.s	.return
+		move.l	d0,wheel_type(a0)
+		cmp.l	code(a1),d0	; MOVE sets CCR; return Z for a valid transition
+.return:	rts
+.states:
+		dc.l Springs_Up,Springs_Up,Springs_Horizontal,Springs_Horizontal,Springs_DiagonallyUp
 
 ; Routine, Y offset, subtype, facing flags, then the payload's collision box
 ; relative to its center (left/right/top/bottom). Right/bottom are exclusive.

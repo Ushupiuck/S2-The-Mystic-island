@@ -56,9 +56,9 @@ PlatformMount_ApplyReply:
 
 ; Mounted monitors use the membership check directly for their manager turn.
 PlatformMount_Codes:
-		dc.l Springs,Spikes,PlatformMount_Child,SMZ_Button
+		dc.l Springs_Mounted,Spikes,PlatformMount_Child,SMZ_Button
 PlatformMount_Behaviors:
-		dc.l Springs_Behavior,Spikes_Behavior,Monitor_Carried,SMZ_Button_Behavior
+		dc.l Springs_MountedBehavior,Spikes_Behavior,Monitor_Carried,SMZ_Button_Behavior
 
 ; a0 body, a1 child -> Z iff this still is one of our ordinary payload objects.
 PlatformMount_CheckChild:

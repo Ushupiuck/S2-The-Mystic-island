@@ -28,27 +28,29 @@ Ani_MovSpring:	dc.w	.frame1-Ani_MovSpring
 ; Object 14 - springs
 ; ---------------------------------------------------------------------------
 
+; The manager executes the constructor once, then the selected orientation.
 Springs:
-		tst.w	Mount_parent(a0)
-		beq.s	Springs_Behavior
-		jmp	(PlatformMount_Child).l
-Springs_Behavior:
-		moveq	#0,d0
-		move.b	obRoutine(a0),d0
-		move.w	Springs_Index(pc,d0.w),d1
-		jsr	Springs_Index(pc,d1.w)
+		bsr.w	Springs_Init
+		bra.s	Springs_Draw
+
+Springs_AnimateAndDraw:
+		lea	Ani_obj41(pc),a1
+		jsr	(AnimateSprite).l
+Springs_Draw:
 		out_of_range2	PlatformMount_CullChild
 		bra.w	DisplaySprite
-; ===========================================================================
-Springs_Index:
-		dc.w Springs_Init-Springs_Index			; 0
-		dc.w Springs_Up-Springs_Index			; 2
-		dc.w Springs_Horizontal-Springs_Index		; 4
-		dc.w Springs_Down-Springs_Index			; 6
-		dc.w Springs_DiagonallyUp-Springs_Index		; 8
-		dc.w Springs_DiagonallyDown-Springs_Index	; $A
+
+; Platform mounts are parent-driven. Their manager turn only validates
+; ownership; the parent initializes or runs the vertical spring once.
+Springs_Mounted:
+		jmp	(PlatformMount_Child).l
+Springs_MountedBehavior:
+		tst.b	obRoutine(a0)
+		bne.w	Springs_Up
+		bsr.w	Springs_Init
+		move.l	#Springs_Mounted,code(a0)
+		bra.s	Springs_Draw
 ; ============================================================================
-; loc_E204:
 Springs_Init:
 		move.l	#Map_obj41,obMap(a0)
 		move.w	#(Map_obj41_height<<8)|Map_obj41_width,height_pixels(a0)	; height & width
@@ -63,32 +65,40 @@ Springs_Init:
 		jmp	Springs_Init_Subtypes(pc,d0.w)
 ; ===========================================================================
 Springs_Init_Subtypes:
-		dc.w Springs_Init_Common-Springs_Init_Subtypes		; 0
+		dc.w Springs_Init_Up-Springs_Init_Subtypes		; 0
 		dc.w Springs_Init_Horizontal-Springs_Init_Subtypes	; 2
 		dc.w Springs_Init_Down-Springs_Init_Subtypes		; 4
 		dc.w Springs_Init_DiagUp-Springs_Init_Subtypes		; 6
 		dc.w Springs_Init_DiagDown-Springs_Init_Subtypes	; 8
 ; ===========================================================================
+Springs_Init_Up:
+		move.l	#Springs_Up,code(a0)
+		bra.s	Springs_Init_Common
+; ===========================================================================
 ; loc_E258:
 Springs_Init_Horizontal:
+		move.l	#Springs_Horizontal,code(a0)
 		move.b	#2,obAnim(a0)
 		move.b	#3,obFrame(a0)
 		bra.s	Springs_Init_Common
 ; ===========================================================================
 ; loc_E284:
 Springs_Init_Down:
+		move.l	#Springs_Down,code(a0)
 		move.b	#6,obFrame(a0)
 		bset	#1,obStatus(a0)
 		bra.s	Springs_Init_Common
 ; ===========================================================================
 ; loc_E298:
 Springs_Init_DiagUp:
+		move.l	#Springs_DiagonallyUp,code(a0)
 		move.b	#4,obAnim(a0)
 		move.b	#7,obFrame(a0)
 		bra.s	Springs_Init_Common
 ; ===========================================================================
 ; loc_E2B2:
 Springs_Init_DiagDown:
+		move.l	#Springs_DiagonallyDown,code(a0)
 		move.b	#4,obAnim(a0)
 		move.b	#$A,obFrame(a0)
 		bset	#1,obStatus(a0)
@@ -122,8 +132,7 @@ Springs_Up:
 		move.w	obX(a0),d4
 		lea	.actor(pc),a5
 		bsr.w	Springs_TestFaceBoth
-		lea	Ani_obj41(pc),a1
-		jmp	(AnimateSprite).l
+		bra.w	Springs_AnimateAndDraw
 .actor:
 		jsr	(PlatformObject_SingleCharacter).l
 		btst	d6,obStatus(a0)
@@ -200,8 +209,7 @@ Springs_Horizontal:
 		lea	.actor(pc),a5
 		bsr.w	Springs_TestBoth
 		bsr.w	sub_E54C
-		lea	Ani_obj41(pc),a1
-		jmp	(AnimateSprite).l
+		bra.w	Springs_AnimateAndDraw
 .actor:
 		jsr	(SolidObject_Always_SingleCharacter).l
 		subq.w	#1,d4 ; S3&K side-contact result, including airborne actors
@@ -321,8 +329,7 @@ sub_E54C:
 Springs_Down:
 		lea	.actor(pc),a5
 		bsr.w	Springs_TestUndersideBoth
-		lea	Ani_obj41(pc),a1
-		jmp	(AnimateSprite).l
+		bra.w	Springs_AnimateAndDraw
 .actor:
 		moveq	#0,d1
 		move.b	obActWid(a0),d1
@@ -361,8 +368,7 @@ Springs_DiagonallyUp:
 		move.w	obX(a0),d4
 		lea	.actor(pc),a5
 		bsr.w	Springs_TestFaceBoth
-		lea	Ani_obj41(pc),a1
-		jmp	(AnimateSprite).l
+		bra.w	Springs_AnimateAndDraw
 .actor:
 		move.l	obVelX(a1),-(sp)
 		lea	Springs_SlopeData_DiagUp(pc),a2
@@ -449,8 +455,7 @@ Springs_DiagonalLaunch:
 Springs_DiagonallyDown:
 		lea	.actor(pc),a5
 		bsr.w	Springs_TestUndersideBoth
-		lea	Ani_obj41(pc),a1
-		jmp	(AnimateSprite).l
+		bra.w	Springs_AnimateAndDraw
 .actor:
 		moveq	#27,d1
 		move.l	obX(a1),d0

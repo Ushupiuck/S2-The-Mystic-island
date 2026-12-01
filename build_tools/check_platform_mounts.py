@@ -88,7 +88,7 @@ def main():
                     assert not m.get(child, 'respawn_addr', 2)
                     assert m.get(child, 'obX', 2) == m.get(body, 'obX', 2) + signed16(m.get(child, 'Mount_x', 2))
                     before = (m.get(child, 'obX', 4), m.get(child, 'obY', 4), m.get(child, 'obRoutine'))
-                    act('PlatformMount_Child', child)
+                    act(m.get(child, 'code') if 17 <= setting <= 20 else 'PlatformMount_Child', child)
                     assert before == (m.get(child, 'obX', 4), m.get(child, 'obY', 4), m.get(child, 'obRoutine'))
     checks.append(f"{5*16*m.s['PlatformMount_Count']} independent swing art/interaction/payload constructors; exact child count and no double update")
 
@@ -99,6 +99,8 @@ def main():
         elif setting <= 20:
             by_x = sorted(group, key=lambda a: m.get(a, 'obX', 2))
             assert [m.get(a, 'obSubtype') for a in by_x] == [((setting - 17) >> 1) * 2, ((setting - 17) & 1) * 2]
+            assert all(m.get(a, 'code') == m.s['Springs_Mounted'] for a in by_x)
+            assert all(m.get(a, 'obRoutine') == 2 for a in by_x)
         elif setting == 21:
             assert m.get(group[0], 'obFrame') == 8 and m.get(group[0], 'obSubtype') == 0
         else: assert m.get(group[0], 'obAnim') == setting - 22
@@ -165,7 +167,7 @@ def main():
     m.put(foreign,'code',m.s['ObjNull'])
     act('PlatformMount_Update',body)
     assert not children(body) and m.get(foreign,'code')==m.s['ObjNull']
-    act('PlatformMount_Child',survivor);assert not m.get(survivor,'code')
+    act(m.get(survivor,'code'),survivor);assert not m.get(survivor,'code')
     act('PlatformMount_Update',body);assert len(children(body))==1
     checks.append('full/partial pools retry; reused child survives and its orphan sibling retires')
 

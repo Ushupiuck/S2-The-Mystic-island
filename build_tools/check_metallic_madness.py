@@ -771,6 +771,8 @@ def floor_wheel_native(args):
 				center=n.get(a,'obX',2);limit=64 if short else 80
 				child=n.get(a,'wheel_child',4)
 				assert n.get(child,'obSubtype')==(2 if yellow else 0)
+				n.act('Springs', child)
+				assert n.get(child,'code')==n.s['Springs_Up']
 				reached=set()
 				for _ in range(800):
 					old_x=n.get(a,'obX',4);run(a)
@@ -778,6 +780,7 @@ def floor_wheel_native(args):
 					assert (center-limit)<<16 <= x <= (center+limit)<<16
 					assert n.get(a,'obY',2)==599
 					assert n.get(child,'obX',4)==x
+					assert n.get(a,'wheel_type',4)==n.s['Springs_Up']
 					if x in ((center-limit)<<16,(center+limit)<<16):
 						reached.add(x)
 						assert 0<dx<=0x18000
@@ -841,7 +844,8 @@ def floor_wheel_game(args):
 			g.restore(course);a=spawn(g,'WheelCarrier',600,566,0x100|(short<<7)|short);g.run(20)
 			assert g.get(a,'code')==g.s['WheelCarrier'] and g.get(a,'obRoutine')==4,(era,short,'wheel-did-not-land')
 			center=g.get(a,'wheel_home',2)
-			child=g.get(a,'wheel_child',4);assert g.get(child,'code')==g.s['Springs']
+			child=g.get(a,'wheel_child',4);assert g.get(child,'code')==g.s['Springs_Up']
+			assert g.get(a,'wheel_type',4)==g.s['Springs_Up']
 			assert g.get(child,'obSubtype')==(2 if short else 0)
 			xs=[]
 			for _ in range(350):

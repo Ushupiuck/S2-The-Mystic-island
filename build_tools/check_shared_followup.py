@@ -119,7 +119,11 @@ try:
 			g.restore(stage);isolate(g)
 			subtype = orientation | color
 			spring = spawn(g, 'Springs', 0x180, 0x400, subtype)
-			act('Springs_Init', spring)
+			act('Springs', spring)
+			handler = ('Springs_Up', 'Springs_Horizontal', 'Springs_Down',
+			           'Springs_DiagonallyUp', 'Springs_DiagonallyDown')[orientation >> 4]
+			record(f'spring direct handler subtype={subtype:02X}',
+			       g.get(spring, 'code') == g.s[handler], code=g.get(spring, 'code'))
 			strength = (0x712 if color else 0xB50) if orientation >= 0x30 else (0xA00 if color else 0x1000)
 			word = -strength & 0xFFFF
 			actual = g.get(spring, 'objoff_34', 4)
@@ -149,7 +153,7 @@ try:
 					contact_y = 0x400 + radius - 3 if inverted else 0x404 - radius + 3
 					place(g, who, 0x180 + 24 * direction, contact_y, False)
 					g.put(who, 'obVelX', incoming * direction & 0xFFFF, 2)
-					act('Springs', spring)
+					act(g.get(spring, 'code'), spring)
 					vx = g.get(who, 'obVelX', 2)
 					vy = g.get(who, 'obVelY', 2)
 					# Incoming Y is zero; half the X component is retained
@@ -170,7 +174,7 @@ try:
 		place(g, 'v_player2', 0x198, 0x400, False)
 		g.put('v_player', 'obVelX', 0x600, 2)
 		g.put('v_player2', 'obVelX', 0xFA00, 2)
-		act('Springs', spring)
+		act(g.get(spring, 'code'), spring)
 		first = (g.get('v_player', 'obX', 2), g.get('v_player', 'obVelX', 2))
 		second = (g.get('v_player2', 'obX', 2), g.get('v_player2', 'obVelX', 2))
 		record(f'vertical spring body is passable inverted={inverted}',
