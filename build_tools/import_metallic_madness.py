@@ -492,7 +492,8 @@ def placements(source, act):
 	owned = (set(ids.values()) - {0x0A, 0x15}) | {0x12}
 	rows = [row for row in decode((ROOT/path).read_bytes()) if row[2] not in owned
 		and (row[2] != 0x0A or row[4] & 0x300 != 0x300)
-		and (row[2] != 0x15 or row[4] & 0xF0 != 0xE0)]
+		# Own the imported stationary frame-0 spikes, including legacy layouts.
+		and (row[2] != 0x15 or row[4] not in (0, 0x1000, 0x1800, 0xE0, 0x10E0, 0x18E0))]
 	index = re.findall(r'^\s*dc\.l\s+(\w+)',
 		(source/f'src/r8/object_index_{act}.asm').read_text(), re.M)
 	counts = dict.fromkeys(ids, 0)
@@ -560,7 +561,7 @@ def placements(source, act):
 			inverted = sub != 0xFF if act == 1 else not (sub & 1)
 			if inverted:
 				y |= 0x4000
-			sub = path_flags | 0xE0
+			sub = path_flags
 		elif family == 'MechaBuObject':
 			assert sub in (0, 1) and variant in (0, 1)
 			y |= 0x2000 if variant else 0

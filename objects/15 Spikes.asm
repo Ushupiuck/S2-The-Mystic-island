@@ -3,8 +3,7 @@
 ; High subtype: 0-3 = S3 floor rows, 4-7 = S3 side columns.
 ; 8-D = S1's six arrangements (three floor, three side, single floor,
 ; wide three floor, wide six floor, single side), using the same art.
-; E selects a shallow stationary bed. Y flip selects the inverted bed,
-; and the standard path flags in the high byte can restrict either pose.
+; High-byte path flags apply to every arrangement and movement mode.
 ; Low subtype: 0 = stationary, 1 = vertical, 2 = horizontal, 3 = pushable.
 ; Status flips select ceiling spikes or the direction of side spikes.
 ; ---------------------------------------------------------------------------
@@ -36,8 +35,6 @@ Spikes_Index:	dc.w Spike_Init-Spikes_Index
 		dc.w Spike_FloorSolid-Spikes_Index
 		dc.w Spike_SideSolid-Spikes_Index
 		dc.w Spike_CeilingSolid-Spikes_Index
-		dc.w Spike_InvertedBed-Spikes_Index
-		dc.w Spike_FloorBed-Spikes_Index
 
 Spike_FloorSolid:
 		pea	Spike_Floor(pc)
@@ -58,7 +55,7 @@ Spike_Solid:
 		move.w	d2,d3
 		addq.w	#1,d3
 		move.w	obX(a0),d4
-		jmp	(SolidObject).l
+		jmp	(SolidObject_OnPath).l
 
 ; Collision half-width and half-height; also the exact frame's display bounds.
 Spikes_Conf:	dc.b $10,$10, $20,$10, $30,$10, Map_Obj36_width,$10
@@ -80,7 +77,6 @@ Spike_Init:
 		move.w	obSubtype(a0),d0
 		andi.w	#$F0,d0
 		cmpi.w	#$E0,d0
-		beq.s	.bed
 		blo.s	.standard
 		moveq	#0,d0
 .standard:
@@ -96,28 +92,15 @@ Spike_Init:
 		beq.s	.position
 		move.b	#6,obRoutine(a0)
 		bra.s	.position
-.bed:
-		move.b	#$10,obActWid(a0)
-		move.b	#$10,height_pixels(a0)
-		move.b	#8,obHeight(a0)
-		clr.b	obFrame(a0)
-		move.w	obX(a0),spikes_base_x_pos(a0)
-		move.b	#$A,obRoutine(a0)
-		btst	#render_flags.y_flip,obStatus(a0)
-		beq.s	.bed_priority
-		move.b	#8,obRoutine(a0)
-		move.b	#$C0|Touch_Size_SpikeBed_ID,obColType(a0)
-.bed_priority:
-		jmp	(Object_PathPriority).l
 .position:
 		move.w	#spikes_travel,spikes_push_distance(a0)
 		move.w	obX(a0),spikes_base_x_pos(a0)
 		move.w	obY(a0),spikes_base_y_pos(a0)
-		move.w	obSubtype(a0),d0
-		andi.w	#3,d0
+		moveq	#3,d0
+		and.b	obSubtype+1(a0),d0
 		add.w	d0,d0
-		move.w	d0,obSubtype(a0)		; movement table byte offset
-		rts
+		move.b	d0,obSubtype+1(a0)	; movement table byte offset; retain path flags
+		jmp	(Object_PathPriority).l
 ; ---------------------------------------------------------------------------
 Spike_Floor:
 		move.b	obStatus(a0),d6
@@ -193,48 +176,9 @@ Spike_HurtCharacter:
 		movem.l	(sp)+,d6/a0
 .return:	rts
 ; ---------------------------------------------------------------------------
-Spike_FloorBed:
-		pea	Spike_Floor(pc)
-		moveq	#16+$B,d1
-		moveq	#8,d2
-		moveq	#9,d3
-		move.w	obX(a0),d4
-		jmp	(SolidObject_OnPath).l
-
-; The downward bed hurts through touch response. Its backing is solid to a
-; rider on its path outside the 32-pixel inner band.
-Spike_InvertedBed:
-		pea	Spike_Display(pc)
-Spike_BackSolidPair:
-		lea	(v_player).w,a1
-		moveq	#3,d6
-		bsr.s	.backing
-		lea	(v_player2).w,a1
-		moveq	#4,d6
-.backing:
-		tst.l	code(a1)
-		beq.s	.return
-		jsr	(Object_MatchesPath).l
-		jne	(SolidObject_IgnoreActor).l
-		move.w	obY(a1),d0
-		sub.w	obY(a0),d0
-		addi.w	#31,d0
-		cmpi.w	#63,d0
-		blo.s	.release
-		moveq	#0,d1
-		move.b	obActWid(a0),d1
-		addi.w	#sonic_solid_width,d1
-		moveq	#8,d2
-		moveq	#9,d3
-		move.w	obX(a0),d4
-		jmp	(SolidObject.sub_F456).l
-.release:
-		jmp	(ReleaseObjectRider).l
-.return:	rts
-; ---------------------------------------------------------------------------
 MoveSpikes:
 		moveq	#0,d0
-		move.w	obSubtype(a0),d0
+		move.b	obSubtype+1(a0),d0
 		move.w	.index(pc,d0.w),d1
 		jmp	.index(pc,d1.w)
 .index:	dc.w .return-.index, .vertical-.index, .horizontal-.index

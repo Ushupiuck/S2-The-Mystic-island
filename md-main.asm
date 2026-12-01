@@ -10376,9 +10376,6 @@ Touch_Size_DangoBody_ID = (Touch_Size_DangoBody-Touch_Sizes)/2+1
 Touch_Size_PohBeeBody:
 		dc.b	12,14
 Touch_Size_PohBeeBody_ID = (Touch_Size_PohBeeBody-Touch_Sizes)/2+1
-Touch_Size_SpikeBed:
-		dc.b $C,$10
-Touch_Size_SpikeBed_ID = (Touch_Size_SpikeBed-Touch_Sizes)/2+1
 Touch_Size_DangoShell_ID = (Touch_Size_DangoShell-Touch_Sizes)/2+1
 Touch_Size_TimeGenerator_ID = (Touch_Size_TimeGenerator-Touch_Sizes)/2+1
 Touch_Size_BigbomBody_ID = (Touch_Size_BigbomBody-Touch_Sizes)/2+1
@@ -10516,8 +10513,6 @@ Touch_Special:
 		beq.w	Touch_BigbomPath
 		cmpi.b	#Touch_Size_BigbomDebris_ID,d1
 		beq.w	Touch_BigbomPath
-		cmpi.b	#Touch_Size_SpikeBed_ID,d1
-		beq.w	Touch_SpikeBedPath
 		cmpi.b	#6,d1
 		beq.w	Touch_D7
 		cmpi.b	#7,d1
@@ -10544,13 +10539,6 @@ Touch_Special:
 		beq.w	Touch_E1
 		rts
 ; ---------------------------------------------------------------------------
-
-Touch_SpikeBedPath:
-		exg	a0,a1
-		jsr	(Object_MatchesPath).l
-		exg	a0,a1
-		bne.w	Touch_NextCandidate
-		bra.w	Touch_Hurt
 
 Touch_BigbomPath:
 		cmpi.b	#$C,obTopSolidBit(a0)
