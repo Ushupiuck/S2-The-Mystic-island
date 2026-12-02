@@ -248,10 +248,10 @@ the approach trigger, foot position through its roll and uncurl, and shell
 rebound for each actor. Core visits find all eight authored era placements,
 including Good Future suppression, and verify both shells in the hardware SAT.
 
-MMZ2 Debug lists the production fast and slow Dango, then the corresponding
-`$C2` test versions. Compare one shell at a time on the Present slope near
-`$0192,$00AD`. Start from the same spot and facing. The test version applies
-cosine projection while supported, including when rolling downhill.
+The grounded-step fixture checks cosine projection from the current support
+angle, a separate candidate-floor angle, and exact fractional rollback after
+a blocked step. The Present MMZ2 slope near `$0192,$00AD` can be used to
+inspect downhill rolling with either Debug shell.
 
 `check_bomb.py --output test-results/bomb.json` checks all speed nibbles,
 floor/ceiling edge rollback, both actors, original patrol/charge/fuse clocks,

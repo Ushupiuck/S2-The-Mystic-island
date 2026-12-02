@@ -4,6 +4,7 @@
 Native Mecha-Bu cases stub only floor distance and sound/DMA boundaries.
 Optional core scenes use the actual MMZ terrain, PLCs and touch handler.
 """
+from itertools import product
 from pathlib import Path
 import argparse
 import json
@@ -196,50 +197,56 @@ def dango_native(a):
 
 
 def dango_step_native(a):
-	"""Exercise CD-style grounded movement with controlled terrain distances."""
+	"""Check projected movement against independent support and candidate angles."""
 	n = Native(a.rom, a.listing)
 	s = n.s
 	body = s['v_lvlobjspace']
-	# The stubs preserve d3 so we can inspect the signed probe offset.
-	# Each wall stub sets a direction marker in d2 and loads a signed
-	# distance from a scratch SST field. The floor supplies another distance.
+	# The wall stubs keep d3 and return their direction in d2. The floor
+	# stub replaces Primary_Angle with the candidate's angle.
 	def distance_stub(field):
 		# move.w field(a0),d1; rts (MOVE sets N/Z from the distance)
 		return struct.pack('>HHH', 0x3228, s[field], 0x4E75)
 
 	n.cpu.mem_write(s['ObjHitWallRight'], bytes.fromhex('7401') + distance_stub('objoff_38'))
 	n.cpu.mem_write(s['ObjHitWallLeft'], bytes.fromhex('74FF') + distance_stub('objoff_38'))
-	n.cpu.mem_write(s['ObjHitFloor'], distance_stub('objoff_3A'))
+	n.cpu.mem_write(s['ObjHitFloor'],
+		struct.pack('>HHH', 0x11E8, s['objoff_3C'], s['Primary_Angle'] & 0xFFFF)
+		+ distance_stub('objoff_3A'))
+	sine = struct.unpack_from('>320h', a.rom.read_bytes(), s['Sine_Data'])
+	angles = [(0, angle) for angle in (0, 1, 0x10, 0x12, 0x7E, 0x80, 0x82, 0xEE, 0xF0)]
+	angles += [(0x0C, 0x1E), (0x1E, 0), (0xE2, 0), (0x40, 0),
+		(0x80, 0), (0xFE, 0xEE), (0xFF, 0xEE)]
+	velocities = (-0x400, -0x200, -0x100, -0x60, -0x10, 0, 0x10, 0x60, 0x100, 0x200, 0x400)
 	n.start()
 	cases = 0
 	x, y = 0x0258F123, 0x01F04567
-	for width in (3, 14, 23):
-		for velocity in (-0x400, -0x60, -0x10, 0, 0x10, 0x60, 0x400):
-			for wall in (-1, 0, 1):
-				for floor in (-8, -7, 0, 6, 7):
-					for angle in (0, 1, 0x10, 0x12, 0x7E, 0x80, 0x82, 0xEE, 0xF0):
-						n.write('Primary_Angle', angle)
-						n.put(body, 'obX', x, 4)
-						n.put(body, 'obY', y, 4)
-						n.put(body, 'obVelX', velocity, 2)
-						n.put(body, 'obVelY', 0x180, 2)  # must not affect grounded Y
-						n.put(body, 'obWidth', width)
-						n.put(body, 'obActWid', 31)  # deliberately unrelated render width
-						n.put(body, 'objoff_38', wall, 2)
-						n.put(body, 'objoff_3A', floor, 2)
-						n.act('MMZ_Dango_Step', body)
-						uphill = not angle & 1 and (0x10 < angle < 0x80 if velocity < 0 else 0x81 <= angle <= 0xEF)
-						blocked = wall < 0 or not -7 <= floor < 7 or uphill
-						direction = -1 if velocity < 0 else 1
-						assert n.cpu.reg_read(UC_M68K_REG_D2) & 0xFFFFFFFF == direction & 0xFFFFFFFF
-						assert n.cpu.reg_read(UC_M68K_REG_D3) & 0xFFFF == (direction * width) & 0xFFFF
-						assert n.cpu.reg_read(UC_M68K_REG_D1) & 0xFFFFFFFF == (0xFFFFFFFF if blocked else 0)
-						assert n.get(body, 'obX', 4) == (x if blocked else x + (velocity << 8))
-						assert n.get(body, 'obY', 4) == (y if blocked else y + (floor << 16))
-						assert n.get(body, 'obVelX', 2) == velocity & 0xFFFF
-						assert n.get(body, 'obVelY', 2) == 0x180
-						cases += 1
-	return dict(cases=cases, dynamic_radius=True, horizontal_only=True,
+	for width, velocity, wall, floor, (support, angle) in product(
+		(3, 14, 23), velocities, (-1, 0, 1), (-8, -7, 0, 6, 7), angles):
+		n.write('Primary_Angle', support)
+		n.put(body, 'obX', x, 4)
+		n.put(body, 'obY', y, 4)
+		n.put(body, 'obVelX', velocity, 2)
+		n.put(body, 'obVelY', 0x180, 2)
+		n.put(body, 'obWidth', width)
+		n.put(body, 'obActWid', 31)
+		n.put(body, 'objoff_38', wall, 2)
+		n.put(body, 'objoff_3A', floor, 2)
+		n.put(body, 'objoff_3C', angle)
+		n.act('MMZ_Dango_Step', body, regs={UC_M68K_REG_D7: SENTINEL})
+		uphill = not angle & 1 and (0x10 < angle < 0x80 if velocity < 0 else 0x81 <= angle <= 0xEF)
+		blocked = wall < 0 or not -7 <= floor < 7 or uphill
+		direction = -1 if velocity < 0 else 1
+		cosine = 256 if support & 1 else abs(sine[64 + support])
+		assert n.cpu.reg_read(UC_M68K_REG_D2) & 0xFFFFFFFF == direction & 0xFFFFFFFF
+		assert n.cpu.reg_read(UC_M68K_REG_D3) & 0xFFFF == (direction * width) & 0xFFFF
+		assert n.cpu.reg_read(UC_M68K_REG_D1) & 0xFFFFFFFF == (0xFFFFFFFF if blocked else 0)
+		assert n.cpu.reg_read(UC_M68K_REG_D7) == SENTINEL
+		assert n.get(body, 'obX', 4) == (x if blocked else x + velocity * cosine)
+		assert n.get(body, 'obY', 4) == (y if blocked else y + (floor << 16))
+		assert n.get(body, 'obVelX', 2) == velocity & 0xFFFF
+		assert n.get(body, 'obVelY', 2) == 0x180
+		cases += 1
+	return dict(cases=cases, dynamic_radius=True, projected_support_angle=True,
 		fractional_rollback=True, floor_tolerance=[-7, 6], slope_limits=True)
 
 

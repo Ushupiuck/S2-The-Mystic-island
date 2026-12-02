@@ -244,21 +244,33 @@ MMZ_Dango_Animate:
 		jmp	(AnimateSprite).l
 
 ; ---------------------------------------------------------------------------
-; Grounded step, following CD's r7/r8 Dango movement routine.
-; Apply only X velocity (8.8 -> 16.16); probe the leading collision radius,
-; not the sprite bounds. Accept floor corrections from -7 through +6.
-; On failure subtract the same displacement, including the fractional X.
-; Reject steep uphill angles before committing Y (Mania). The existing
-; floor request already returns Primary_Angle; odd values are special markers.
-; TODO: experimentally compare cosine-projected displacement against this
-; CD-style constant horizontal speed, in both subtypes and on real slopes.
+; Project nominal speed along the current support angle. Both callers have
+; just probed that floor. Flat floors and odd markers use the full X step.
+; Wall and floor probes preserve d4, so it holds the exact 16.16 X delta
+; through the leading-radius and candidate-floor checks.
+; Accept floor corrections from -7 through +6 and reject steep uphill steps.
 ; Returns d1 = 0 (clear) or -1 (blocked); callers test N.
 ; ---------------------------------------------------------------------------
 MMZ_Dango_Step:
-		move.w	obVelX(a0),d0
-		ext.l	d0
-		lsl.l	#8,d0
-		add.l	d0,obX(a0)
+		moveq	#0,d4
+		move.b	(Primary_Angle).w,d4
+		beq.s	.flat
+		btst	#0,d4
+		bne.s	.flat
+		add.w	d4,d4
+		lea	(Sine_Data+$40*2).l,a1	; cosine is sine a quarter turn ahead
+		move.w	(a1,d4.w),d4
+		bpl.s	.project
+		neg.w	d4			; keep the velocity's direction
+.project:
+		muls.w	obVelX(a0),d4		; 8.8 * 8.8 = 16.16
+		bra.s	.move
+.flat:
+		move.w	obVelX(a0),d4
+		ext.l	d4
+		lsl.l	#8,d4
+.move:
+		add.l	d4,obX(a0)
 		moveq	#0,d3
 		move.b	obWidth(a0),d3
 		tst.w	obVelX(a0)
@@ -295,10 +307,7 @@ MMZ_Dango_Step:
 		moveq	#0,d1
 		rts
 .blocked:
-		move.w	obVelX(a0),d0
-		ext.l	d0
-		lsl.l	#8,d0
-		sub.l	d0,obX(a0)
+		sub.l	d4,obX(a0)
 		moveq	#-1,d1
 		rts
 

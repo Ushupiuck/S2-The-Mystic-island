@@ -499,8 +499,11 @@ placements retain their era masks. Good Future suppresses the enemy itself.
 The Act-2 Dango (`$BA`) uses low subtype bit 0 for its fast or slow shell.
 Either character can trigger its windup from the front. The body uses the
 ordinary enemy touch response. A rolling character bounces off the tucked
-shell and sends Dango in the opposite horizontal direction. Its floor and
-wall probes reject the whole fixed-point step at an edge. Good Future
+shell and sends Dango in the opposite horizontal direction. On a known
+slope, the horizontal step is the nominal speed times the absolute cosine
+of the support angle. Flat floors and special angle markers use the full
+horizontal step. Floor and wall probes can roll back the exact fixed-point
+step at an edge or reject a steep uphill move. Good Future
 suppresses the enemy, as for Mecha-Bu. Both shells use the existing Dango
 atlas module and have Debug and SonLVL previews.
 

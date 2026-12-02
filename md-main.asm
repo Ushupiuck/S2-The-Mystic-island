@@ -7405,7 +7405,7 @@ Obj_Index:
 		dc.l MMZ_Laser		; $BF
 		dc.l S1Fireball		; $C0 - standalone Sonic 1 fireball
 		dc.l S1FireballSpawner		; $C1 - Sonic 1 fireball spawner
-		dc.l MMZ_Dango_Test		; $C2 - temporary slope movement comparison
+		dc.l ObjNull		; $C2
 		dc.l ObjNull		; $C3
 		dc.l ObjNull		; $C4
 		dc.l ObjNull		; $C5
@@ -12583,7 +12583,6 @@ Kospm_Crabmeat:	binclude	"art/moduled kosinski/Enemy Crabmeat.kospm"
 		include "objects/Common/1B Collapsing Floors.asm"
 		include "objects/Enemies/B8 Mecha-Bu.asm"
 		include "objects/Enemies/BA Dango.asm"
-		include "objects/Enemies/C2 Dango (TEST).asm"
 		include "objects/Metallic Madness/B9 Time Generator.asm"
 		include	"objects/Metallic Madness/Twin Walker.asm"
 		include	"objects/Metallic Madness/Seesaw.asm"
