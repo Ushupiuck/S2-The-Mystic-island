@@ -226,7 +226,7 @@ def live(args):
 		# an object update. Compare completed passes, not mixed-frame SSTs.
 		sp=g.core.m68k_get_reg(15)&65535
 		depth=min(256,((g.s['v_systemstack']&65535)-sp)&65535)
-		return any(g.s['ExecuteObjects']<=g.read(sp+i,4)<g.s['Obj_Index_Zero']
+		return any(g.s['ExecuteObjects']<=g.read(sp+i,4)<g.s['Obj_Index']
 					for i in range(0,max(0,depth-3),2))
 	for tick in range(400):
 		for actor in actors:g.put(actor,'flashtime',13,2)	# visible phase while protecting the staged actors

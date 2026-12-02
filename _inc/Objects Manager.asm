@@ -134,7 +134,7 @@ MCD_ApplyObjectReply:
 		move.b	d0,(Object_load_retry).w
 		subq.w	#1,d7
 		bmi.s	.return
-		lea	(Obj_Index-4).l,a3
+		lea	(Obj_Index).l,a3
 .spawn:
 		movea.w	(a2)+,a1
 		move.w	(a2)+,obX(a1)

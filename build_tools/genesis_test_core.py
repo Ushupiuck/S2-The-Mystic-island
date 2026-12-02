@@ -165,10 +165,12 @@ class Genesis:
 		# Fixtures name objects by their placement byte IDs. Resolve
 		# those IDs at the fixture boundary; real RAM contains code pointers.
 		import struct
-		self.object_codes = [0] + list(struct.unpack_from(
-			'>255I', rom.read_bytes(), self.s['Obj_Index']))
+		self.object_codes = list(struct.unpack_from(
+			'>256I', rom.read_bytes(), self.s['Obj_Index']))
 		self.ids_by_code = {pointer: oid for oid, pointer in
-							enumerate(self.object_codes[1:], 1)}
+							enumerate(self.object_codes)}
+		# A null SST pointer remains distinct from the ObjNull constructor.
+		self.ids_by_code[0] = 0
 		# Test-only identity survives the platform's direct update transitions.
 		for constructor, states in (
 					('Springs', ('Springs_Up', 'Springs_Horizontal', 'Springs_Down',
@@ -296,7 +298,9 @@ class Genesis:
 		return self.ids_by_code.get(value,value) if projected else value
 
 	def put(self,actor,field,value,size=1):
-		if field=='layout_id': field,value,size='code',self.object_codes[value],4
+		if field=='layout_id':
+			# Legacy fixture ID 0 means clear the SST, not spawn placement $00.
+			field,value,size='code',self.object_codes[value] if value else 0,4
 		elif field=='obSubtype': size=2
 		elif field in ('code','obID'): size=4
 		self.write((self.s[actor] if isinstance(actor,str) else actor)+self.s[field],value,size)

@@ -12,6 +12,8 @@ name the same entry. Execution continues after the primary character dies.
 
 The byte IDs below resolve through `Obj_Index`; runtime states use descriptive
 routine pointers. Placement files, Debug and SonLVL use the same assignments.
+The table is zero-based ($00–$FF); $00 currently resolves to `ObjNull`.
+An empty SST is represented separately by a zero code pointer.
 
 | ID | Object |
 | --- | --- |

@@ -7210,534 +7210,264 @@ RunTouchObject:
 ; Byte IDs in the eight-byte placement records resolve through this array once,
 ; when loaded. Dynamically created objects store their code pointer directly.
 ; ---------------------------------------------------------------------------
-Obj_Index_Zero:		dc.l ObjNull
 Obj_Index:
-ptr_Obj01:		dc.l Obj01		; Sonic
-ptr_Obj02:		dc.l Obj02		; Tails
-ptr_Obj03:		dc.l TailsTails		; Tails' tails
-ptr_Obj04:		dc.l BonusPlayer	; Sonic or Tails in the Bonus Stage
-ptr_Obj05:		dc.l SpindashDust	; independent spindash/skid dust
-ptr_Obj06:		dc.l Splash		; Water splash in HPZ
-ptr_Obj07:		dc.l MouthBubbles		; Small bubbles from Sonic's face while underwater
-ptr_Obj08:		dc.l Bubbles		; Bubble maker
-ptr_Obj09:		dc.l WaterSurface	; Surface of the water
-ptr_Obj0A:		dc.l CollisionSwitcher		; Collision plane/layer switcher
-ptr_Obj0B:		dc.l TwistingPathway		; EHZ twisting pathway / FBZ-MTZ wire cage
-ptr_Obj0C:		dc.l TiltingPlatform		; Tilting platform segment in CPZ
-ptr_Obj0D:		dc.l FlapDoor		; (S1) Flapping door in LZ
-ptr_Obj0E:		dc.l Flicky		; Flickies (Also summons the 100 points from a badnik)
-ptr_Obj0F:		dc.l Ring		; A ring
-ptr_Obj10:		dc.l LostRings		; Scattered rings from the primary character
-ptr_Obj11:		dc.l GoddessRings	; Wacky Workbench goddess ring spill
-ptr_Obj12:		dc.l Monitor		; Monitor
-ptr_Obj13:		dc.l ObjNull
-ptr_Obj14:		dc.l Springs		; Spring
-ptr_Obj15:		dc.l Spikes		; Vertical spikes
-ptr_Obj16:		dc.l Obj16		; Diagonally moving lift from HTZ
-ptr_Obj17:		dc.l SwingingPtfm	; Swinging platforms in GHZ, CPZ and EHZ
-ptr_Obj18:		dc.l Obj18		; Stationary/moving platforms from GHZ and EHZ
-ptr_Obj19:		dc.l Obj19		; Platform from CPZ
-ptr_Obj1A:		dc.l Obj1A		; Collapsing platform from GHZ and HPZ
-ptr_Obj1B:		dc.l Obj1B		; Collapsing floors (SBZ and MZ?)
-ptr_Obj1C:		dc.l Obj1C		; Stage decorations in GHZ, EHZ, HTZ and HPZ
-ptr_Obj1D:		dc.l Bridge		; Bridges in GHZ, EHZ and HPZ
-ptr_Obj1E:		dc.l HPZ_Waterfall	; Waterfall from Hidden Palace Zone
-ptr_Obj1F:		dc.l LabyrinthConvey	; Conveyor belts
-ptr_Obj20:		dc.l MorphingPlatform	; Morphing Platform from MMZ
-ptr_Obj21:		dc.l Ballhog		; Horizontal and Vertical Ballhog
-ptr_Obj22:		dc.l Obj22		; (S1) Buzz Bomber from GHZ
-ptr_Obj23:		dc.l Obj23		; (S1) Buzz Bomber/Newtron missile
-ptr_Obj24:		dc.l ObjNull
-ptr_Obj25:		dc.l ObjNull
-ptr_Obj26:		dc.l ObjNull
-ptr_Obj27:		dc.l ObjNull		; Empty
-ptr_Obj28:		dc.l ObjNull		; Empty
-ptr_Obj29:		dc.l ObjNull
-ptr_Obj2A:		dc.l ObjNull
-ptr_Obj2B:		dc.l Obj2B		; (S1) Chopper from GHZ
-ptr_Obj2C:		dc.l Obj2C		; (S1) Jaws from LZ
-ptr_Obj2D:		dc.l ObjNull
-ptr_Obj2E:		dc.l ObjNull
-ptr_Obj2F:		dc.l ObjNull
-ptr_Obj30:		dc.l Obj30		; Scrap / Metallic Madness vertical door
-ptr_Obj31:		dc.l ObjNull
-ptr_Obj32:		dc.l ObjNull
-ptr_Obj33:		dc.l ObjNull
-ptr_Obj34:		dc.l ObjNull
-ptr_Obj35:		dc.l Obj35		; Composite invincibility stars
-ptr_Obj36:		dc.l ObjNull
-ptr_Obj37:		dc.l ObjNull
-ptr_Obj38:		dc.l Obj38		; Shield
-ptr_Obj39:		dc.l ObjNull
-ptr_Obj3A:		dc.l ObjNull
-ptr_Obj3B:		dc.l Obj3B		; Rock and Emerald (GHZ, HPZ)
-ptr_Obj3C:		dc.l Obj3C		; (S1) Breakable wall
-ptr_Obj3D:		dc.l Obj3D		; (S1) GHZ boss
-ptr_Obj3E:		dc.l PrisonCapsule	; Egg prison
-ptr_Obj3F:		dc.l ObjNull		; Empty
-ptr_Obj40:		dc.l MotoBug		; (S1) Motobug from GHZ
-ptr_Obj41:		dc.l ObjNull
-ptr_Obj42:		dc.l Newtron		; (S1) Newtron from GHZ
-ptr_Obj43:		dc.l ObjNull
-ptr_Obj44:		dc.l Obj44		; (S1) Breakable wall
-ptr_Obj45:		dc.l ObjNull
-ptr_Obj46:		dc.l ObjNull
-ptr_Obj47:		dc.l Obj47		; (S1) Bumper
-ptr_Obj48:		dc.l Obj48		; (S1) Eggman's wrecking ball
-ptr_Obj49:		dc.l Obj49		; Waterfall sound effect
-ptr_Obj4A:		dc.l ObjNull
-ptr_Obj4B:		dc.l Obj4B		; Buzzer from EHZ
-ptr_Obj4C:		dc.l Obj4C		; BBat from HPZ
-ptr_Obj4D:		dc.l Obj4D		; Rhinobot from HPZ
-ptr_Obj4E:		dc.l Obj4E		; Gator from HPZ
-ptr_Obj4F:		dc.l Splats		; Bunny badnick from the Sonic 1 Prototype
-ptr_Obj50:		dc.l Obj50		; Seahorse/Aquis from HPZ
-ptr_Obj51:		dc.l Obj51		; Skyhorse from HPZ
-ptr_Obj52:		dc.l Piranha		; Piranha from HPZ
-ptr_Obj53:		dc.l Obj53		; Empty
-ptr_Obj54:		dc.l ObjNull		; Free: retired Snailbot
-ptr_Obj55:		dc.l EHZBoss		; Sonic 2 final EHZ boss
-ptr_Obj56:		dc.l ObjNull		; Free: prototype EHZ boss part 2
-ptr_Obj57:		dc.l ObjNull		; Free: prototype EHZ boss part 3
-ptr_Obj58:		dc.l BossExplosion	; Sonic 2 final large boss explosion
-ptr_Obj59:		dc.l ObjNull
-ptr_Obj5A:		dc.l ObjNull
-ptr_Obj5B:		dc.l ObjNull
-ptr_Obj5C:		dc.l ObjNull
-ptr_Obj5D:		dc.l ObjNull
-ptr_Obj5E:		dc.l Obj5E		; Seesaw from Hill Top Zone
-ptr_Obj5F:		dc.l ObjNull
-ptr_Obj60:		dc.l Caterkiller	; Caterkiller from MZ & SBZ
-ptr_Obj61:		dc.l Crabmeat		; Crabmeat from GHZ
-ptr_Obj62:		dc.l Basaran		; Basaran (Batbrain) from MZ
-ptr_Obj63:		dc.l Octus		; Octus from OOZ
-ptr_Obj64:		dc.l ObjNull
-ptr_Obj65:		dc.l ObjNull
-ptr_Obj66:		dc.l ObjNull
-ptr_Obj67:		dc.l ObjNull
-ptr_Obj68:		dc.l ObjNull
-ptr_Obj69:		dc.l ObjNull
-ptr_Obj6A:		dc.l ObjNull
-ptr_Obj6B:		dc.l ObjNull
-ptr_Obj6C:		dc.l ObjNull
-ptr_Obj6D:		dc.l ObjNull
-ptr_Obj6E:		dc.l ObjNull
-ptr_Obj6F:		dc.l ObjNull
-ptr_Obj70:		dc.l ObjNull
-ptr_Obj71:		dc.l ObjNull
-ptr_Obj72:		dc.l ObjNull
-ptr_Obj73:		dc.l ObjNull
-ptr_Obj74:		dc.l ObjNull
-ptr_Obj75:		dc.l ObjNull
-ptr_Obj76:		dc.l ObjNull
-ptr_Obj77:		dc.l ObjNull
-ptr_Obj78:		dc.l ObjNull
-ptr_Obj79:		dc.l Obj79		; Checkpoint
-ptr_Obj7A:		dc.l SpecialStageEntry
-ptr_Obj7B:		dc.l GiantRing		; Bonus stage entry
-ptr_Obj7C:		dc.l GiantRingFlash
-ptr_Obj7D:		dc.l Obj7D		; Hidden points at end of stage
-ptr_Obj7E:		dc.l Signpost		; End of level signpost
-ptr_Obj7F:		dc.l ObjNull
-ptr_Obj80:		dc.l ObjNull		; Was originally Continue Screen Elements, but was completely stripped out
-ptr_Obj81:		dc.l ObjNull		; Was originally Continue Screen Sonic, but was completely stripped out
-ptr_Obj82:		dc.l ObjNull		; Was originally Eggman - Scrap Brain 2, but was completely stripped out
-ptr_Obj83:		dc.l ObjNull		; Was originally SBZ Eggman's Crumbling Floor, but was completely stripped out
-ptr_Obj84:		dc.l AutoSpin		; Rolling tunnel entrance
-ptr_Obj85:		dc.l ObjNull		; Was originally Boss - Final, but was completely stripped out
-ptr_Obj86:		dc.l ObjNull		; Was originally FZ Plasma Ball Launcher, but was completely stripped out
-ptr_Obj87:		dc.l ObjNull		; Was originally Ending Sequence Sonic, but was completely stripped out
-ptr_Obj88:		dc.l ObjNull		; Was originally Ending Sequence Emeralds, but was completely stripped out
-ptr_Obj89:		dc.l ObjNull		; Was originally Ending Sequence STH, but was completely stripped out
-ptr_Obj8A:		dc.l ObjNull
-ptr_Obj8B:		dc.l ObjNull		; Was originally Try Again & End Eggman, but was completely stripped out
-ptr_Obj8C:		dc.l ObjNull		; Was originally Try Again Emeralds, but was completely stripped out
-ptr_Obj8D:		dc.l ObjNull
-ptr_Obj8E:		dc.l ObjNull
-ptr_Obj8F:		dc.l ObjNull
-ptr_Obj90:		dc.l Credits		; "SONIC TEAM PRESENTS" screen and credits
-ptr_Obj91:		dc.l TitleSonicTails	; Sonic and Tails from the title screen
-ptr_Obj92:		dc.l TitlePaletteHandler; TODO
-ptr_Obj93:		dc.l PressStartButton	; Press Start Button
-ptr_Obj94:		dc.l TitleCards		; Level title card
-ptr_Obj95:		dc.l GotThrough		; End of level results screen
-ptr_Obj96:		dc.l BonusGotThrough	; Special Stage Results
-ptr_Obj97:		dc.l ChaosEmeralds	; SS Result Chaos Emeralds (These now belong to S2 special stages, so... To be changed)
-ptr_Obj98:		dc.l GameOver		; Game Over/Time Over text
-ptr_Obj99:		dc.l ObjNull
-ptr_Obj9A:		dc.l ObjNull
-ptr_Obj9B:		dc.l ObjNull
-ptr_Obj9C:		dc.l ObjNull
-ptr_Obj9D:		dc.l ObjNull
-ptr_Obj9E:		dc.l ObjNull
-ptr_Obj9F:		dc.l ObjNull
-ptr_ObjA0:		dc.l SMZ_Junction
-ptr_ObjA1:		dc.l SMZ_RunningDisc
-ptr_ObjA2:		dc.l Conveyor
-ptr_ObjA3:		dc.l SMZ_SpinPlatform
-ptr_ObjA4:		dc.l SMZ_Saws
-ptr_ObjA5:		dc.l SMZ_ScrapStomp
-ptr_ObjA6:		dc.l SMZ_VanishPlatform
-ptr_ObjA7:		dc.l SMZ_Flamethrower
-ptr_ObjA8:		dc.l SMZ_Electro
-ptr_ObjA9:		dc.l SMZ_SpinConvey
-ptr_ObjAA:		dc.l SMZ_Girder
-ptr_ObjAB:		dc.l SMZ_Teleport
-ptr_ObjAC:		dc.l SMZ_Invisibarrier
-ptr_ObjAD:		dc.l SMZ_MovingBlock
-ptr_ObjAE:		dc.l Bomb
-ptr_ObjAF:		dc.l SMZ_Button
-ptr_ObjB0:		dc.l WheelCarrier
-ptr_ObjB1:		dc.l PP_Anton
-ptr_ObjB2:		dc.l PP_Mosqui
-ptr_ObjB3:		dc.l PP_PataBata
-ptr_ObjB4:		dc.l PP_TagaTaga
-ptr_ObjB5:		dc.l PP_Tamabboh
-ptr_ObjB6:		dc.l PP_TamabbohMissile
-ptr_ObjB7:		dc.l MM_Propeller
-ptr_ObjB8:		dc.l MMZ_MechaBu
-ptr_ObjB9:		dc.l TimeGenerator
-ptr_ObjBA:		dc.l MMZ_Dango
-ptr_ObjBB:		dc.l MMZ_TwinWalker
-ptr_ObjBC:		dc.l MMZ_Seesaw
-ptr_ObjBD:		dc.l MMZ_SpikeCrusher
-ptr_ObjBE:		dc.l MMZ_PohBee
-ptr_ObjBF:		dc.l MMZ_Laser
-ptr_ObjC0:		dc.l S1Fireball	; standalone Sonic 1 fireball
-ptr_ObjC1:		dc.l S1FireballSpawner	; Sonic 1 fireball spawner
-ptr_ObjC2:		dc.l MMZ_Dango_Test	; temporary slope movement comparison
-ptr_ObjC3:		dc.l ObjNull
-ptr_ObjC4:		dc.l ObjNull
-ptr_ObjC5:		dc.l ObjNull
-ptr_ObjC6:		dc.l ObjNull
-ptr_ObjC7:		dc.l ObjNull
-ptr_ObjC8:		dc.l ObjNull
-ptr_ObjC9:		dc.l ObjNull
-ptr_ObjCA:		dc.l ObjNull
-ptr_ObjCB:		dc.l ObjNull
-ptr_ObjCC:		dc.l ObjNull
-ptr_ObjCD:		dc.l ObjNull
-ptr_ObjCE:		dc.l ObjNull
-ptr_ObjCF:		dc.l ObjNull
-ptr_ObjD0:		dc.l ObjNull
-ptr_ObjD1:		dc.l ObjNull
-ptr_ObjD2:		dc.l ObjNull
-ptr_ObjD3:		dc.l ObjNull
-ptr_ObjD4:		dc.l ObjNull
-ptr_ObjD5:		dc.l ObjNull
-ptr_ObjD6:		dc.l ObjNull
-ptr_ObjD7:		dc.l ObjNull
-ptr_ObjD8:		dc.l ObjNull
-ptr_ObjD9:		dc.l HangingSurface	; classic grip / configurable row of traversable handholds
-ptr_ObjDA:		dc.l PullChain	; reversible hanging chain
-ptr_ObjDB:		dc.l SwingingPtfm_ArtTerrain0
-ptr_ObjDC:		dc.l SwingingPtfm_ArtTerrain1
-ptr_ObjDD:		dc.l SwingingPtfm_ArtRail
-ptr_ObjDE:		dc.l SwingingPtfm_ArtBall
-ptr_ObjDF:		dc.l ObjNull
-ptr_ObjE0:		dc.l ObjNull
-ptr_ObjE1:		dc.l ObjNull
-ptr_ObjE2:		dc.l ObjNull
-ptr_ObjE3:		dc.l ObjNull
-ptr_ObjE4:		dc.l ObjNull
-ptr_ObjE5:		dc.l ObjNull
-ptr_ObjE6:		dc.l ObjNull
-ptr_ObjE7:		dc.l ObjNull
-ptr_ObjE8:		dc.l ObjNull
-ptr_ObjE9:		dc.l ObjNull
-ptr_ObjEA:		dc.l ObjNull
-ptr_ObjEB:		dc.l ObjNull
-ptr_ObjEC:		dc.l ObjNull
-ptr_ObjED:		dc.l ObjNull
-ptr_ObjEE:		dc.l ObjNull
-ptr_ObjEF:		dc.l ObjNull
-ptr_ObjF0:		dc.l ObjNull
-ptr_ObjF1:		dc.l ObjNull
-ptr_ObjF2:		dc.l ObjNull
-ptr_ObjF3:		dc.l ObjNull
-ptr_ObjF4:		dc.l ObjNull
-ptr_ObjF5:		dc.l ObjNull
-ptr_ObjF6:		dc.l ObjNull
-ptr_ObjF7:		dc.l ObjNull
-ptr_ObjF8:		dc.l ObjNull
-ptr_ObjF9:		dc.l ObjNull
-ptr_ObjFA:		dc.l ObjNull
-ptr_ObjFB:		dc.l ObjNull
-ptr_ObjFC:		dc.l Explosion		; An explosion, giving off an animal and 100 points
-ptr_ObjFD:		dc.l FieryExplosion	; Boss explosion
-ptr_ObjFE:		dc.l GroundExplosion	; Ballhog bomb explosion
-ptr_ObjFF:		dc.l Points		; "100 points" text
+		dc.l ObjNull		; $00 - reserved for now
+		dc.l Obj01		; $01 - Sonic
+		dc.l Obj02		; $02 - Tails
+		dc.l TailsTails		; $03 - Tails' tails
+		dc.l BonusPlayer		; $04 - Sonic or Tails in the Bonus Stage
+		dc.l SpindashDust		; $05 - independent spindash/skid dust
+		dc.l Splash		; $06 - Water splash in HPZ
+		dc.l MouthBubbles		; $07 - Small bubbles from Sonic's face while underwater
+		dc.l Bubbles		; $08 - Bubble maker
+		dc.l WaterSurface		; $09 - Surface of the water
+		dc.l CollisionSwitcher		; $0A - Collision plane/layer switcher
+		dc.l TwistingPathway		; $0B - EHZ twisting pathway / FBZ-MTZ wire cage
+		dc.l TiltingPlatform		; $0C - Tilting platform segment in CPZ
+		dc.l FlapDoor		; $0D - (S1) Flapping door in LZ
+		dc.l Flicky		; $0E - Flickies (Also summons the 100 points from a badnik)
+		dc.l Ring		; $0F - A ring
+		dc.l LostRings		; $10 - Scattered rings from the primary character
+		dc.l GoddessRings		; $11 - Wacky Workbench goddess ring spill
+		dc.l Monitor		; $12 - Monitor
+		dc.l ObjNull		; $13
+		dc.l Springs		; $14 - Spring
+		dc.l Spikes		; $15 - Vertical spikes
+		dc.l Obj16		; $16 - Diagonally moving lift from HTZ
+		dc.l SwingingPtfm		; $17 - Swinging platforms in GHZ, CPZ and EHZ
+		dc.l Obj18		; $18 - Stationary/moving platforms from GHZ and EHZ
+		dc.l Obj19		; $19 - Platform from CPZ
+		dc.l Obj1A		; $1A - Collapsing platform from GHZ and HPZ
+		dc.l Obj1B		; $1B - Collapsing floors (SBZ and MZ?)
+		dc.l Obj1C		; $1C - Stage decorations in GHZ, EHZ, HTZ and HPZ
+		dc.l Bridge		; $1D - Bridges in GHZ, EHZ and HPZ
+		dc.l HPZ_Waterfall		; $1E - Waterfall from Hidden Palace Zone
+		dc.l LabyrinthConvey		; $1F - Conveyor belts
+		dc.l MorphingPlatform		; $20 - Morphing Platform from MMZ
+		dc.l Ballhog		; $21 - Horizontal and Vertical Ballhog
+		dc.l Obj22		; $22 - (S1) Buzz Bomber from GHZ
+		dc.l Obj23		; $23 - (S1) Buzz Bomber/Newtron missile
+		dc.l ObjNull		; $24
+		dc.l ObjNull		; $25
+		dc.l ObjNull		; $26
+		dc.l ObjNull		; $27 - Empty
+		dc.l ObjNull		; $28 - Empty
+		dc.l ObjNull		; $29
+		dc.l ObjNull		; $2A
+		dc.l Obj2B		; $2B - (S1) Chopper from GHZ
+		dc.l Obj2C		; $2C - (S1) Jaws from LZ
+		dc.l ObjNull		; $2D
+		dc.l ObjNull		; $2E
+		dc.l ObjNull		; $2F
+		dc.l Obj30		; $30 - Scrap / Metallic Madness vertical door
+		dc.l ObjNull		; $31
+		dc.l ObjNull		; $32
+		dc.l ObjNull		; $33
+		dc.l ObjNull		; $34
+		dc.l Obj35		; $35 - Composite invincibility stars
+		dc.l ObjNull		; $36
+		dc.l ObjNull		; $37
+		dc.l Obj38		; $38 - Shield
+		dc.l ObjNull		; $39
+		dc.l ObjNull		; $3A
+		dc.l Obj3B		; $3B - Rock and Emerald (GHZ, HPZ)
+		dc.l Obj3C		; $3C - (S1) Breakable wall
+		dc.l Obj3D		; $3D - (S1) GHZ boss
+		dc.l PrisonCapsule		; $3E - Egg prison
+		dc.l ObjNull		; $3F - Empty
+		dc.l MotoBug		; $40 - (S1) Motobug from GHZ
+		dc.l ObjNull		; $41
+		dc.l Newtron		; $42 - (S1) Newtron from GHZ
+		dc.l ObjNull		; $43
+		dc.l Obj44		; $44 - (S1) Breakable wall
+		dc.l ObjNull		; $45
+		dc.l ObjNull		; $46
+		dc.l Obj47		; $47 - (S1) Bumper
+		dc.l Obj48		; $48 - (S1) Eggman's wrecking ball
+		dc.l Obj49		; $49 - Waterfall sound effect
+		dc.l ObjNull		; $4A
+		dc.l Obj4B		; $4B - Buzzer from EHZ
+		dc.l Obj4C		; $4C - BBat from HPZ
+		dc.l Obj4D		; $4D - Rhinobot from HPZ
+		dc.l Obj4E		; $4E - Gator from HPZ
+		dc.l Splats		; $4F - Bunny badnick from the Sonic 1 Prototype
+		dc.l Obj50		; $50 - Seahorse/Aquis from HPZ
+		dc.l Obj51		; $51 - Skyhorse from HPZ
+		dc.l Piranha		; $52 - Piranha from HPZ
+		dc.l Obj53		; $53 - Empty
+		dc.l ObjNull		; $54 - Free: retired Snailbot
+		dc.l EHZBoss		; $55 - Sonic 2 final EHZ boss
+		dc.l ObjNull		; $56 - Free: prototype EHZ boss part 2
+		dc.l ObjNull		; $57 - Free: prototype EHZ boss part 3
+		dc.l BossExplosion		; $58 - Sonic 2 final large boss explosion
+		dc.l ObjNull		; $59
+		dc.l ObjNull		; $5A
+		dc.l ObjNull		; $5B
+		dc.l ObjNull		; $5C
+		dc.l ObjNull		; $5D
+		dc.l Obj5E		; $5E - Seesaw from Hill Top Zone
+		dc.l ObjNull		; $5F
+		dc.l Caterkiller		; $60 - Caterkiller from MZ & SBZ
+		dc.l Crabmeat		; $61 - Crabmeat from GHZ
+		dc.l Basaran		; $62 - Basaran (Batbrain) from MZ
+		dc.l Octus		; $63 - Octus from OOZ
+		dc.l ObjNull		; $64
+		dc.l ObjNull		; $65
+		dc.l ObjNull		; $66
+		dc.l ObjNull		; $67
+		dc.l ObjNull		; $68
+		dc.l ObjNull		; $69
+		dc.l ObjNull		; $6A
+		dc.l ObjNull		; $6B
+		dc.l ObjNull		; $6C
+		dc.l ObjNull		; $6D
+		dc.l ObjNull		; $6E
+		dc.l ObjNull		; $6F
+		dc.l ObjNull		; $70
+		dc.l ObjNull		; $71
+		dc.l ObjNull		; $72
+		dc.l ObjNull		; $73
+		dc.l ObjNull		; $74
+		dc.l ObjNull		; $75
+		dc.l ObjNull		; $76
+		dc.l ObjNull		; $77
+		dc.l ObjNull		; $78
+		dc.l Obj79		; $79 - Checkpoint
+		dc.l SpecialStageEntry		; $7A
+		dc.l GiantRing		; $7B - Bonus stage entry
+		dc.l GiantRingFlash		; $7C
+		dc.l Obj7D		; $7D - Hidden points at end of stage
+		dc.l Signpost		; $7E - End of level signpost
+		dc.l ObjNull		; $7F
+		dc.l ObjNull		; $80 - Was originally Continue Screen Elements, but was completely stripped out
+		dc.l ObjNull		; $81 - Was originally Continue Screen Sonic, but was completely stripped out
+		dc.l ObjNull		; $82 - Was originally Eggman - Scrap Brain 2, but was completely stripped out
+		dc.l ObjNull		; $83 - Was originally SBZ Eggman's Crumbling Floor, but was completely stripped out
+		dc.l AutoSpin		; $84 - Rolling tunnel entrance
+		dc.l ObjNull		; $85 - Was originally Boss - Final, but was completely stripped out
+		dc.l ObjNull		; $86 - Was originally FZ Plasma Ball Launcher, but was completely stripped out
+		dc.l ObjNull		; $87 - Was originally Ending Sequence Sonic, but was completely stripped out
+		dc.l ObjNull		; $88 - Was originally Ending Sequence Emeralds, but was completely stripped out
+		dc.l ObjNull		; $89 - Was originally Ending Sequence STH, but was completely stripped out
+		dc.l ObjNull		; $8A
+		dc.l ObjNull		; $8B - Was originally Try Again & End Eggman, but was completely stripped out
+		dc.l ObjNull		; $8C - Was originally Try Again Emeralds, but was completely stripped out
+		dc.l ObjNull		; $8D
+		dc.l ObjNull		; $8E
+		dc.l ObjNull		; $8F
+		dc.l Credits		; $90 - "SONIC TEAM PRESENTS" screen and credits
+		dc.l TitleSonicTails		; $91 - Sonic and Tails from the title screen
+		dc.l TitlePaletteHandler		; $92 - TODO
+		dc.l PressStartButton		; $93 - Press Start Button
+		dc.l TitleCards		; $94 - Level title card
+		dc.l GotThrough		; $95 - End of level results screen
+		dc.l BonusGotThrough		; $96 - Special Stage Results
+		dc.l ChaosEmeralds		; $97 - SS Result Chaos Emeralds (These now belong to S2 special stages, so... To be changed)
+		dc.l GameOver		; $98 - Game Over/Time Over text
+		dc.l ObjNull		; $99
+		dc.l ObjNull		; $9A
+		dc.l ObjNull		; $9B
+		dc.l ObjNull		; $9C
+		dc.l ObjNull		; $9D
+		dc.l ObjNull		; $9E
+		dc.l ObjNull		; $9F
+		dc.l SMZ_Junction		; $A0
+		dc.l SMZ_RunningDisc		; $A1
+		dc.l Conveyor		; $A2
+		dc.l SMZ_SpinPlatform		; $A3
+		dc.l SMZ_Saws		; $A4
+		dc.l SMZ_ScrapStomp		; $A5
+		dc.l SMZ_VanishPlatform		; $A6
+		dc.l SMZ_Flamethrower		; $A7
+		dc.l SMZ_Electro		; $A8
+		dc.l SMZ_SpinConvey		; $A9
+		dc.l SMZ_Girder		; $AA
+		dc.l SMZ_Teleport		; $AB
+		dc.l SMZ_Invisibarrier		; $AC
+		dc.l SMZ_MovingBlock		; $AD
+		dc.l Bomb		; $AE
+		dc.l SMZ_Button		; $AF
+		dc.l WheelCarrier		; $B0
+		dc.l PP_Anton		; $B1
+		dc.l PP_Mosqui		; $B2
+		dc.l PP_PataBata		; $B3
+		dc.l PP_TagaTaga		; $B4
+		dc.l PP_Tamabboh		; $B5
+		dc.l PP_TamabbohMissile		; $B6
+		dc.l MM_Propeller		; $B7
+		dc.l MMZ_MechaBu		; $B8
+		dc.l TimeGenerator		; $B9
+		dc.l MMZ_Dango		; $BA
+		dc.l MMZ_TwinWalker		; $BB
+		dc.l MMZ_Seesaw		; $BC
+		dc.l MMZ_SpikeCrusher		; $BD
+		dc.l MMZ_PohBee		; $BE
+		dc.l MMZ_Laser		; $BF
+		dc.l S1Fireball		; $C0 - standalone Sonic 1 fireball
+		dc.l S1FireballSpawner		; $C1 - Sonic 1 fireball spawner
+		dc.l MMZ_Dango_Test		; $C2 - temporary slope movement comparison
+		dc.l ObjNull		; $C3
+		dc.l ObjNull		; $C4
+		dc.l ObjNull		; $C5
+		dc.l ObjNull		; $C6
+		dc.l ObjNull		; $C7
+		dc.l ObjNull		; $C8
+		dc.l ObjNull		; $C9
+		dc.l ObjNull		; $CA
+		dc.l ObjNull		; $CB
+		dc.l ObjNull		; $CC
+		dc.l ObjNull		; $CD
+		dc.l ObjNull		; $CE
+		dc.l ObjNull		; $CF
+		dc.l ObjNull		; $D0
+		dc.l ObjNull		; $D1
+		dc.l ObjNull		; $D2
+		dc.l ObjNull		; $D3
+		dc.l ObjNull		; $D4
+		dc.l ObjNull		; $D5
+		dc.l ObjNull		; $D6
+		dc.l ObjNull		; $D7
+		dc.l ObjNull		; $D8
+		dc.l HangingSurface		; $D9 - classic grip / configurable row of traversable handholds
+		dc.l PullChain		; $DA - reversible hanging chain
+		dc.l SwingingPtfm_ArtTerrain0		; $DB
+		dc.l SwingingPtfm_ArtTerrain1		; $DC
+		dc.l SwingingPtfm_ArtRail		; $DD
+		dc.l SwingingPtfm_ArtBall		; $DE
+		dc.l ObjNull		; $DF
+		dc.l ObjNull		; $E0
+		dc.l ObjNull		; $E1
+		dc.l ObjNull		; $E2
+		dc.l ObjNull		; $E3
+		dc.l ObjNull		; $E4
+		dc.l ObjNull		; $E5
+		dc.l ObjNull		; $E6
+		dc.l ObjNull		; $E7
+		dc.l ObjNull		; $E8
+		dc.l ObjNull		; $E9
+		dc.l ObjNull		; $EA
+		dc.l ObjNull		; $EB
+		dc.l ObjNull		; $EC
+		dc.l ObjNull		; $ED
+		dc.l ObjNull		; $EE
+		dc.l ObjNull		; $EF
+		dc.l ObjNull		; $F0
+		dc.l ObjNull		; $F1
+		dc.l ObjNull		; $F2
+		dc.l ObjNull		; $F3
+		dc.l ObjNull		; $F4
+		dc.l ObjNull		; $F5
+		dc.l ObjNull		; $F6
+		dc.l ObjNull		; $F7
+		dc.l ObjNull		; $F8
+		dc.l ObjNull		; $F9
+		dc.l ObjNull		; $FA
+		dc.l ObjNull		; $FB
+		dc.l Explosion		; $FC - An explosion, giving off an animal and 100 points
+		dc.l FieryExplosion		; $FD - Boss explosion
+		dc.l GroundExplosion		; $FE - Ballhog bomb explosion
+		dc.l Points		; $FF - "100 points" text
 
-id_Obj01:	equ ((ptr_Obj01-Obj_Index)/4)+1
-id_Obj02:	equ ((ptr_Obj02-Obj_Index)/4)+1
-id_Obj03:	equ ((ptr_Obj03-Obj_Index)/4)+1
-id_Obj04:	equ ((ptr_Obj04-Obj_Index)/4)+1
-id_Obj05:	equ ((ptr_Obj05-Obj_Index)/4)+1
-id_Obj06:	equ ((ptr_Obj06-Obj_Index)/4)+1
-id_Obj07:	equ ((ptr_Obj07-Obj_Index)/4)+1
-id_Obj08:	equ ((ptr_Obj08-Obj_Index)/4)+1
-id_Obj09:	equ ((ptr_Obj09-Obj_Index)/4)+1
-id_Obj0A:	equ ((ptr_Obj0A-Obj_Index)/4)+1
-id_Obj0B:	equ ((ptr_Obj0B-Obj_Index)/4)+1
-id_Obj0C:	equ ((ptr_Obj0C-Obj_Index)/4)+1
-id_Obj0D:	equ ((ptr_Obj0D-Obj_Index)/4)+1
-id_Obj0E:	equ ((ptr_Obj0E-Obj_Index)/4)+1
-id_Obj0F:	equ ((ptr_Obj0F-Obj_Index)/4)+1
-
-id_Obj10:	equ ((ptr_Obj10-Obj_Index)/4)+1
-id_Obj11:	equ ((ptr_Obj11-Obj_Index)/4)+1
-id_Obj12:	equ ((ptr_Obj12-Obj_Index)/4)+1
-id_Obj13:	equ ((ptr_Obj13-Obj_Index)/4)+1
-id_Obj14:	equ ((ptr_Obj14-Obj_Index)/4)+1
-id_Obj15:	equ ((ptr_Obj15-Obj_Index)/4)+1
-id_Obj16:	equ ((ptr_Obj16-Obj_Index)/4)+1
-id_Obj17:	equ ((ptr_Obj17-Obj_Index)/4)+1
-id_Obj18:	equ ((ptr_Obj18-Obj_Index)/4)+1
-id_Obj19:	equ ((ptr_Obj19-Obj_Index)/4)+1
-id_Obj1A:	equ ((ptr_Obj1A-Obj_Index)/4)+1
-id_Obj1B:	equ ((ptr_Obj1B-Obj_Index)/4)+1
-id_Obj1C:	equ ((ptr_Obj1C-Obj_Index)/4)+1
-id_Obj1D:	equ ((ptr_Obj1D-Obj_Index)/4)+1
-id_Obj1E:	equ ((ptr_Obj1E-Obj_Index)/4)+1
-id_Obj1F:	equ ((ptr_Obj1F-Obj_Index)/4)+1
-
-id_Obj20:	equ ((ptr_Obj20-Obj_Index)/4)+1
-id_Obj21:	equ ((ptr_Obj21-Obj_Index)/4)+1
-id_Obj22:	equ ((ptr_Obj22-Obj_Index)/4)+1
-id_Obj23:	equ ((ptr_Obj23-Obj_Index)/4)+1
-id_Obj24:	equ ((ptr_Obj24-Obj_Index)/4)+1
-id_Obj25:	equ ((ptr_Obj25-Obj_Index)/4)+1
-id_Obj26:	equ ((ptr_Obj26-Obj_Index)/4)+1
-id_Obj27:	equ ((ptr_Obj27-Obj_Index)/4)+1
-id_Obj28:	equ ((ptr_Obj28-Obj_Index)/4)+1
-id_Obj29:	equ ((ptr_Obj29-Obj_Index)/4)+1
-id_Obj2A:	equ ((ptr_Obj2A-Obj_Index)/4)+1
-id_Obj2B:	equ ((ptr_Obj2B-Obj_Index)/4)+1
-id_Obj2C:	equ ((ptr_Obj2C-Obj_Index)/4)+1
-id_Obj2D:	equ ((ptr_Obj2D-Obj_Index)/4)+1
-id_Obj2E:	equ ((ptr_Obj2E-Obj_Index)/4)+1
-id_Obj2F:	equ ((ptr_Obj2F-Obj_Index)/4)+1
-
-id_Obj30:	equ ((ptr_Obj30-Obj_Index)/4)+1
-id_Obj31:	equ ((ptr_Obj31-Obj_Index)/4)+1
-id_Obj32:	equ ((ptr_Obj32-Obj_Index)/4)+1
-id_Obj33:	equ ((ptr_Obj33-Obj_Index)/4)+1
-id_Obj34:	equ ((ptr_Obj34-Obj_Index)/4)+1
-id_Obj35:	equ ((ptr_Obj35-Obj_Index)/4)+1
-id_Obj36:	equ ((ptr_Obj36-Obj_Index)/4)+1
-id_Obj37:	equ ((ptr_Obj37-Obj_Index)/4)+1
-id_Obj38:	equ ((ptr_Obj38-Obj_Index)/4)+1
-id_Obj39:	equ ((ptr_Obj39-Obj_Index)/4)+1
-id_Obj3A:	equ ((ptr_Obj3A-Obj_Index)/4)+1
-id_Obj3B:	equ ((ptr_Obj3B-Obj_Index)/4)+1
-id_Obj3C:	equ ((ptr_Obj3C-Obj_Index)/4)+1
-id_Obj3D:	equ ((ptr_Obj3D-Obj_Index)/4)+1
-id_Obj3E:	equ ((ptr_Obj3E-Obj_Index)/4)+1
-id_Obj3F:	equ ((ptr_Obj3F-Obj_Index)/4)+1
-
-id_Obj40:	equ ((ptr_Obj40-Obj_Index)/4)+1
-id_Obj41:	equ ((ptr_Obj41-Obj_Index)/4)+1
-id_Obj42:	equ ((ptr_Obj42-Obj_Index)/4)+1
-id_Obj43:	equ ((ptr_Obj43-Obj_Index)/4)+1
-id_Obj44:	equ ((ptr_Obj44-Obj_Index)/4)+1
-id_Obj45:	equ ((ptr_Obj45-Obj_Index)/4)+1
-id_Obj46:	equ ((ptr_Obj46-Obj_Index)/4)+1
-id_Obj47:	equ ((ptr_Obj47-Obj_Index)/4)+1
-id_Obj48:	equ ((ptr_Obj48-Obj_Index)/4)+1
-id_Obj49:	equ ((ptr_Obj49-Obj_Index)/4)+1
-id_Obj4A:	equ ((ptr_Obj4A-Obj_Index)/4)+1
-id_Obj4B:	equ ((ptr_Obj4B-Obj_Index)/4)+1
-id_Obj4C:	equ ((ptr_Obj4C-Obj_Index)/4)+1
-id_Obj4D:	equ ((ptr_Obj4D-Obj_Index)/4)+1
-id_Obj4E:	equ ((ptr_Obj4E-Obj_Index)/4)+1
-id_Obj4F:	equ ((ptr_Obj4F-Obj_Index)/4)+1
-
-id_Obj50:	equ ((ptr_Obj50-Obj_Index)/4)+1
-id_Obj51:	equ ((ptr_Obj51-Obj_Index)/4)+1
-id_Obj52:	equ ((ptr_Obj52-Obj_Index)/4)+1
-id_Obj53:	equ ((ptr_Obj53-Obj_Index)/4)+1
-id_Obj54:	equ ((ptr_Obj54-Obj_Index)/4)+1
-id_Obj55:	equ ((ptr_Obj55-Obj_Index)/4)+1
-id_Obj56:	equ ((ptr_Obj56-Obj_Index)/4)+1
-id_Obj57:	equ ((ptr_Obj57-Obj_Index)/4)+1
-id_Obj58:	equ ((ptr_Obj58-Obj_Index)/4)+1
-id_Obj59:	equ ((ptr_Obj59-Obj_Index)/4)+1
-id_Obj5A:	equ ((ptr_Obj5A-Obj_Index)/4)+1
-id_Obj5B:	equ ((ptr_Obj5B-Obj_Index)/4)+1
-id_Obj5C:	equ ((ptr_Obj5C-Obj_Index)/4)+1
-id_Obj5D:	equ ((ptr_Obj5D-Obj_Index)/4)+1
-id_Obj5E:	equ ((ptr_Obj5E-Obj_Index)/4)+1
-id_Obj5F:	equ ((ptr_Obj5F-Obj_Index)/4)+1
-
-id_Obj60:	equ ((ptr_Obj60-Obj_Index)/4)+1
-id_Obj61:	equ ((ptr_Obj61-Obj_Index)/4)+1
-id_Obj62:	equ ((ptr_Obj62-Obj_Index)/4)+1
-id_Obj63:	equ ((ptr_Obj63-Obj_Index)/4)+1
-id_Obj64:	equ ((ptr_Obj64-Obj_Index)/4)+1
-id_Obj65:	equ ((ptr_Obj65-Obj_Index)/4)+1
-id_Obj66:	equ ((ptr_Obj66-Obj_Index)/4)+1
-id_Obj67:	equ ((ptr_Obj67-Obj_Index)/4)+1
-id_Obj68:	equ ((ptr_Obj68-Obj_Index)/4)+1
-id_Obj69:	equ ((ptr_Obj69-Obj_Index)/4)+1
-id_Obj6A:	equ ((ptr_Obj6A-Obj_Index)/4)+1
-id_Obj6B:	equ ((ptr_Obj6B-Obj_Index)/4)+1
-id_Obj6C:	equ ((ptr_Obj6C-Obj_Index)/4)+1
-id_Obj6D:	equ ((ptr_Obj6D-Obj_Index)/4)+1
-id_Obj6E:	equ ((ptr_Obj6E-Obj_Index)/4)+1
-id_Obj6F:	equ ((ptr_Obj6F-Obj_Index)/4)+1
-
-id_Obj70:	equ ((ptr_Obj70-Obj_Index)/4)+1
-id_Obj71:	equ ((ptr_Obj71-Obj_Index)/4)+1
-id_Obj72:	equ ((ptr_Obj72-Obj_Index)/4)+1
-id_Obj73:	equ ((ptr_Obj73-Obj_Index)/4)+1
-id_Obj74:	equ ((ptr_Obj74-Obj_Index)/4)+1
-id_Obj75:	equ ((ptr_Obj75-Obj_Index)/4)+1
-id_Obj76:	equ ((ptr_Obj76-Obj_Index)/4)+1
-id_Obj77:	equ ((ptr_Obj77-Obj_Index)/4)+1
-id_Obj78:	equ ((ptr_Obj78-Obj_Index)/4)+1
-id_Obj79:	equ ((ptr_Obj79-Obj_Index)/4)+1
-id_Obj7A:	equ ((ptr_Obj7A-Obj_Index)/4)+1
-id_Obj7B:	equ ((ptr_Obj7B-Obj_Index)/4)+1
-id_Obj7C:	equ ((ptr_Obj7C-Obj_Index)/4)+1
-id_Obj7D:	equ ((ptr_Obj7D-Obj_Index)/4)+1
-id_Obj7E:	equ ((ptr_Obj7E-Obj_Index)/4)+1
-id_Obj7F:	equ ((ptr_Obj7F-Obj_Index)/4)+1
-
-id_Obj80:	equ ((ptr_Obj80-Obj_Index)/4)+1
-id_Obj81:	equ ((ptr_Obj81-Obj_Index)/4)+1
-id_Obj82:	equ ((ptr_Obj82-Obj_Index)/4)+1
-id_Obj83:	equ ((ptr_Obj83-Obj_Index)/4)+1
-id_Obj84:	equ ((ptr_Obj84-Obj_Index)/4)+1
-id_Obj85:	equ ((ptr_Obj85-Obj_Index)/4)+1
-id_Obj86:	equ ((ptr_Obj86-Obj_Index)/4)+1
-id_Obj87:	equ ((ptr_Obj87-Obj_Index)/4)+1
-id_Obj88:	equ ((ptr_Obj88-Obj_Index)/4)+1
-id_Obj89:	equ ((ptr_Obj89-Obj_Index)/4)+1
-id_Obj8A:	equ ((ptr_Obj8A-Obj_Index)/4)+1
-id_Obj8B:	equ ((ptr_Obj8B-Obj_Index)/4)+1
-id_Obj8C:	equ ((ptr_Obj8C-Obj_Index)/4)+1
-id_Obj8D:	equ ((ptr_Obj8D-Obj_Index)/4)+1
-id_Obj8E:	equ ((ptr_Obj8E-Obj_Index)/4)+1
-id_Obj8F:	equ ((ptr_Obj8F-Obj_Index)/4)+1
-
-id_Obj90:	equ ((ptr_Obj90-Obj_Index)/4)+1
-id_Obj91:	equ ((ptr_Obj91-Obj_Index)/4)+1
-id_Obj92:	equ ((ptr_Obj92-Obj_Index)/4)+1
-id_Obj93:	equ ((ptr_Obj93-Obj_Index)/4)+1
-id_Obj94:	equ ((ptr_Obj94-Obj_Index)/4)+1
-id_Obj95:	equ ((ptr_Obj95-Obj_Index)/4)+1
-id_Obj96:	equ ((ptr_Obj96-Obj_Index)/4)+1
-id_Obj97:	equ ((ptr_Obj97-Obj_Index)/4)+1
-id_Obj98:	equ ((ptr_Obj98-Obj_Index)/4)+1
-id_Obj99:	equ ((ptr_Obj99-Obj_Index)/4)+1
-id_Obj9A:	equ ((ptr_Obj9A-Obj_Index)/4)+1
-id_Obj9B:	equ ((ptr_Obj9B-Obj_Index)/4)+1
-id_Obj9C:	equ ((ptr_Obj9C-Obj_Index)/4)+1
-id_Obj9D:	equ ((ptr_Obj9D-Obj_Index)/4)+1
-id_Obj9E:	equ ((ptr_Obj9E-Obj_Index)/4)+1
-id_Obj9F:	equ ((ptr_Obj9F-Obj_Index)/4)+1
-
-id_ObjA0:	equ ((ptr_ObjA0-Obj_Index)/4)+1
-id_ObjA1:	equ ((ptr_ObjA1-Obj_Index)/4)+1
-id_ObjA2:	equ ((ptr_ObjA2-Obj_Index)/4)+1
-id_ObjA3:	equ ((ptr_ObjA3-Obj_Index)/4)+1
-id_ObjA4:	equ ((ptr_ObjA4-Obj_Index)/4)+1
-id_ObjA5:	equ ((ptr_ObjA5-Obj_Index)/4)+1
-id_ObjA6:	equ ((ptr_ObjA6-Obj_Index)/4)+1
-id_ObjA7:	equ ((ptr_ObjA7-Obj_Index)/4)+1
-id_ObjA8:	equ ((ptr_ObjA8-Obj_Index)/4)+1
-id_ObjA9:	equ ((ptr_ObjA9-Obj_Index)/4)+1
-id_ObjAA:	equ ((ptr_ObjAA-Obj_Index)/4)+1
-id_ObjAB:	equ ((ptr_ObjAB-Obj_Index)/4)+1
-id_ObjAC:	equ ((ptr_ObjAC-Obj_Index)/4)+1
-id_ObjAD:	equ ((ptr_ObjAD-Obj_Index)/4)+1
-id_ObjAE:	equ ((ptr_ObjAE-Obj_Index)/4)+1
-id_ObjAF:	equ ((ptr_ObjAF-Obj_Index)/4)+1
-
-id_ObjB0:	equ ((ptr_ObjB0-Obj_Index)/4)+1
-id_ObjB1:	equ ((ptr_ObjB1-Obj_Index)/4)+1
-id_ObjB2:	equ ((ptr_ObjB2-Obj_Index)/4)+1
-id_ObjB3:	equ ((ptr_ObjB3-Obj_Index)/4)+1
-id_ObjB4:	equ ((ptr_ObjB4-Obj_Index)/4)+1
-id_ObjB5:	equ ((ptr_ObjB5-Obj_Index)/4)+1
-id_ObjB6:	equ ((ptr_ObjB6-Obj_Index)/4)+1
-id_ObjB7:	equ ((ptr_ObjB7-Obj_Index)/4)+1
-id_ObjB8:	equ ((ptr_ObjB8-Obj_Index)/4)+1
-id_ObjB9:	equ ((ptr_ObjB9-Obj_Index)/4)+1
-id_ObjBA:	equ ((ptr_ObjBA-Obj_Index)/4)+1
-id_ObjBB:	equ ((ptr_ObjBB-Obj_Index)/4)+1
-id_ObjBC:	equ ((ptr_ObjBC-Obj_Index)/4)+1
-id_ObjBD:	equ ((ptr_ObjBD-Obj_Index)/4)+1
-id_ObjBE:	equ ((ptr_ObjBE-Obj_Index)/4)+1
-id_ObjBF:	equ ((ptr_ObjBF-Obj_Index)/4)+1
-
-id_ObjC0:	equ ((ptr_ObjC0-Obj_Index)/4)+1
-id_ObjC1:	equ ((ptr_ObjC1-Obj_Index)/4)+1
-id_ObjC2:	equ ((ptr_ObjC2-Obj_Index)/4)+1
-id_ObjC3:	equ ((ptr_ObjC3-Obj_Index)/4)+1
-id_ObjC4:	equ ((ptr_ObjC4-Obj_Index)/4)+1
-id_ObjC5:	equ ((ptr_ObjC5-Obj_Index)/4)+1
-id_ObjC6:	equ ((ptr_ObjC6-Obj_Index)/4)+1
-id_ObjC7:	equ ((ptr_ObjC7-Obj_Index)/4)+1
-id_ObjC8:	equ ((ptr_ObjC8-Obj_Index)/4)+1
-id_ObjC9:	equ ((ptr_ObjC9-Obj_Index)/4)+1
-id_ObjCA:	equ ((ptr_ObjCA-Obj_Index)/4)+1
-id_ObjCB:	equ ((ptr_ObjCB-Obj_Index)/4)+1
-id_ObjCC:	equ ((ptr_ObjCC-Obj_Index)/4)+1
-id_ObjCD:	equ ((ptr_ObjCD-Obj_Index)/4)+1
-id_ObjCE:	equ ((ptr_ObjCE-Obj_Index)/4)+1
-id_ObjCF:	equ ((ptr_ObjCF-Obj_Index)/4)+1
-
-id_ObjD0:	equ ((ptr_ObjD0-Obj_Index)/4)+1
-id_ObjD1:	equ ((ptr_ObjD1-Obj_Index)/4)+1
-id_ObjD2:	equ ((ptr_ObjD2-Obj_Index)/4)+1
-id_ObjD3:	equ ((ptr_ObjD3-Obj_Index)/4)+1
-id_ObjD4:	equ ((ptr_ObjD4-Obj_Index)/4)+1
-id_ObjD5:	equ ((ptr_ObjD5-Obj_Index)/4)+1
-id_ObjD6:	equ ((ptr_ObjD6-Obj_Index)/4)+1
-id_ObjD7:	equ ((ptr_ObjD7-Obj_Index)/4)+1
-id_ObjD8:	equ ((ptr_ObjD8-Obj_Index)/4)+1
-id_ObjD9:	equ ((ptr_ObjD9-Obj_Index)/4)+1
-id_ObjDA:	equ ((ptr_ObjDA-Obj_Index)/4)+1
-id_ObjDB:	equ ((ptr_ObjDB-Obj_Index)/4)+1
-id_ObjDC:	equ ((ptr_ObjDC-Obj_Index)/4)+1
-id_ObjDD:	equ ((ptr_ObjDD-Obj_Index)/4)+1
-id_ObjDE:	equ ((ptr_ObjDE-Obj_Index)/4)+1
-id_ObjDF:	equ ((ptr_ObjDF-Obj_Index)/4)+1
-
-id_ObjE0:	equ ((ptr_ObjE0-Obj_Index)/4)+1
-id_ObjE1:	equ ((ptr_ObjE1-Obj_Index)/4)+1
-id_ObjE2:	equ ((ptr_ObjE2-Obj_Index)/4)+1
-id_ObjE3:	equ ((ptr_ObjE3-Obj_Index)/4)+1
-id_ObjE4:	equ ((ptr_ObjE4-Obj_Index)/4)+1
-id_ObjE5:	equ ((ptr_ObjE5-Obj_Index)/4)+1
-id_ObjE6:	equ ((ptr_ObjE6-Obj_Index)/4)+1
-id_ObjE7:	equ ((ptr_ObjE7-Obj_Index)/4)+1
-id_ObjE8:	equ ((ptr_ObjE8-Obj_Index)/4)+1
-id_ObjE9:	equ ((ptr_ObjE9-Obj_Index)/4)+1
-id_ObjEA:	equ ((ptr_ObjEA-Obj_Index)/4)+1
-id_ObjEB:	equ ((ptr_ObjEB-Obj_Index)/4)+1
-id_ObjEC:	equ ((ptr_ObjEC-Obj_Index)/4)+1
-id_ObjED:	equ ((ptr_ObjED-Obj_Index)/4)+1
-id_ObjEE:	equ ((ptr_ObjEE-Obj_Index)/4)+1
-id_ObjEF:	equ ((ptr_ObjEF-Obj_Index)/4)+1
-
-id_ObjF0:	equ ((ptr_ObjF0-Obj_Index)/4)+1
-id_ObjF1:	equ ((ptr_ObjF1-Obj_Index)/4)+1
-id_ObjF2:	equ ((ptr_ObjF2-Obj_Index)/4)+1
-id_ObjF3:	equ ((ptr_ObjF3-Obj_Index)/4)+1
-id_ObjF4:	equ ((ptr_ObjF4-Obj_Index)/4)+1
-id_ObjF5:	equ ((ptr_ObjF5-Obj_Index)/4)+1
-id_ObjF6:	equ ((ptr_ObjF6-Obj_Index)/4)+1
-id_ObjF7:	equ ((ptr_ObjF7-Obj_Index)/4)+1
-id_ObjF8:	equ ((ptr_ObjF8-Obj_Index)/4)+1
-id_ObjF9:	equ ((ptr_ObjF9-Obj_Index)/4)+1
-id_ObjFA:	equ ((ptr_ObjFA-Obj_Index)/4)+1
-id_ObjFB:	equ ((ptr_ObjFB-Obj_Index)/4)+1
-id_ObjFC:	equ ((ptr_ObjFC-Obj_Index)/4)+1
-id_ObjFD:	equ ((ptr_ObjFD-Obj_Index)/4)+1
-id_ObjFE:	equ ((ptr_ObjFE-Obj_Index)/4)+1
-id_ObjFF:	equ ((ptr_ObjFF-Obj_Index)/4)+1
 ; ---------------------------------------------------------------------------
 ; Subroutine translating object speed to update object position
 ; This moves the object horizontally and vertically

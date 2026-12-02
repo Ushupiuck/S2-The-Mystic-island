@@ -58,10 +58,12 @@ class Native:
 		self.cpu.mem_write(0, data)
 		# layout_id is a test-only projection through the placement pointer table.
 		# The engine stores and tests the full code pointer, never that byte ID.
-		self.object_codes = [0] + list(struct.unpack_from(
-			'>255I', data, self.s['Obj_Index']))
+		self.object_codes = list(struct.unpack_from(
+			'>256I', data, self.s['Obj_Index']))
 		self.ids_by_code = {pointer: oid for oid, pointer in
-							enumerate(self.object_codes[1:], 1)}
+							enumerate(self.object_codes)}
+		# A null SST pointer remains distinct from the ObjNull constructor.
+		self.ids_by_code[0] = 0
 		# Ordinary platforms replace their constructor pointer after spawning.
 		# Keep the fixture-only ID projection useful throughout their lifetime.
 		for constructor, states in (
@@ -270,7 +272,8 @@ class Native:
 
 	def put(self, obj, field, value, size=1):
 		if field == 'layout_id':
-			field, value, size = 'code', self.object_codes[value], 4
+			# Legacy fixture ID 0 means clear the SST, not spawn placement $00.
+			field, value, size = 'code', self.object_codes[value] if value else 0, 4
 		elif field == 'obSubtype':
 			size = 2
 		elif field in ('code', 'obID'):
@@ -353,7 +356,7 @@ class Manager(Native):
 	def pool(self):
 		return range(self.s['v_lvlobjspace'],self.s['v_lvlobjend'],self.s['object_size'])
 	def live(self):
-		return {self.get(a,'respawn_addr',2):a for a in self.pool() if self.get(a,'layout_id') and self.get(a,'respawn_addr',2)}
+		return {self.get(a,'respawn_addr',2):a for a in self.pool() if self.get(a,'code') and self.get(a,'respawn_addr',2)}
 	def rows(self,name):
 		return decode((ROOT/'level/objects'/name).read_bytes())
 	def cam(self,x,y):
@@ -372,7 +375,7 @@ class Manager(Native):
 	def verify(self,rows,base=None):
 		table=self.respawn_base
 		live=self.live()
-		ptrs=[self.get(a,'respawn_addr',2) for a in self.pool() if self.get(a,'layout_id') and self.get(a,'respawn_addr',2)]
+		ptrs=[self.get(a,'respawn_addr',2) for a in self.pool() if self.get(a,'code') and self.get(a,'respawn_addr',2)]
 		assert len(ptrs)==len(set(ptrs)),('duplicate placement',ptrs)
 		for ptr,a in live.items():
 			idx=(ptr-table)&65535

@@ -62,6 +62,19 @@ for z,n in enumerate(names):
 		m.verify(rows,base)
 		cases+=1
 report['real_acts']=cases
+# Placement $00 is a real table entry, distinct from an empty SST pointer.
+assert len(m.object_codes)==256 and m.object_codes[0]==m.s['ObjNull']
+rows=[(128,128,0,0),(160,128,0xFF,0)]
+base=m.fixture(rows)
+m.cam(0,0)
+m.act('ObjectsManager')
+live=m.verify(rows,base)
+assert len(live)==2
+zero=live[m.respawn_base]
+assert m.get(zero,'code')==m.s['ObjNull']
+m.act('ObjNull',zero)
+assert not m.get(zero,'code')
+report['zero_based_placement_endpoints']=True
 # Dense boundaries, all four flip combinations, bypass flags and a full-byte ID.
 rows=sorted([(x,y|flags,0x15,0xA0) for x in (0,127,128,255,256,639,640,768,896,1024) for y,flags in [(0,0),(128,0x2000),(256,0x4000),(512,0x6000),(1408,0x8000)]])
 rows.append((1100,0x8100,0xFC,7))
