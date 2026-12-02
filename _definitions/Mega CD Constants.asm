@@ -43,7 +43,8 @@ MCD_ServiceDetached:	equ	2	; bit number
 MCD_BIOS_RAM_End:		equ	$6000
 MCD_ChunkTable_Size:		equ	$20000
 MCD_ChunkTable_CurrentSize:	equ	$8000
-MCD_RingSlots:			equ	255
+RingLayout_Capacity:		equ	300	; usable placed rings per act/era
+MCD_RingSlots:			equ	RingLayout_Capacity+1	; includes leading sentinel index
 
 ; Terrain service. Object commands carry an optional input angle in the high
 ; byte, except AnglePos: its high byte is signed integer X speed and MainFlags

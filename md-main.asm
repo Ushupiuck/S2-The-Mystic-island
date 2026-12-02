@@ -8102,41 +8102,28 @@ RingsMgr_Group:
 RingsMgr_SortRings:
 		moveq	#-1,d0
 		move.l	d0,(a2)			; end status and X
-		move.w	a2,d3
-		subi.w	#(Ring_Positions+6)&$FFFF,d3
-		mulu.w	#$2AAB,d3			; 6*$2AAB = $10002; high word = ring count
-		swap	d3				; only d3.w is used below (0..254 rings)
-		subq.w	#2,d3				; first pass has count - 1 comparisons
-		bmi.s	.done
-		lea	(Ring_Positions+8).w,a1		; first actual X
-		movea.l	a1,a2
-		move.w	d3,d4
-.ordered:
-		move.w	(a2),d0
-		addq.w	#6,a2
-		cmp.w	(a2),d0
-		bhi.s	.outer
-		dbf	d4,.ordered
-		rts
+		lea	(Ring_Positions+8).w,a1	; first actual X
+		bra.s	.next
 
-; Preserve the original swap order for equal X positions in Time Warp saves.
-.outer:
-		move.w	d3,d4
-		lea	6(a1),a2
-		move.w	(a1),d0
-.inner:
-		cmp.w	(a2),d0
-		bls.s	.next
-		move.l	(a1),d1
-		move.l	(a2),d0
-		move.l	d0,(a1)
-		move.l	d1,(a2)
-		swap	d0
-.next:
-		addq.w	#6,a2
-		dbf	d4,.inner
+; Stable insertion sort of X/Y only. The zero X of the leading sentinel
+; bounds the backwards search; the negative end X bounds the forward scan.
+; All status words were cleared before expansion and are never moved.
+.advance:
 		addq.w	#6,a1
-		dbf	d3,.outer
+.next:
+		move.w	(a1),d0
+		bmi.s	.done
+		cmp.w	-6(a1),d0
+		bhs.s	.advance		; sorted prefix: no writes, equal X stays in order
+		move.l	(a1),d1			; retain X and tagged Y together
+		movea.l	a1,a2
+.shift:
+		move.l	-6(a2),(a2)
+		subq.w	#6,a2
+		cmp.w	-6(a2),d0
+		blo.s	.shift
+		move.l	d1,(a2)
+		bra.s	.advance
 .done:
 		rts
 ; End of function RingsManager_Setup

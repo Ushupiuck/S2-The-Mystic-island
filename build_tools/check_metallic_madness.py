@@ -341,7 +341,9 @@ def ring_layouts(args):
 			bindings[key] = path
 	base = n.s['RingPos_Index']
 	status_base = (n.s['Ring_Positions'] & 0xFFFFFF) + 6
+	assert CAPACITY == n.s['RingLayout_Capacity'] == 300
 	assert CAPACITY == (n.s['Ring_Positions_Active_End'] - n.s['Ring_Positions']) // 6 - 1
+	assert n.s['MCD_RingSlots'] == CAPACITY + 1
 	assert PRIMARY == n.s['RingPath_Primary'] and SECONDARY == n.s['RingPath_Secondary']
 	n.start()
 	n.cpu.mem_write(n.s['MCD_ResetRingAnimations'], b'\x4e\x75')
@@ -358,8 +360,7 @@ def ring_layouts(args):
 		assert rings[0] == (0, 0, 0) and rings[-1] == (0xFFFF, 0xFFFF, 0), (zone, act, era)
 		assert all(status == 0 for status, _, _ in rings[1:-1]), (zone, act, era)
 		actual = [(x, y) for _, x, y in rings[1:-1]]
-		assert sorted(actual) == sorted(expected), (zone, act, era)
-		assert [x for x, _ in actual] == sorted(x for x, _ in expected), (zone, act, era)
+		assert actual == sorted(expected, key=lambda ring: ring[0]), (zone, act, era)
 
 	assert len(ZONES) == n.s['LevelCount']
 	for zone in range(n.s['LevelCount']):
@@ -379,17 +380,49 @@ def ring_layouts(args):
 
 	# Mix all paths, both group directions, X=0, the world edges and a full buffer.
 	fixture_address = n.s['RingPos_Index_End']
-	n.cpu.mem_write(base, struct.pack('>H', fixture_address - base))
+	n.cpu.mem_write(base, struct.pack('>4H', *([fixture_address - base] * 4)))
 	fixtures = [
+		[],
+		[RingGroup(0, 0)],
 		[RingGroup(0x7FFF, 0xFFF, SECONDARY)],
+		# An inversion must not reverse equal-X records (including path tags).
+		[RingGroup(0x20, 0x40, PRIMARY), RingGroup(0x20, 0x30, SECONDARY),
+			RingGroup(0, 0x50), RingGroup(0, 0x20, PRIMARY)],
 		[RingGroup(0x20, 0x40, PRIMARY, 8), RingGroup(0, 0x50),
 			RingGroup(0x20, 0x30, SECONDARY, 3, True), RingGroup(0x50, 0x60, PRIMARY, 1, True)],
 		[RingGroup(x, 0x100, SECONDARY) for x in range(CAPACITY - 1, -1, -1)],
+		[RingGroup(x, 0x100) for x in range(CAPACITY)],
+		[RingGroup(x ^ (1 if x in (126, 127) else 0), 0x100) for x in range(CAPACITY)],
 	]
 	for groups in fixtures:
 		n.cpu.mem_write(fixture_address, encode_rings(groups))
 		check(0, 0, 0, groups)
-	return dict(layouts=len(files), act_eras=cases, fixtures=len(fixtures), editor_and_rom_match=True)
+	# Reject 301 expanded rings rather than overflowing the end sentinel.
+	try:
+		encode_rings([RingGroup(x, 0x100) for x in range(CAPACITY + 1)])
+	except ValueError:
+		pass
+	else:
+		raise AssertionError('Over-capacity ring layout accepted')
+	# Time Warp must retain collection bits above index 255, separately per era.
+	groups = [RingGroup(x, 0x100) for x in range(CAPACITY)]
+	n.cpu.mem_write(fixture_address, encode_rings(groups))
+	bank_bytes = n.s['TimeWarp_RingBankBytes']
+	assert bank_bytes == (CAPACITY + 7) // 8
+	n.cpu.mem_write(n.s['TimeWarp_RingFlags'] & 0xFFFFFF, bytes(4 * bank_bytes))
+	marked = (0, 255, 256, CAPACITY - 1)
+	for era, index in enumerate(marked):
+		check(0, 0, era, groups)
+		n.cpu.mem_write(status_base + 6 * index, b'\xFF\xFF')
+		n.act('TimeWarp_SaveRings')
+	n.write('TimeWarp_Target', 1)
+	for era, index in enumerate(marked):
+		check(0, 0, era, groups)
+		n.act('TimeWarp_RestoreRings')
+		actual = [i for i in range(CAPACITY) if struct.unpack('>H', n.cpu.mem_read(status_base + 6 * i, 2))[0]]
+		assert actual == [index], (era, actual)
+	n.write('TimeWarp_Target', 0)
+	return dict(layouts=len(files), act_eras=cases, fixtures=len(fixtures), editor_and_rom_match=True, timewarp_high_indices=True)
 
 
 def placement_native(args):

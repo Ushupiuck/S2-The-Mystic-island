@@ -1080,7 +1080,7 @@ Sonic_Pos_Record_Buf:		ds.b	$100
 Sonic_Pos_Record_Buf_End:
 Tails_Pos_Record_Buf:		ds.b	$100
 Tails_Pos_Record_Buf_End:
-Ring_Positions:			ds.b	$600
+Ring_Positions:			ds.b	(RingLayout_Capacity+2)*6	; includes both sentinels
 Ring_Positions_End:
 Ring_Positions_Active_End:	equ Ring_Positions_End-6	; final six-byte record is the sentinel
 
