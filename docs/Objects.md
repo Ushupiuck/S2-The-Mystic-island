@@ -79,10 +79,12 @@ triggers. Terrain probes and chunk collision still run on the CD CPU.
 ## Vertical doors
 
 `$30` uses the same two-panel motion in Scrap Madness and Metallic Madness.
-The placement is the center of the closed doorway. Each 32-pixel panel stays
-solid and slides 33 pixels at 2 pixels per update. Once either player trips
-the sensor, the door finishes opening. The wider crossing sensor keeps the
-panels apart until both players clear it and can reopen a closing door.
+The placement is the center of the closed doorway. Each 32-pixel panel
+slides 33 pixels at 2 pixels per update. Both panels are solid only at zero
+travel; the first opening step disables collision and the final closing step
+restores it. Once either player trips the sensor, the door finishes opening.
+The wider crossing sensor keeps the panels apart until both players clear it
+and can reopen a closing door.
 
 Subtype bit 7 selects the resident MMZ2 art. `$80` is plain, `$81` has the
 right lamp and approaches from the right, and `$82` has the left lamp.

@@ -108,7 +108,7 @@ def vertical_doors(n):
 		return n.get(root, 'door_travel', 2)
 	def place(actor, x, y, vx=0):
 		for field, value, size in (('code', 1, 4), ('obRoutine', 2, 1), ('obRender', 0x84, 1),
-			('obX', x, 2), ('obY', y, 2), ('obVelX', vx & 0xFFFF, 2), ('obWidth', 9, 1),
+			('obX', x, 2), ('obY', y, 2), ('obVelX', vx & 0xFFFF, 2), ('obInertia', vx & 0xFFFF, 2), ('obWidth', 9, 1),
 			('obHeight', 19, 1), ('obStatus', 2, 1)):
 			n.put(actor, field, value, size)
 
@@ -127,15 +127,21 @@ def vertical_doors(n):
 			assert update() == 0
 			place(actors[0], 600 + side * 40, 649)
 			assert update() == 0
-			place(actors[1], 600 + side * 40, 600)
-			assert update() == 2 and update() == 4
-
-			# Each player hits a different panel while the panels are sliding.
-			place(actors[0], 588, 568, 0x200)
-			place(actors[1], 612, 632, -0x200)
-			assert update() == 6
-			assert [n.get(actor, 'obX', 2) for actor in actors] == [583, 617]
+			# A closed door still blocks approach from the wrong side.
+			for actor, y in zip(actors, (568, 632)):
+				place(actor, 600 - side * 12, y, side * 0x400)
+			assert update() == 0
+			assert all(n.get(actor, 'obX', 2) == 600 - side * 17 for actor in actors)
 			assert all(n.get(actor, 'obVelX', 2) == 0 for actor in actors)
+
+			# From the first opening step, neither sliding panel blocks a runner.
+			place(actors[0], 600 + side * 12, 568, -side * 0x600)
+			place(actors[1], 600 - side * 12, 632, side * 0x600)
+			for gap in (2, 4, 6):
+				assert update() == gap
+				assert [n.get(actor, 'obX', 2) for actor in actors] == [600 + side * 12, 600 - side * 12]
+				assert [n.get(actor, 'obVelX', 2) for actor in actors] == [(-side * 0x600) & 0xFFFF, (side * 0x600) & 0xFFFF]
+				assert [n.get(actor, 'obInertia', 2) for actor in actors] == [(-side * 0x600) & 0xFFFF, (side * 0x600) & 0xFFFF]
 
 			# The opening completes even if the first player leaves the sensor early.
 			for actor in actors:
@@ -154,6 +160,11 @@ def vertical_doors(n):
 			place(actors[1], 400, 400)
 			for gap in (*range(31, 0, -2), 0):
 				assert update() == gap
+			# Collision is restored after the last closing step.
+			for actor, y in zip(actors, (568, 632)):
+				place(actor, 600 - side * 12, y, side * 0x400)
+			assert update() == 0
+			assert all(n.get(actor, 'obVelX', 2) == 0 for actor in actors)
 			n.write('Camera_X_pos_coarse_back', 1536, 2)
 			update()
 			assert not n.get(root, 'code') and not n.get(child, 'code')
@@ -170,7 +181,7 @@ def vertical_doors(n):
 	n.put(root, 'code', 0)
 	n.act('ADoor_Upper', slots[0])
 	assert not n.get(slots[0], 'code')
-	return dict(profiles=len(banks)*2, both_panels_solid_during_travel=True,
+	return dict(profiles=len(banks)*2, both_panels_non_solid_during_travel=True, closed_door_solid=True,
 		both_players_open_and_hold=True, full_pool_retry=True, paired_unload=True)
 
 

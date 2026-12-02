@@ -1,7 +1,7 @@
 ; ===========================================================================
 ; $30 vertical door, shared by Scrap Madness and Metallic Madness.
-; The placement is the center of the closed doorway. Both panels stay solid
-; as they move, and either player can hold the doorway open.
+; The placement is the center of the closed doorway. Panels are solid only
+; when fully closed, and either player can hold the doorway open.
 ; ===========================================================================
 
 Door_MetalBit		equ 7
@@ -170,6 +170,17 @@ ADoor_MovePanels:
 		movea.w	door_partner(a0),a2
 		move.w	d2,obY(a2)
 
+		; Restore the old SBZ rule: the first opening step disables solidity,
+		; and it returns only once both panels are fully closed.
+		tst.w	door_travel(a0)
+		beq.s	.solid
+		move.w	a0,-(sp)
+		movea.l	a2,a0
+		bsr.w	ADoor_ReleaseContacts
+		movea.w	(sp)+,a0
+		bsr.w	ADoor_ReleaseContacts
+		bra.s	.animate
+.solid:
 		move.w	a0,-(sp)
 		movea.l	a2,a0
 		moveq	#Door_PanelHalfHeight,d2
@@ -177,6 +188,7 @@ ADoor_MovePanels:
 		movea.w	(sp)+,a0
 		moveq	#Door_PanelHalfHeight,d2
 		bsr.w	ADoor_Solid
+.animate:
 		tst.b	door_blink(a0)
 		beq.s	.draw
 		lea	Ani_MMZDoor(pc),a1
@@ -186,6 +198,20 @@ ADoor_MovePanels:
 		move.b	obFrame(a0),obFrame(a1)
 		jsr	(DisplaySprite2).l
 		bra.w	DisplaySprite
+
+; Clear existing rider/push contacts without resolving any new collisions.
+ADoor_ReleaseContacts:
+		move.b	obStatus(a0),d0
+		andi.b	#$78,d0			; both rider and pushing flags
+		beq.s	.return
+		lea	(v_player).w,a1
+		moveq	#3,d6
+		bsr.w	SolidObject_IgnoreActor
+		lea	(v_player2).w,a1
+		moveq	#4,d6
+		bra.w	SolidObject_IgnoreActor
+.return:
+		rts
 
 ADoor_UnloadPair:
 		movea.w	door_partner(a0),a1

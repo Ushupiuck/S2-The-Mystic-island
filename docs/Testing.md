@@ -385,8 +385,9 @@ four orientations and launches both riders at both strengths. `--pal` repeats
 the actual frame checks in PAL. These are staged interaction/rendering visits,
 not a complete controller-only MMZ playthrough; the placement port is unfinished.
 `check_metallic_madness2.py` exercises the shared vertical door with the SBZ,
-Scrap Madness and MMZ2 art. Two players hit separate panels during travel,
-hold the door open from the exit side and trigger it again while it closes.
+Scrap Madness and MMZ2 art. Two players retain their position and momentum
+against separate panels from the first opening step, are blocked when fully
+closed, hold the door open from the exit side and reopen it while it closes.
 The same checks cover both approach directions, paired unloading and slot
 allocation retry. Authored visits exercise each revolving door and automatic
 pipe in its available eras and both characters. They verify path and sprite
