@@ -335,7 +335,7 @@ Group count-minus-one `n` is 0–7. Each ring in a group has the same path.
 The Y tag is `$0000` for Shared, `$4000` for Primary, or `$8000` for
 Secondary. Shared rings can be collected on either path. Primary and secondary
 rings use each actor's current collision path independently. Primary rings draw
-above the foreground. A layout may expand to at most 254 rings between the
+above the foreground. A layout may expand to at most 300 rings between the
 RAM sentinels. The manager uses a stable, sentinel-bounded insertion sort on
 the populated X/Y records. Already ordered entries require no writes; rings
 with equal X keep their layout expansion order for Time Warp bookkeeping.

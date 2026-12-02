@@ -17,7 +17,7 @@ namespace MysticIsland.RingLayouts
 
 	public sealed class Layout : Ring
 	{
-		private const int Capacity = 254;
+		private const int Capacity = 300;
 
 		public override Entry CreateRing()
 		{
@@ -71,7 +71,7 @@ namespace MysticIsland.RingLayouts
 		private void CheckCapacity(List<RingEntry> rings)
 		{
 			if (CountRings(rings) > Capacity)
-				throw new FormatException("Ring layout exceeds the 254-ring buffer.");
+				throw new FormatException("Ring layout exceeds the " + Capacity + "-ring buffer.");
 		}
 	}
 

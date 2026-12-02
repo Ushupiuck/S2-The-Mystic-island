@@ -85,6 +85,9 @@ def main():
     boot_level(g, zone=4, act=0)
     base = g.save()
     rings = g.s['Ring_Positions']
+    # Preserve the original synthetic baseline range; current builds use all real ring slots.
+    slots_total = 255 if args.baseline else g.s['MCD_RingSlots']
+    ring_bytes = 0x600 if args.baseline else g.s['Ring_Positions_End'] - rings
     prg = g.memory_domains['PRGRAM']
     assert len(prg) == 0x80000
     tail = bytes((i*37+19) & 255 for i in range(0xE000, 0x26000))
@@ -106,7 +109,7 @@ def main():
         g.restore(base)
         if not args.baseline:
             act('MCD_ResetRingAnimations')
-        for slot in range(255):
+        for slot in range(slots_total):
             g.write(rings+slot*6, 0, 2)
         canaries()
 
@@ -119,46 +122,46 @@ def main():
         next_slice()
         if args.baseline:
             return act('RingsManager')
-        before = [g.read(rings+i*6, 2) for i in range(255)]
+        before = [g.read(rings+i*6, 2) for i in range(slots_total)]
         cost = act('MCD_BeginRingJob')
         # Publishing a job must not prematurely change the visible state.
-        assert [g.read(rings+i*6, 2) for i in range(255)] == before
+        assert [g.read(rings+i*6, 2) for i in range(slots_total)] == before
         cost += act('MCD_FinishRingJob')
         assert not g.read('MCD_RingJobPending', 2)
         return cost
 
     # All offsets, including the last original timer slot, plus dense expiry.
-    for count in (0, 1, 3, 32, 255):
+    for count in (0, 1, 3, 32, slots_total - (0 if args.baseline else 1)):
         prepare()
-        reference = [0]*255
+        reference = [0]*slots_total
         event_cost = 0
-        slots = list(range(255-count, 255))
+        slots = list(range(slots_total-count, slots_total))
         for slot in slots:
             event_cost += collect(slot)
             reference[slot] = 0x601
         animate()
         reference = [tick(w) for w in reference]
-        assert [g.read(rings+i*6, 2) for i in range(255)] == reference
+        assert [g.read(rings+i*6, 2) for i in range(slots_total)] == reference
         # Include all the real work between submission and Render_Sprites,
         # including both transfers and any wait, on the second active frame.
         next_slice()
         cost = act('Level_SkipScroll', stop='Render_Sprites')
         reference = [tick(w) for w in reference]
-        assert [g.read(rings+i*6, 2) for i in range(255)] == reference
+        assert [g.read(rings+i*6, 2) for i in range(slots_total)] == reference
         costs.append(dict(active=count, post_scroll_cpu_cycles=cost,
                           collection_queue_cpu_cycles=event_cost))
         for iteration in range(24):
             animate()
             reference = [tick(w) for w in reference]
-            assert [g.read(rings+i*6, 2) for i in range(255)] == reference
+            assert [g.read(rings+i*6, 2) for i in range(slots_total)] == reference
             intact()
         assert all(reference[i] == 65535 for i in slots)
-    passed('0/1/3/32/255 rings match the original byte timers through expiration')
+    passed('Sparse and full-capacity rings match the original byte timers through expiration')
 
     prepare()
-    reference = [0]*255
+    reference = [0]*slots_total
     for frame in range(55):
-        for slot in {0: [1, 2, 254], 1: [120], 5: [37, 38], 23: [200]}.get(frame, []):
+        for slot in {0: [1, 2, slots_total - 1], 1: [120], 5: [37, 38], 23: [200]}.get(frame, []):
             collect(slot)
             reference[slot] = 0x601
         if not args.baseline:
@@ -170,7 +173,7 @@ def main():
         else:
             animate()
         reference = [tick(w) for w in reference]
-        assert [g.read(rings+i*6, 2) for i in range(255)] == reference
+        assert [g.read(rings+i*6, 2) for i in range(slots_total)] == reference
         intact()
     passed('Staggered lifetimes and intervening PRG bus acquisition')
 
@@ -233,9 +236,9 @@ def main():
             canaries()
             g.buttons = {3}; g.run(); g.buttons = set(); g.run(2)
             assert g.read('f_pause', 2) == 1
-            frozen = bytes(g.ram[(rings & 65535):(rings & 65535)+0x600])
+            frozen = bytes(g.ram[(rings & 65535):(rings & 65535)+ring_bytes])
             g.run(30)
-            assert bytes(g.ram[(rings & 65535):(rings & 65535)+0x600]) == frozen
+            assert bytes(g.ram[(rings & 65535):(rings & 65535)+ring_bytes]) == frozen
             g.buttons = {3}; g.run(); g.buttons = set(); g.run(3)
             assert g.read('f_pause', 2) == 0
             for frame in range(360):

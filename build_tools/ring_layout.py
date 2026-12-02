@@ -11,7 +11,7 @@ VERTICAL = 0x0100
 COUNT_MASK = 7
 END = 0xFFFF
 STEP = 24
-CAPACITY = 254
+CAPACITY = 300
 PAIR = struct.Struct('>HH')
 WORD = struct.Struct('>H')
 
