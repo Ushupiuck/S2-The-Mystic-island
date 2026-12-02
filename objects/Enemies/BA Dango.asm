@@ -115,7 +115,7 @@ MMZ_Dango_ResumeWalk:
 		move.b	#4,obRoutine(a0)
 		clr.b	obAnim(a0)
 MMZ_Dango_WalkSpeed:
-		move.w	#$60,d0
+		moveq	#$60,d0
 		btst	#0,obSubtype+1(a0)
 		beq.s	MMZ_Dango_SetSpeed
 		moveq	#$10,d0
@@ -183,7 +183,7 @@ MMZ_Dango_Patrol:
 		cmpi.w	#256,d0
 		rts
 .miss:
-		andi.b	#$FE,ccr
+		moveq	#0,d0			; clear carry; caller only tests C
 		rts
 
 ; ---------------------------------------------------------------------------
@@ -357,10 +357,11 @@ MMZ_Dango_Touch:
 .shellSpeed:
 		move.w	d2,obVelX(a1)
 		beq.s	.playerBounce
-		bclr	#0,obStatus(a1)
-		tst.w	d2
-		bmi.s	.playerBounce
+		bmi.s	.faceLeft		; MOVE already set N from shell velocity
 		bset	#0,obStatus(a1)
+		bra.s	.playerBounce
+.faceLeft:
+		bclr	#0,obStatus(a1)
 .playerBounce:
 		asl.w	#6,d0
 		move.w	d0,obVelX(a0)
@@ -369,10 +370,8 @@ MMZ_Dango_Touch:
 		sub.w	obY(a1),d0
 		asl.w	#6,d0
 		move.w	d0,obVelY(a0)
-		bset	#status.player.in_air,obStatus(a0)
-		bset	#status.player.rolling,obStatus(a0)
-		bclr	#status.player.on_object,obStatus(a0)
-		bclr	#status.player.pushing,obStatus(a0)
+		ori.b	#(1<<status.player.in_air)|(1<<status.player.rolling),obStatus(a0)
+		andi.b	#($FF&~((1<<status.player.on_object)|(1<<status.player.pushing))),obStatus(a0)
 		clr.b	jumping(a0)
 		clr.b	spindash_flag(a0)
 		clr.w	spindash_counter(a0)
