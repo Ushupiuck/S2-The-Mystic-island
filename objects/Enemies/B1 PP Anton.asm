@@ -38,7 +38,9 @@ PP_Anton_Place:
 	add.l	d0,obY(a0)
 	addi.w	#Player_AirGravity,obVelY(a0)
 	cmpi.w	#$7FF,obY(a0)		; do not wrap a fall through the bottom
-	bgt.w	UnloadObject
+	ble.s	.floor
+	jmp	(UnloadObject).l
+.floor:
 	jsr	(ObjHitFloor).l
 	bpl.w	PP_Anton_Display
 	add.w	d1,obY(a0)
