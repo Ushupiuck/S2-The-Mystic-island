@@ -768,7 +768,7 @@ MCD_CompressedAssets:
 	dc.l Kospm_MonitorTailsLife,Kospm_MonitorTailsLife+$60	; art/moduled kosinski/Monitor Tails life.kospm
 	endif
 	if defined(Kospm_Motobug)
-	dc.l Kospm_Motobug,Kospm_Motobug+$25C	; art/moduled kosinski/Enemy Motobug.kospm
+	dc.l Kospm_Motobug,Kospm_Motobug+$25E	; art/moduled kosinski/Enemy Motobug.kospm
 	endif
 	if defined(Kospm_Newtron)
 	dc.l Kospm_Newtron,Kospm_Newtron+$4CC	; art/moduled kosinski/Enemy Newtron.kospm

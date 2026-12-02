@@ -17,6 +17,11 @@ also leave staging when they feed the resident atlas. Keep unused references
 in staging until needed; remove the folder once it is empty. Preserve byte
 content on a move, and keep generators writing to the adopted destination.
 
+Motobug's resident `Enemy Motobug.kospm` bank starts with three 8x8 smoke
+tiles (`$00-$02`), followed by its 26 body tiles (`$03-$1C`). The ordinary
+`Motobug.bin` mappings follow this order; smoke still uses its original
+independent animation and object lifetime. The allocation remains 29 tiles.
+
 ## Mapping and rendering ABI
 
 Ordinary mappings use a word piece count followed by six-byte pieces:
