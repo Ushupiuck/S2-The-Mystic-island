@@ -66,6 +66,8 @@ def main():
             codes = enemy_codes(name)
             for _ in range(400):
                 g.run()
+                if name == 'Anton' and not g.get(obj, 'code'):
+                    break  # unrestricted patrol may leave the dynamic fixture's camera band
                 assert g.get(obj, 'code') in codes, (name, variant, snapshot(g, obj))
                 row = snapshot(g, obj)
                 if name == 'Anton':
@@ -80,22 +82,67 @@ def main():
                 assert min(ys) < y-40 and max(ys) <= y+4
                 assert any(r['obColType'] == 0 for r in rows)
                 assert any(r['obColType'] == 6 for r in rows)
+            elif name == 'Anton':
+                assert max(xs)-min(xs) > 60
             else:
                 assert max(xs)-min(xs) > 60 and all(abs(x-480) <= 128 for x in xs)
             if name == 'Anton':
                 assert {g.s['PP_Anton_Place'], g.s['PP_Anton_Main']} <= {r['code'] for r in rows}
-                assert any(r['code'] == g.s['PP_Anton_Place'] and r['obRoutine'] & 2 for r in rows)
                 patrol = [r for r in rows if r['code'] == g.s['PP_Anton_Main']]
                 step = 0x8000 if variant else 0x10000
                 speed = 0x80 if variant else 0x100
-                assert {r['speed'] for r in patrol} == {speed, (-speed)&0xFFFF}
+                assert {r['speed'] for r in patrol} <= {speed, (-speed)&0xFFFF}
                 assert all(abs(b['fixed_x']-a['fixed_x']) in (0, step) for a,b in zip(patrol,patrol[1:]))
-                assert any(a['speed'] != b['speed'] and a['fixed_x'] == b['fixed_x'] for a,b in zip(patrol,patrol[1:]))
+                assert all(a['fixed_x'] == b['fixed_x'] for a,b in zip(patrol,patrol[1:])
+                           if a['speed'] != b['speed'])
             if name == 'PataBata':
                 assert max(ys)-min(ys) >= (60 if variant == 0 else 30)
             finish(f'{name}-variant-{variant}-motion', x_range=[min(xs),max(xs)],
                    y_range=[min(ys),max(ys)], frames=frames)
             g.video.save(args.output/f'{name}-{variant}.png')
+
+    # Anton falls vertically under gravity, then starts the terrain patrol
+    # on its first successful floor contact. Both variants use the same fall.
+    for variant in (0, 1):
+        g.restore(unit)
+        g.put('v_player2', 'code', 0)
+        obj = spawn(g, 'PP_Anton', 480, 250, variant)
+        air = []
+        for _ in range(180):
+            g.run()
+            code = g.get(obj, 'code')
+            assert code in enemy_codes('Anton'), (variant, 'lost during fall')
+            assert g.get(obj, 'obX', 4) == 480 << 16, (variant, 'horizontal drift')
+            y = g.get(obj, 'obY', 4)
+            velocity = g.get(obj, 'obVelY', 2)
+            if code == g.s['PP_Anton_Main']:
+                assert not velocity and not (y & 0xFFFF), (variant, 'unclean landing')
+                break
+            air.append((y, velocity))
+        else:
+            raise AssertionError((variant, 'never landed'))
+        assert len(air) >= 3 and air[1][1] > air[0][1] > 0
+        assert all(b[0]-a[0] == min(a[1], 0x800)<<8 for a,b in zip(air,air[1:]))
+        finish(f'Anton-variant-{variant}-gravity', airborne_updates=len(air))
+
+        # The former patrol-origin SST field must not affect either motion
+        # or lifetime. Find a genuine valid step on the stage and replay it
+        # with a deliberately distant value in the now-unused field.
+        for _ in range(32):
+            before = g.save()
+            x = g.get(obj, 'obX', 4)
+            g.run()
+            fields = (('obX', 4), ('obY', 4), ('obVelX', 2), ('obStatus', 1), ('code', 4))
+            expected = tuple(g.get(obj, field, size) for field,size in fields)
+            if expected[4] == g.s['PP_Anton_Main'] and expected[0] != x:
+                g.restore(before)
+                g.put(obj, 'objoff_34', ((x>>16)-0x200)&0xFFFF, 2)
+                g.run()
+                assert tuple(g.get(obj, field, size) for field,size in fields) == expected
+                break
+        else:
+            raise AssertionError((variant, 'no valid step for origin-independence test'))
+        finish(f'Anton-variant-{variant}-no-patrol-origin')
 
     # Both normal/damaged variants must move in the direction selected by
     # layout/Debug X-flip. Check the actual SST velocity, not just animation.
@@ -121,6 +168,8 @@ def main():
                 prev_flip = flip
                 for frame in range(400):
                     g.run()
+                    if name == 'Anton' and not g.get(obj, 'code'):
+                        break  # no artificial turn at the previous patrol boundary
                     assert g.get(obj, 'code') in codes, (name, variant, flip, frame)
                     facing = g.get(obj, 'obStatus') & 1
                     raw_speed = g.get(obj, field, size)
