@@ -36,7 +36,7 @@ PP_Anton_Place:
 .fall:
 	lsl.l	#8,d0
 	add.l	d0,obY(a0)
-	addi.w	#Player_AirGravity,obVelY(a0)
+	addi.w	#$38,obVelY(a0)		; gravity
 	cmpi.w	#$7FF,obY(a0)		; do not wrap a fall through the bottom
 	ble.s	.floor
 	jmp	(UnloadObject).l
