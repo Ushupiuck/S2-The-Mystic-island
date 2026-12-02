@@ -64,6 +64,7 @@ def placements(path, capacity):
 		assert not y & 0x1000 or object_id in (0x17, 0x18, 0xDB, 0xDC, 0xDD, 0xDE), f'{path.name}: mount flag on unsupported object'
 		assert object_id != 0, f'{path.name}: empty object ID'
 		assert object_id != 0x14 or subtype & 0x70 != 0x20, f'{path.name}: legacy downward spring subtype'
+		assert object_id != 0x14 or not subtype & 0x80, f'{path.name}: obsolete spring directionality flag'
 		last_x = x
 	return data, len(rows)
 
