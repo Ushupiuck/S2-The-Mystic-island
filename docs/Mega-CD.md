@@ -69,10 +69,10 @@ aliases translate physical addresses; they do not allocate another copy.
 | Reserved BIOS area | `$420000-$425FFF`, bank 0 | `$000000-$005FFF` |
 | Expanded chunk buffer | Crosses banks 0/1 | `$006000-$025FFF`, 128 KiB |
 | Scene overlay / legacy chunk window | `$426000-$42DFFF`, bank 0 | `$006000-$00DFFF`, 32 KiB |
-| Ring job storage | `$426000-$426E0F`, bank 1 | `$026000-$026E0F` |
-| Resident terrain and work state | No normal-frame PRG access | `$026E10-$032E95` |
-| Resident object placements and loader state | No normal-frame PRG access | `$032E96-$035083` |
-| Decoder tables, resident PLC input and resumable state | No normal-frame PRG access | `$035084-$03D4AB` |
+| Ring job storage | `$426000-$427093`, bank 1 | `$026000-$027093` |
+| Resident terrain and work state | No normal-frame PRG access | `$027094-$033119` |
+| Resident object placements and loader state | No normal-frame PRG access | `$03311A-$035307` |
+| Decoder tables, resident PLC input and resumable state | No normal-frame PRG access | `$035308-$03D72F` |
 | 256 KiB Word RAM, 2M mode | `$600000-$63FFFF` while owned | `$080000-$0BFFFF` while owned |
 | Communication registers | `$A12010-$A1202F` | `$FF8010-$FF802F` |
 
@@ -84,21 +84,20 @@ The Mode 1 [plane engine](Levels.md#mode-1-plane-engine) addresses the full
 allocation with word IDs. Mixed-size editor stamping remains future work.
 
 MD work RAM is packed against the top of its 64 KiB address space. The single
-free allocation is `Free_RAM_Start` through `Free_RAM_End` (end exclusive):
-`$FF6C52-$FFB1DF`, **`$458E` bytes (17,806)** in the experimental build with
-music staging, boss-head sources, era ring flags and Twin Walker's art source. Terrain, placement loading and
-decompression work storage live with their CD executors. Current live ranges:
+free allocation begins at `Free_RAM_Start` (`$FF6A4A`) and ends just before
+`Free_RAM_End` (`$FFB070`), giving **`$4626` bytes (17,958)** in the
+experimental build. Terrain, placement loading and decompression work
+storage live with their CD executors.
 
 | Allocation | MD address, inclusive | Size |
 | --- | --- | --- |
 | [Touch-collision candidates](Objects.md#touch-collision-candidates) | `$FF0000-$FF0031` | `$32` |
 | Music staging and controls | `$FF0032-$FF605F` | `$602E` |
 | [Boss-head sources and ready bits](Sprites-and-VRAM.md#shared-eggman-heads-and-exhaust) | `$FF6060-$FF69A1` | `$942` |
-| Era state and ring flags | `$FF69A2-$FF6A31` | `$90` |
-| Twin Walker DPLC source | `$FF6A32-$FF6C51` | `$220` |
-| Ring/terrain events and CD job controls | `$FFB1E0-$FFB3FB` | `$21C` |
-| [Decompressed player art](Sprites-and-VRAM.md#mode-1-ram-art) | `$FFB3FC-$FFBF9B` | `$BA0` |
-| Engine variables and work buffers | `$FFBF9C-$FFFFFF` | `$4064` |
+| Era state and ring flags | `$FF69A2-$FF6A49` | `$A8` |
+| Ring/terrain events and CD job controls | `$FFB070-$FFB2E7` | `$278` |
+| [Decompressed player art](Sprites-and-VRAM.md#mode-1-ram-art) | `$FFB2E8-$FFBE87` | `$BA0` |
+| Engine variables and work buffers | `$FFBE88-$FFFFFF` | `$4178` |
 
 `_definitions/s2.constants.asm` derives the engine's start from its own declared
 size, then places CD work/art immediately below it. Allocation changes move the
@@ -239,12 +238,12 @@ timers and a compact active list. The main CPU records unique pickups, submits
 events after scrolling, and overlaps the job with tile animation, palette,
 PLC/module and oscillator work. `MCD_FinishRingJob` waits/copies active status
 words before rendering. Collision, rewards, sound and rendering stay on MD.
-No job is submitted without events or active animations; no idle 255-slot scan runs.
+The main CPU submits jobs only for pickups or active animations.
 
 Non-level VBlank may pause the job for bank 0; finishing releases it again before waiting.
 Pause freezes animation, and restart drains/resets job state before level clears.
-Normal sparse work benefits from offload; a synthetic 255-simultaneous-animation
-case can cost more because of copying/waits. The runner measures the whole
+Normal sparse work benefits from offload; a synthetic case with 300 simultaneous animations
+can cost more because of copying and waits. The runner measures the whole
 post-scroll section, including overhead, rather than claiming a game-wide speedup.
 
 `ObjectsManager`/`Load_Sprites` is now an MD transport/application boundary.

@@ -943,11 +943,11 @@ Caterkiller's packed parent high byte holds a segment index, relying on 68000
 24-bit addressing. Combined animation/velocity writes and private records are
 intentional overlays; the named-field scan cannot prove their runtime indices.
 
-`Ring_Positions` is a separate `$600`-byte array of **six-byte** records:
-timer/frame word, X word, Y word; the animation pass covers 255 slots. It does
-not use the SST ABI. The S1 special stage's item/update records and mapping
-format are separate too (stage update entries are eight bytes).
-CD ring-animation ownership is in [Mega-CD](Mega-CD.md).
+`Ring_Positions` reserves `$714` bytes for 300 placed rings and two
+sentinels. Each six-byte entry holds a timer/frame word, an X word and a tagged
+Y word. See [Levels](Levels.md#ring-layouts) for placed-ring records and
+[Mega-CD](Mega-CD.md#cpu-work-and-ring-jobs) for animation ownership.
+The S1 special stage uses its own eight-byte item/update records.
 
 The retired state-buffer reservation has been reclaimed. `Error_Handler_Buffer`
 follows the scroll scratch area (`v_ssbg_sines_end`); the Debug snapshot then

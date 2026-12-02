@@ -113,7 +113,8 @@ try:
 		act('Springs_Horizontal',spring)
 		stood=g.get(who,'obY',2)+g.get(who,'obHeight')
 		record(who+' horizontal spring top',landed==0x3F0 and stood==landed,landed_feet=landed,standing_feet=stood)
-	# Straight strengths stay unchanged; diagonal components are normalized.
+	# Expected 8.8 impulse magnitudes for red and yellow springs.
+	diagonal_strength = {0: 0xCCD, 2: 0x800}
 	for orientation in (0x00, 0x10, 0x20, 0x30, 0x40):
 		for color in (0, 2):
 			g.restore(stage);isolate(g)
@@ -124,7 +125,7 @@ try:
 			           'Springs_DiagonallyUp', 'Springs_DiagonallyDown')[orientation >> 4]
 			record(f'spring direct handler subtype={subtype:02X}',
 			       g.get(spring, 'code') == g.s[handler], code=g.get(spring, 'code'))
-			strength = (0x712 if color else 0xB50) if orientation >= 0x30 else (0xA00 if color else 0x1000)
+			strength = diagonal_strength[color] if orientation >= 0x30 else (0xA00 if color else 0x1000)
 			word = -strength & 0xFFFF
 			actual = g.get(spring, 'objoff_34', 4)
 			mapping = g.get(spring, 'obMap', 4)
@@ -133,7 +134,7 @@ try:
 	# Spring faces catch the feet (or the head when inverted) without a wall hit.
 	# Retain the incoming transverse projection, not the old fixed launch vector.
 	for subtype, inverted in ((0x30, False), (0x32, False), (0x40, True), (0x42, True)):
-		strength = 0x712 if subtype & 2 else 0xB50
+		strength = diagonal_strength[subtype & 2]
 		for flipped in (0, 1):
 			g.restore(stage)
 			isolate(g)

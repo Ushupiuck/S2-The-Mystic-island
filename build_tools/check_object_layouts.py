@@ -140,8 +140,10 @@ def main():
 		if 'BossFace_RAM_End' in symbols:
 			assert symbols['BossFace_ArtReady'] == symbols['Music_RAM_End']
 			assert symbols['TimeWarp_Target'] == symbols['BossFace_RAM_End']
-			assert symbols['Art_TwinWalker'] == symbols['TimeWarp_RingFlags_End']
-			assert symbols['Free_RAM_Start'] == symbols['Art_TwinWalker_End']
+			free_start = symbols['TimeWarp_RingFlags_End']
+			if symbols.get('Art_TwinWalker') == free_start:  # older builds decode the art here
+				free_start = symbols['Art_TwinWalker_End']
+			assert symbols['Free_RAM_Start'] == free_start
 		else:
 			assert symbols['Free_RAM_Start'] == symbols['Music_RAM_End']
 	else:

@@ -364,7 +364,12 @@ def game_checks(args):
 		g.put(actor, 'obStatusSecondary', 0)
 		g.put(actor, 'obControl', 0)
 	g.write('v_rings', 32, 2)
-	g.write('Ring_Positions', 0, 0x600)
+	# Start with an empty placed-ring list so only scattered rings can be collected.
+	g.write('Ring_Positions', 0, 6)
+	empty = g.s['Ring_Positions'] + 6
+	g.write(empty, 0xFFFFFFFF0000, 6)
+	for pointer in ('Ring_start_addr', 'Ring_end_addr', 'Ring_start_addr_P2', 'Ring_end_addr_P2'):
+		g.write(pointer, empty, 2)
 	spawn(g, 'LostRings', origin_x, floor-19)
 	peak = 0
 	for tick in range(90):
