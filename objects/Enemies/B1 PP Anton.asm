@@ -1,8 +1,3 @@
-; Imported from sonicretro/scddisasm f8cf3f0. Normal/damaged subtype: 0/1.
-; Six-byte mappings, full code pointers, resident palette-0 art; SST private
-; state is relocated from CD $2A-$3F to $30-$45. Both live actors can trigger attacks.
-; -------------------------------------------------------------------------
-; Sonic CD Disassembly
 ; -------------------------------------------------------------------------
 ; Anton object
 ; -------------------------------------------------------------------------
@@ -17,7 +12,8 @@ PP_Anton:
 ; End of function PP_Anton
 
 ; -------------------------------------------------------------------------
-PP_Anton_Index:	dc.w	PP_Anton_Init-PP_Anton_Index
+PP_Anton_Index:
+	dc.w	PP_Anton_Init-PP_Anton_Index
 	dc.w	PP_Anton_Place-PP_Anton_Index
 	dc.w	PP_Anton_Main-PP_Anton_Index
 ; -------------------------------------------------------------------------
@@ -85,7 +81,6 @@ PP_Anton_Main:
 	add.w	d1,obY(a0)
 	lea	Ani_PP_Anton(pc),a1
 	jmp	(AnimateSprite).l
-
 ; -------------------------------------------------------------------------
 
 .TurnAround:
@@ -97,7 +92,6 @@ PP_Anton_Main:
 	lea	Ani_PP_Anton(pc),a1
 	jmp	(AnimateSprite).l
 ; End of function PP_Anton_Main
-
 ; -------------------------------------------------------------------------
 Ani_PP_Anton:
 	dc.w	PP_Anim_20B3A2-Ani_PP_Anton
@@ -108,5 +102,4 @@ PP_Anim_20B3A6:	dc.b	7,	2, 3, $FF
 Map_PP_Anton:
 	binclude "mappings/sprite/PP Anton.bin"
 	even
-
 ; -------------------------------------------------------------------------

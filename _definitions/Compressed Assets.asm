@@ -1071,7 +1071,7 @@ MCD_CompressedAssets:
 	dc.l Map128_SMZ1,Map128_SMZ1+$280C	; mappings/128x128/SMZ1.kosp
 	endif
 	if defined(Map128_SMZ2)
-	dc.l Map128_SMZ2,Map128_SMZ2+$23FE	; mappings/128x128/SMZ2.kosp
+	dc.l Map128_SMZ2,Map128_SMZ2+$24E9	; mappings/128x128/SMZ2.kosp
 	endif
 	if defined(Map128_SMZBlank)
 	dc.l Map128_SMZBlank,Map128_SMZBlank+$E	; mappings/128x128/SMZ Blank.kosp
@@ -1128,7 +1128,7 @@ MCD_CompressedAssets:
 	dc.l Map16_SMZ1,Map16_SMZ1+$B14	; mappings/16x16/SMZ1.kosp
 	endif
 	if defined(Map16_SMZ2)
-	dc.l Map16_SMZ2,Map16_SMZ2+$ABC	; mappings/16x16/SMZ2.kosp
+	dc.l Map16_SMZ2,Map16_SMZ2+$ABD	; mappings/16x16/SMZ2.kosp
 	endif
 	if defined(Mus_2PResult)
 	dc.l Mus_2PResult,Mus_2PResult+$35B	; sound/music/../generated/2PResult_cmp.bin
@@ -1519,9 +1519,6 @@ MCD_CompressedAssets:
 	endif
 	if defined(Nem_Shield_Dynamic)
 	dc.l Nem_Shield_Dynamic,Nem_Shield_Dynamic+$196	; art/nemesis/Shield Dynamic.nem
-	endif
-	if defined(Nem_Snail)
-	dc.l Nem_Snail,Nem_Snail+$238	; art/nemesis/Enemy Snail.nem
 	endif
 	if defined(Nem_Sparkles)
 	dc.l Nem_Sparkles,Nem_Sparkles+$47	; art/nemesis/Ring Sparkles.nem
