@@ -604,6 +604,17 @@ remain valid. Existence/deletion checks must access the full longword: the high
 byte of a live ROM pointer is usually zero. Test helpers' `layout_id` is only a
 reverse projection for fixtures.
 
+Experimental Anton (`$B1`) uses direct fall/patrol code pointers. Initial
+fall uses the normal `Player_AirGravity` and Caterkiller's `$800` applied
+speed cap, without applying its initialized horizontal patrol speed. First
+floor penetration snaps Y to the surface, clears the Y fraction and speed,
+and starts patrol. Falling below the `$800` vertical period unloads the object
+instead of wrapping it to the top. Ground movement commits the proposed 16.16
+X only if its floor distance is in `-7..7`; otherwise it reverses immediately.
+The normal/damaged speeds remain `$100`/`$80`. There is no spawn-relative
+patrol limit or stored patrol origin: `MarkObjGone` uses current X and the
+placement manager's existing spawn-window check. Motobug is still separate.
+
 Snailbot's animation tails push `MarkObjGone(pc)` with `pea`,
 then branch to `AnimateSprite`; animation returns into the lifetime/display service.
 Both helpers consume ordinary return frames. Do not use that continuation form
