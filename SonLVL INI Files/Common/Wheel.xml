@@ -23,7 +23,7 @@
 		</ImageFromMappings>
 		<ImageFromMappings id="payload4">
 			<ArtFile filename="../art/nemesis/Springs.nem" />
-			<MapFile type="Binary" filename="../mappings/sprite/Spring.bin" frame="7" startpal="0" />
+			<MapFile type="Binary" filename="../mappings/sprite/Spring.bin" frame="6" startpal="0" />
 		</ImageFromMappings>
 		<ImageFromMappings id="payload5">
 			<ArtFile filename="../art/uncompressed/Monitor and contents.unc" compression="Uncompressed" />

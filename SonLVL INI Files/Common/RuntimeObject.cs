@@ -45,7 +45,7 @@ namespace MysticIsland.ObjectDefinitions
 				frames = behavior == "Eggman"
 					? RenderBossCockpits(pixels, map, data.Palette, int.Parse(Setting("mapframes", "11")))
 					: Render(pixels, map, data.Palette, dplc, data.DPLCVersion, int.Parse(Setting("mapframes", "0")));
-				if (behavior == "Spring") alternate = Render(pixels, File.ReadAllBytes("../mappings/sprite/Spring (Yellow).bin"), data.Palette, null, EngineVersion.S2, 11);
+				if (behavior == "Spring") alternate = Render(pixels, File.ReadAllBytes("../mappings/sprite/Spring (Yellow).bin"), data.Palette, null, EngineVersion.S2, 9);
 				if (behavior == "Bomb") alternate = Render(File.ReadAllBytes("../art/uncompressed/MMZ2 Editor Atlas.unc"), File.ReadAllBytes("../mappings/sprite/MMZ BigBom 1.bin"), 0, null);
 				if (behavior == "MMZMechaBu") alternate = Render(pixels, File.ReadAllBytes("../mappings/sprite/MMZ MechaBu Saw.bin"), 0, null);
 				if (behavior == "Dango") alternate = Render(pixels, File.ReadAllBytes("../mappings/sprite/MMZ Dango 2.bin"), 0, null);
@@ -639,7 +639,7 @@ namespace MysticIsland.ObjectDefinitions
 			{
 				case "Spring":
 					int springOrientation = (subtype >> 4) & 7;
-					int springFrame = springOrientation == 1 ? 3 : springOrientation == 3 ? 7 : 0;
+					int springFrame = springOrientation == 1 ? 3 : springOrientation == 3 ? 6 : 0;
 					return At((subtype & 2) != 0 ? alternate : frames, springFrame);
 				case "PathSwapper":
 					if (alternate != null && (subtype & 0x100) != 0)

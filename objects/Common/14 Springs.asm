@@ -13,9 +13,9 @@ byte_E97B:	dc.b   0,  1,  0,  0,  2,  2,  2,  2
 byte_E987:	dc.b  $F,  3,afEnd
 byte_E98A:	dc.b   0,  4,  3,  3,  5,  5,  5,  5
 		dc.b   5,  5,afChange,  2
-byte_E996:	dc.b  $F,  7,afEnd
-byte_E999:	dc.b   0,  8,  7,  7,  9,  9,  9,  9
-		dc.b   9,  9,afChange,  4
+byte_E996:	dc.b  $F,  6,afEnd
+byte_E999:	dc.b   0,  7,  6,  6,  8,  8,  8,  8
+		dc.b   8,  8,afChange,  4
 		even
 
 Ani_MovSpring:	dc.w	.frame1-Ani_MovSpring
@@ -26,32 +26,52 @@ Ani_MovSpring:	dc.w	.frame1-Ani_MovSpring
 Springs:	pea	Springs_Draw(pc)
 		moveq	#$70,d0
 		and.w	obSubtype(a0),d0
+		move.b	obStatus(a0),d2	; explicit placement flips
 		bsr.w	Springs_GetConfig
 		move.l	(a2)+,code(a0)
 		move.b	(a2)+,obAnim(a0)
 		move.b	(a2)+,obFrame(a0)
-		move.b	(a2)+,d0
-		or.b	d0,obStatus(a0)
 		move.b	(a2),obRoutine(a0)
+Spring_baseVelocity = objoff_34	; signed word (straight), signed X/Y long (diagonal)
+Spring_tangentLimit = objoff_3A	; diagonal projection saturation magnitude
 Spring_sfxTimer = objoff_38	; per-spring sound cooldown (frames)
 Springs_Init_Common:
 		clr.b	Spring_sfxTimer(a0)
 		move.l	#Map_obj41,obMap(a0)
+		btst	#1,obSubtype+1(a0)
+		beq.s	.mappingReady
+		move.l	#Map_obj41a,obMap(a0)
+.mappingReady:
 		move.w	#(Map_obj41_height<<8)|Map_obj41_width,height_pixels(a0)	; height & width
 		move.l	#($200<<16)|make_art_tile(ArtTile_Springs,0,0),obPriority(a0)	; priority & art
 		ori.b	#4,obRender(a0)
 		moveq	#2,d0
-		and.w	obSubtype(a0),d0
-		add.w	d0,d0
-		cmpi.b	#8,obRoutine(a0)	; Diagonal up/down use normalized components.
-		blo.s	.loadStrength
-		addq.w	#8,d0
-.loadStrength:
-		move.l	Springs_Strengths(pc,d0.w),objoff_34(a0)
-		btst	#2,d0			; Color bit after scaling; ignore orientation offset.
-		beq.s	.return
-		move.l	#Map_obj41a,obMap(a0)
-.return:	rts
+		and.w	obSubtype(a0),d0	; color word offset (0/2)
+		moveq	#0,d2
+		move.b	obStatus(a0),d2
+		cmpi.b	#8,obRoutine(a0)
+		bhs.s	.diagonal
+		add.w	d0,d0			; straight color offset (0/4)
+		cmpi.b	#4,obRoutine(a0)
+		beq.s	.horizontal
+		andi.w	#2,d2			; vertical: Y-flip selects positive
+		bra.s	.straight
+.horizontal:
+		andi.w	#1,d2
+		eori.w	#1,d2			; horizontal: X-flip selects negative
+		add.w	d2,d2
+.straight:
+		add.w	d2,d0
+		move.w	Springs_Strengths_Straight(pc,d0.w),Spring_baseVelocity(a0)
+		rts
+.diagonal:
+		move.w	Springs_TangentLimits(pc,d0.w),Spring_tangentLimit(a0)
+		lsl.w	#3,d0			; diagonal color offset (0/16)
+		andi.w	#3,d2
+		lsl.w	#2,d2			; X/Y flip selects one of four vectors
+		add.w	d2,d0
+		move.l	Springs_Strengths_Diagonal(pc,d0.w),Spring_baseVelocity(a0)
+		rts
 ; ============================================================================
 ; Platform mounts are parent-driven. Their manager turn only validates
 ; ownership; the parent initializes or runs the vertical spring once.
@@ -60,9 +80,9 @@ Springs_MountedBehavior:
 		bne.w	Springs_Up
 		move.b	#2,obRoutine(a0)
 		pea	Springs_Draw(pc)
-		bra.s	Springs_Init_Common
+		bra.w	Springs_Init_Common
 ; ============================================================================
-; d0.w = subtype & $70; a2 = orientation record. Preserve d1 and a1.
+; d0.w = subtype & $70, d2.b = placement flips; a2 = config. Preserve d1/a1.
 ; $20/$40 are internal slots, selected only by the placement Y-flip.
 Springs_GetConfig:
 		cmpi.b	#$10,d0
@@ -70,12 +90,12 @@ Springs_GetConfig:
 		cmpi.b	#$30,d0
 		beq.s	.diagonal
 		moveq	#0,d0		; vertical (including undefined orientations)
-		btst	#1,obStatus(a0)
+		btst	#1,d2
 		beq.s	.valid
 		moveq	#$20,d0
 		bra.s	.valid
 .diagonal:
-		btst	#1,obStatus(a0)
+		btst	#1,d2
 		beq.s	.valid
 		moveq	#$40,d0
 .valid:
@@ -83,25 +103,28 @@ Springs_GetConfig:
 		lea	Springs_Config(pc,d0.w),a2
 		rts
 ; ===========================================================================
-; Manager entry, animation, mapping frame, status mask, orientation state.
+; Manager entry, animation, mapping frame, orientation state, alignment.
 Springs_Config:	dc.l Springs_Up
-		dc.b 0,0,0,2
+		dc.b 0,0,2,0
 		dc.l Springs_Horizontal
-		dc.b 2,3,0,4
+		dc.b 2,3,4,0
 		dc.l Springs_Down
-		dc.b 0,0,0,6		; inverted vertical: Y-flip is already set
+		dc.b 0,0,6,0
 		dc.l Springs_DiagonallyUp
-		dc.b 4,7,0,8
+		dc.b 4,6,8,0
 		dc.l Springs_DiagonallyDown
-		dc.b 4,7,0,$A		; inverted diagonal: use the flipped upward mapping
+		dc.b 4,6,$A,0
 ; ===========================================================================
-Springs_Strengths:
-		; Horizontal & Vertical springs
-		dc.l $F000F000	; Red: -$1000, -$1000
-		dc.l $F600F600	; Yellow: -$A00, -$A00
-		; Diagonal springs
-		dc.l $F4C0F4C0	; Red: -$B40 per axis (Mania)
-		dc.l $F8C0F8C0	; Yellow: -$740 per axis (Mania)
+; Precomputed signed impulses; never negate a base velocity at contact.
+Springs_Strengths_Straight:
+		dc.w -$1000,$1000,-$A00,$A00
+Springs_Strengths_Diagonal:
+		; red: normal, X, Y, XY
+		dc.w $B40,-$B40,-$B40,-$B40,$B40,$B40,-$B40,$B40
+		; yellow: normal, X, Y, XY
+		dc.w $740,-$740,-$740,-$740,$740,$740,-$740,$740
+Springs_TangentLimits:
+		dc.w $7FFF-$B40,$7FFF-$740
 ; ===========================================================================
 ; loc_E302:
 Springs_Up:
@@ -122,7 +145,7 @@ Springs_Up:
 		move.w	obYSub(a0),obYSub(a1)
 		move.w	#$100,obAnim(a0)
 		addq.w	#8,obY(a1)
-		move.w	objoff_34(a0),obVelY(a1)
+		move.w	Spring_baseVelocity(a0),obVelY(a1)
 		bset	#1,obStatus(a1)
 		bclr	#3,obStatus(a1)
 		move.b	#$10,obAnim(a1)
@@ -190,7 +213,7 @@ Springs_Horizontal:
 		moveq	#16,d3
 		move.w	obX(a0),d4
 		lea	Springs_HorizontalActor(pc),a5
-		bsr.w	Springs_TestBoth
+		bsr.w	Springs_TestBothGuarded
 Springs_AnimateAndDraw:
 		tst.b	Spring_sfxTimer(a0)
 		beq.s	.animate
@@ -217,14 +240,13 @@ Springs_HorizontalActor:
 sub_E474:
 		bsr.w	Springs_ResetPlayer
 		move.w	#$300,obAnim(a0)
-		move.w	objoff_34(a0),obVelX(a1)
+		move.w	Spring_baseVelocity(a0),obVelX(a1)
 		addq.w	#8,obX(a1)
 		bset	#0,obStatus(a1)
 		btst	#0,obStatus(a0)
 		bne.s	loc_E4A2
 		bclr	#0,obStatus(a1)
 		subi.w	#$10,obX(a1)
-		neg.w	obVelX(a1)
 
 loc_E4A2:
 		move.w	#$F,move_lock(a1)
@@ -277,9 +299,7 @@ sub_E64E:
 		bsr.w	Springs_ResetPlayer
 		move.w	#$100,obAnim(a0)
 		subq.w	#8,obY(a1)
-		move.w	objoff_34(a0),d0
-		neg.w	d0
-		move.w	d0,obVelY(a1)
+		move.w	Spring_baseVelocity(a0),obVelY(a1)
 		move.b	obSubtype+1(a0),d0
 		bset	#status.player.in_air,obStatus(a1)
 		bclr	#status.player.on_object,obStatus(a1)
@@ -327,9 +347,9 @@ loc_E762:
 		move.w	obYSub(a0),obYSub(a1)
 		addq.w	#6,obY(a1)
 		move.b	#$10,obAnim(a1)
-		move.l	objoff_34(a0),d0
 
 Springs_DiagonalLaunch:
+		move.l	Spring_baseVelocity(a0),d0
 		move.w	#$500,obAnim(a0)
 		addq.w	#6,obX(a1)
 		bset	#0,obStatus(a1)
@@ -337,9 +357,6 @@ Springs_DiagonalLaunch:
 		bne.s	.velocity
 		bclr	#0,obStatus(a1)
 		subi.w	#$C,obX(a1)
-		swap	d0
-		neg.w	d0
-		swap	d0
 .velocity:	movem.w	(sp)+,d1-d2
 		move.l	d0,d4
 		swap	d4
@@ -350,8 +367,7 @@ Springs_DiagonalLaunch:
 
 .opposite:	add.l	d2,d1
 .project:	asr.l	#1,d1
-		move.w	objoff_34(a0),d2	; Prevent signed 8.8 velocity overflow.
-		addi.w	#$7FFF,d2
+		move.w	Spring_tangentLimit(a0),d2	; Precomputed signed 8.8 saturation limit.
 		cmp.w	d2,d1
 		ble.s	.check_min
 		move.w	d2,d1
@@ -414,8 +430,6 @@ sub_E870:
 		move.l	obVelX(a1),-(sp)
 		bsr.w	Springs_ResetPlayer
 		subq.w	#6,obY(a1)
-		move.l	objoff_34(a0),d0
-		neg.w	d0
 		bra.w	Springs_DiagonalLaunch
 ; ===========================================================================
 ; The mirrored diagonal support sprite is 16x16 at X=-20..-5 (or
@@ -503,6 +517,8 @@ Springs_TestUndersideBoth:
 ; Face contacts bypass the full-solid wall and crushing paths.
 Springs_TestFaceBoth:
 		pea	Springs_AnimateAndDraw(pc)
+; Other object types call this entry without installing a spring continuation.
+Springs_TestBothGuarded:
 		tst.w	(Debug_placement_mode).w
 		bne.s	Springs_CheckUnderside.return
 		tst.b	(f_playerctrl).w
@@ -527,6 +543,8 @@ Springs_TestBoth:
 ; Match the input path before any collision or launch mutates the actor.
 ; A rejected actor also loses stale support/pushing state owned by this spring.
 Springs_TestActor:
+		btst	#4,obSubtype(a0)	; ordinary unfiltered springs skip the call
+		beq.s	.match
 		jsr	(Object_MatchesPath).l
 		beq.s	.match
 		jmp	(SolidObject_IgnoreActor).l

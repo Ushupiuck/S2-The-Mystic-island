@@ -295,6 +295,7 @@ WheelCarrier_CheckChild:
 		bne.s	.return
 		moveq	#$70,d0
 		and.w	6(a2),d0		; recipe's spring orientation
+		move.b	8(a2),d2		; payload flip, never the carrier's direction
 		jsr	(Springs_GetConfig).l
 		move.l	(a2),d0
 		cmp.l	code(a1),d0

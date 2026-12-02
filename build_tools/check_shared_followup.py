@@ -151,23 +151,28 @@ try:
 					and timer==(7 if launch else 0),vx=vx,expected=expected,timer=timer)
 	# Expected 8.8 impulse magnitudes for red and yellow springs.
 	diagonal_strength = {0: 0xB40, 2: 0x740}
-	for orientation, yflip, handler in ((0x00, 0, 'Springs_Up'), (0x10, 0, 'Springs_Horizontal'),
-			(0x00, 2, 'Springs_Down'), (0x30, 0, 'Springs_DiagonallyUp'), (0x30, 2, 'Springs_DiagonallyDown')):
-		for color in (0, 2):
-			g.restore(stage);isolate(g)
-			subtype = orientation | color
-			spring = spawn(g, 'Springs', 0x180, 0x400, subtype)
-			g.put(spring, 'obStatus', yflip)
-			g.put(spring, 'obRender', yflip)
-			act('Springs', spring)
-			record(f'spring direct handler subtype={subtype:02X} yflip={yflip}',
-			       g.get(spring, 'code') == g.s[handler], code=g.get(spring, 'code'))
-			strength = diagonal_strength[color] if orientation >= 0x30 else (0xA00 if color else 0x1000)
-			word = -strength & 0xFFFF
-			actual = g.get(spring, 'objoff_34', 4)
-			mapping = g.get(spring, 'obMap', 4)
-			record(f'spring init subtype={subtype:02X} yflip={yflip}', actual == (word << 16 | word)
-				and mapping == g.s['Map_obj41a' if color else 'Map_obj41'], strength=actual, mapping=mapping)
+	for orientation in (0x00, 0x10, 0x30):
+		for flags in range(4):
+			for color in (0, 2):
+				g.restore(stage);isolate(g)
+				subtype = orientation | color
+				spring = spawn(g, 'Springs', 0x180, 0x400, subtype)
+				g.put(spring, 'obStatus', flags)
+				g.put(spring, 'obRender', flags)
+				act('Springs', spring)
+				handler = ('Springs_Down' if flags&2 else 'Springs_Up') if orientation==0 else (
+					'Springs_Horizontal' if orientation==0x10 else ('Springs_DiagonallyDown' if flags&2 else 'Springs_DiagonallyUp'))
+				record(f'spring direct handler subtype={subtype:02X} flags={flags}',
+				       g.get(spring, 'code') == g.s[handler], code=g.get(spring, 'code'))
+				strength = diagonal_strength[color] if orientation==0x30 else (0xA00 if color else 0x1000)
+				vx = (-strength if flags&1 else strength)&0xFFFF
+				vy = (strength if flags&2 else -strength)&0xFFFF
+				actual = g.get(spring,'objoff_34',4 if orientation==0x30 else 2)
+				expected = (vx<<16 | vy) if orientation==0x30 else (vx if orientation==0x10 else vy)
+				mapping = g.get(spring, 'obMap', 4)
+				limit_ok = orientation!=0x30 or g.get(spring,'objoff_3A',2)==0x7FFF-strength
+				record(f'spring init subtype={subtype:02X} flags={flags}',actual==expected and limit_ok
+					and mapping == g.s['Map_obj41a' if color else 'Map_obj41'], strength=actual, mapping=mapping)
 	# Spring faces catch the feet (or the head when inverted) without a wall hit.
 	# Retain the incoming transverse projection, not the old fixed launch vector.
 	for subtype, inverted in ((0x30, False), (0x32, False), (0x30, True), (0x32, True)):

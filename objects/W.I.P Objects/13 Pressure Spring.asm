@@ -48,7 +48,7 @@ Obj13_Main:
 		moveq	#$27,d1
 		move.w	obX(a0),d4
 		lea	.actor(pc),a5
-		jmp	(Springs_TestFaceBoth).l
+		jmp	(Springs_TestBothGuarded).l	; keep Obj13's own animation and culling
 ; ---------------------------------------------------------------------------
 ; Process contact with an individual player.
 ; ---------------------------------------------------------------------------

@@ -19,40 +19,20 @@
 		</ImageFromMappings>
 		<ImageFromMappings id="diagred">
 			<ArtFile filename="../art/nemesis/Springs.nem" />
-			<MapFile type="Binary" filename="../mappings/sprite/Spring.bin" frame="7" startpal="0" />
+			<MapFile type="Binary" filename="../mappings/sprite/Spring.bin" frame="6" startpal="0" />
 		</ImageFromMappings>
 		<ImageFromMappings id="diagyel">
 			<ArtFile filename="../art/nemesis/Springs.nem" />
-			<MapFile type="Binary" filename="../mappings/sprite/Spring (Yellow).bin" frame="7" startpal="0" />
-		</ImageFromMappings>
-		<ImageFromMappings id="downred">
-			<ArtFile filename="../art/nemesis/Springs.nem" />
-			<MapFile type="Binary" filename="../mappings/sprite/Spring.bin" frame="6" startpal="0" />
-		</ImageFromMappings>
-		<ImageFromMappings id="downyel">
-			<ArtFile filename="../art/nemesis/Springs.nem" />
 			<MapFile type="Binary" filename="../mappings/sprite/Spring (Yellow).bin" frame="6" startpal="0" />
-		</ImageFromMappings>
-		<ImageFromMappings id="diagdownred">
-			<ArtFile filename="../art/nemesis/Springs.nem" />
-			<MapFile type="Binary" filename="../mappings/sprite/Spring.bin" frame="10" startpal="0" />
-		</ImageFromMappings>
-		<ImageFromMappings id="diagdownyel">
-			<ArtFile filename="../art/nemesis/Springs.nem" />
-			<MapFile type="Binary" filename="../mappings/sprite/Spring (Yellow).bin" frame="10" startpal="0" />
 		</ImageFromMappings>
 	</Images>
 	<Subtypes>
-		<Subtype id="00" name="Red Up" image="vertred" />
-		<Subtype id="02" name="Yellow Up" image="vertyel" />
+		<Subtype id="00" name="Red Vertical" image="vertred" />
+		<Subtype id="02" name="Yellow Vertical" image="vertyel" />
 		<Subtype id="10" name="Red Horizontal" image="horzred" />
 		<Subtype id="12" name="Yellow Horizontal" image="horzyel" />
-		<Subtype id="20" name="Red Down" image="downred" />
-		<Subtype id="22" name="Yellow Down" image="downyel" />
-		<Subtype id="30" name="Red Diagonal Up" image="diagred" />
-		<Subtype id="32" name="Yellow Diagonal Up" image="diagyel" />
-		<Subtype id="40" name="Red Diagonal Down" image="diagdownred" />
-		<Subtype id="42" name="Yellow Diagonal Down" image="diagdownyel" />
+		<Subtype id="30" name="Red Diagonal" image="diagred" />
+		<Subtype id="32" name="Yellow Diagonal" image="diagyel" />
 	</Subtypes>
 	<Properties>
 		<BitsProperty name="Twirl" type="bool" startbit="0" length="1" />
@@ -72,11 +52,11 @@
 			<EnumMember name="No Change 2" />
 		</Enum>
 		<Enum name="SpringDirection">
-			<EnumMember name="Up" />
+			<EnumMember name="Vertical" />
 			<EnumMember name="Horizontal" />
-			<EnumMember name="Down" />
-			<EnumMember name="Diagonal Up" />
-			<EnumMember name="Diagonal Down" />
+			<EnumMember name="Reserved 1" />
+			<EnumMember name="Diagonal" />
+			<EnumMember name="Reserved 2" />
 			<EnumMember name="Invalid 1" />
 			<EnumMember name="Invalid 2" />
 			<EnumMember name="Invalid 3" />
@@ -84,12 +64,12 @@
 	</Enums>
 	<Display>
 		<DisplayOption>
-			<Condition property="Direction" value="Up" />
+			<Condition property="Direction" value="Vertical" />
 			<Condition property="Color" value="Red" />
 			<ImageRef image="vertred" />
 		</DisplayOption>
 		<DisplayOption>
-			<Condition property="Direction" value="Up" />
+			<Condition property="Direction" value="Vertical" />
 			<Condition property="Color" value="Yellow" />
 			<ImageRef image="vertyel" />
 		</DisplayOption>
@@ -104,34 +84,14 @@
 			<ImageRef image="horzyel" />
 		</DisplayOption>
 		<DisplayOption>
-			<Condition property="Direction" value="Down" />
-			<Condition property="Color" value="Red" />
-			<ImageRef image="downred" />
-		</DisplayOption>
-		<DisplayOption>
-			<Condition property="Direction" value="Down" />
-			<Condition property="Color" value="Yellow" />
-			<ImageRef image="downyel" />
-		</DisplayOption>
-		<DisplayOption>
-			<Condition property="Direction" value="Diagonal Up" />
+			<Condition property="Direction" value="Diagonal" />
 			<Condition property="Color" value="Red" />
 			<ImageRef image="diagred" />
 		</DisplayOption>
 		<DisplayOption>
-			<Condition property="Direction" value="Diagonal Up" />
+			<Condition property="Direction" value="Diagonal" />
 			<Condition property="Color" value="Yellow" />
 			<ImageRef image="diagyel" />
-		</DisplayOption>
-		<DisplayOption>
-			<Condition property="Direction" value="Diagonal Down" />
-			<Condition property="Color" value="Red" />
-			<ImageRef image="diagdownred" />
-		</DisplayOption>
-		<DisplayOption>
-			<Condition property="Direction" value="Diagonal Down" />
-			<Condition property="Color" value="Yellow" />
-			<ImageRef image="diagdownyel" />
 		</DisplayOption>
 	</Display>
 </ObjDef>

@@ -62,17 +62,18 @@ def main():
 		assert path.read_bytes() == data, path
 	springs = [frames((ROOT/f'mappings/sprite/{name}').read_bytes())
 			   for name in ('Spring.bin','Spring (Yellow).bin')]
+	assert all(len(family)==9 for family in springs), 'Spring mappings retain obsolete inverted frames'
 	for fi, (red,yellow) in enumerate(zip(*springs)):
 		assert len(red) == len(yellow)
 		for pi, (r,y) in enumerate(zip(red,yellow)):
-			cap = pi == 0 if fi < 7 else pi < 3
+			cap = pi == 0 if fi < 6 else pi < 3
 			assert r[:2]+r[3:] == y[:2]+y[3:]
 			assert y[2] == r[2] | (0x2000 if cap else 0), (fi,pi)
 			assert (r[2]&2047)+((r[1]>>2)+1)*((r[1]&3)+1) <= 46
-		if fi >= 7:
-			assert red[-1] == yellow[-1] == (-16 if fi == 10 else 0,5,42|(0x1000 if fi == 10 else 0),-20)
+		if fi >= 6:
+			assert red[-1] == yellow[-1] == (0,5,42,-20)
 	for family in springs:
-		mechanism,backing=family[7][-2:]
+		mechanism,backing=family[6][-2:]
 		def axis_center(piece):
 			y,size,_,x=piece
 			return x+y+((size>>2)+1)*4+((size&3)+1)*4-1
