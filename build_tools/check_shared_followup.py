@@ -151,21 +151,22 @@ try:
 					and timer==(7 if launch else 0),vx=vx,expected=expected,timer=timer)
 	# Expected 8.8 impulse magnitudes for red and yellow springs.
 	diagonal_strength = {0: 0xB40, 2: 0x740}
-	for orientation in (0x00, 0x10, 0x20, 0x30, 0x40):
+	for orientation, yflip, handler in ((0x00, 0, 'Springs_Up'), (0x10, 0, 'Springs_Horizontal'),
+			(0x00, 2, 'Springs_Down'), (0x30, 0, 'Springs_DiagonallyUp'), (0x40, 0, 'Springs_DiagonallyDown')):
 		for color in (0, 2):
 			g.restore(stage);isolate(g)
 			subtype = orientation | color
 			spring = spawn(g, 'Springs', 0x180, 0x400, subtype)
+			g.put(spring, 'obStatus', yflip)
+			g.put(spring, 'obRender', yflip)
 			act('Springs', spring)
-			handler = ('Springs_Up', 'Springs_Horizontal', 'Springs_Down',
-			           'Springs_DiagonallyUp', 'Springs_DiagonallyDown')[orientation >> 4]
-			record(f'spring direct handler subtype={subtype:02X}',
+			record(f'spring direct handler subtype={subtype:02X} yflip={yflip}',
 			       g.get(spring, 'code') == g.s[handler], code=g.get(spring, 'code'))
 			strength = diagonal_strength[color] if orientation >= 0x30 else (0xA00 if color else 0x1000)
 			word = -strength & 0xFFFF
 			actual = g.get(spring, 'objoff_34', 4)
 			mapping = g.get(spring, 'obMap', 4)
-			record(f'spring init subtype={subtype:02X}', actual == (word << 16 | word)
+			record(f'spring init subtype={subtype:02X} yflip={yflip}', actual == (word << 16 | word)
 				and mapping == g.s['Map_obj41a' if color else 'Map_obj41'], strength=actual, mapping=mapping)
 	# Spring faces catch the feet (or the head when inverted) without a wall hit.
 	# Retain the incoming transverse projection, not the old fixed launch vector.
@@ -201,11 +202,14 @@ try:
 					released = g.get(who, 'obStatus') & 0x2A == 2 and not g.get(spring, 'obStatus') & 0x78
 					record(f'{who} diagonal side launch subtype={subtype:02X} flip={flipped} incoming={incoming}',
 						launched and released, vx=vx, vy=vy, expected_x=expected_x, expected_y=expected_y, released=released)
-	for subtype, inverted in ((0, False), (0x20, True)):
+	for inverted in (False, True):
+		subtype = 0
 		g.restore(stage)
 		isolate(g)
 		spring = spawn(g, 'Springs', 0x180, 0x400, subtype)
 		g.write('Camera_X_pos', 0x100, 2)
+		g.put(spring, 'obStatus', 2 if inverted else 0)
+		g.put(spring, 'obRender', 2 if inverted else 0)
 		act('Springs', spring)
 		place(g, 'v_player', 0x168, 0x400, False)
 		place(g, 'v_player2', 0x198, 0x400, False)
@@ -216,6 +220,35 @@ try:
 		second = (g.get('v_player2', 'obX', 2), g.get('v_player2', 'obVelX', 2))
 		record(f'vertical spring body is passable inverted={inverted}',
 			first == (0x168, 0x600) and second == (0x198, 0xFA00), first=first, second=second)
+	# A Y-flipped vertical launches on the underside but keeps a safe solid top.
+	for inverted in (False, True):
+		for color in (0, 2):
+			g.restore(stage);isolate(g)
+			spring=spawn(g,'Springs',0x180,0x400,color)
+			g.write('Camera_X_pos',0x100,2)
+			g.put(spring,'obStatus',2 if inverted else 0)
+			g.put(spring,'obRender',2 if inverted else 0)
+			act('Springs',spring);vbase=g.save()
+			strength=0xA00 if color else 0x1000
+			for who in ('v_player','v_player2'):
+				for below in (False, True):
+					g.restore(vbase)
+					other='v_player2' if who=='v_player' else 'v_player'
+					place(g,other,0x240,0x400,True)
+					radius=g.get(who,'default_y_radius')
+					place(g,who,0x180,0x400+8+radius-2 if below else 0x400-9-radius+2,True)
+					g.put(who,'obVelY',0xFC00 if below else 0x400,2)
+					act(g.get(spring,'code'),spring)
+					vy=g.get(who,'obVelY',2)
+					if below:
+						good=vy==(strength if inverted else 0xFC00) and not (g.get(who,'obStatus')&8)
+					else:
+						good=vy==(0 if inverted else (-strength&65535))
+						if inverted:
+							landed=g.get(who,'obY',2)+g.get(who,'obHeight')
+							act(g.get(spring,'code'),spring)
+							good=good and landed==0x3F7 and g.get(who,'obY',2)+g.get(who,'obHeight')==landed and bool(g.get(who,'obStatus')&8)
+					record(f'{who} vertical yflip={inverted} color={color} from_below={below}',good,vy=vy)
 	# Run real object passes. A teleporter updates Tails after his reserved slot.
 	g.restore(stage);isolate(g);place(g,'v_player',0x240,0x400,False)
 	place(g,'v_player2',0x180,0x400,False);g.write('Tails_CPU_idle_timer',6000,2)

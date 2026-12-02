@@ -26,7 +26,7 @@ Ani_MovSpring:	dc.w	.frame1-Ani_MovSpring
 Springs:	pea	Springs_Draw(pc)
 		moveq	#$70,d0
 		and.w	obSubtype(a0),d0
-		bsr.s	Springs_GetConfig
+		bsr.w	Springs_GetConfig
 		move.l	(a2)+,code(a0)
 		move.b	(a2)+,obAnim(a0)
 		move.b	(a2)+,obFrame(a0)
@@ -63,10 +63,19 @@ Springs_MountedBehavior:
 		bra.s	Springs_Init_Common
 ; ============================================================================
 ; d0.w = subtype & $70; a2 = orientation record. Preserve d1 and a1.
+; $20 is an internal table slot only, selected by the placement Y-flip.
 Springs_GetConfig:
+		cmpi.b	#$20,d0
+		beq.s	.vertical
 		cmpi.b	#$40,d0
-		bls.s	.valid
-		moveq	#0,d0		; undefined orientations default to upward
+		bhi.s	.vertical
+		tst.w	d0
+		bne.s	.valid
+.vertical:
+		moveq	#0,d0
+		btst	#1,obStatus(a0)
+		beq.s	.valid
+		moveq	#$20,d0
 .valid:
 		lsr.w	#1,d0		; orientation nibble -> eight-byte record
 		lea	Springs_Config(pc,d0.w),a2
@@ -78,7 +87,7 @@ Springs_Config:	dc.l Springs_Up
 		dc.l Springs_Horizontal
 		dc.b 2,3,0,4
 		dc.l Springs_Down
-		dc.b 0,6,2,6
+		dc.b 0,0,0,6		; inverted vertical: Y-flip is already set
 		dc.l Springs_DiagonallyUp
 		dc.b 4,7,0,8
 		dc.l Springs_DiagonallyDown
@@ -240,6 +249,14 @@ Springs_Down:
 		lea	.actor(pc),a5
 		bra.w	Springs_TestUndersideBoth
 .actor:
+		; The backing plate remains an ordinary one-way platform.
+		moveq	#0,d1
+		move.b	obActWid(a0),d1
+		moveq	#9,d3
+		move.w	obX(a0),d4
+		jsr	(PlatformObject_SingleCharacter).l
+		btst	d6,obStatus(a0)
+		bne.s	.return		; landed or standing safely on top
 		moveq	#0,d1
 		move.b	obActWid(a0),d1
 		move.l	obX(a1),d0

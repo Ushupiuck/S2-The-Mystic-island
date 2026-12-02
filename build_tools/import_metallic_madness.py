@@ -609,7 +609,7 @@ def placements(source, act):
 			elif sub & 8:
 				orientation = 0x40 if y & 0x4000 else 0x30
 			else:
-				orientation = 0x20 if y & 0x4000 else 0
+				orientation = 0  # vertical direction comes from placement Y-flip
 			sub = orientation | (sub & 2)
 		elif family == 'CheckpointObject':
 			assert variant == 0 and 1 <= sub <= 8

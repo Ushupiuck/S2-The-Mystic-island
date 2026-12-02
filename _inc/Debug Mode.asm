@@ -199,6 +199,9 @@ LoadDebugObjectSprite:
 		move.l	DebugEntry_mappings(a2,d0.w),obMap(a0)
 		move.w	DebugEntry_art_tile(a2,d0.w),obGfx(a0)
 		move.b	DebugEntry_frame(a2,d0.w),obFrame(a0)
+		bclr	#render_flags.y_flip,obRender(a0)
+		move.b	DebugEntry_flags(a2,d0.w),d1
+		or.b	d1,obRender(a0)
 		bra.w	Set_SpriteBounds	; scan only when the selected preview changes
 
 Debug_SpawnObject:

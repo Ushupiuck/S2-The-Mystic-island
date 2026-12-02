@@ -67,7 +67,7 @@ namespace MysticIsland.ObjectDefinitions
 			switch (behavior)
 			{
 				case "Spring":
-					Bits("Direction", 4, 7, "Launch orientation; placement flips remain separate.", "Up", "Horizontal", "Down", "Diagonal Up", "Diagonal Down", "Invalid 1", "Invalid 2", "Invalid 3");
+					Bits("Direction", 4, 7, "Vertical uses YFlip for down; horizontal and diagonal retain their existing settings.", "Vertical", "Horizontal", "Reserved", "Diagonal Up", "Diagonal Down", "Invalid 1", "Invalid 2", "Invalid 3");
 					Bits("Color", 1, 1, "Spring strength.", "Red", "Yellow");
 					Bits("Twirl", 0, 1, "Twirl after launching.", "No", "Yes");
 					Bits("Layer", 2, 3, "Collision path after launch.", "No Change", "Layer 1", "Layer 2", "No Change 2");
@@ -639,7 +639,7 @@ namespace MysticIsland.ObjectDefinitions
 			{
 				case "Spring":
 					int springOrientation = (subtype >> 4) & 7;
-					int springFrame = springOrientation == 1 ? 3 : springOrientation == 2 ? 6 : springOrientation == 3 ? 7 : springOrientation == 4 ? 10 : 0;
+					int springFrame = springOrientation == 1 ? 3 : springOrientation == 3 ? 7 : springOrientation == 4 ? 10 : 0;
 					return At((subtype & 2) != 0 ? alternate : frames, springFrame);
 				case "PathSwapper":
 					if (alternate != null && (subtype & 0x100) != 0)

@@ -82,6 +82,7 @@ DebugEntry_code:	equ	$00
 DebugEntry_mappings:	equ	$04
 DebugEntry_subtype:	equ	$08
 DebugEntry_frame:	equ	$0A
+DebugEntry_flags:	equ	$0B	; default placement Y-flip
 DebugEntry_art_tile:	equ	$0C
 DebugEntry_size:	equ	$0E
 ; ---------------------------------------------------------------------------
