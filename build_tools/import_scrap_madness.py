@@ -13,6 +13,7 @@ import re
 import struct
 from collections import Counter
 from convert_s1_ss_background import enigma, kosinski_plus, kosinski_plus_decode
+from ring_layout import RingGroup, encode as encode_rings
 from sprite_palette import ENEMY_FROM_LEGACY, remap_line
 from terrain_collision import read_bank, remap_geometry, S1_BANK_FILES
 
@@ -389,12 +390,10 @@ def placements(source):
 			objects.append((x,(y&0xFFF)|((y&0xC000)>>1),OBJECTS[oid],subtype))
 		objects = sorted(row for row in objects if row not in TERRAIN_BARRIERS[act])
 		rings = sorted(set(rings))
-		assert len(rings) <= 254, len(rings)
 		assert len(objects) <= 768
 		(ROOT/f'level/objects/SMZ_{act}.bin').write_bytes(
 			encode(with_timezones(row) for row in objects))
-		(ROOT/f'level/rings/SMZ_{act}.bin').write_bytes(
-			b''.join(struct.pack('>HH',*row) for row in rings) + b'\xFF\xFF')
+		(ROOT/f'level/rings/SMZ_{act}.bin').write_bytes(encode_rings(RingGroup(*row) for row in rings))
 		report.append({'act':act,'objects':len(objects),'rings':len(rings)})
 	return report
 

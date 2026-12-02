@@ -8070,97 +8070,74 @@ RingsManager_Setup:
 		add.w	d0,d0			; Word offsets.
 		lea	(RingPos_Index).l,a1
 		move.w	(a1,d0.w),d0
-		bclr	#15,d0				; RingLayout_PathTable
-		sne	d6
 		lea	(a1,d0.w),a1
 		lea	(Ring_Positions+6).w,a2
-; loc_DB88:
-RingsMgr_NextRowOrCol:
-		move.w	(a1)+,d2
-		bmi.s	RingsMgr_SortRings
-		move.w	(a1)+,d3
-		bmi.s	RingsMgr_RingCol
-		move.w	d3,d0
-		rol.w	#4,d0
-		andi.w	#7,d0
-		andi.w	#$FFF,d3
-; loc_DB9C:
-RingsMgr_NextRingInRow:
-		clr.w	(a2)+
-		move.w	d2,(a2)+
-		move.w	d3,(a2)+
-		addi.w	#$18,d2
-		dbf	d0,RingsMgr_NextRingInRow
-		bra.s	RingsMgr_NextRowOrCol
-; ===========================================================================
-; loc_DBAE:
-RingsMgr_RingCol:
-		move.w	d3,d0
-		rol.w	#4,d0
-		andi.w	#7,d0
-		andi.w	#$FFF,d3
-; loc_DBBA:
-RingsMgr_NextRingInCol:
-		clr.w	(a2)+
-		move.w	d2,(a2)+
-		move.w	d3,(a2)+
-		addi.w	#$18,d3
-		dbf	d0,RingsMgr_NextRingInCol
-		bra.s	RingsMgr_NextRowOrCol
-; ===========================================================================
-; loc_Dbhs:
-RingsMgr_SortRings:
-		lea	2(a1),a3				; path table follows the complete end record
-		moveq	#-1,d0
-		move.l	d0,(a2)+
-		lea	(Ring_Positions+2).w,a1
-		move.w	#bytesToXcnt(Ring_Positions_Active_End-Ring_Positions,6),d3
+		bra.s	RingsMgr_NextEntry
 
-loc_DBD8:
+; Single: X/Y longword. Group: prefix word, then the same X/Y longword.
+; Path bits in Y are already in their RAM positions. Status was cleared above.
+RingsMgr_Single:
+		addq.w	#2,a2
+		move.l	d2,(a2)+
+RingsMgr_NextEntry:
+		move.l	(a1)+,d2
+		bpl.s	RingsMgr_Single
+		swap	d2				; group X in upper word, prefix in lower word
+		move.w	d2,d0
+		cmpi.w	#RingLayout_End,d0
+		beq.s	RingsMgr_SortRings
+		move.w	(a1)+,d2			; replace prefix with tagged Y
+		moveq	#$18,d1				; vertical Y step
+		andi.w	#RingLayout_Vertical|RingLayout_CountMask,d0
+		bclr	#RingLayout_VerticalBit,d0	; leave the DBF count
+		bne.s	RingsMgr_Group
+		swap	d1				; horizontal X step
+RingsMgr_Group:
+		addq.w	#2,a2
+		move.l	d2,(a2)+
+		add.l	d1,d2
+		dbf	d0,RingsMgr_Group
+		bra.s	RingsMgr_NextEntry
+
+RingsMgr_SortRings:
+		moveq	#-1,d0
+		move.l	d0,(a2)			; end status and X
+		moveq	#0,d3
+		move.w	a2,d3
+		subi.w	#(Ring_Positions+6)&$FFFF,d3
+		divu.w	#6,d3				; number of populated entries
+		subq.w	#2,d3				; first pass has count - 1 comparisons
+		bmi.s	.done
+		lea	(Ring_Positions+8).w,a1		; first actual X
+		movea.l	a1,a2
+		move.w	d3,d4
+.ordered:
+		move.w	(a2),d0
+		addq.w	#6,a2
+		cmp.w	(a2),d0
+		bhi.s	.outer
+		dbf	d4,.ordered
+		rts
+
+; Preserve the original swap order for equal X positions in Time Warp saves.
+.outer:
 		move.w	d3,d4
 		lea	6(a1),a2
 		move.w	(a1),d0
-
-loc_DBE0:
-		tst.w	(a2)
-		beq.s	loc_DBF2
+.inner:
 		cmp.w	(a2),d0
-		bls.s	loc_DBF2
+		bls.s	.next
 		move.l	(a1),d1
 		move.l	(a2),d0
 		move.l	d0,(a1)
 		move.l	d1,(a2)
 		swap	d0
-
-loc_DBF2:
-		lea	6(a2),a2
-		dbf	d4,loc_DBE0
-		lea	6(a1),a1
-		dbf	d3,loc_DBD8
-		tst.b	d6
-		bne.s	RingsMgr_SetPaths
-		rts
-
-; a3 = sorted secondary (X,Y) pairs. The ring layout still opens in SonLVL.
-; Unlisted rings belong to the primary path. Match coordinates, not indices,
-; so reordering or deleting a ring in the editor cannot shift the assignments.
-RingsMgr_SetPaths:
-		lea	(Ring_Positions+8).w,a1
-.ring:
-		move.l	(a1),d3
-		bmi.s	.return
-		ori.w	#RingPath_Primary,2(a1)
-		movea.l	a3,a2
-.search:
-		cmp.l	(a2)+,d3
-		bhi.s	.search
-		bne.s	.next
-		ori.w	#RingPath_Secondary,d3
-		move.w	d3,2(a1)
 .next:
+		addq.w	#6,a2
+		dbf	d4,.inner
 		addq.w	#6,a1
-		bra.s	.ring
-.return:
+		dbf	d3,.outer
+.done:
 		rts
 ; End of function RingsManager_Setup
 
@@ -14216,16 +14193,6 @@ RingPositions_AllEras	macro	layout
 		dc.w	layout-RingPos_Index,layout-RingPos_Index
 		endm
 
-; SonLVL can save a full end record. Pad short end markers for path-linked lists.
-RingPositions_WithPaths macro layout,paths
-.start:
-		binclude	layout
-		if (*-.start)&2
-		dc.w	0
-		endif
-		binclude	paths
-		endm
-
 RingPos_Index:
 		RingPositions_AllEras	RingPos_GHZ1
 		RingPositions_AllEras	RingPos_GHZ2
@@ -14240,7 +14207,7 @@ RingPos_Index:
 		RingPositions_AllEras	RingPos_CPZ1
 		RingPositions_AllEras	RingPos_CPZ2
 		RingPositions_AllEras	RingPos_CPZ3
-		RingPositions_AllEras	RingPos_CPZ1
+		RingPositions_AllEras	RingPos_CPZ4
 
 		RingPositions_AllEras	RingPos_EHZ1
 		RingPositions_AllEras	RingPos_EHZ2
@@ -14304,10 +14271,10 @@ RingPos_Index:
 
 		dc.w	RingPos_LV0F1-RingPos_Index, RingPos_LV0F1_Past-RingPos_Index
 		dc.w	RingPos_LV0F1_GoodFuture-RingPos_Index, RingPos_LV0F1_BadFuture-RingPos_Index
-		dc.w	(RingPos_LV0F2-RingPos_Index)|RingLayout_PathTable
-		dc.w	(RingPos_LV0F2_Past-RingPos_Index)|RingLayout_PathTable
-		dc.w	(RingPos_LV0F2_GoodFuture-RingPos_Index)|RingLayout_PathTable
-		dc.w	(RingPos_LV0F2_BadFuture-RingPos_Index)|RingLayout_PathTable
+		dc.w	RingPos_LV0F2-RingPos_Index
+		dc.w	RingPos_LV0F2_Past-RingPos_Index
+		dc.w	RingPos_LV0F2_GoodFuture-RingPos_Index
+		dc.w	RingPos_LV0F2_BadFuture-RingPos_Index
 		RingPositions_AllEras	RingPos_LV0F3
 		RingPositions_AllEras	RingPos_LV0F4
 RingPos_Index_End:
@@ -14447,16 +14414,16 @@ RingPos_LV0F1_BadFuture:
 		binclude	"level/rings/bad future/LV0F_1.bin"
 		even
 RingPos_LV0F2:
-		RingPositions_WithPaths "level/rings/LV0F_2.bin","level/rings/LV0F_2 Paths.bin"
+		binclude	"level/rings/LV0F_2.bin"
 		even
 RingPos_LV0F2_Past:
-		RingPositions_WithPaths "level/rings/past/LV0F_2.bin","level/rings/past/LV0F_2 Paths.bin"
+		binclude	"level/rings/past/LV0F_2.bin"
 		even
 RingPos_LV0F2_GoodFuture:
-		RingPositions_WithPaths "level/rings/good future/LV0F_2.bin","level/rings/good future/LV0F_2 Paths.bin"
+		binclude	"level/rings/good future/LV0F_2.bin"
 		even
 RingPos_LV0F2_BadFuture:
-		RingPositions_WithPaths "level/rings/bad future/LV0F_2.bin","level/rings/bad future/LV0F_2 Paths.bin"
+		binclude	"level/rings/bad future/LV0F_2.bin"
 		even
 RingPos_LV0F3:	binclude	"level/rings/LV0F_3.bin"
 		even

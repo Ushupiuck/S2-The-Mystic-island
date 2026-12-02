@@ -13,9 +13,12 @@ import ctypes as C
 import json
 import struct
 
+from check_object_layouts import ZONES
 from convert_s1_ss_background import kosinski_plus_decode
 from level_layout import load
 from object_layout import legacy_saw_subtype
+from ring_layout import RingGroup, CAPACITY, PATH_MASK, PRIMARY, SECONDARY
+from ring_layout import decode as decode_rings, encode as encode_rings, expand as expand_rings
 from native_test_core import Native,UC_M68K_REG_A2,UC_M68K_REG_D4,UC_M68K_REG_D5,UC_M68K_REG_D7
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -318,52 +321,75 @@ def morph_native(args):
 		independent_approach_width=True, raw_standing_edges=True, existing_cd_art=True)
 
 
-def read_ring_layout(path):
-	data = path.read_bytes()
-	end = b'\xff\xff' if len(data) % 4 == 2 else b'\xff\xff\x00\x00'
-	assert len(data) % 2 == 0 and data.endswith(end), path
-	return data, tuple(struct.iter_unpack('>HH', data[:-len(end)]))
-
-
 def ring_layouts(args):
-	"""The ROM and editor must expose the same independent ring lists."""
+	"""Check the live index, editor files and expanded RAM rings for every act and era."""
 	n = Native(args.rom, args.listing)
 	rom = args.rom.read_bytes()
 	ini = ROOT / 'SonLVL INI Files/SonLVL.ini'
 	settings = ConfigParser(interpolation=None)
 	settings.read_string('[Project]\n' + ini.read_text())
+	era_names = {title: i for i, (_, title, _) in enumerate(ERAS)}
+	bindings = {}
+	for section in settings.sections()[1:]:
+		zone, act = Path(settings[section]['objects']).stem.split('_')
+		path = (ini.parent / settings[section]['rings']).resolve()
+		_, _, era_name = section.partition(' - ')
+		eras = [era_names[era_name]] if era_name else range(len(ERAS))
+		for era in eras:
+			key = ZONES.index(zone), int(act) - 1, era
+			assert key not in bindings, section
+			bindings[key] = path
 	base = n.s['RingPos_Index']
-	capacity = (n.s['Ring_Positions_Active_End'] - n.s['Ring_Positions']) // 6 - 1
-	addresses = set()
-	files = set()
-	for act in (1, 2):
-		for era, (_, title, _) in enumerate(ERAS):
-			section = settings[f'Metallic Madness Zone Act {act} - {title}']
-			path = (ini.parent / section['rings']).resolve()
-			layout, rows = read_ring_layout(path)
-			assert all(x < 0x8000 for x, _ in rows), path
-			assert sum(1 + (y >> 12 & 7) for _, y in rows) <= capacity, path
-			index = ((n.s['id_MMZ'] * 4 + act - 1) * 4 + era) * 2
-			header = struct.unpack_from('>H', rom, base + index)[0]
-			layer_flag = n.s['RingLayout_PathTable']
-			assert bool(header & layer_flag) == (act == 2)
-			address = base + (header & ~layer_flag)
-			if act == 2:
-				layers = path.with_name(path.stem + ' Paths.bin').read_bytes()
-				assert layers[-4:] == b'\xff\xff\x00\x00'
-				secondary = tuple(struct.iter_unpack('>HH', layers[:-4]))
-				assert secondary == tuple(sorted(set(secondary)))
-				assert set(secondary) <= set(rows)
-				layer_address = address + len(layout)
-				if len(layout) % 4 == 2:
-					assert rom[layer_address:layer_address + 2] == b'\x00\x00'
-					layer_address += 2
-				assert rom[layer_address:layer_address + len(layers)] == layers
-			assert rom[address:address + len(layout)] == layout, (act, title, path)
-			assert address not in addresses and path not in files, (act, title)
-			addresses.add(address)
-			files.add(path)
-	return dict(independent_era_lists=len(files), editor_and_rom_match=True)
+	status_base = (n.s['Ring_Positions'] & 0xFFFFFF) + 6
+	assert CAPACITY == (n.s['Ring_Positions_Active_End'] - n.s['Ring_Positions']) // 6 - 1
+	assert PRIMARY == n.s['RingPath_Primary'] and SECONDARY == n.s['RingPath_Secondary']
+	n.start()
+	n.cpu.mem_write(n.s['MCD_ResetRingAnimations'], b'\x4e\x75')
+	files = {}
+	cases = 0
+
+	def check(zone, act, era, groups):
+		expected = expand_rings(groups)
+		n.write('Current_ZoneAndAct', (zone << 8) | act, 2)
+		n.write('Current_Timezone', era)
+		n.act('RingsManager_Setup', limit=350000)
+		raw = n.cpu.mem_read(status_base - 6, (len(expected) + 2)*6)
+		rings = list(struct.iter_unpack('>HHH', raw))
+		assert rings[0] == (0, 0, 0) and rings[-1] == (0xFFFF, 0xFFFF, 0), (zone, act, era)
+		assert all(status == 0 for status, _, _ in rings[1:-1]), (zone, act, era)
+		actual = [(x, y) for _, x, y in rings[1:-1]]
+		assert sorted(actual) == sorted(expected), (zone, act, era)
+		assert [x for x, _ in actual] == sorted(x for x, _ in expected), (zone, act, era)
+
+	assert len(ZONES) == n.s['LevelCount']
+	for zone in range(n.s['LevelCount']):
+		for act in range(n.s['ActsPerZone']):
+			for era in range(len(ERAS)):
+				path = bindings[zone, act, era]
+				layout = path.read_bytes()
+				groups = decode_rings(layout)
+				assert encode_rings(groups) == layout, path
+				index = ((zone * n.s['ActsPerZone'] + act) * len(ERAS) + era) * 2
+				address = base + struct.unpack_from('>h', rom, base + index)[0]
+				assert rom[address:address + len(layout)] == layout, (zone, act, era, path)
+				assert files.setdefault(path, address) == address
+				check(zone, act, era, groups)
+				cases += 1
+	assert cases == len(bindings) and len(set(files.values())) == len(files)
+
+	# Mix all paths, both group directions, X=0, the world edges and a full buffer.
+	fixture_address = n.s['RingPos_Index_End']
+	n.cpu.mem_write(base, struct.pack('>H', fixture_address - base))
+	fixtures = [
+		[RingGroup(0x7FFF, 0xFFF, SECONDARY)],
+		[RingGroup(0x20, 0x40, PRIMARY, 8), RingGroup(0, 0x50),
+			RingGroup(0x20, 0x30, SECONDARY, 3, True), RingGroup(0x50, 0x60, PRIMARY, 1, True)],
+		[RingGroup(x, 0x100, SECONDARY) for x in range(CAPACITY - 1, -1, -1)],
+	]
+	for groups in fixtures:
+		n.cpu.mem_write(fixture_address, encode_rings(groups))
+		check(0, 0, 0, groups)
+	return dict(layouts=len(files), act_eras=cases, fixtures=len(fixtures), editor_and_rom_match=True)
 
 
 def placement_native(args):
@@ -440,11 +466,8 @@ def authored_game(args):
 			boot_level(g, zone=15, act=act-1, timezone=era)
 			level = g.save()
 			path = ROOT/f'level/rings/{folder}LV0F_{act}.bin'
-			_, rows = read_ring_layout(path)
-			layout = dict.fromkeys(rows, s['RingPath_Primary'] if act == 2 else 0)
-			if act == 2:
-				for point in struct.iter_unpack('>HH', path.with_name(path.stem+' Paths.bin').read_bytes()[:-4]):
-					layout[point] = s['RingPath_Secondary']
+			groups = decode_rings(path.read_bytes())
+			layout = {(x, y & ~PATH_MASK): y & PATH_MASK for x, y in expand_rings(groups)}
 			base = s['Ring_Positions']+6
 			records = {}
 			for index in range(len(layout)):

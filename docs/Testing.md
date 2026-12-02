@@ -418,8 +418,12 @@ era filtering and visible tips.
 Hurt Sonic and controller-2 Tails exercise every
 available route and junction. Solo Tails and both carry handoffs use the
 all-era entrance at `$1880,$02D0`; the carry fixtures open its authored hatch
-and lower Sonic using the live carry update. `check_metallic_madness.py` also checks all eight
-ring tables, both pickup paths in MMZ2, time poles, all 21 timed bursts at
+and lower Sonic using the live carry update. `check_metallic_madness.py` checks
+the editor files, ROM index and expanded X-sorted rings for all 256 act/era
+slots. Its mixed-path groups, world edges and full-buffer fixtures exercise
+the loader directly. The SonLVL check round-trips each layout and exercises
+the Collision Path property and clipboard. Live MMZ checks cover both pickup
+paths, time poles, all 21 timed bursts at
 each Past generator and crossing the finish signs inside their vertical
 corridors. Its spike fixtures check both characters' floor, side and inverted
 contacts on each collision path, the safe ceiling-spike backing, path flags

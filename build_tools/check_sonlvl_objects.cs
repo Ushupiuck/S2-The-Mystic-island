@@ -22,7 +22,7 @@ class CheckSonLVLObjects
 		public IContainer Container { get { return null; } }
 		public object Instance { get; private set; }
 		public PropertyDescriptor PropertyDescriptor { get; private set; }
-		public GridContext(ObjectEntry entry, PropertyDescriptor property) { Instance = entry; PropertyDescriptor = property; }
+		public GridContext(Entry entry, PropertyDescriptor property) { Instance = entry; PropertyDescriptor = property; }
 		public object GetService(Type serviceType) { return null; }
 		public bool OnComponentChanging() { return true; }
 		public void OnComponentChanged() { }
@@ -220,6 +220,59 @@ class CheckSonLVLObjects
 		if (moving.SubType != 0x1E) Fail("Moving Ballhog lifetime did not respect its packed mode range.");
 	}
 
+	static void CheckRings()
+	{
+		var layout = (RingLayoutFormat)LevelData.RingFormat;
+		if (!LevelData.ringendterm || LevelData.ringstartterm
+			|| !layout.WriteLayout(LevelData.Rings).SequenceEqual(File.ReadAllBytes(LevelData.Level.Rings)))
+			Fail("Ring layout did not round trip through the editor.");
+		CheckImage(layout.Image, "ring picker");
+		foreach (RingEntry ring in LevelData.Rings)
+		{
+			CheckImage(ring.Sprite, "ring at " + ring.Position);
+			var copy = (RingEntry)layout.CreateRing();
+			copy.Data = ring.Data;
+			if (!copy.GetBytes().SequenceEqual(ring.GetBytes()))
+				Fail("Ring clipboard round trip lost data at " + ring.Position);
+		}
+	}
+
+	static void CheckRingProperties()
+	{
+		var layout = (RingLayoutFormat)LevelData.RingFormat;
+		var ring = (SonicRetro.SonLVL.API.S2.S2RingEntry)layout.CreateRing();
+		PropertyDescriptor path = TypeDescriptor.GetProperties(ring)["Path"];
+		var context = new GridContext(ring, path);
+		if (path.Converter.ConvertToString(context, CultureInfo.InvariantCulture, path.GetValue(ring)) != "Shared")
+			Fail("New rings should use both collision paths.");
+		ring.X = 0x079F;
+		ring.Y = 0x0087;
+		var rings = new List<RingEntry> { ring };
+		string[] paths = { "Shared", "Primary", "Secondary" };
+		byte[] tags = { 0, 0x40, 0x80 };
+		for (int i = 0; i < paths.Length; i++)
+		{
+			path.SetValue(ring, path.Converter.ConvertFromString(context, CultureInfo.InvariantCulture, paths[i]));
+			var expected = new byte[] { 0x07, 0x9F, tags[i], 0x87, 0xFF, 0xFF, 0, 0 };
+			if (!layout.WriteLayout(rings).SequenceEqual(expected))
+				Fail("Changing the collision path wrote incorrect bytes for " + paths[i]);
+		}
+
+		ring.Count = 8;
+		ring.Direction = Direction.Vertical;
+		ring.Y += 24;
+		byte[] column = { 0x81, 0x07, 0x07, 0x9F, 0x80, 0x9F, 0xFF, 0xFF, 0, 0 };
+		byte[] bytes = layout.WriteLayout(rings);
+		var reloaded = layout.ReadLayout(bytes);
+		if (!bytes.SequenceEqual(column) || layout.CountRings(reloaded) != 8
+			|| !reloaded[0].GetBytes().SequenceEqual(ring.GetBytes()))
+			Fail("Moving and saving a secondary column lost its path, position or grouping.");
+		var pasted = layout.CreateRing();
+		pasted.Data = ring.Data;
+		if (!pasted.GetBytes().SequenceEqual(ring.GetBytes()))
+			Fail("Pasting a column into a new ring lost its group prefix.");
+	}
+
 	static void CheckLevel(string name, string previewDirectory)
 	{
 		current = name;
@@ -229,6 +282,7 @@ class CheckSonLVLObjects
 			Console.Error.WriteLine(current + ": " + diagnostic);
 		foreach (string line in logs)
 			if (line.Contains("Error") || line.Contains("failed") || line.Contains("not found")) Fail(line);
+		CheckRings();
 		CheckDefinitionTypes();
 		foreach (var item in LevelData.ObjTypes)
 		{
@@ -456,7 +510,10 @@ class CheckSonLVLObjects
 			try { CheckLevel(name, previewDirectory); }
 			catch (Exception exception) { Fail(exception.ToString()); }
 		}
-		Console.WriteLine("Checked " + LevelData.Game.Levels.Count + " acts, " + placements + " placements, " + definitions + " definitions, " + subtypes + " subtype previews and " + properties + " property round trips; " + failures + " failures.");
+		current = "Ring properties";
+		try { CheckRingProperties(); }
+		catch (Exception exception) { Fail(exception.ToString()); }
+		Console.WriteLine("Checked " + LevelData.Game.Levels.Count + " sections with ring layouts, " + placements + " placements, " + definitions + " definitions, " + subtypes + " subtype previews and " + properties + " property round trips; " + failures + " failures.");
 		return failures == 0 ? 0 : 1;
 	}
 }

@@ -44,11 +44,15 @@ PoleType_Mask:		equ $300
 Pole_Yellow:		equ $400 ; checkpoint uses yellow instead of red
 Object_SecondaryPath:	equ $800 ; word subtype: require the secondary path
 Object_FilterPath:	equ $1000 ; word subtype: filter contact by the actor's collision path
-; Active ring Y flags; source ring layouts retain the ordinary S2 format.
+; Ring Y flags in both the source layout and active entries.
 RingPath_Primary:	equ $4000
 RingPath_Secondary:	equ $8000
 RingPath_Mask:		equ RingPath_Primary|RingPath_Secondary
-RingLayout_PathTable:	equ $8000 ; secondary X/Y pairs follow a four-byte end record
+; A negative first word is a group prefix or the end marker.
+RingLayout_VerticalBit:	equ 8
+RingLayout_Vertical:	equ 1<<RingLayout_VerticalBit
+RingLayout_CountMask:	equ 7
+RingLayout_End:		equ $FFFF
 ; ---------------------------------------------------------------------------
 ; Object placement record offsets
 ; ---------------------------------------------------------------------------

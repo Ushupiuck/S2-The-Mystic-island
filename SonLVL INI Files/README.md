@@ -58,6 +58,18 @@ wheel previews. Runtime slots are shared through DPLCs. See
 mixed-content scenes. Existing placements, mounts, wheel presets and Debug
 entries use these IDs.
 
+## Ring layouts
+
+Use the existing ring picker, then select the ring or group to edit **Collision
+Path**, **Count** and **Direction** in the property grid. New rings are Shared.
+Choose Primary or Secondary to limit pickup to that path. A group uses one
+path for the whole row or column. Each era section edits its listed ring file.
+
+`Common/RingLayout.cs` reads and writes the game's ring files through the
+stock SonLVL API's `ringfmt=Custom` hook. Moving or copying a ring retains its
+path. See the [ring format](../docs/Levels.md#ring-layouts) for record sizes and
+limits.
+
 ## Editing subtypes
 
 Select an object to see its named settings in the property grid. The raw

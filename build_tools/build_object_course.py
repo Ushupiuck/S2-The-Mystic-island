@@ -204,7 +204,7 @@ def main():
 	source = replace_once(source, 'ObjPos_LZ2:\tObjectLayoutFile "level/objects/LZ_2.bin"',
 							'ObjPos_LZ2:\tinclude "_inc/Object Test Placements.asm"')
 	source = replace_once(source, 'RingPos_LZ2:\tbinclude\t"level/rings/LZ_2.bin"',
-							'RingPos_LZ2:\tdc.w $FFFF,0')
+							'RingPos_LZ2:\tdc.w RingLayout_End,0')
 	source = replace_once(source, '\t\tbinclude\t"startpos/LZ_2.bin"\t; LZ2',
 							'\t\tdc.w $80,$4ED\t; test-course LZ2')
 	source = replace_once(source, 'EndOfRom:\n',

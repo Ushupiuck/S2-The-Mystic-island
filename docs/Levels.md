@@ -213,16 +213,11 @@ The generator is at `$1A47,$0481` in act 1 and `$0548,$0580` in act 2.
 Both are active in Past and have dormant shells in Present. The time poles
 and monitors in act 2 use the same per-player collision-path filter.
 
-SonLVL and the game read separate S2 ring lists from `level/rings/` in
-Present, Past, Good Future and Bad Future order. Act 1 has 151 rings in each
-era. Act 2 has 157 in Present and 156 in each other era. The ring loader uses
-act 2's companion `Paths.bin` lists to mark secondary ring coordinates.
-All remaining rings in those lists belong to the primary path, which draws
-above the foreground. The companion lists use sorted X/Y word pairs and a
-`$FFFF,$0000` end marker. Edit the corresponding pair when moving a secondary
-ring in SonLVL. The editor reads either S2 end marker, `$FFFF` alone or
-`$FFFF,$0000`. The build pads short markers before the companion table so
-the loader can start at the first X/Y pair in every era.
+Metallic Madness uses independent ring layouts for each era in both acts.
+Act 1 has 151 shared rings in each era. Act 2 has 157 rings in Present and
+156 in each other era. Its secondary-path counts are 16 in Present, 29 in Past,
+and 16 in each Future. Adjust their paths in the
+[SonLVL ring properties](../SonLVL%20INI%20Files/README.md#ring-layouts).
 
 Both finish signs keep the source X at `$1F40` and the same foot position.
 The shared sprite's taller lower half places its origin at `$0540` in act 1
@@ -316,6 +311,36 @@ is authored directly and remains staged for the MMZ animal loader.
 
 Scarab remains pending in Act 1. The MMZ animal loader, Good Future animal
 placements, Act 3 and a complete controller traversal are pending.
+
+## Ring layouts
+
+Every act reads a single ring layout from `level/rings/` per distinct era.
+`RingPos_Index` in `md-main.asm` selects the layout through a signed word offset
+from the index, with four slots per act in Present, Past, Good Future, Bad Future
+order. Acts with shared rings point all four slots at the same file. An empty
+layout contains an explicit end record.
+
+All words are big-endian. X occupies 15 bits and Y occupies the low 12 bits
+of its word. Y bits 12–13 are reserved. Y bits 14–15 carry the collision path
+and are copied directly into the active ring entry.
+
+| Record | Words | Meaning |
+| --- | --- | --- |
+| Single ring | `XXXX YYYY` | One ring at X/Y on the encoded path. |
+| Horizontal group | `800n XXXX YYYY` | `n + 1` rings at 24-pixel X intervals. |
+| Vertical group | `810n XXXX YYYY` | `n + 1` rings at 24-pixel Y intervals. |
+| End | `FFFF 0000` | End marker, including for empty layouts. |
+
+Group count-minus-one `n` is 0–7. Each ring in a group has the same path.
+The Y tag is `$0000` for Shared, `$4000` for Primary, or `$8000` for
+Secondary. Shared rings can be collected on either path. Primary and secondary
+rings use each actor's current collision path independently. Primary rings draw
+above the foreground. A layout may expand to at most 254 rings between the
+RAM sentinels. The manager sorts the populated records by X when needed for
+the camera window and Time Warp ring bookkeeping.
+
+`build_tools/ring_layout.py` is the shared importer and placement-tool codec.
+The editor uses [its custom ring layout reader/writer](../SonLVL%20INI%20Files/README.md#ring-layouts).
 
 ## Foreground vertical placement
 

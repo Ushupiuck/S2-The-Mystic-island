@@ -15,6 +15,7 @@ import struct
 from convert_s1_ss_background import kosinski_plus,kosinski_plus_decode
 from import_ehz2_pp_background import nemesis
 from level_layout import encode as encode_layout
+from ring_layout import RingGroup, PRIMARY, SECONDARY, SHARED, encode as encode_rings
 from sprite_palette import PLAYER_FROM_S1,remap_line,remap_tile_bank
 from terrain_collision import BANK_FILES,read_bank,remap_geometry,reflect
 
@@ -644,14 +645,10 @@ def placements(source, act):
 	outputs = {path: encode(sorted(rows, key=lambda row: row[0]))}
 	for (_, title, _, folder), chain in zip(ERAS, rings):
 		chain.sort()
-		assert len(chain) <= 254
 		assert len({(x, y) for x, y, _ in chain}) == len(chain)
-		assert all(0 < x < 0x8000 and 0 <= y < 0x800 for x, y, _ in chain)
-		ring_name = f'level/rings/{folder}LV0F_{act}'
-		outputs[ring_name+'.bin'] = b''.join(struct.pack('>HH', x, y) for x, y, _ in chain) + b'\xff\xff'
-		if act == 2:
-			outputs[ring_name+' Paths.bin'] = b''.join(
-				struct.pack('>HH', x, y) for x, y, layer in chain if layer) + b'\xff\xff\x00\x00'
+		paths = (PRIMARY, SECONDARY) if act == 2 else (SHARED,)
+		outputs[f'level/rings/{folder}LV0F_{act}.bin'] = encode_rings(
+			RingGroup(x, y, paths[layer]) for x, y, layer in chain)
 		counts[title+' rings'] = len(chain)
 	return outputs, counts
 
