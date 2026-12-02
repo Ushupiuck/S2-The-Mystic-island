@@ -220,7 +220,9 @@ act 2's companion `Paths.bin` lists to mark secondary ring coordinates.
 All remaining rings in those lists belong to the primary path, which draws
 above the foreground. The companion lists use sorted X/Y word pairs and a
 `$FFFF,$0000` end marker. Edit the corresponding pair when moving a secondary
-ring in SonLVL. The editor still reads the unmodified S2 record format.
+ring in SonLVL. The editor reads either S2 end marker, `$FFFF` alone or
+`$FFFF,$0000`. The build pads short markers before the companion table so
+the loader can start at the first X/Y pair in every era.
 
 Both finish signs keep the source X at `$1F40` and the same foot position.
 The shared sprite's taller lower half places its origin at `$0540` in act 1

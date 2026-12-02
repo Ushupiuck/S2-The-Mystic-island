@@ -104,9 +104,10 @@ def main():
 	assert len(placements) % 8 == 0 and placements[-8:] == bytes.fromhex('FFFF000000000000')
 	records = [(x,y,oid,sub) for x,y,oid,eras,sub in struct.iter_unpack('>HHBBH', placements[:-8])]
 	assert [x for x, *_ in records] == sorted(x for x, *_ in records)
-	capsule = [r for r in records if r[2] == sym['id_Obj3E'] and r[0] == 0x2B50]
-	assert capsule == [(0x2B50, 0x722, sym['id_Obj3E'], 0),
-					   (0x2B50, 0x6FC, sym['id_Obj3E'], 1)], capsule
+	capsule_id = 0x3E
+	assert struct.unpack_from('>I', rom, sym['Obj_Index'] + capsule_id * 4)[0] == sym['PrisonCapsule']
+	capsule = [r for r in records if r[2] == capsule_id and r[0] == 0x2B50]
+	assert capsule == [(0x2B50, 0x722, capsule_id, 0), (0x2B50, 0x6FC, capsule_id, 1)], capsule
 	print(f'{total} boss/explosion mapping frames, {len(cues)} disjoint art banks '
 		  'and the capsule placements pass.')
 	if stock:

@@ -517,11 +517,18 @@ def game(args):
 	else:raise AssertionError(('No three natural consecutive bounces',contacts,last_hp))
 	(args.output/'game/consecutive-bounces.json').write_bytes((json.dumps(contacts,indent=2)+'\n').replace('\n','\r\n').encode())
 
-	run();balls=objects('MS_EnergyBall');assert len(balls)==1
+	balls = objects('MS_EnergyBall')
+	if not balls:
+		run()
+		balls = objects('MS_EnergyBall')
+	assert len(balls) == 1
 	ball=balls[0];assert g.get(ball,'obVelY',2)==0xFC00 and not g.get(ball,'obVelX',2)
 	assert g.get(boss,'obFrame')==g.s['MS_CoreFrame']
 	assert g.get(ball,'obX',2)==g.get(boss,'obX',2)+(7 if g.get(boss,'obRender')&1 else -7)
-	assert g.get(ball,'obY',2)-g.get(boss,'obY',2) in (-2,-6)
+	# A later SST can execute on the same object pass that spawns the shot.
+	laser_updates = g.get(ball, 'obAniFrame')
+	assert laser_updates in (0, 1)
+	assert g.get(ball, 'obY', 2) - g.get(boss, 'obY', 2) == -2 - 4 * laser_updates
 	g.video.save(args.output/'game/open-core-standing.png')
 	# Check the complete packed source bank and all four released laser mappings.
 	from check_sprite_assets import frames
@@ -550,7 +557,7 @@ def game(args):
 		run()
 		if not objects('MS_EnergyBall'):break
 	else:raise AssertionError('Counter ball did not retire above the camera')
-	checks.append(f'three uninterrupted {shooter} head bounces retain HP damage and fire once on hit three; energy ball VRAM, SAT, upward motion and screen exit verified')
+	checks.append(f'three uninterrupted {shooter} head bounces retain HP damage and fire once on hit three; laser muzzle, VRAM, SAT, upward motion and screen exit verified')
 	g.restore(fight);g.buttons=set();g.buttons2={4}
 	for actor in actors:
 		place(g,actor,0x1E60,0x4D0);g.put(actor,'obControl',1)

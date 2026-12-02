@@ -48,7 +48,7 @@ Object_FilterPath:	equ $1000 ; word subtype: filter contact by the actor's colli
 RingPath_Primary:	equ $4000
 RingPath_Secondary:	equ $8000
 RingPath_Mask:		equ RingPath_Primary|RingPath_Secondary
-RingLayout_PathTable:	equ $8000 ; the selected S2 list is followed by secondary X/Y pairs
+RingLayout_PathTable:	equ $8000 ; secondary X/Y pairs follow a four-byte end record
 ; ---------------------------------------------------------------------------
 ; Object placement record offsets
 ; ---------------------------------------------------------------------------

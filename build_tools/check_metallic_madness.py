@@ -318,6 +318,13 @@ def morph_native(args):
 		independent_approach_width=True, raw_standing_edges=True, existing_cd_art=True)
 
 
+def read_ring_layout(path):
+	data = path.read_bytes()
+	end = b'\xff\xff' if len(data) % 4 == 2 else b'\xff\xff\x00\x00'
+	assert len(data) % 2 == 0 and data.endswith(end), path
+	return data, tuple(struct.iter_unpack('>HH', data[:-len(end)]))
+
+
 def ring_layouts(args):
 	"""The ROM and editor must expose the same independent ring lists."""
 	n = Native(args.rom, args.listing)
@@ -333,9 +340,7 @@ def ring_layouts(args):
 		for era, (_, title, _) in enumerate(ERAS):
 			section = settings[f'Metallic Madness Zone Act {act} - {title}']
 			path = (ini.parent / section['rings']).resolve()
-			layout = path.read_bytes()
-			assert len(layout) % 4 == 2 and layout[-2:] == b'\xff\xff', path
-			rows = tuple(struct.iter_unpack('>HH', layout[:-2]))
+			layout, rows = read_ring_layout(path)
 			assert all(x < 0x8000 for x, _ in rows), path
 			assert sum(1 + (y >> 12 & 7) for _, y in rows) <= capacity, path
 			index = ((n.s['id_MMZ'] * 4 + act - 1) * 4 + era) * 2
@@ -350,6 +355,9 @@ def ring_layouts(args):
 				assert secondary == tuple(sorted(set(secondary)))
 				assert set(secondary) <= set(rows)
 				layer_address = address + len(layout)
+				if len(layout) % 4 == 2:
+					assert rom[layer_address:layer_address + 2] == b'\x00\x00'
+					layer_address += 2
 				assert rom[layer_address:layer_address + len(layers)] == layers
 			assert rom[address:address + len(layout)] == layout, (act, title, path)
 			assert address not in addresses and path not in files, (act, title)
@@ -432,8 +440,8 @@ def authored_game(args):
 			boot_level(g, zone=15, act=act-1, timezone=era)
 			level = g.save()
 			path = ROOT/f'level/rings/{folder}LV0F_{act}.bin'
-			layout = dict.fromkeys(struct.iter_unpack('>HH', path.read_bytes()[:-2]),
-				s['RingPath_Primary'] if act == 2 else 0)
+			_, rows = read_ring_layout(path)
+			layout = dict.fromkeys(rows, s['RingPath_Primary'] if act == 2 else 0)
 			if act == 2:
 				for point in struct.iter_unpack('>HH', path.with_name(path.stem+' Paths.bin').read_bytes()[:-4]):
 					layout[point] = s['RingPath_Secondary']

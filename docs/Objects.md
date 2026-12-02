@@ -109,6 +109,10 @@ collision. Set its origin five pixels above a flat floor. Both animation frames
 end on the row immediately above the floor. Debug and SonLVL use the same origin,
 and platform mounts place the switch five pixels above the body top. The
 pressed switch holds both actors at the same foot height used on landing.
+Several pressed buttons can hold the same channel. In the loading window,
+the last release clears the momentary bit. A standalone button that unloads
+while pressed keeps its channel active for distant mechanisms. Mounted buttons
+release their hold during carrier or child cleanup.
 
 ## Collision path switches and doors
 
@@ -650,7 +654,7 @@ Top-level `level/objects/*.bin` files use the custom Mystic Island format:
 | --- | ---: | --- |
 | `$00` | 2 | X, sorted ascending |
 | `$02` | 2 | Y in bits 0-11; platform mount bit 12, X flip bit 13, Y flip bit 14, any-Y loading bit 15 |
-| `$04` | 1 | Full `$01-$FF` object ID; bit 7 is not a remember flag |
+| `$04` | 1 | Full `$00-$FF` object ID, including the null constructor at `$00` |
 | `$05` | 1 | Presence: Past `$20`, Present `$40`, Future `$80`; platform mount low five bits |
 | `$06` | 2 | Big-endian subtype word |
 
@@ -1473,9 +1477,7 @@ bit 7 its loaded flag. Backtracking restores the platform with a broken box;
 normal level entry resets that state. If the carrier unloads mid-reward, the
 same SST finishes the floating icon and retires. Other payloads are recreated
 on reload.
-The current button is the live SMZ momentary switch, not the separate W.I.P.
-advanced button. Shared-channel momentary buttons retain the ordinary engine's
-existing last-update behavior.
+Mounts use the [shared momentary switch](#vertical-doors).
 
 Body overlays: `$1D` mount code, `$26-$27` child head, `$1F` child count,
 `$20` child-standing bits, `$21` state flags. A suspension uses only `$1D`;

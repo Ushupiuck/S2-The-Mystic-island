@@ -106,8 +106,9 @@ assert not m.get(spawned[0], 'respawn_addr', 2)
 # declare a high-byte mode/filter; do not mistake their deliberate slices for
 # a truncated numeric parameter.
 high_byte_fields = {
-	'objects/12 Monitor.asm': r'\bmove\.b\s+obSubtype\(a0\),d0',
+	'objects/Common/12 Monitor.asm': r'\bmove\.b\s+obSubtype\(a0\),d0',
 	'objects/Enemies/AE Bomb.asm': r'\b(?:cmpi\.b\s+#2,|tst\.b\s+)obSubtype\(a0\)',
+	'objects/W.I.P Objects/13 Pressure Spring.asm': r'\band\.b\s+obSubtype\(a0\),d0',
 	'_inc/Object Collision.asm': r'\bmove\.b\s+obSubtype\(a0\),d0',
 }
 byte_fields = 0

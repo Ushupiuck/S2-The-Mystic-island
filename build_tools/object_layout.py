@@ -19,8 +19,8 @@ def decode(data):
     rows = list(RECORD.iter_unpack(data[:-SIZE]))
     previous = 0
     for x, y, object_id, timezones, subtype in rows:
-        if not previous <= x < 0xFFFF or (y & 0x1000 and object_id not in (0x17, 0x18, 0xDB, 0xDC, 0xDD, 0xDE)) or not object_id:
-            raise ValueError('Invalid coordinate, ordering, Y flags or object ID')
+        if not previous <= x < 0xFFFF or (y & 0x1000 and object_id not in (0x17, 0x18, 0xDB, 0xDC, 0xDD, 0xDE)):
+            raise ValueError('Invalid coordinate, ordering or Y flags')
         previous = x
     return rows
 

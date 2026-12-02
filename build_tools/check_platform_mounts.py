@@ -12,6 +12,39 @@ def signed16(value):
     return value - 65536 if value & 0x8000 else value
 
 
+def check_button_channels(m, act, fixture, children):
+	channel = (m.s['f_switch'] + 15) & 0xFFFFFF
+	press_count = (m.s['f_switch_count'] + 15) & 0xFFFFFF
+	for cleanup in ('mounted', 'orphan', 'ordinary'):
+		for pressed in (1, 2):
+			_, body = fixture(16)
+			child = children(body)[0]
+			m.put(child, 'obFrame', 1)
+			m.cpu.mem_write(channel, b'\x81')
+			m.cpu.mem_write(press_count, bytes((pressed,)))
+			if cleanup == 'mounted':
+				act('PlatformMount_Delete', body)
+			elif cleanup == 'orphan':
+				m.put(body, 'code', m.s['ObjNull'])
+				act('PlatformMount_Child', child)
+			else:
+				m.put(child, 'Mount_parent', 0, 2)
+				m.put(child, 'obStatus', 16)
+				m.put(child, 'obRender', 0x84)
+				m.put('v_player', 'code', 0)
+				m.put('v_player2', 'obX', m.get(child, 'obX', 2), 2)
+				m.put('v_player2', 'obY', m.get(child, 'obY', 2) - 25, 2)
+				m.put('v_player2', 'obStatus', 8)
+				slot_index = (child - (m.s['v_objspace'] & 0xFFFFFF)) // m.s['object_size']
+				m.put('v_player2', 'standonobject', slot_index)
+				m.write('Camera_X_pos_coarse_back', 0xB00, 2)
+				act('SMZ_Button', child)
+			assert not m.get(child, 'code'), cleanup
+			remaining = pressed if cleanup == 'ordinary' else pressed - 1
+			assert m.cpu.mem_read(channel, 1)[0] == (0x80 | bool(remaining)), cleanup
+			assert m.cpu.mem_read(press_count, 1)[0] == remaining, cleanup
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--rom', type=Path, required=True)
@@ -176,16 +209,8 @@ def main():
     act('PlatformMount_Update',body);assert len(children(body))==1
     checks.append('full/partial pools retry; reused child survives and its orphan sibling retires')
 
-    for orphan in (False, True):
-        obj, body=fixture(16);child=children(body)[0]
-        m.write('f_switch',0) # channel F, not channel zero
-        m.cpu.mem_write((m.s['f_switch']+15)&0xFFFFFF,b'\x81')
-        if orphan:
-            m.put(body,'code',m.s['ObjNull']);act('PlatformMount_Child',child)
-        else:act('PlatformMount_Delete',body)
-        assert not m.get(child,'code')
-        assert bytes(m.cpu.mem_read((m.s['f_switch']+15)&0xFFFFFF,1))==b'\x80'
-    checks.append('explicit and orphan button cleanup releases only its momentary channel bit')
+    check_button_channels(m, act, fixture, children)
+    checks.append('standalone buttons retain active channels on unload, and mount cleanup releases one hold')
 
     for who in ('v_player','v_player2'):
         for setting,strength in ((17,0xF000),(20,0xF600)):

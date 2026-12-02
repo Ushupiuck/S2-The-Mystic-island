@@ -120,11 +120,13 @@ def main():
 			assert tile & 0x6000 == 0  # player palette, including side pieces
 	# New editor placements may mix the eight S3 arrangements with the six
 	# imported S1 arrangements. Every subtype must name a resident frame.
+	spikes_id = 0x15
+	assert struct.unpack_from('>I', rom, symbols['Obj_Index'] + spikes_id * 4)[0] == symbols['Spikes']
 	for act in range(1, 5):
 		pos = symbols[f'ObjPos_GHZ{act}']
 		while struct.unpack_from('>H', rom, pos)[0] != 0xFFFF:
 			_, _, obj, eras, subtype = struct.unpack_from('>HHBBH', rom, pos)
-			if obj == symbols['id_Obj15']:
+			if obj == spikes_id:
 				assert subtype >> 4 < len(spike_frames), ('GHZ spike arrangement', act, hex(subtype))
 			pos += symbols['omSize']
 

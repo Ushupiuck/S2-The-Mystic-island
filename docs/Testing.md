@@ -248,6 +248,11 @@ the approach trigger, foot position through its roll and uncurl, and shell
 rebound for each actor. Core visits find all eight authored era placements,
 including Good Future suppression, and verify both shells in the hardware SAT.
 
+MMZ2 Debug lists the production fast and slow Dango, then the corresponding
+`$C2` test versions. Compare one shell at a time on the Present slope near
+`$0192,$00AD`. Start from the same spot and facing. The test version applies
+cosine projection while supported, including when rolling downhill.
+
 `check_bomb.py --output test-results/bomb.json` checks all speed nibbles,
 floor/ceiling edge rollback, both actors, original patrol/charge/fuse clocks,
 slot-order-independent fuse attachment, reciprocal cleanup and full-pool
@@ -470,7 +475,7 @@ python build_tools/check_hanging_game.py --rom s2built.bin --listing md-main.lst
 | `check_swing_motion.py` | Twelve interaction profiles, exact SOZ/DEZ/rotator motion, ICZ input/return, full-pool/retry, same-SST release, relay, orphan/reused-slot protection and terrain/water behavior |
 | `check_swing_families.py` | Both-actor top/side/underside hazards, flashing/stars, switches and harmless Debug entry/exit; choose the explicit artwork constructor for ICZ rails |
 | `check_hanging.py`, `check_hanging_game.py` | D9 grips and DA chain/lift: both players, grab/release, clipped mapping coordinates, pool/ownership/retry, standing/hanging combinations, terrain and moving support, live art/DMA |
-| `check_platform_mounts.py`, `check_platform_mounts_game.py` | Six platform constructors, 64 mount values, eras/flags, both allocation orders, partial/full pools, rider/payload rewards, persistent broken monitors, button channels and detach |
+| `check_platform_mounts.py`, `check_platform_mounts_game.py` | Six platform constructors, 64 mount values, eras/flags, both allocation orders, partial/full pools, rider/payload rewards, persistent broken monitors, button state across unload and mount cleanup and detach |
 | `check_lz_conveyor.py`, `check_lz_conveyor_game.py` | All eight routes, reversal, construction/unload/reload, fragmented pools, both riders and live wheels/platforms; `--spiked` uses an output-only ROM fixture |
 | `check_lz_wheel_dplc.py` | One/70 wheels, exact DMA records and registers, reversal, queue pressure/retry, timestamp wrap and level-entry invalidation |
 | `check_ghz4_loops.py` | Act-3 loop recipe/pathswappers, controller traversal through all quadrants and both paths to grounded exit |

@@ -244,7 +244,7 @@ def fixture(output, mono):
 	if d.exists():
 		shutil.rmtree(d)
 	shutil.copytree(ROOT, d, ignore=shutil.ignore_patterns('.git', '.sound-build',
-		'test-results', 'Music & SFX from other games', 's2built*', 'md-main.lst', 'sprite-bounds-pass*', '*.pdb'))
+		'test-results', 's2built*', 'md-main.lst', 'sprite-bounds-pass*', '*.pdb'))
 	ini = configparser.ConfigParser(interpolation=None)
 	ini.optionxform = str
 	path = d/'sound/music/music.ini'

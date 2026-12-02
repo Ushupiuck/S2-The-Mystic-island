@@ -8110,7 +8110,7 @@ RingsMgr_NextRingInCol:
 ; ===========================================================================
 ; loc_Dbhs:
 RingsMgr_SortRings:
-		movea.l	a1,a3				; optional path table after the layout terminator
+		lea	2(a1),a3				; path table follows the complete end record
 		moveq	#-1,d0
 		move.l	d0,(a2)+
 		lea	(Ring_Positions+2).w,a1
@@ -14217,6 +14217,16 @@ RingPositions_AllEras	macro	layout
 		dc.w	layout-RingPos_Index,layout-RingPos_Index
 		endm
 
+; SonLVL can save a full end record. Pad short end markers for path-linked lists.
+RingPositions_WithPaths macro layout,paths
+.start:
+		binclude	layout
+		if (*-.start)&2
+		dc.w	0
+		endif
+		binclude	paths
+		endm
+
 RingPos_Index:
 		RingPositions_AllEras	RingPos_GHZ1
 		RingPositions_AllEras	RingPos_GHZ2
@@ -14437,20 +14447,17 @@ RingPos_LV0F1_GoodFuture:
 RingPos_LV0F1_BadFuture:
 		binclude	"level/rings/bad future/LV0F_1.bin"
 		even
-RingPos_LV0F2:	binclude	"level/rings/LV0F_2.bin"
-		binclude	"level/rings/LV0F_2 Paths.bin"
+RingPos_LV0F2:
+		RingPositions_WithPaths "level/rings/LV0F_2.bin","level/rings/LV0F_2 Paths.bin"
 		even
 RingPos_LV0F2_Past:
-		binclude	"level/rings/past/LV0F_2.bin"
-		binclude	"level/rings/past/LV0F_2 Paths.bin"
+		RingPositions_WithPaths "level/rings/past/LV0F_2.bin","level/rings/past/LV0F_2 Paths.bin"
 		even
 RingPos_LV0F2_GoodFuture:
-		binclude	"level/rings/good future/LV0F_2.bin"
-		binclude	"level/rings/good future/LV0F_2 Paths.bin"
+		RingPositions_WithPaths "level/rings/good future/LV0F_2.bin","level/rings/good future/LV0F_2 Paths.bin"
 		even
 RingPos_LV0F2_BadFuture:
-		binclude	"level/rings/bad future/LV0F_2.bin"
-		binclude	"level/rings/bad future/LV0F_2 Paths.bin"
+		RingPositions_WithPaths "level/rings/bad future/LV0F_2.bin","level/rings/bad future/LV0F_2 Paths.bin"
 		even
 RingPos_LV0F3:	binclude	"level/rings/LV0F_3.bin"
 		even
