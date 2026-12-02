@@ -173,7 +173,8 @@ class Genesis:
 		self.ids_by_code[0] = 0
 		# Test-only identity survives the platform's direct update transitions.
 		for constructor, states in (
-					('Springs', ('Springs_Up', 'Springs_Horizontal', 'Springs_Down',
+					('PP_Anton', ('PP_Anton_Place', 'PP_Anton_Confirm', 'PP_Anton_Main')),
+				('Springs', ('Springs_Up', 'Springs_Horizontal', 'Springs_Down',
 					             'Springs_DiagonallyUp', 'Springs_DiagonallyDown')),
 					('SMZ_RunningDisc', ('SMZ_Disc_Action', 'SMZ_Disc_Hidden')),
 				('Ring', ('Ring_Animate', 'Ring_Collect', 'Ring_Sparkle')),

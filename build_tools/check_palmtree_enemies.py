@@ -32,6 +32,10 @@ def main():
         report.append({'case': case, 'passed': True, **details})
         print(report[-1], flush=True)
 
+    def enemy_codes(name):
+        labels = ('PP_Anton', 'PP_Anton_Place', 'PP_Anton_Confirm', 'PP_Anton_Main') if name == 'Anton' else ('PP_'+name,)
+        return {g.s[label] for label in labels}
+
     # Confirm actual VDP uploads, including the independent carrier bank.
     for name in ENEMIES:
         base = g.s['ArtTile_PP_'+name]*32
@@ -59,10 +63,15 @@ def main():
                  'TagaTaga':384, 'Tamabboh':369}[name]
             obj = spawn(g, 'PP_'+name, 480, y, variant)
             rows = []
+            codes = enemy_codes(name)
             for _ in range(400):
                 g.run()
-                assert g.get(obj, 'code') == g.s['PP_'+name], (name, variant, snapshot(g, obj))
-                rows.append(snapshot(g, obj))
+                assert g.get(obj, 'code') in codes, (name, variant, snapshot(g, obj))
+                row = snapshot(g, obj)
+                if name == 'Anton':
+                    row['fixed_x'] = g.get(obj, 'obX', 4)
+                    row['speed'] = g.get(obj, 'obVelX', 2)
+                rows.append(row)
             xs = [r['obX'] for r in rows]
             ys = [r['obY'] for r in rows]
             frames = sorted({r['obFrame'] for r in rows})
@@ -73,6 +82,14 @@ def main():
                 assert any(r['obColType'] == 6 for r in rows)
             else:
                 assert max(xs)-min(xs) > 60 and all(abs(x-480) <= 128 for x in xs)
+            if name == 'Anton':
+                assert {g.s['PP_Anton_Confirm'], g.s['PP_Anton_Main']} <= {r['code'] for r in rows}
+                patrol = [r for r in rows if r['code'] == g.s['PP_Anton_Main']]
+                step = 0x8000 if variant else 0x10000
+                speed = 0x80 if variant else 0x100
+                assert {r['speed'] for r in patrol} == {speed, (-speed)&0xFFFF}
+                assert all(abs(b['fixed_x']-a['fixed_x']) in (0, step) for a,b in zip(patrol,patrol[1:]))
+                assert any(a['speed'] != b['speed'] and a['fixed_x'] == b['fixed_x'] for a,b in zip(patrol,patrol[1:]))
             if name == 'PataBata':
                 assert max(ys)-min(ys) >= (60 if variant == 0 else 30)
             finish(f'{name}-variant-{variant}-motion', x_range=[min(xs),max(xs)],
@@ -122,11 +139,12 @@ def main():
                                      ('obWidth',7,1),('jumping',1,1),('obVelY',0x100,2)]:
                 g.put(actor,field,value,size)
             g.buttons2={4}; reset_cpu(g)
+            codes = enemy_codes(name)
             for _ in range(10):
                 g.run()
-                if g.get(obj,'code',4)!=g.s['PP_'+name]:
+                if g.get(obj,'code',4) not in codes:
                     break
-            assert g.get(obj,'code',4)!=g.s['PP_'+name], (name,actor,snapshot(g,obj))
+            assert g.get(obj,'code',4) not in codes, (name,actor,snapshot(g,obj))
             finish(f'{name}-defeated-by-{actor}')
 
     for actor in ('v_player','v_player2'):

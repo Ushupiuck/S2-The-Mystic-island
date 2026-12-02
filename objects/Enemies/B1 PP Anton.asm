@@ -3,22 +3,6 @@
 ; -------------------------------------------------------------------------
 
 PP_Anton:
-	moveq	#0,d0
-	move.b	obRoutine(a0),d0
-	move.w	PP_Anton_Index(pc,d0.w),d0
-	jsr	PP_Anton_Index(pc,d0.w)
-	move.w	objoff_34(a0),d0
-	jmp	(MarkObjGone3).l
-; End of function PP_Anton
-
-; -------------------------------------------------------------------------
-PP_Anton_Index:
-	dc.w	PP_Anton_Init-PP_Anton_Index
-	dc.w	PP_Anton_Place-PP_Anton_Index
-	dc.w	PP_Anton_Main-PP_Anton_Index
-; -------------------------------------------------------------------------
-
-PP_Anton_Init:
 	ori.b	#4,obRender(a0)
 	move.w	#$200,obPriority(a0)
 	move.l	#Map_PP_Anton,obMap(a0)
@@ -29,69 +13,69 @@ PP_Anton_Init:
 	move.b	#$12,obColType(a0)
 	move.w	obX(a0),objoff_34(a0)
 	move.w	#ArtTile_PP_Anton,obGfx(a0)
-	tst.w	obSubtype(a0)
-	bne.w	.Damaged
-	move.l	#-$10000,d0
+	move.w	#-$100,d0		; normal: 1 pixel/frame
 	moveq	#0,d1
-	bra.w	.SetInfo
-
-; -------------------------------------------------------------------------
-
-.Damaged:
-	move.l	#-$8000,d0
+	tst.w	obSubtype(a0)
+	beq.s	.SetInfo
+	asr.w	#1,d0			; damaged: half speed
 	moveq	#1,d1
-
 .SetInfo:
-	move.l	d0,objoff_30(a0)
+	move.w	d0,obVelX(a0)
+	clr.w	obVelY(a0)
 	move.b	d1,obAnim(a0)
-; End of function PP_Anton_Init
+	move.l	#PP_Anton_Place,code(a0)
 
-; -------------------------------------------------------------------------
-
+; The original initializer fell through to the placement probe until it
+; landed, then performed a second contact check before beginning the patrol.
+; Keep both contacts and the constant one-pixel descent, without reinitializing.
 PP_Anton_Place:
-	move.l	#$10000,d0
-	add.l	d0,obY(a0)
-	jsr	(ObjHitFloor).l
-	bpl.s	.End
+	bsr.s	PP_Anton_Drop
+	bpl.w	PP_Anton_Display
 	add.w	d1,obY(a0)
-	addq.b	#2,obRoutine(a0)
+	move.l	#PP_Anton_Confirm,code(a0)
+	bra.w	PP_Anton_Display
 
-.End:
-	rts
-; End of function PP_Anton_Place
+PP_Anton_Confirm:
+	bsr.s	PP_Anton_Drop
+	bpl.w	PP_Anton_Display
+	add.w	d1,obY(a0)
+	move.l	#PP_Anton_Main,code(a0)
+	bra.w	PP_Anton_Display
+
+PP_Anton_Drop:
+	addq.w	#1,obY(a0)
+	jmp	(ObjHitFloor).l
 
 ; -------------------------------------------------------------------------
-
 PP_Anton_Main:
-	move.l	objoff_30(a0),d0
-	add.l	d0,obX(a0)
+	jsr	(ObjectMove).l
 	move.w	obX(a0),d0
 	sub.w	objoff_34(a0),d0
-	bpl.s	.AbsDX
-	neg.w	d0
-
-.AbsDX:
-	cmpi.w	#$80,d0
-	bge.w	.TurnAround
+	addi.w	#$7F,d0		; accepted signed displacement: -127..127
+	cmpi.w	#$FE,d0
+	bhi.s	.TurnAround
 	jsr	(ObjHitFloor).l
 	cmpi.w	#-7,d1
-	blt.w	.TurnAround
+	blt.s	.TurnAround
 	cmpi.w	#7,d1
 	bgt.s	.TurnAround
 	add.w	d1,obY(a0)
-	lea	Ani_PP_Anton(pc),a1
-	jmp	(AnimateSprite).l
-; -------------------------------------------------------------------------
+	bra.s	.Animate
 
 .TurnAround:
-	move.l	objoff_30(a0),d0
-	sub.l	d0,obX(a0)
-	neg.l	objoff_30(a0)
+	neg.w	obVelX(a0)
+	jsr	(ObjectMove).l		; undo the rejected horizontal step
 	bchg	#0,obRender(a0)
 	bchg	#0,obStatus(a0)
+
+.Animate:
 	lea	Ani_PP_Anton(pc),a1
-	jmp	(AnimateSprite).l
-; End of function PP_Anton_Main
+	jsr	(AnimateSprite).l
+
+PP_Anton_Display:
+	move.w	objoff_34(a0),d0
+	jmp	(MarkObjGone3).l
+
 ; -------------------------------------------------------------------------
 Ani_PP_Anton:
 	dc.w	PP_Anim_20B3A2-Ani_PP_Anton
