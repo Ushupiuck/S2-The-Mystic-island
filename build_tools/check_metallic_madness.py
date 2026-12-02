@@ -358,8 +358,7 @@ def ring_layouts(args):
 		assert rings[0] == (0, 0, 0) and rings[-1] == (0xFFFF, 0xFFFF, 0), (zone, act, era)
 		assert all(status == 0 for status, _, _ in rings[1:-1]), (zone, act, era)
 		actual = [(x, y) for _, x, y in rings[1:-1]]
-		assert sorted(actual) == sorted(expected), (zone, act, era)
-		assert [x for x, _ in actual] == sorted(x for x, _ in expected), (zone, act, era)
+		assert actual == sorted(expected, key=lambda ring: ring[0]), (zone, act, era)
 
 	assert len(ZONES) == n.s['LevelCount']
 	for zone in range(n.s['LevelCount']):
@@ -381,10 +380,17 @@ def ring_layouts(args):
 	fixture_address = n.s['RingPos_Index_End']
 	n.cpu.mem_write(base, struct.pack('>H', fixture_address - base))
 	fixtures = [
+		[],
+		[RingGroup(0, 0)],
 		[RingGroup(0x7FFF, 0xFFF, SECONDARY)],
+		# An inversion must not reverse equal-X records (including path tags).
+		[RingGroup(0x20, 0x40, PRIMARY), RingGroup(0x20, 0x30, SECONDARY),
+			RingGroup(0, 0x50), RingGroup(0, 0x20, PRIMARY)],
 		[RingGroup(0x20, 0x40, PRIMARY, 8), RingGroup(0, 0x50),
 			RingGroup(0x20, 0x30, SECONDARY, 3, True), RingGroup(0x50, 0x60, PRIMARY, 1, True)],
 		[RingGroup(x, 0x100, SECONDARY) for x in range(CAPACITY - 1, -1, -1)],
+		[RingGroup(x, 0x100) for x in range(CAPACITY)],
+		[RingGroup(x ^ (1 if x in (126, 127) else 0), 0x100) for x in range(CAPACITY)],
 	]
 	for groups in fixtures:
 		n.cpu.mem_write(fixture_address, encode_rings(groups))

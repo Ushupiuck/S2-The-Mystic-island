@@ -336,8 +336,9 @@ The Y tag is `$0000` for Shared, `$4000` for Primary, or `$8000` for
 Secondary. Shared rings can be collected on either path. Primary and secondary
 rings use each actor's current collision path independently. Primary rings draw
 above the foreground. A layout may expand to at most 254 rings between the
-RAM sentinels. The manager sorts the populated records by X when needed for
-the camera window and Time Warp ring bookkeeping.
+RAM sentinels. The manager uses a stable, sentinel-bounded insertion sort on
+the populated X/Y records. Already ordered entries require no writes; rings
+with equal X keep their layout expansion order for Time Warp bookkeeping.
 
 `build_tools/ring_layout.py` is the shared importer and placement-tool codec.
 The editor uses [its custom ring layout reader/writer](../SonLVL%20INI%20Files/README.md#ring-layouts).
