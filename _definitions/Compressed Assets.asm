@@ -749,9 +749,6 @@ MCD_CompressedAssets:
 	if defined(Kospm_MMZ_TimePostHeads)
 	dc.l Kospm_MMZ_TimePostHeads,Kospm_MMZ_TimePostHeads+$1F2	; art/moduled kosinski/MMZ Time post heads.kospm
 	endif
-	if defined(Kospm_MMZ_TwinWalker)
-	dc.l Kospm_MMZ_TwinWalker,Kospm_MMZ_TwinWalker+$163	; art/moduled kosinski/MMZ2 Twin Walker.kospm
-	endif
 	if defined(Kospm_MTZBossWeapons)
 	dc.l Kospm_MTZBossWeapons,Kospm_MTZBossWeapons+$76A	; art/moduled kosinski/MTZ boss weapons.kospm
 	endif

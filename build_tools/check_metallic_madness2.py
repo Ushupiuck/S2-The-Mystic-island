@@ -423,21 +423,21 @@ def twin_allocation(a):
 	raw = (ROOT/'art/uncompressed/MMZ2 Twin Walker.unc').read_bytes()
 	rom = a.rom.read_bytes()
 	assert len(raw) == s['TwinWalker_ArtTiles']*32
-	archive = s['Kospm_MMZ_TwinWalker']
-	assert struct.unpack_from('>H', rom, archive)[0] == len(raw)
-	assert kosinski_plus_decode(rom, archive+2)[0] == raw
+	source = s['Art_TwinWalker']
+	assert s['Art_TwinWalker_End'] - source == len(raw)
+	assert 0 <= source < len(rom) and rom[source:source+len(raw)] == raw
 	assert struct.unpack_from('>H', rom, s['Kospm_MMZ2_BombCrushers'])[0] == 121*32
 	mapping = (ROOT/'mappings/sprite/MMZ TwinWalker.bin').read_bytes()
 	assert all((word & 0x6000) == 0 and (word & 0x7FF) < s['TwinWalker_ArtTiles']
 		for row in frames(mapping) for _, _, word, _ in row)
 
 	n.uploads.clear()
-	n.write('TwinWalker_ArtFrame', 0xFE)
+	n.write('TwinWalker_ArtFrame', 0xFF)
 	queue_end = s['VDP_Command_Buffer_Slot'] & 0xFFFF
 	n.write('VDP_Command_Buffer_Slot', queue_end-s['DMAEntry.len']*2, 2)
 	n.act('MMZ_TwinWalker_LoadArt', foot)
 	assert n.cpu.reg_read(UC_M68K_REG_SR) & 1
-	assert not n.uploads and n.read('TwinWalker_ArtFrame') == 0xFE
+	assert not n.uploads and n.read('TwinWalker_ArtFrame') == 0xFF
 	n.write('VDP_Command_Buffer_Slot', s['VDP_Command_Buffer'] & 0xFFFF, 2)
 	source, destination = s['Art_TwinWalker'] & 0xFFFFFFFF, s['ArtTile_MMZ2_TwinWalker']*32
 	n.act('MMZ_TwinWalker_LoadArt', foot)

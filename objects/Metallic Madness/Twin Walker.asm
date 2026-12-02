@@ -211,20 +211,11 @@ MMZ_TwinWalker_ArtInView:
 .return:	rts
 
 ; The two feet and all seven links use the same pixels through the entire
-; walk. Decode one Kosinski+ module on demand and share its complete cue.
-; A full DMA queue leaves the decoded source ready for the next attempt.
+; walk. Stream the uncompressed ROM art on demand through the shared cue.
+; A full DMA queue leaves the cache invalid for the next attempt.
 MMZ_TwinWalker_LoadArt:
 		tst.b	(TwinWalker_ArtFrame).w
 		beq.s	.return
-		cmpi.b	#-1,(TwinWalker_ArtFrame).w
-		bne.s	.decoded
-		move.l	a0,-(sp)
-		lea	(Kospm_MMZ_TwinWalker+2).l,a0
-		lea	(Art_TwinWalker).l,a1
-		jsr	(KosPlusDec).l
-		movea.l	(sp)+,a0
-		move.b	#-2,(TwinWalker_ArtFrame).w
-.decoded:
 		moveq	#0,d0
 		lea	DPLC_MMZ_TwinWalker(pc),a2
 		lea	(TwinWalker_ArtFrame).w,a3

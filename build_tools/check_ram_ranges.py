@@ -30,9 +30,7 @@ def main():
 	assert address('Art_EggRoboHead_End') - address('Art_EggRoboHead') == 32*32
 	assert address('BossFace_RAM_End') == address('Art_EggRoboHead_End')
 	assert address('TimeWarp_Target') == address('BossFace_RAM_End')
-	assert address('Art_TwinWalker') == address('TimeWarp_RingFlags_End')
-	assert address('Art_TwinWalker_End') - address('Art_TwinWalker') == symbols['TwinWalker_ArtTiles']*symbols['tile_size']
-	assert address('Free_RAM_Start') == address('Art_TwinWalker_End')
+	assert address('Free_RAM_Start') == address('TimeWarp_RingFlags_End')
 	assert address('Free_RAM_End') == address('MCD_MainWorkStart')
 	assert address('MCD_MainWorkEnd') == address('Player_Art_Buffer_Start')
 	assert address('Player_Art_Buffer_End') == address('Main_RAM_Start')

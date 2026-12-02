@@ -12701,8 +12701,12 @@ Kospm_MMZ2_BombCrushers:
 Kospm_MMZ2_DangoDoors:
 		binclude "art/moduled kosinski/MMZ2 Dango and doors.kospm"
 		even
-Kospm_MMZ_TwinWalker:
-		binclude "art/moduled kosinski/MMZ2 Twin Walker.kospm"
+Art_TwinWalker:
+		binclude "art/uncompressed/MMZ2 Twin Walker.unc"
+Art_TwinWalker_End:
+		if Art_TwinWalker_End-Art_TwinWalker<>TwinWalker_ArtTiles*tile_size
+			fatal "Twin Walker ROM art size does not match its DPLC."
+		endif
 		even
 
 Nem_MM_Propeller:

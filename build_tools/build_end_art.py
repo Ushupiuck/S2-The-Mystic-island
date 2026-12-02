@@ -48,7 +48,6 @@ MMZ_BANKS = (
 	('MMZ1 Enemies', 'MMZ1 Sprite Atlas', 318, 114),
 	('MMZ2 Emitters and doors', 'MMZ2 Emitters and doors', 0, 38),
 	('MMZ2 Bomb and crushers', 'MMZ2 Bomb and crushers', 0, 121),
-	('MMZ2 Twin Walker', 'MMZ2 Twin Walker', 0, 17),
 	('MMZ2 Dango and doors', 'MMZ2 Dango and doors', 0, 102),
 )
 
