@@ -10739,6 +10739,8 @@ Hurt_ChkSpikes:
 -		move.w	#SndID_Hurt,d0
 		cmpi.l	#Spikes,code(a2)
 		bne.s	+
+;		cmpi.b	#id_Obj16,code(a2)	; Used to be the LZ Harpoon in Sonic 1
+;		bne.s	+			; It's been replaced by the HTZ lifts
 		move.w	#SndID_HurtBySpikes,d0
 +		jsr	(PlaySound_Special).l
 .exit:
@@ -10765,6 +10767,8 @@ KillSonic:
 		move.w	#SndID_HurtBySpikes,d0	; Preload the spike sfx
 		cmpi.l	#Spikes,code(a2)	; Is this the spikes object?
 		beq.s	+
+;		cmpi.b	#id_Obj16,code(a2)	; Is this the LZ Harpoon? (Leftover from Sonic 1)
+;		beq.s	+			; It's been replaced by the HTZ lifts
 		move.w	#SndID_Hurt,d0		; Default to the death sfx
 +		jsr	(PlaySound_Special).l
 .exit:
