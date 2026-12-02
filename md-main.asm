@@ -8102,10 +8102,10 @@ RingsMgr_Group:
 RingsMgr_SortRings:
 		moveq	#-1,d0
 		move.l	d0,(a2)			; end status and X
-		moveq	#0,d3
 		move.w	a2,d3
 		subi.w	#(Ring_Positions+6)&$FFFF,d3
-		divu.w	#6,d3				; number of populated entries
+		mulu.w	#$2AAB,d3			; 6*$2AAB = $10002; high word = ring count
+		swap	d3				; only d3.w is used below (0..254 rings)
 		subq.w	#2,d3				; first pass has count - 1 comparisons
 		bmi.s	.done
 		lea	(Ring_Positions+8).w,a1		; first actual X
