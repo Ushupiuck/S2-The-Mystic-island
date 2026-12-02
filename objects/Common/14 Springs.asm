@@ -87,8 +87,8 @@ Springs_Strengths:
 		dc.l $F000F000	; Red: -$1000, -$1000
 		dc.l $F600F600	; Yellow: -$A00, -$A00
 		; Diagonal springs
-		dc.l $F4B0F4B0	; Red: -$B50 per axis
-		dc.l $F8EEF8EE	; Yellow: -$712 per axis
+		dc.l $F333F333	; Red: -$CCD per axis
+		dc.l $F800F800	; Yellow: -$800 per axis
 ; ===========================================================================
 ; loc_E302:
 Springs_Up:
