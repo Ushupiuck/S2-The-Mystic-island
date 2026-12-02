@@ -12691,9 +12691,6 @@ Kospm_MMZ2_DangoDoors:
 Art_TwinWalker:
 		binclude "art/uncompressed/MMZ2 Twin Walker.unc"
 Art_TwinWalker_End:
-		if Art_TwinWalker_End-Art_TwinWalker<>TwinWalker_ArtTiles*tile_size
-			fatal "Twin Walker ROM art size does not match its DPLC."
-		endif
 		even
 
 Nem_MM_Propeller:

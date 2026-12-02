@@ -224,12 +224,8 @@ MMZ_TwinWalker_LoadArt:
 		jmp	(Load_DynamicPLC).l
 .return:	rts
 
-DPLC_MMZ_TwinWalker:
-		dc.w	.all-DPLC_MMZ_TwinWalker
-.all:		dc.w	2,$F000,((TwinWalker_ArtTiles-17)<<12)|16
-		if (TwinWalker_ArtTiles<17)||(TwinWalker_ArtTiles>32)
-			fatal	"Twin Walker cue assumes two tile runs"
-		endif
+DPLC_MMZ_TwinWalker:	binclude "mappings/spriteDPLC/MMZ TwinWalker.bin"
+		even
 
 ; The allocator records reciprocal links. Never act on a recycled part.
 MMZ_TwinWalker_OwnsPart:

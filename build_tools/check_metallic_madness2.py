@@ -422,19 +422,23 @@ def twin_allocation(a):
 
 	raw = (ROOT/'art/uncompressed/MMZ2 Twin Walker.unc').read_bytes()
 	rom = a.rom.read_bytes()
-	assert len(raw) == s['TwinWalker_ArtTiles']*32
+	assert len(raw) % 32 == 0
+	cue, runs = twin_art_cue(raw)
+	assert rom[s['DPLC_MMZ_TwinWalker']:s['DPLC_MMZ_TwinWalker']+len(cue)] == cue
+	loaded_tiles = sum(size for _, size in runs) // 32
+	assert s['ArtTile_MMZ2_TwinWalker'] + loaded_tiles <= s['ArtTile_Wheel']
 	source = s['Art_TwinWalker']
 	assert s['Art_TwinWalker_End'] - source == len(raw)
 	assert 0 <= source < len(rom) and rom[source:source+len(raw)] == raw
 	assert struct.unpack_from('>H', rom, s['Kospm_MMZ2_BombCrushers'])[0] == 121*32
 	mapping = (ROOT/'mappings/sprite/MMZ TwinWalker.bin').read_bytes()
-	assert all((word & 0x6000) == 0 and (word & 0x7FF) < s['TwinWalker_ArtTiles']
+	assert all((word & 0x6000) == 0 and (word & 0x7FF) < loaded_tiles
 		for row in frames(mapping) for _, _, word, _ in row)
 
 	n.uploads.clear()
 	n.write('TwinWalker_ArtFrame', 0xFF)
 	queue_end = s['VDP_Command_Buffer_Slot'] & 0xFFFF
-	n.write('VDP_Command_Buffer_Slot', queue_end-s['DMAEntry.len']*2, 2)
+	n.write('VDP_Command_Buffer_Slot', queue_end-s['DMAEntry.len']*(2*len(runs)-1), 2)
 	n.act('MMZ_TwinWalker_LoadArt', foot)
 	assert n.cpu.reg_read(UC_M68K_REG_SR) & 1
 	assert not n.uploads and n.read('TwinWalker_ArtFrame') == 0xFF
@@ -442,8 +446,11 @@ def twin_allocation(a):
 	source, destination = s['Art_TwinWalker'] & 0xFFFFFFFF, s['ArtTile_MMZ2_TwinWalker']*32
 	n.act('MMZ_TwinWalker_LoadArt', foot)
 	assert not n.cpu.reg_read(UC_M68K_REG_SR) & 1
-	assert [(addr, dest & 0xFFFF, words & 0xFFFF) for addr, dest, words in n.uploads] == [
-		(source, destination, 256), (source+512, destination+512, 16)]
+	expected = []
+	for offset, size in runs:
+		expected.append((source + offset, destination, size // 2))
+		destination += size
+	assert [(addr, dest & 0xFFFF, words & 0xFFFF) for addr, dest, words in n.uploads] == expected
 	n.uploads.clear()
 	n.act('MMZ_TwinWalker_LoadArt', mate)
 	assert not n.uploads and n.read('TwinWalker_ArtFrame') == 0
@@ -610,8 +617,21 @@ def ride_twin_walker(g, era, output):
 			g.video.save(output/f'twin-walker-era{era}.png')
 
 
+def twin_art_cue(raw):
+	cue = (ROOT/'mappings/spriteDPLC/MMZ TwinWalker.bin').read_bytes()
+	offset, = struct.unpack_from('>H', cue)
+	count, = struct.unpack_from('>H', cue, offset)
+	assert count > 0
+	runs = [((word & 0xFFF)*32, ((word >> 12)+1)*32)
+		for word in struct.unpack_from(f'>{count}H', cue, offset+2)]
+	assert all(start + size <= len(raw) for start, size in runs)
+	return cue, runs
+
+
 def check_twin_art_upload(g):
 	raw = (ROOT/'art/uncompressed/MMZ2 Twin Walker.unc').read_bytes()
+	_, runs = twin_art_cue(raw)
+	raw = b''.join(raw[offset:offset+size] for offset, size in runs)
 	base = g.s['ArtTile_MMZ2_TwinWalker']*32
 	for _ in range(24):
 		assert not g.read('v_errortype')
