@@ -45,6 +45,7 @@ namespace MysticIsland.ObjectDefinitions
 				frames = behavior == "Eggman"
 					? RenderBossCockpits(pixels, map, data.Palette, int.Parse(Setting("mapframes", "11")))
 					: Render(pixels, map, data.Palette, dplc, data.DPLCVersion, int.Parse(Setting("mapframes", "0")));
+				if (behavior == "Spring") alternate = Render(pixels, File.ReadAllBytes("../mappings/sprite/Spring (Yellow).bin"), data.Palette, null, EngineVersion.S2, 11);
 				if (behavior == "Bomb") alternate = Render(File.ReadAllBytes("../art/uncompressed/MMZ2 Editor Atlas.unc"), File.ReadAllBytes("../mappings/sprite/MMZ BigBom 1.bin"), 0, null);
 				if (behavior == "MMZMechaBu") alternate = Render(pixels, File.ReadAllBytes("../mappings/sprite/MMZ MechaBu Saw.bin"), 0, null);
 				if (behavior == "Dango") alternate = Render(pixels, File.ReadAllBytes("../mappings/sprite/MMZ Dango 2.bin"), 0, null);
@@ -65,6 +66,13 @@ namespace MysticIsland.ObjectDefinitions
 
 			switch (behavior)
 			{
+				case "Spring":
+					Bits("Direction", 4, 7, "Launch orientation; placement flips remain separate.", "Up", "Horizontal", "Down", "Diagonal Up", "Diagonal Down", "Invalid 1", "Invalid 2", "Invalid 3");
+					Bits("Color", 1, 1, "Spring strength.", "Red", "Yellow");
+					Bits("Twirl", 0, 1, "Twirl after launching.", "No", "Yes");
+					Bits("Layer", 2, 3, "Collision path after launch.", "No Change", "Layer 1", "Layer 2", "No Change 2");
+					Bits("Contact path", 11, 3, "Collision path required before launch; independent of Layer. Uses the common object path filter bits.", "Any", "Any (unfiltered)", "Layer 1 only", "Layer 2 only");
+					break;
 				case "PathSwapper":
 					if (data.Art != null)
 					{
@@ -629,6 +637,10 @@ namespace MysticIsland.ObjectDefinitions
 			List<Sprite> pieces;
 			switch (behavior)
 			{
+				case "Spring":
+					int springOrientation = (subtype >> 4) & 7;
+					int springFrame = springOrientation == 1 ? 3 : springOrientation == 2 ? 6 : springOrientation == 3 ? 7 : springOrientation == 4 ? 10 : 0;
+					return At((subtype & 2) != 0 ? alternate : frames, springFrame);
 				case "PathSwapper":
 					if (alternate != null && (subtype & 0x100) != 0)
 						return alternate[(subtype & 0x200) != 0 ? 3 : (subtype & 4) != 0 ? 0 : 2];
@@ -969,6 +981,7 @@ namespace MysticIsland.ObjectDefinitions
 	// after CodeType. Every object ID needs a distinct type/cache filename,
 	// even though its implementation is shared here. Zone overrides keep the
 	// same type because they replace that ID before definitions are loaded.
+	public sealed class Spring : RuntimeObject { }
 	public sealed class PathSwapper : RuntimeObject { }
 	public sealed class AutoSpin : RuntimeObject { }
 	public sealed class LabyrinthConveyor : RuntimeObject { }

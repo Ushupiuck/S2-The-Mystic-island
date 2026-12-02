@@ -113,8 +113,44 @@ try:
 		act('Springs_Horizontal',spring)
 		stood=g.get(who,'obY',2)+g.get(who,'obHeight')
 		record(who+' horizontal spring top',landed==0x3F0 and stood==landed,landed_feet=landed,standing_feet=stood)
+	# The old 40px ground proximity launch must not fire without contact.
+	# Verify both actors, both directions, and independent input/output paths.
+	for flipped in (0, 1):
+		for who in ('v_player', 'v_player2'):
+			for subtype, path, dx, airborne, launch in (
+				(0x10, 0xC, 32, False, False),
+				(0x10, 0xC, 16, True, True),
+				(0x1018, 0xC, 16, True, True),
+				(0x1018, 0xE, 16, True, False),
+				(0x1814, 0xE, 16, True, True),
+				(0x1814, 0xC, 16, True, False)):
+				g.restore(stage);isolate(g)
+				spring=spawn(g,'Springs',0x180,0x400,subtype)
+				g.write('Camera_X_pos',0x100,2)
+				g.put(spring,'obStatus',flipped)
+				act('Springs',spring)
+				g.put(spring,'obRender',g.get(spring,'obRender')|flipped)
+				other='v_player2' if who=='v_player' else 'v_player'
+				place(g,other,0x240,0x400,True)
+				direction=-1 if flipped else 1
+				place(g,who,0x180+direction*dx,0x400,airborne)
+				g.put(who,'obTopSolidBit',path)
+				g.put(who,'obLRBSolidBit',path+1)
+				g.put(who,'obAnim',g.s['AniIDSonAni_Run'])
+				speed=(-0x400 if airborne else 0x400)*direction & 0xFFFF
+				g.put(who,'obVelX',speed,2)
+				g.put(who,'obInertia',speed,2)
+				act('Springs_Horizontal',spring)
+				expected=direction*0x1000 & 0xFFFF if launch else speed
+				expected_path=(0xE if subtype&8 else 0xC if subtype&4 else path) if launch else path
+				vx=g.get(who,'obVelX',2)
+				timer=g.get(spring,'objoff_38')
+				record(f'{who} horizontal contact subtype={subtype:04X} path={path:X} flip={flipped} dx={dx}',
+					vx==expected and g.get(who,'obTopSolidBit')==expected_path
+					and (not launch or g.get(who,'obAnim')==g.s['AniIDSonAni_Run'])
+					and timer==(7 if launch else 0),vx=vx,expected=expected,timer=timer)
 	# Expected 8.8 impulse magnitudes for red and yellow springs.
-	diagonal_strength = {0: 0xCCD, 2: 0x800}
+	diagonal_strength = {0: 0xB40, 2: 0x740}
 	for orientation in (0x00, 0x10, 0x20, 0x30, 0x40):
 		for color in (0, 2):
 			g.restore(stage);isolate(g)

@@ -33,7 +33,9 @@ Springs:	pea	Springs_Draw(pc)
 		move.b	(a2)+,d0
 		or.b	d0,obStatus(a0)
 		move.b	(a2),obRoutine(a0)
+Spring_sfxTimer = objoff_38	; per-spring sound cooldown (frames)
 Springs_Init_Common:
+		clr.b	Spring_sfxTimer(a0)
 		move.l	#Map_obj41,obMap(a0)
 		move.w	#(Map_obj41_height<<8)|Map_obj41_width,height_pixels(a0)	; height & width
 		move.l	#($200<<16)|make_art_tile(ArtTile_Springs,0,0),obPriority(a0)	; priority & art
@@ -87,8 +89,8 @@ Springs_Strengths:
 		dc.l $F000F000	; Red: -$1000, -$1000
 		dc.l $F600F600	; Yellow: -$A00, -$A00
 		; Diagonal springs
-		dc.l $F333F333	; Red: -$CCD per axis
-		dc.l $F800F800	; Yellow: -$800 per axis
+		dc.l $F4C0F4C0	; Red: -$B40 per axis (Mania)
+		dc.l $F8C0F8C0	; Yellow: -$740 per axis (Mania)
 ; ===========================================================================
 ; loc_E302:
 Springs_Up:
@@ -120,8 +122,12 @@ Springs_Up:
 		bne.s	Springs_LaunchSpecial
 
 Springs_PlaySound:
+		tst.b	Spring_sfxTimer(a0)
+		bne.s	.return
+		move.b	#8,Spring_sfxTimer(a0)
 		move.w	#SndID_Spring,d0
 		jmp	(PlaySound_Special).l
+.return:	rts
 ; End of function Springs_Up
 ; ===========================================================================
 
@@ -155,17 +161,17 @@ Springs_LaunchSpecial:
 ; ===========================================================================
 Springs_FinishLaunch:
 		andi.b	#$C,d0
-		beq.s	Springs_PlaySound
+		beq.w	Springs_PlaySound
 		subq.b	#4,d0
 		beq.s	.primary
 		subq.b	#4,d0
-		bne.s	Springs_PlaySound
+		bne.w	Springs_PlaySound
 		move.w	#$0E0F,obTopSolidBit(a1)
-		bra.s	Springs_PlaySound
+		bra.w	Springs_PlaySound
 
 .primary:
 		move.w	#$0C0D,obTopSolidBit(a1)
-		bra.s	Springs_PlaySound
+		bra.w	Springs_PlaySound
 ; ===========================================================================
 Springs_Horizontal:
 		moveq	#19,d1
@@ -174,9 +180,11 @@ Springs_Horizontal:
 		move.w	obX(a0),d4
 		lea	Springs_HorizontalActor(pc),a5
 		bsr.w	Springs_TestBoth
-		bsr.w	sub_E54C
 Springs_AnimateAndDraw:
-		lea	Ani_obj41(pc),a1
+		tst.b	Spring_sfxTimer(a0)
+		beq.s	.animate
+		subq.b	#1,Spring_sfxTimer(a0)
+.animate:	lea	Ani_obj41(pc),a1
 		jsr	(AnimateSprite).l
 Springs_Draw:
 		out_of_range2	PlatformMount_CullChild
@@ -212,6 +220,8 @@ loc_E4A2:
 		move.w	obVelX(a1),obInertia(a1)
 		btst	#2,obStatus(a1)
 		bne.s	loc_E4BC
+		cmpi.b	#AniIDSonAni_Roll2,obAnim(a1)	; Preserve walk/run/jump/roll animations.
+		bls.s	loc_E4BC
 		clr.b	obAnim(a1)
 
 loc_E4BC:
@@ -224,79 +234,7 @@ loc_E4BC:
 		bra.w	Springs_LaunchSpecial
 
 
-; ||||||||||||||| S U B R O U T I N E |||||||||||||||||||||||||||||||||||||||
-
-
-sub_E54C:
-		; The proximity launch runs outside SolidObject. It must ignore the cursor.
-		cmpi.b	#DebugType_Placement,(Debug_placement_type).w
-		beq.w	Springs_Down.return
-		cmpi.b	#3,obAnim(a0)
-		beq.w	Springs_Down.return
-		move.w	obX(a0),d0
-		move.w	d0,d1
-		addi.w	#$28,d1
-		btst	#0,obStatus(a0)
-		beq.s	+
-		move.w	d0,d1
-		subi.w	#$28,d0
-+
-		move.w	obY(a0),d2
-		move.w	d2,d3
-		moveq	#$18,d4
-		sub.w	d4,d2
-		add.w	d4,d3
-		lea	(v_player).w,a1
-		btst	#status.player.in_air,obStatus(a1)
-		bne.s	.loc_E5C2
-		move.w	obInertia(a1),d4
-		btst	#0,obStatus(a0)
-		beq.s	+
-		neg.w	d4
-+
-		bmi.s	.loc_E5C2
-		move.w	obX(a1),d4
-		cmp.w	d0,d4
-		bcs.s	.loc_E5C2
-		cmp.w	d1,d4
-		bcc.s	.loc_E5C2
-		move.w	obY(a1),d4
-		cmp.w	d2,d4
-		bcs.s	.loc_E5C2
-		cmp.w	d3,d4
-		bcc.s	.loc_E5C2
-		jsr	(Player_CanInteract).l
-		bcc.s	.loc_E5C2
-		move.w	d0,-(sp)
-		bsr.w	sub_E474
-		move.w	(sp)+,d0
-
-.loc_E5C2:
-		lea	(v_player2).w,a1
-		btst	#status.player.in_air,obStatus(a1)
-		bne.s	Springs_Down.return
-		move.w	obInertia(a1),d4
-		btst	#0,obStatus(a0)
-		beq.s	+
-		neg.w	d4
-+
-		bmi.s	Springs_Down.return
-		move.w	obX(a1),d4
-		cmp.w	d0,d4
-		bcs.s	Springs_Down.return
-		cmp.w	d1,d4
-		bcc.s	Springs_Down.return
-		move.w	obY(a1),d4
-		cmp.w	d2,d4
-		bcs.s	Springs_Down.return
-		cmp.w	d3,d4
-		bcc.s	Springs_Down.return
-		jsr	(Player_CanInteract).l
-		bcc.s	Springs_Down.return
-		bra.w	sub_E474
-; End of function sub_E54C
-
-; ===========================================================================
+; ============================================================================
 ; loc_E606:
 Springs_Down:
 		lea	.actor(pc),a5
@@ -503,7 +441,7 @@ Springs_TestUndersideBoth:
 		tst.l	code(a1)
 		beq.s	Springs_TestBoth.secondary
 		move.l	a5,-(sp)
-		jsr	(a5)
+		bsr.s	Springs_TestActor
 		movea.l	(sp)+,a5
 		bra.s	Springs_TestBoth.secondary
 ; ===========================================================================
@@ -523,7 +461,7 @@ Springs_TestBoth:
 		beq.s	.secondary
 		movem.w	d1-d4,-(sp)
 		move.l	a5,-(sp)
-		jsr	(a5)
+		bsr.s	Springs_TestActor
 		movea.l	(sp)+,a5
 		movem.w	(sp)+,d1-d4
 .secondary:
@@ -531,7 +469,13 @@ Springs_TestBoth:
 		tst.l	code(a1)
 		beq.s	Springs_CheckUnderside.return
 		moveq	#4,d6
-		jmp	(a5)
+; Match the input path before any collision or launch mutates the actor.
+; A rejected actor also loses stale support/pushing state owned by this spring.
+Springs_TestActor:
+		jsr	(Object_MatchesPath).l
+		beq.s	.match
+		jmp	(SolidObject_IgnoreActor).l
+.match:		jmp	(a5)
 ; ===========================================================================
 ; Cancel incompatible movement abilities and release any active player grip.
 ; Input: a1 = launched player
