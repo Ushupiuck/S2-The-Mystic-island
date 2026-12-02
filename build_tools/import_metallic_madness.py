@@ -400,8 +400,9 @@ def sprites2(source):
 		tiles=pack_rectangles(patterns);assert len(tiles)<=capacity,(family,len(tiles),capacity)
 		payload=b''.join(tiles)
 		if family == 'TwinWalker':
-			assert len(tiles) == capacity
 			outputs['art/uncompressed/MMZ2 Twin Walker.unc'] = payload
+			runs = [((min(16, len(tiles)-start)-1)<<12)|start for start in range(0, len(tiles), 16)]
+			outputs['mappings/spriteDPLC/MMZ TwinWalker.bin'] = struct.pack(f'>{len(runs)+2}H', 2, len(runs), *runs)
 		else:
 			atlas[offset*32:(offset+len(tiles))*32]=payload
 		for i,(name,label,original,packed) in enumerate(families):

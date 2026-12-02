@@ -1560,7 +1560,6 @@ TimeWarp_Status:		ds.b	1	; facing and airborne state
 TimeWarp_SizeFlags:	ds.b	1	; primary/companion miniature flags
 TimeWarp_RingFlags:	ds.b	4*TimeWarp_RingBankBytes
 TimeWarp_RingFlags_End:
-TwinWalker_ArtTiles = 17
 Free_RAM_Start:		ds.b	MCD_MainWorkStart-TimeWarp_RingFlags_End
 Free_RAM_End:
 	if (MOMPASS>1)&&((Music_BusSignal&$FF8000)<>$FF0000)
@@ -2122,9 +2121,6 @@ ArtTile_Bomb_MMZ:		equ ArtTile_MMZ_Atlas+477 ; 41 tiles before the morphing plat
 ArtTile_MMZ_HVPlatform:		equ $478 ; existing shared eight-tile morphing platform
 ArtTile_MMZ_Propeller:		equ $480 ; existing shared 49-tile propeller
 ArtTile_MMZ2_TwinWalker:	equ ArtTile_MMZ_Propeller ; same window, MMZ2 only
-	if (ArtTile_MMZ2_TwinWalker+TwinWalker_ArtTiles)>ArtTile_Wheel
-		fatal "Twin Walker's streamed art overlaps the wheel tiles."
-	endif
 
 ; MMZ1 keeps CD terrain-animation slots, shifted past the reserved water tiles.
 ArtTile_MMZ1_Present_Anim1:	equ $20D

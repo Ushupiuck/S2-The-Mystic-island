@@ -263,10 +263,12 @@ SonLVL source. The importer retains its indices on the first palette line.
 Slots 2–5 select Mystic Island's four oranges and slots 6–9 supply the
 grayscale metal. The level palette itself needs no change.
 
-The uncompressed 544-byte sheet is included directly in ROM. The first visible
-walker or Debug preview queues one DPLC cue with two runs from ROM; no
-MD decompression buffer is needed. Both feet, the seven links and additional
-walkers share that upload. A full queue defers drawing until both runs fit.
+The uncompressed sheet is included directly in ROM. Its editable S3&K-format
+cue is `mappings/spriteDPLC/MMZ TwinWalker.bin`. The first visible walker or
+Debug preview queues that shared cue from ROM; no MD decompression buffer
+is needed. Both feet, the seven links and additional walkers share that upload.
+A full queue defers drawing until all runs fit. Regression tests validate the
+cue's source ranges and actual VRAM footprint against the wheel bank.
 A level or era reload invalidates the cache.
 
 MMZ2 uses tiles `$480-$490`, which MMZ1 uses for the propeller. Moving the
