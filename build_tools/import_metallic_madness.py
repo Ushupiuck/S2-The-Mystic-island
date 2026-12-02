@@ -607,7 +607,7 @@ def placements(source, act):
 			if sub & 4:
 				orientation = 0x10
 			elif sub & 8:
-				orientation = 0x40 if y & 0x4000 else 0x30
+				orientation = 0x30  # diagonal direction comes from placement Y-flip
 			else:
 				orientation = 0  # vertical direction comes from placement Y-flip
 			sub = orientation | (sub & 2)

@@ -152,7 +152,7 @@ try:
 	# Expected 8.8 impulse magnitudes for red and yellow springs.
 	diagonal_strength = {0: 0xB40, 2: 0x740}
 	for orientation, yflip, handler in ((0x00, 0, 'Springs_Up'), (0x10, 0, 'Springs_Horizontal'),
-			(0x00, 2, 'Springs_Down'), (0x30, 0, 'Springs_DiagonallyUp'), (0x40, 0, 'Springs_DiagonallyDown')):
+			(0x00, 2, 'Springs_Down'), (0x30, 0, 'Springs_DiagonallyUp'), (0x30, 2, 'Springs_DiagonallyDown')):
 		for color in (0, 2):
 			g.restore(stage);isolate(g)
 			subtype = orientation | color
@@ -170,16 +170,17 @@ try:
 				and mapping == g.s['Map_obj41a' if color else 'Map_obj41'], strength=actual, mapping=mapping)
 	# Spring faces catch the feet (or the head when inverted) without a wall hit.
 	# Retain the incoming transverse projection, not the old fixed launch vector.
-	for subtype, inverted in ((0x30, False), (0x32, False), (0x40, True), (0x42, True)):
+	for subtype, inverted in ((0x30, False), (0x32, False), (0x30, True), (0x32, True)):
 		strength = diagonal_strength[subtype & 2]
 		for flipped in (0, 1):
 			g.restore(stage)
 			isolate(g)
 			spring = spawn(g, 'Springs', 0x180, 0x400, subtype)
 			g.write('Camera_X_pos', 0x100, 2)
-			g.put(spring, 'obStatus', flipped)
+			flags = flipped | (2 if inverted else 0)
+			g.put(spring, 'obStatus', flags)
+			g.put(spring, 'obRender', flags)
 			act('Springs', spring)
-			g.put(spring, 'obRender', g.get(spring, 'obRender') | flipped)
 			saved_spring = g.save()
 			direction = -1 if flipped else 1
 			for who in ('v_player', 'v_player2'):
@@ -200,8 +201,31 @@ try:
 					expected_y = (1 if inverted else -1) * (strength - incoming // 2) & 0xFFFF
 					launched = vx == expected_x and vy == expected_y
 					released = g.get(who, 'obStatus') & 0x2A == 2 and not g.get(spring, 'obStatus') & 0x78
-					record(f'{who} diagonal side launch subtype={subtype:02X} flip={flipped} incoming={incoming}',
+					record(f'{who} diagonal side launch subtype={subtype:02X} yflip={inverted} flip={flipped} incoming={incoming}',
 						launched and released, vx=vx, vy=vy, expected_x=expected_x, expected_y=expected_y, released=released)
+	# Inverted diagonal backing plate remains safe to land and stand on.
+	for flipped in (0, 1):
+		for color in (0, 2):
+			g.restore(stage);isolate(g)
+			spring=spawn(g,'Springs',0x180,0x400,0x30|color)
+			g.write('Camera_X_pos',0x100,2)
+			g.put(spring,'obStatus',2|flipped)
+			g.put(spring,'obRender',2|flipped)
+			act('Springs',spring);dbase=g.save()
+			for who in ('v_player','v_player2'):
+				g.restore(dbase)
+				other='v_player2' if who=='v_player' else 'v_player'
+				place(g,other,0x240,0x400,True)
+				place(g,who,0x180+(12 if flipped else -12),0x3F0-g.get(who,'default_y_radius')+2,True)
+				g.put(who,'obVelY',0x400,2)
+				act('Springs_DiagonallyDown',spring)
+				landed=g.get(who,'obY',2)+g.get(who,'obHeight')
+				act('Springs_DiagonallyDown',spring)
+				stood=g.get(who,'obY',2)+g.get(who,'obHeight')
+				record(f'{who} diagonal backing plate color={color} flip={flipped}',
+					landed==0x3F0 and stood==landed and g.get(who,'obVelY',2)==0
+					and bool(g.get(who,'obStatus')&8) and g.get(spring,'objoff_38')==0,
+					landed=landed,stood=stood)
 	for inverted in (False, True):
 		subtype = 0
 		g.restore(stage)

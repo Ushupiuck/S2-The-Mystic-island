@@ -63,19 +63,21 @@ Springs_MountedBehavior:
 		bra.s	Springs_Init_Common
 ; ============================================================================
 ; d0.w = subtype & $70; a2 = orientation record. Preserve d1 and a1.
-; $20 is an internal table slot only, selected by the placement Y-flip.
+; $20/$40 are internal slots, selected only by the placement Y-flip.
 Springs_GetConfig:
-		cmpi.b	#$20,d0
-		beq.s	.vertical
-		cmpi.b	#$40,d0
-		bhi.s	.vertical
-		tst.w	d0
-		bne.s	.valid
-.vertical:
-		moveq	#0,d0
+		cmpi.b	#$10,d0
+		beq.s	.valid
+		cmpi.b	#$30,d0
+		beq.s	.diagonal
+		moveq	#0,d0		; vertical (including undefined orientations)
 		btst	#1,obStatus(a0)
 		beq.s	.valid
 		moveq	#$20,d0
+		bra.s	.valid
+.diagonal:
+		btst	#1,obStatus(a0)
+		beq.s	.valid
+		moveq	#$40,d0
 .valid:
 		lsr.w	#1,d0		; orientation nibble -> eight-byte record
 		lea	Springs_Config(pc,d0.w),a2
@@ -91,7 +93,7 @@ Springs_Config:	dc.l Springs_Up
 		dc.l Springs_DiagonallyUp
 		dc.b 4,7,0,8
 		dc.l Springs_DiagonallyDown
-		dc.b 4,$A,2,$A
+		dc.b 4,7,0,$A		; inverted diagonal: use the flipped upward mapping
 ; ===========================================================================
 Springs_Strengths:
 		; Horizontal & Vertical springs
@@ -381,6 +383,9 @@ Springs_DiagonallyDown:
 		lea	.actor(pc),a5
 		bra.w	Springs_TestUndersideBoth
 .actor:
+		bsr.w	Springs_DiagDownTop
+		btst	d6,obStatus(a0)
+		bne.s	.return		; standing on the passive backing plate
 		moveq	#27,d1
 		move.l	obX(a1),d0
 		sub.l	obX(a0),d0
@@ -412,6 +417,39 @@ sub_E870:
 		move.l	objoff_34(a0),d0
 		neg.w	d0
 		bra.w	Springs_DiagonalLaunch
+; ===========================================================================
+; The mirrored diagonal support sprite is 16x16 at X=-20..-5 (or
+; +4..+19 when X-flipped), with its upper surface at Y=-16.
+; Test only that backing plate; the protruding spring face is not a platform.
+; Keep the actual object origin intact for rider ownership and movement.
+Springs_DiagDownTop:
+		move.w	obX(a1),d0
+		sub.w	obX(a0),d0
+		btst	#0,obStatus(a0)
+		bne.s	.flipped
+		addi.w	#20,d0
+		bra.s	.range
+.flipped:
+		subq.w	#4,d0
+.range:
+		cmpi.w	#16,d0
+		bhs.s	.release
+		btst	d6,obStatus(a0)
+		beq.s	.land
+		btst	#status.player.in_air,obStatus(a1)
+		bne.s	.release
+		move.w	obX(a0),d2
+		moveq	#16,d3
+		jmp	(MvSonicOnPtfm).l
+.land:
+		tst.w	obVelY(a1)
+		bmi.s	.return
+		move.w	obY(a0),d0
+		subi.w	#16,d0
+		jmp	(PlatformObject_ChkYRange).l
+.release:
+		jmp	(ReleaseObjectRider).l
+.return:	rts
 ; ===========================================================================
 ; d0.w is the ceiling surface. Mirror the platform's 4px approach allowance
 ; and 12px penetration allowance around it. Adjust Y only on a cap contact.
