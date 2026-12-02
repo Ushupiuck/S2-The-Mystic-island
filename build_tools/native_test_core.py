@@ -67,7 +67,7 @@ class Native:
 		# Ordinary platforms replace their constructor pointer after spawning.
 		# Keep the fixture-only ID projection useful throughout their lifetime.
 		for constructor, states in (
-				('PP_Anton', ('PP_Anton_Place', 'PP_Anton_Confirm', 'PP_Anton_Main')),
+				('PP_Anton', ('PP_Anton_Place', 'PP_Anton_Main')),
 				('Springs', ('Springs_Up', 'Springs_Horizontal', 'Springs_Down',
 				             'Springs_DiagonallyUp', 'Springs_DiagonallyDown')),
 				('SMZ_RunningDisc', ('SMZ_Disc_Action', 'SMZ_Disc_Hidden')),

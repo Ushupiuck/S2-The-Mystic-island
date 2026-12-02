@@ -33,7 +33,7 @@ def main():
         print(report[-1], flush=True)
 
     def enemy_codes(name):
-        labels = ('PP_Anton', 'PP_Anton_Place', 'PP_Anton_Confirm', 'PP_Anton_Main') if name == 'Anton' else ('PP_'+name,)
+        labels = ('PP_Anton', 'PP_Anton_Place', 'PP_Anton_Main') if name == 'Anton' else ('PP_'+name,)
         return {g.s[label] for label in labels}
 
     # Confirm actual VDP uploads, including the independent carrier bank.
@@ -83,7 +83,8 @@ def main():
             else:
                 assert max(xs)-min(xs) > 60 and all(abs(x-480) <= 128 for x in xs)
             if name == 'Anton':
-                assert {g.s['PP_Anton_Confirm'], g.s['PP_Anton_Main']} <= {r['code'] for r in rows}
+                assert {g.s['PP_Anton_Place'], g.s['PP_Anton_Main']} <= {r['code'] for r in rows}
+                assert any(r['code'] == g.s['PP_Anton_Place'] and r['obRoutine'] & 2 for r in rows)
                 patrol = [r for r in rows if r['code'] == g.s['PP_Anton_Main']]
                 step = 0x8000 if variant else 0x10000
                 speed = 0x80 if variant else 0x100
