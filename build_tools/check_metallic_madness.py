@@ -380,7 +380,7 @@ def ring_layouts(args):
 
 	# Mix all paths, both group directions, X=0, the world edges and a full buffer.
 	fixture_address = n.s['RingPos_Index_End']
-	n.cpu.mem_write(base, struct.pack('>H', fixture_address - base))
+	n.cpu.mem_write(base, struct.pack('>4H', *([fixture_address - base] * 4)))
 	fixtures = [
 		[],
 		[RingGroup(0, 0)],
