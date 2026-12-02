@@ -605,7 +605,7 @@ byte of a live ROM pointer is usually zero. Test helpers' `layout_id` is only a
 reverse projection for fixtures.
 
 Experimental Anton (`$B1`) uses direct fall/patrol code pointers. Initial
-fall uses the normal `Player_AirGravity` and Caterkiller's `$800` applied
+fall uses a `$38` gravity increment and Caterkiller's `$800` applied
 speed cap, without applying its initialized horizontal patrol speed. First
 floor penetration snaps Y to the surface, clears the Y fraction and speed,
 and starts patrol. Falling below the `$800` vertical period unloads the object
