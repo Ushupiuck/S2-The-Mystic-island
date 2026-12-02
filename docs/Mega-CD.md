@@ -326,8 +326,10 @@ walking/rolling and platform carry. `Player_ProbeShapeRoomTravel`
 accepts an explicit unsigned byte travel in `d4.w`, preserving that register.
 The command high byte specifies the outward cardinal direction.
 Duck/charge origins use the compact
-physical radius when calculating that travel. The nine-byte packet stays
-within the existing twelve argument bytes.
+physical radius when calculating that travel. Byte nine selects the lateral
+rider query (1) instead of ordinary clearance (0): its lower side sample is
+one pixel above the foot-contact row, while head and center stay unchanged.
+The ten-byte packet stays within the existing twelve argument bytes.
 For an edge in motion, the CD CPU checks paired/center clearance from its old
 position first. The sweep returns the first crossed surface, even when the
 final edge is inside a thick wall or beyond a thin one. It can also project

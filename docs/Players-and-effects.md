@@ -306,7 +306,10 @@ corresponding one-way underside contact. Each actor launches independently.
 ### Upward rider clearance
 
 Before placement, a flat/sloped support checks the physical body's leading
-side on the rider's terrain path, using its head, waist and foot. The sweep
+side on the rider's terrain path, using its head, waist and last body pixel
+above the foot-contact row. A flush terrain seam at the contact row is floor,
+not a lateral obstruction; a raised surface intersecting the body remains
+solid. The sweep
 starts at the last supported X, covering the player's own walk/roll plus the
 support's carry. This also runs on a purely vertical lift when the rider
 walks sideways. A duck or charge uses the compact body with its shifted

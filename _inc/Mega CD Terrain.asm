@@ -1349,7 +1349,7 @@ MCD_SubTerrainHeadroom:
 		move.b	(MCD_SubMainCommand).w,d7
 		moveq	#0,d6
 		move.b	(MCD_SubMainArgument+8).w,d6
-		bne.s	MCD_SubHeadroomSweep
+		bne.w	MCD_SubHeadroomSweep
 MCD_SubHeadroomFinal:
 		bsr.s	MCD_SubHeadroomProbe
 		move.w	d1,d0
@@ -1358,7 +1358,13 @@ MCD_SubHeadroomFinal:
 ; Preserve the nearer positive pair distance as well as actual penetration.
 ; Growth needs the first surface crossed between the old and proposed head.
 MCD_SubHeadroomProbe:
+		tst.b	(MCD_SubMainArgument+9).w
+		beq.s	.standard
+		bsr.w	MCD_SubRiderSidePair
+		bra.s	.sampled
+.standard:
 		bsr.w	MCD_SubDirectionalPair
+.sampled:
 		tst.w	d1
 		bmi.s	.return
 		move.w	d1,-(sp)
@@ -1425,6 +1431,39 @@ MCD_SubHeadroomSweep:
 		move.w	(sp)+,obY(a0)
 		move.w	(sp)+,obX(a0)
 		bra.w	MCD_SubHeadroomFinal
+
+; Rider lateral clearance uses the head and the last pixel inside the body.
+; The row at Y+height is the foot-contact boundary, not a lateral wall.
+; Keep the upper sample unchanged; a symmetric radius reduction would also
+; drop the head sample and could reintroduce the rising-girder corner bug.
+; d7 is $40 (left) or $C0 (right), a5 normal radius, a6 tangent radius.
+MCD_SubRiderSidePair:
+		move.w	obY(a0),d2
+		sub.w	a6,d2
+		move.w	obX(a0),d3
+		lea	(MCD_TerrainPrimary_Sub).w,a4
+		cmpi.b	#$40,d7
+		beq.s	.left
+		add.w	a5,d3
+		movea.w	#$10,a3
+		clr.w	d6
+		bra.s	.sample
+.left:
+		sub.w	a5,d3
+		eori.w	#$F,d3
+		movea.w	#-$10,a3
+		move.w	#$400,d6
+.sample:
+		bsr.w	MCD_SubFindWall
+		move.w	d1,-(sp)
+		add.w	a6,d2
+		add.w	a6,d2
+		subq.w	#1,d2			; exclude exactly the foot-contact row
+		lea	(MCD_TerrainSecondary_Sub).w,a4
+		bsr.w	MCD_SubFindWall
+		move.w	(sp)+,d0
+		move.b	d7,d2
+		bra.w	MCD_SubChoosePair
 
 ; Ordinary ceiling/era probes use the same pair. Nonzero d0 also checks the
 ; center; angle buffers are private to CD unless the normal result publishes.

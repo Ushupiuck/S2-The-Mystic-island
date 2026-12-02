@@ -112,7 +112,7 @@ def native_checks(args):
 		h, w = pose[1]
 		sprite_h = h if pose[3] else pose[0][0]
 		physical_y = 600+dy+sprite_h-h
-		for sample in (physical_y-h, physical_y, physical_y+h):
+		for sample in (physical_y-h, physical_y, physical_y+h-1):
 			geometry(direction, 0xF000, row=(sample//16)&7)
 			boundary = 576+w if direction < 0 else 575-w
 			result = carry(who, pose, path, boundary, 600, direction, dy)
@@ -128,7 +128,7 @@ def native_checks(args):
 		h, w = pose[1]
 		sprite_h = h if pose[3] else pose[0][0]
 		physical_y = 600+dy+sprite_h-h
-		for sample in (physical_y-h, physical_y, physical_y+h):
+		for sample in (physical_y-h, physical_y, physical_y+h-1):
 			geometry(direction, 0xF000, row=(sample//16)&7)
 			boundary = 576+w if direction < 0 else 575-w
 			result = carry(who, pose, path, boundary, 600,
@@ -136,6 +136,24 @@ def native_checks(args):
 			expected_x = boundary+direction*min(0, own+support_step)
 			check(result == (expected_x, 600+dy, 2), 'rider_motion',
 				(who, pose, path, direction, dy, own, support_step, sample, result))
+
+	# A fully solid floor starts exactly at the rider's foot-contact row.
+	# The adjacent surface must not be read as a lateral wall. A floor one
+	# pixel higher still intersects the body and must stop the lateral sweep.
+	for who, pose, path, direction, step, penetration in product(
+			ACTORS, POSES, (12, 14), (-1, 1), (1, 4, 8, 17), (0, 1)):
+		h, w = pose[1]
+		sprite_h = h if pose[3] else pose[0][0]
+		foot = 608 + penetration
+		y = foot - sprite_h
+		geometry(direction, 0xF000, row=(608//16)&7)
+		boundary = 576+w if direction < 0 else 575-w
+		for own, carried in ((step, 0), (0, step), (step, 1)):
+			result = carry(who, pose, path, boundary, y,
+				direction*carried, own_dx=direction*own)
+			expected_x = boundary if penetration else boundary+direction*(own+carried)
+			check(result == (expected_x, y, 2), 'floor_seam',
+				(who, pose, path, direction, step, penetration, own, carried, result))
 
 	# Empty long steps at every tile phase reject the two-tile scan sentinel.
 	geometry(1, 0)

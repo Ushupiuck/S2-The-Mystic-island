@@ -599,7 +599,9 @@ Object_RaiseRider:
 ; Sweep all horizontal motion since the last supported position: the player's
 ; own walk/roll plus the platform carry. A vertical lift still needs this
 ; check when the rider walks into a shoulder-height wall during the rise.
-; Preserve fractional position, velocity, pose and reciprocal ride ownership.
+; The CD side query excludes the foot-contact row so flush terrain is not a
+; wall when a rider leaves a support. Preserve head/waist and interior foot
+; clearance, fractional position, velocity, pose and reciprocal ownership.
 Object_ResolveRiderSideMotion:
 		move.l	d2,-(sp)
 		move.w	player_support_x(a1),d2

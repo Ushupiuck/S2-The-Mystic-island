@@ -275,6 +275,7 @@ Player_ProbeShapeRoom:
 .sweep:
 		add.w	d0,d0			; support-preserving growth moves the head twice
 		move.b	d0,2(a5)
+		clr.b	3(a5)			; ordinary clearance uses both boundary pixels
 Player_ProbeShapeRoomRequest:
 		lsl.w	#8,d1
 		move.b	#MCD_TerrainHeadroom,d1
@@ -300,6 +301,7 @@ Player_ProbeShapeRoomTravel:
 		move.w	d0,(a5)+
 		move.w	obTopSolidBit(a0),(a5)
 		move.b	d4,2(a5)
+		move.b	#1,3(a5)		; rider side sweep: exclude the foot-contact row
 		bra.s	Player_ProbeShapeRoomRequest
 
 ; Explicit-coordinate API retained for callers such as the terrain conveyor.
