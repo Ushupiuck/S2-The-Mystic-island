@@ -17,6 +17,10 @@ PP_Anton:
 	asr.l	#1,d0			; damaged: half speed
 	moveq	#1,d1
 .SetInfo:
+	btst	#0,obStatus(a0)		; respect the placement's X flip
+	beq.s	.StoreVelocity
+	neg.l	d0
+.StoreVelocity:
 	move.l	d0,obVelX(a0)
 	move.b	d1,obAnim(a0)
 	move.l	#PP_Anton_Place,code(a0)

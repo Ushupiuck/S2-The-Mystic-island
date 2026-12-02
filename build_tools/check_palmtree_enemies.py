@@ -97,6 +97,48 @@ def main():
                    y_range=[min(ys),max(ys)], frames=frames)
             g.video.save(args.output/f'{name}-{variant}.png')
 
+    # Both normal/damaged variants must move in the direction selected by
+    # layout/Debug X-flip. Check the actual SST velocity, not just animation.
+    # The first update initializes velocity; Pata-Bata also moves immediately.
+    patrol_specs = {
+        'Anton': (365, 'obVelX', 2, (0x100, 0x80)),
+        'Mosqui': (320, 'objoff_32', 4, (0x10000, 0x8000)),
+        'PataBata': (300, 'objoff_36', 4, (0x8000, 0x4000)),
+        'Tamabboh': (369, 'objoff_32', 4, (0xA000, 0x5000)),
+    }
+    for name, (y, field, size, speeds) in patrol_specs.items():
+        for variant, magnitude in enumerate(speeds):
+            for flip in (0, 1):
+                g.restore(unit)
+                g.put('v_player2', 'code', 0)
+                obj = spawn(g, 'PP_'+name, 480, y, variant)
+                g.put(obj, 'obRender', flip)
+                g.put(obj, 'obStatus', flip)
+                codes = enemy_codes(name)
+                mask = (1 << (size*8))-1
+                prev_x = g.get(obj, 'obX', 4)
+                moves = turns = 0
+                prev_flip = flip
+                for frame in range(400):
+                    g.run()
+                    assert g.get(obj, 'code') in codes, (name, variant, flip, frame)
+                    facing = g.get(obj, 'obStatus') & 1
+                    raw_speed = g.get(obj, field, size)
+                    expected = magnitude if facing else (-magnitude)&mask
+                    assert raw_speed == expected, (name, variant, flip, frame, raw_speed, expected)
+                    assert g.get(obj, 'obRender') & 1 == facing, (name, variant, flip, frame)
+                    if frame == 0:
+                        assert facing == flip, (name, variant, flip, 'initial facing')
+                    x = g.get(obj, 'obX', 4)
+                    dx = x-prev_x
+                    if dx:
+                        assert (dx > 0) == bool(facing), (name, variant, flip, frame, dx, facing)
+                        moves += 1
+                    turns += facing != prev_flip
+                    prev_x, prev_flip = x, facing
+                assert moves, (name, variant, flip, 'no movement')
+                finish(f'{name}-variant-{variant}-xflip-{flip}', moves=moves, turns=turns)
+
     # Each actor independently triggers a dive / a pair of missiles.
     for name in ('Mosqui', 'Tamabboh'):
         for actor in ('v_player', 'v_player2'):

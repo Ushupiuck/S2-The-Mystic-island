@@ -40,6 +40,10 @@ PP_PataBata:
 	lea	Map_PP_PataBata2(pc),a1
 
 .SetInfo:
+	btst	#0,obStatus(a0)		; respect the placement's X flip
+	beq.s	.StoreVelocity
+	neg.l	d0
+.StoreVelocity:
 	move.l	d0,objoff_36(a0)
 	move.w	d1,objoff_3C(a0)
 	move.w	d2,objoff_3E(a0)

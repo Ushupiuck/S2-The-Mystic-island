@@ -53,6 +53,10 @@ PP_Tamabboh_Init:
 	move.l	a1,obMap(a0)
 	move.b	#Map_PP_Tamabboh1_height,height_pixels(a0)
 	move.l	a2,objoff_36(a0)
+	btst	#0,obStatus(a0)		; respect the placement's X flip
+	beq.s	.StoreVelocity
+	neg.l	d0
+.StoreVelocity:
 	move.l	d0,objoff_32(a0)
 ; End of function PP_Tamabboh_Init
 
