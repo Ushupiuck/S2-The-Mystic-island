@@ -9,7 +9,6 @@ PP_Anton:
 	move.l	#Map_PP_Anton,obMap(a0)
 	move.w	#$1318,obHeight(a0)	; collision height & width
 	move.b	#$12,obColType(a0)
-	move.w	obX(a0),objoff_34(a0)
 	move.l	#-$1000000,d0		; normal X velocity, zero Y velocity
 	moveq	#0,d1
 	tst.w	obSubtype(a0)
@@ -25,15 +24,26 @@ PP_Anton:
 	move.b	d1,obAnim(a0)
 	move.l	#PP_Anton_Place,code(a0)
 
-; Preserve the original two successful floor contacts at one pixel/frame.
-; Bit 1 of obRoutine records the first contact; no duplicate drop state.
+; Same gravity and fall-speed limit as Caterkiller, but vertical movement
+; only: Anton's already initialized patrol velocity must not move it in air.
 PP_Anton_Place:
-	addq.w	#1,obY(a0)
+	moveq	#0,d0
+	move.w	obVelY(a0),d0
+	cmpi.w	#$800,d0
+	bls.s	.fall
+	move.w	#$800,d0
+	move.w	d0,obVelY(a0)
+.fall:
+	lsl.l	#8,d0
+	add.l	d0,obY(a0)
+	addi.w	#Player_AirGravity,obVelY(a0)
+	cmpi.w	#$7FF,obY(a0)		; do not wrap a fall through the bottom
+	bgt.w	UnloadObject
 	jsr	(ObjHitFloor).l
 	bpl.w	PP_Anton_Display
 	add.w	d1,obY(a0)
-	bset	#1,obRoutine(a0)
-	beq.s	PP_Anton_Display
+	clr.w	obYSub(a0)
+	clr.w	obVelY(a0)
 	move.l	#PP_Anton_Main,code(a0)
 	bra.s	PP_Anton_Display
 
@@ -44,12 +54,7 @@ PP_Anton_Main:
 	lsl.l	#8,d4
 	add.l	obX(a0),d4		; proposed 16.16 X, not yet committed
 	move.l	d4,d3
-	swap	d3			; integer X for the range and floor checks
-	move.w	d3,d0
-	sub.w	objoff_34(a0),d0
-	addi.w	#$7F,d0		; accepted signed displacement: -127..127
-	cmpi.w	#$FE,d0
-	bhi.s	.TurnAround
+	swap	d3			; integer X for the floor check
 	jsr	(ObjHitFloor2).l	; accepts d3.w and preserves d4
 	moveq	#7,d0
 	add.w	d1,d0
@@ -69,8 +74,7 @@ PP_Anton_Main:
 	jsr	(AnimateSprite).l
 
 PP_Anton_Display:
-	move.w	objoff_34(a0),d0
-	jmp	(MarkObjGone3).l
+	jmp	(MarkObjGone).l
 
 ; -------------------------------------------------------------------------
 Ani_PP_Anton:
