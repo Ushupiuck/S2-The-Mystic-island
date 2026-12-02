@@ -454,6 +454,15 @@ following Tails. `check_shared_followup.py` checks the current ROM without a
 fixed historical art snapshot. Its moving LZ camera compares the palette split
 with the displayed foreground scroll and water height. `--probe` records failures.
 
+`check_spring_terrain.py --core CORE --system-directory BIOS --output OUTPUT`
+adds normal-frame spring contacts on GHZ1's bump, downhill and stepped ledge.
+It covers Sonic, controller-2 Tails and solo Tails, both paths and spring
+colors, mirrored approaches, upright cap landings, rejection on the other
+path, and inverted backing-plate landings followed by walking onto terrain.
+The test stages actors and springs while retaining the authored terrain.
+Repeat with `--pal`. `--smoke` selects Sonic, red springs and the primary
+path on the bump.
+
 For EHZ2 mountain smoothness, hold Right from the start and inspect distant
 cliffs; their VDP horizontal offset should be `floor(3 * camera_X / 16)`. Live
 waterfall/reflection checks compare actual VRAM against hardware CRAM through

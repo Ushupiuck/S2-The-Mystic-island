@@ -73,6 +73,17 @@ Springs_Init_Common:
 		move.l	Springs_Strengths_Diagonal(pc,d0.w),Spring_baseVelocity(a0)
 		rts
 ; ============================================================================
+; Precomputed signed impulses; never negate a base velocity at contact.
+Springs_Strengths_Straight:
+		dc.w -$1000,$1000,-$A00,$A00
+Springs_Strengths_Diagonal:
+		; red: normal, X, Y, XY
+		dc.w $B40,-$B40,-$B40,-$B40,$B40,$B40,-$B40,$B40
+		; yellow: normal, X, Y, XY
+		dc.w $740,-$740,-$740,-$740,$740,$740,-$740,$740
+Springs_TangentLimits:
+		dc.w $7FFF-$B40,$7FFF-$740
+; ===========================================================================
 ; Platform mounts are parent-driven. Their manager turn only validates
 ; ownership; the parent initializes or runs the vertical spring once.
 Springs_MountedBehavior:
@@ -114,17 +125,6 @@ Springs_Config:	dc.l Springs_Up
 		dc.b 4,6,8,0
 		dc.l Springs_DiagonallyDown
 		dc.b 4,6,$A,0
-; ===========================================================================
-; Precomputed signed impulses; never negate a base velocity at contact.
-Springs_Strengths_Straight:
-		dc.w -$1000,$1000,-$A00,$A00
-Springs_Strengths_Diagonal:
-		; red: normal, X, Y, XY
-		dc.w $B40,-$B40,-$B40,-$B40,$B40,$B40,-$B40,$B40
-		; yellow: normal, X, Y, XY
-		dc.w $740,-$740,-$740,-$740,$740,$740,-$740,$740
-Springs_TangentLimits:
-		dc.w $7FFF-$B40,$7FFF-$740
 ; ===========================================================================
 ; loc_E302:
 Springs_Up:

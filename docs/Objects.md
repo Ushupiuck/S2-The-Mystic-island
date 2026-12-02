@@ -999,12 +999,13 @@ to the input locks in [Players and effects](Players-and-effects.md#input-locks-a
 In the rotating S1 stage, C writes to its own item grid. See the snapping and
 free-cell search rules in [Special stage](Special-stage.md#debug-and-movement).
 Normal levels continue spawning ordinary objects with word subtypes.
-The spring constructor selects a direct manager code pointer for each of the
-five orientations. All share animation, culling and drawing; the separate
-platform-mounted entry only validates ownership while its parent runs the
-vertical spring behavior. Wheeled carriers accept their recipe's one-time
-constructor-to-orientation pointer transition. Horizontal springs skip their close-range launch check in placement mode
-so the cursor can pass through the launch window.
+The spring constructor selects one of five direct manager handlers from
+the placement direction and flips. The handlers share animation, culling
+and drawing. The platform-mounted entry validates ownership while its parent
+runs the vertical spring behavior. Wheeled carriers accept their recipe's
+constructor-to-handler transition. Placement Debug bypasses spring contacts.
+See [spring contacts](Players-and-effects.md#spring-contacts) for direction,
+path and strength settings.
 
 Enabling the cheat leaves the ordinary HUD and timer rules active. Only
 placement replaces the score with player/camera coordinates and the seconds

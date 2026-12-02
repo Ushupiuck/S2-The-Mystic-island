@@ -296,12 +296,28 @@ AutoSpin's tunnel retention is described under
 
 Closed trapdoors try top landing before full solidity. Their first
 closed frame resolves shallow foot overlap across the physical 24-pixel body;
-closed sides and rising underside contacts remain solid. Horizontal springs
-use 15 pixels for landing and 16 for standing, matching their visible top.
-Vertical and diagonal springs collide only on their launch face. Upward
-springs use the shared flat or sloped top-only contact. The diagonal cap
-can catch a sideways run at its low end. Upside-down springs use the
-corresponding one-way underside contact. Each actor launches independently.
+closed sides and rising underside contacts remain solid.
+
+### Spring contacts
+
+Horizontal springs use 15 pixels for landing and 16 for standing, matching
+their visible top.
+
+Spring placements select vertical, horizontal or diagonal with subtype
+`$00`, `$10` or `$30`. X-flip reverses the horizontal component. Y-flip
+selects the underside launch for vertical and diagonal springs. Upright
+springs use the shared flat or sloped top-only contact. Inverted springs
+retain a passive top on their backing plate, with a one-way launch face
+underneath. The inverted diagonal plate spans X=-20 through -5, mirrored
+to +4 through +19 by X-flip, and its top is 16 pixels above the origin.
+
+Each actor passes the input-path filter before contact. The subtype's Layer
+setting selects the actor's path after launch. Each spring has a sound cooldown
+of eight updates shared by its two actor checks. Straight red/yellow strengths
+are `$1000`/`$A00` in 8.8 units. Diagonal components are `$B40`/`$740` and
+retain the incoming transverse projection within the signed velocity range.
+Initialization caches signed vectors for the placement flips and keeps the
+indexed strength tables within the 68000's signed 8-bit PC-relative range.
 
 ### Upward rider clearance
 
