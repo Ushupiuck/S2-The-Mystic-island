@@ -27,7 +27,7 @@ def main():
 	player = (ROOT/'palette/SonicAndTails.bin').read_bytes()
 	assert player == (ROOT/'palette/Sonic and Tails.bin').read_bytes()
 	assert struct.unpack('>16H', player) == (
-		0,0x222,0x06A,0x08C,0x0AC,0x0CC,0xEEE,0xECC,
+		0,0x222,0x06C,0x08C,0x0AC,0x4CE,0xEEE,0xECC,
 		0xCAA,0x866,0xE66,0xC42,0x822,0x00E,0x008,0x004)
 	# Level and scattered rings share the eight-frame Chaotix art. The
 	# rotating special stage retains its own compressed sheet and palette.
