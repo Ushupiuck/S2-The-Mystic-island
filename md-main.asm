@@ -11438,7 +11438,6 @@ Animate_MMZ:
 Animate_SMZ:
 		cmpi.b	#1,(Current_Act).w	; indoor Act 2 reuses the smoke bank for Kemusi
 		beq.w	Dynamic_Null
-		bra.w	Dynamic_Normal		; outdoor vents loop for the entire act
 
 Dynamic_Normal:
 		lea	(Anim_Counters).w,a3
