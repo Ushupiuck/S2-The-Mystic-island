@@ -142,6 +142,74 @@ def collision_checks(args):
 	return dict(touch_cases=cases, dense_census_modes=3)
 
 
+def smoke_contact_checks(args):
+	"""Smoke-only overlap must neither hurt actors nor defeat the body."""
+	from native_test_core import UC_M68K_REG_D7
+
+	n = Native(args.rom, args.listing)
+	s, rom = n.s, args.rom.read_bytes()
+	smoke = frames(rom, s['Map_BadnikSmoke'], 4)
+	obj = s['v_lvlobjspace']
+	cases = 0
+	for code, collision, mapping, count in (('MotoBug', 0xC, 'Map_obj40', 3),
+			('PP_Anton_Main', 0x12, 'Map_PP_Anton', 4)):
+		n.cpu.mem_write(s[code], b'\x4e\x75')  # Isolate motion, retain real contact code.
+		body = [piece for row in frames(rom, s[mapping], count) for piece in row]
+		body_radius = rom[s['Touch_Sizes']+(collision-1)*2]
+		body_extent = max(body_radius, max(max(abs(x), abs(x+((size>>2)+1)*8))
+			for _, size, _, x in body))
+		for actor, flip, smoke_frame, mode, attack in product(('v_player', 'v_player2'),
+				range(4), (1, 2, 3), ('explicit', 'update', 'dense'), (False, True)):
+			direction = -1 if flip & 1 else 1
+			# Keep the actor one pixel beyond both the body art and its hitbox.
+			actor_x = 160 + direction*(body_extent+8+1)
+			_, size, tile, smoke_x = smoke[smoke_frame][0]
+			smoke_width = ((size>>2)+1)*8
+			smoke_left = 160 + (-smoke_x-smoke_width if flip & 1 else smoke_x)
+			smoke_right = smoke_left + smoke_width
+			assert actor_x-8 < smoke_right and actor_x+8 > smoke_left
+			assert actor_x-8 > 160+body_radius or actor_x+8 < 160-body_radius
+			# Require visible smoke pixels, rather than just transparent tile padding.
+			art = s['Art_BadnikSmoke'] + tile*32
+			opaque_columns = {column for row in range(8) for column in range(8)
+				if rom[art+row*4+column//2] >> (0 if column & 1 else 4) & 15}
+			assert any(actor_x-8 <= smoke_left+(7-column if flip & 1 else column) < actor_x+8
+				for column in opaque_columns)
+			for body_contact in (False, True):
+				n.start()
+				for field, value, size in (('code', s['Obj01' if actor == 'v_player' else 'Obj02'], 4),
+						('obX', 160 if body_contact else actor_x, 2), ('obY', 112, 2),
+						('obRoutine', 2, 1), ('obHeight', 19, 1), ('obWidth', 9, 1),
+						('obVelY', 0x100, 2), ('obAnim', s['AniIDSonAni_Roll'] if attack else s['AniIDSonAni_Walk'], 1)):
+					n.put(actor, field, value, size)
+				for field, value, size in (('code', s[code], 4), ('obX', 160, 2), ('obY', 112, 2),
+						('obRender', 0x64 | flip, 1), ('obColType', collision, 1),
+						('obMap', s[mapping], 4), ('attached_map', s['Map_BadnikSmoke'], 4),
+						('attached_gfx', s['ArtTile_BadnikSmoke'], 2), ('attached_frame', smoke_frame, 1)):
+					n.put(obj, field, value, size)
+				n.write('v_rings', 99, 2)
+				before = bytes(n.cpu.mem_read(s[actor] & 0xFFFFFF, s['object_size']))
+				if mode == 'dense':
+					n.write('Collision_response_list', 0xFFFF, 2)
+				else:
+					n.act('RunTouchObject' if mode == 'update' else 'Add_SpriteToCollisionResponseList',
+						obj, regs={UC_M68K_REG_D7: 0})
+					assert n.read('Collision_response_list', 2) == 2, 'Body was not registered'
+				n.act('TouchResponse', actor)
+				context = code, actor, flip, smoke_frame, mode, attack, body_contact
+				if not body_contact:
+					assert n.get(obj, 'code') == s[code] and n.read('v_score', 4) == 0, context
+					assert n.read('v_rings', 2) == 99, context
+					assert bytes(n.cpu.mem_read(s[actor] & 0xFFFFFF, s['object_size'])) == before, context
+				elif attack:
+					assert n.get(obj, 'code') == s['Explosion'] and n.read('v_score', 4) > 0, context
+				else:
+					assert n.get(actor, 'obRoutine') == 4 and n.get(obj, 'code') == s[code], context
+				cases += 1
+	return dict(smoke_only_cases=cases//2, body_contact_controls=cases//2,
+		no_player_damage=True, no_enemy_defeat_or_score=True)
+
+
 def game_checks(args):
 	"""Use actual act loads, enemy constructors and linked VDP sprites."""
 	from check_companion_followup import isolate, spawn
@@ -237,7 +305,8 @@ def main():
 	p.add_argument('--system-directory', type=Path)
 	p.add_argument('--pal', action='store_true')
 	args = p.parse_args()
-	report = dict(renderer=attachment_checks(args), collision=collision_checks(args))
+	report = dict(renderer=attachment_checks(args), collision=collision_checks(args),
+		smoke_contact=smoke_contact_checks(args))
 	if args.core:
 		report['game'] = game_checks(args)
 	args.output.parent.mkdir(parents=True, exist_ok=True)

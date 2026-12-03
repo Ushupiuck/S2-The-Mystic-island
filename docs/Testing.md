@@ -259,7 +259,11 @@ every body/smoke frame, all flips, screen edges and SAT exhaustion. It checks
 the shared phase and preserves ordinary SST fields. Seventy-two touch cases
 cover both actors, hurt/defeat, explicit/automatic registration and dense scans;
 legacy composite overlays remain excluded. The rolling census checks all three
-render modes too. `--core CORE --system-directory BIOS` verifies the raw smoke
+render modes too. Another 288 contacts overlap the smoke while remaining clear
+of the body art and hitbox: neither actor takes damage, the enemy stays alive
+and no score is awarded, including rolling attacks. Paired body-contact controls
+verify damage and defeat still work across all smoke frames, flips and list/dense
+registration paths. `--core CORE --system-directory BIOS` verifies the raw smoke
 bank in all eleven applicable act loads, both bodies' three smoke frames in the
 linked hardware SAT with all flips, and stopped Motobug smoke suppression.
 `--pal` repeats PAL. Positioned smoke poses hold the enemy's X velocity at zero;
