@@ -284,8 +284,8 @@ def check_object_art_overlay(g, player):
 			(s['ArtTile_HUD_End'], s['vram_bg']//32-s['ArtTile_HUD_End'])]
 		before = [tiles(first, count) for first, count in guards]
 		if zone == 8 and act == 0:
-			# Enter the retirement region while retaining this isolated camera
-			# and sign placement. A post alone may not retire lower-route smoke.
+			# Enter the former retirement region while retaining this isolated
+			# camera and sign placement; smoke must keep looping.
 			for axis in ('X', 'Y'):
 				for bound in ('Min', 'Max'):
 					g.write(f'Camera_{bound}_{axis}_pos', g.read(f'Camera_{axis}_pos', 2), 2)
@@ -302,12 +302,17 @@ def check_object_art_overlay(g, player):
 		g.run(4)  # drain the first frame's queued DMA
 		frame = g.get(sign, 'obFrame')
 		expected = frame_art(frame)
-		for _ in range(160):
+		post_smoke = set()
+		for _ in range(300):
 			g.run()
+			if zone == 8 and act == 0:
+				post_smoke.add(tiles(s['ArtTile_SMZ_Smoke1'], 24))
 			assert not g.read('v_errortype')
 			assert g.get(sign, 'obFrame') == frame
 			assert tiles(s['ArtTile_Signpost'], len(expected)//32) == expected, (zone, act, 'overlay overwritten')
 			assert [tiles(first, count) for first, count in guards] == before, (zone, act, 'overlay escaped into resident art')
+		if zone == 8 and act == 0:
+			assert len(post_smoke) > 1, 'Outdoor smoke stopped after signpost claim'
 		g.video.save(g.output / f'z{zone}-a{act+1}-object-art-overlay.png')
 	g.restore(initial)
 

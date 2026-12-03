@@ -862,8 +862,7 @@ crossing. Its frame uses `$529-$542`, starting at `ArtTile_Monitor` and fitting 
 the 40-tile monitor body/icon allocation. The first successful frame upload sets
 `Signpost_ArtActive`, preventing monitor icon uploads and suppressing monitor
 mapping draws (including draws queued earlier in that pass). Monitor rewards
-continue to update. SMZ1's route-triggered smoke retirement is independent of
-this overlay. Normal level loading clears ownership before loading the new
+continue to update. SMZ1's smoke vents loop independently of this overlay. Normal level loading clears ownership before loading the new
 act's monitor bodies. As with the previous end overlay, retreating after the
 sign has claimed the bank does not restore its former artwork until level load.
 Hidden bonuses are resident in the act PLCs at `$4B2-$4CD` in GHZ1/2 and
