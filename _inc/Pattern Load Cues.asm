@@ -1879,150 +1879,211 @@ PLCKosM_HTZ4_End
 ; LV06 - Metropolis Zone
 ; ---------------------------------------------------------------------------
 ; Act 1
+PLCKosM_LV61: dc.w -1
 
 ; ---------------------------------------------------------------------------
 ; Act 2
+PLCKosM_LV62: dc.w -1
 
 ; ---------------------------------------------------------------------------
 ; Act 3
+PLCKosM_LV63: dc.w -1
 
 ; ---------------------------------------------------------------------------
 ; Act 4
+PLCKosM_LV64: dc.w -1
 
 ; ---------------------------------------------------------------------------
 ; KOSM PATTERN LOAD REQUEST LIST
 ; LV07 - Shocking Blizzard Zone
 ; ---------------------------------------------------------------------------
 ; Act 1
+PLCKosM_LV71: dc.w -1
 
 ; ---------------------------------------------------------------------------
 ; Act 2
+PLCKosM_LV72: dc.w -1
 
 ; ---------------------------------------------------------------------------
 ; Act 3
+PLCKosM_LV73: dc.w -1
 
 ; ---------------------------------------------------------------------------
 ; Act 4
+PLCKosM_LV74: dc.w -1
 
 ; ---------------------------------------------------------------------------
 ; KOSM PATTERN LOAD REQUEST LIST
 ; LV08 - Scrap Madness Zone
 ; ---------------------------------------------------------------------------
 ; Act 1
+PLCKosM_SMZ1:	plrKosMlistheader
+		plreqKosM ArtTile_Bomb,Kospm_Bomb
+	plreqKosM	ArtTile_SMZ_Hidden_Points, Kospm_Bonus
+PLCKosM_SMZ1_End:	plccheck PLCKosM_SMZ1,0
 
 ; ---------------------------------------------------------------------------
 ; Act 2
+PLCKosM_SMZ2:	plrKosMlistheader
+		plreqKosM ArtTile_Bomb,Kospm_Bomb
+PLCKosM_SMZ2_End:	plccheck PLCKosM_SMZ2,0
 
 ; ---------------------------------------------------------------------------
 ; Act 3
+PLCKosM_SMZ3:	plrKosMlistheader
+		plreqKosM ArtTile_Bomb,Kospm_Bomb
+PLCKosM_SMZ3_End:	plccheck PLCKosM_SMZ3,0
 
 ; ---------------------------------------------------------------------------
 ; Act 4
+PLCKosM_SMZ4:	plrKosMlistheader
+		plreqKosM ArtTile_Bomb,Kospm_Bomb
+PLCKosM_SMZ4_End:	plccheck PLCKosM_SMZ4,0
 
 ; ---------------------------------------------------------------------------
 ; KOSM PATTERN LOAD REQUEST LIST
 ; LV09 - Death Egg Zone
 ; ---------------------------------------------------------------------------
 ; Act 1
+PLCKosM_LV91: dc.w -1
 
 ; ---------------------------------------------------------------------------
 ; Act 2
+PLCKosM_LV92: dc.w -1
 
 ; ---------------------------------------------------------------------------
 ; Act 3
+PLCKosM_LV93: dc.w -1
 
 ; ---------------------------------------------------------------------------
 ; Act 4
+PLCKosM_LV94: dc.w -1
 
 ; ---------------------------------------------------------------------------
 ; KOSM PATTERN LOAD REQUEST LIST
 ; LV0A Zone
 ; ---------------------------------------------------------------------------
 ; Act 1
+PLCKosM_PP1:	plrKosMlistheader
+	plreqKosM	ArtTile_PP_Anton, Kospm_PP_Anton
+PLCKosM_PP1_End:	plccheck PLCKosM_PP1,0
 
 ; ---------------------------------------------------------------------------
 ; Act 2
+PLCKosM_PP2:	plrKosMlistheader
+	plreqKosM	ArtTile_PP_Anton, Kospm_PP_Anton
+PLCKosM_PP2_End:	plccheck PLCKosM_PP2,0
 
 ; ---------------------------------------------------------------------------
 ; Act 3
+PLCKosM_PP3:	plrKosMlistheader
+	plreqKosM	ArtTile_PP_Anton, Kospm_PP_Anton
+PLCKosM_PP3_End:	plccheck PLCKosM_PP3,0
 
 ; ---------------------------------------------------------------------------
 ; Act 4
+PLCKosM_PP4:	plrKosMlistheader
+	plreqKosM	ArtTile_PP_Anton, Kospm_PP_Anton
+PLCKosM_PP4_End:	plccheck PLCKosM_PP4,0
 
 ; ---------------------------------------------------------------------------
 ; KOSM PATTERN LOAD REQUEST LIST
 ; LV0B Zone
 ; ---------------------------------------------------------------------------
 ; Act 1
+PLCKosM_LVB1: dc.w -1
 
 ; ---------------------------------------------------------------------------
 ; Act 2
+PLCKosM_LVB2: dc.w -1
 
 ; ---------------------------------------------------------------------------
 ; Act 3
+PLCKosM_LVB3: dc.w -1
 
 ; ---------------------------------------------------------------------------
 ; Act 4
+PLCKosM_LVB4: dc.w -1
 
 ; ---------------------------------------------------------------------------
 ; KOSM PATTERN LOAD REQUEST LIST
 ; LV0C Zone
 ; ---------------------------------------------------------------------------
 ; Act 1
+PLCKosM_LVC1: dc.w -1
 
 ; ---------------------------------------------------------------------------
 ; Act 2
+PLCKosM_LVC2: dc.w -1
 
 ; ---------------------------------------------------------------------------
 ; Act 3
+PLCKosM_LVC3: dc.w -1
 
 ; ---------------------------------------------------------------------------
 ; Act 4
+PLCKosM_LVC4: dc.w -1
 
 ; ---------------------------------------------------------------------------
 ; KOSM PATTERN LOAD REQUEST LIST
 ; LV0D Zone
 ; ---------------------------------------------------------------------------
 ; Act 1
+PLCKosM_LVD1: dc.w -1
 
 ; ---------------------------------------------------------------------------
 ; Act 2
+PLCKosM_LVD2: dc.w -1
 
 ; ---------------------------------------------------------------------------
 ; Act 3
+PLCKosM_LVD3: dc.w -1
 
 ; ---------------------------------------------------------------------------
 ; Act 4
+PLCKosM_LVD4: dc.w -1
 
 ; ---------------------------------------------------------------------------
 ; KOSM PATTERN LOAD REQUEST LIST
 ; LV0E Zone
 ; ---------------------------------------------------------------------------
 ; Act 1
+PLCKosM_LVE1: dc.w -1
 
 ; ---------------------------------------------------------------------------
 ; Act 2
+PLCKosM_LVE2: dc.w -1
 
 ; ---------------------------------------------------------------------------
 ; Act 3
+PLCKosM_LVE3: dc.w -1
 
 ; ---------------------------------------------------------------------------
 ; Act 4
+PLCKosM_LVE4: dc.w -1
 
 ; ---------------------------------------------------------------------------
 ; KOSM PATTERN LOAD REQUEST LIST
 ; LV0F Zone
 ; ---------------------------------------------------------------------------
 ; Act 1
+PLCKosM_LVF1:	plrKosMlistheader
+		plreqKosM ArtTile_Bomb_MMZ,Kospm_Bomb
+PLCKosM_LVF1_End:	plccheck PLCKosM_LVF1,0
 
 ; ---------------------------------------------------------------------------
 ; Act 2
+PLCKosM_LVF2:	plrKosMlistheader
+		plreqKosM ArtTile_Bomb_MMZ,Kospm_Bomb
+PLCKosM_LVF2_End:	plccheck PLCKosM_LVF2,0
 
 ; ---------------------------------------------------------------------------
 ; Act 3
+PLCKosM_LVF3: dc.w -1
 
 ; ---------------------------------------------------------------------------
 ; Act 4
+PLCKosM_LVF4: dc.w -1
 
 ; ---------------------------------------------------------------------------
 ; MISC PATTERN LOAD REQUEST LIST
@@ -2178,66 +2239,3 @@ mkplcid_Misc10:		equ (ptr_KPLC_10-KosMLoadCues)/2		; $49
 mkplcid_Misc11:		equ (ptr_KPLC_11-KosMLoadCues)/2		; $4A
 mkplcid_Misc12:		equ (ptr_KPLC_12-KosMLoadCues)/2		; $4B
 mkplcid_Misc13:		equ (ptr_KPLC_13-KosMLoadCues)/2		; $4C
-
-; Independent empty Kosinski module lists; ready for act-specific imports.
-PLCKosM_LV61: dc.w -1
-PLCKosM_LV62: dc.w -1
-PLCKosM_LV63: dc.w -1
-PLCKosM_LV64: dc.w -1
-PLCKosM_LV71: dc.w -1
-PLCKosM_LV72: dc.w -1
-PLCKosM_LV73: dc.w -1
-PLCKosM_LV74: dc.w -1
-PLCKosM_SMZ1:	plrKosMlistheader
-		plreqKosM ArtTile_Bomb,Kospm_Bomb
-	plreqKosM	ArtTile_SMZ_Hidden_Points, Kospm_Bonus
-PLCKosM_SMZ1_End:	plccheck PLCKosM_SMZ1,0
-PLCKosM_SMZ2:	plrKosMlistheader
-		plreqKosM ArtTile_Bomb,Kospm_Bomb
-PLCKosM_SMZ2_End:	plccheck PLCKosM_SMZ2,0
-PLCKosM_SMZ3:	plrKosMlistheader
-		plreqKosM ArtTile_Bomb,Kospm_Bomb
-PLCKosM_SMZ3_End:	plccheck PLCKosM_SMZ3,0
-PLCKosM_SMZ4:	plrKosMlistheader
-		plreqKosM ArtTile_Bomb,Kospm_Bomb
-PLCKosM_SMZ4_End:	plccheck PLCKosM_SMZ4,0
-PLCKosM_LV91: dc.w -1
-PLCKosM_LV92: dc.w -1
-PLCKosM_LV93: dc.w -1
-PLCKosM_LV94: dc.w -1
-PLCKosM_PP1:	plrKosMlistheader
-	plreqKosM	ArtTile_PP_Anton, Kospm_PP_Anton
-PLCKosM_PP1_End:	plccheck PLCKosM_PP1,0
-PLCKosM_PP2:	plrKosMlistheader
-	plreqKosM	ArtTile_PP_Anton, Kospm_PP_Anton
-PLCKosM_PP2_End:	plccheck PLCKosM_PP2,0
-PLCKosM_PP3:	plrKosMlistheader
-	plreqKosM	ArtTile_PP_Anton, Kospm_PP_Anton
-PLCKosM_PP3_End:	plccheck PLCKosM_PP3,0
-PLCKosM_PP4:	plrKosMlistheader
-	plreqKosM	ArtTile_PP_Anton, Kospm_PP_Anton
-PLCKosM_PP4_End:	plccheck PLCKosM_PP4,0
-PLCKosM_LVB1: dc.w -1
-PLCKosM_LVB2: dc.w -1
-PLCKosM_LVB3: dc.w -1
-PLCKosM_LVB4: dc.w -1
-PLCKosM_LVC1: dc.w -1
-PLCKosM_LVC2: dc.w -1
-PLCKosM_LVC3: dc.w -1
-PLCKosM_LVC4: dc.w -1
-PLCKosM_LVD1: dc.w -1
-PLCKosM_LVD2: dc.w -1
-PLCKosM_LVD3: dc.w -1
-PLCKosM_LVD4: dc.w -1
-PLCKosM_LVE1: dc.w -1
-PLCKosM_LVE2: dc.w -1
-PLCKosM_LVE3: dc.w -1
-PLCKosM_LVE4: dc.w -1
-PLCKosM_LVF1:	plrKosMlistheader
-		plreqKosM ArtTile_Bomb_MMZ,Kospm_Bomb
-PLCKosM_LVF1_End:	plccheck PLCKosM_LVF1,0
-PLCKosM_LVF2:	plrKosMlistheader
-		plreqKosM ArtTile_Bomb_MMZ,Kospm_Bomb
-PLCKosM_LVF2_End:	plccheck PLCKosM_LVF2,0
-PLCKosM_LVF3: dc.w -1
-PLCKosM_LVF4: dc.w -1
