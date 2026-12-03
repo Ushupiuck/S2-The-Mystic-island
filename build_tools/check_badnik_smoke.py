@@ -84,6 +84,16 @@ def attachment_checks(args):
 		assert n.get(obj, 'attached_frame') == (phase % 12) // 4 + 1
 		assert n.get(obj, 'BadnikSmoke_phase') == (phase + 1) % 12
 	assert not any(n.get(slot, 'code') for slot in pool[1:])
+	assert s['BadnikSmoke_phase'] == s['attached_frame'] + 1
+	assert not s['attached_frame'] & 1
+	# Initializing an attachment must preserve the layout flips and clear both bytes.
+	for flip in range(4):
+		n.start()
+		n.put(obj, 'obRender', flip)
+		n.put(obj, 'attached_frame', 0x030B, 2)
+		n.act('BadnikSmoke_Init', obj)
+		assert n.get(obj, 'obRender') == 0x64 | flip
+		assert n.get(obj, 'attached_frame', 2) == 0
 	return dict(sat_cases=cases, phase_updates=36, preserves_sst=True, saturated_sat=True)
 
 
@@ -277,7 +287,7 @@ def patrol_checks(args):
 				for _ in range(59):
 					run()
 					assert n.get(obj, 'code') == s['Wanderer_Pause']
-					assert n.get(obj, 'attached_frame') == 0
+					assert n.get(obj, 'attached_frame', 2) == 0
 					assert n.get(obj, 'obX', 4) == x and n.get(obj, 'obY', 4) == y
 				run()
 				assert n.get(obj, 'code') == s['Wanderer_Patrol']
@@ -287,6 +297,17 @@ def patrol_checks(args):
 		assert n.get(obj, 'obRender') & 1 == n.get(obj, 'obStatus') & 1
 		assert n.get(obj, 'attached_frame') in (1, 2, 3)
 		cases += 1
+	# A smokeless variant can use the common body animation/display exit
+	# without initializing or advancing any attachment state.
+	n.start()
+	n.put(obj, 'obRender', 4)
+	n.put(obj, 'objoff_30', s['Ani_MotoBug'], 4)
+	n.put(obj, 'obAnim', 1)
+	n.put(obj, 'attached_frame', 0x000B, 2)
+	for _ in range(32):
+		n.act('Wanderer_Animate', obj)
+		assert n.get(obj, 'attached_frame', 2) == 0x000B
+		assert n.get(obj, 'obRender') & 0x60 == 0
 	for subtype in (2, 3, 0x80, 0x82, 0x100, 0xFFFF):
 		n.start()
 		n.put(obj, 'code', s['Wanderer'])
@@ -294,7 +315,7 @@ def patrol_checks(args):
 		run()
 		assert not n.get(obj, 'code'), subtype
 	return dict(patrol_cases=cases, invalid_subtypes=6, rejected_steps_preserve_xy=True,
-		motobug_pause_updates=60, anton_immediate_turn=True)
+		motobug_pause_updates=60, anton_immediate_turn=True, smokeless_exit=True)
 
 
 def game_checks(args):

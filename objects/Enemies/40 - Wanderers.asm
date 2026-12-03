@@ -3,8 +3,9 @@
 ; subtype $00 = Motobug (GHZ/EHZ)
 ; subtype $01 = Anton (PP), $81 = damaged Anton (half speed)
 ; subtype $02 = reserved for Yadrin; not yet implemented
-; Original draft: palette line 1, $CC contact response, separate wall check.
-; Map_Yad and the prototype wall helper are not present in the live engine.
+; Yadrin reference: palette line 1, $CC contact response, no smoke.
+; It pauses on a rejected floor or wall; its wall probe is staggered over
+; four updates. Keep the animation-only exit independent of smoke.
 ; ---------------------------------------------------------------------------
 
 ; Stat table: map(4), animation(4), display H/W(2), gfx(2),
@@ -37,23 +38,23 @@ Wanderer:
 		move.w	(a1)+,obHeight(a0)	; collision height & width
 		move.w	(a1)+,obColType(a0)	; collision type & property
 		andi.b	#3,obRender(a0)		; retain layout/Debug flips
-		ori.b	#4,obRender(a0)
 		move.w	#$200,obPriority(a0)
+		; Both implemented variants use smoke. A smokeless constructor must
+		; set foreground render bit 2 only, and skip BadnikSmoke_Init.
 		bsr.w	BadnikSmoke_Init
-		move.w	#-$100,d0		; normal speed
+		move.l	#-$1000000,d0		; packed 8.8 X velocity and zero Y velocity
 		clr.b	obAnim(a0)
 		btst	#7,obSubtype+1(a0)
 		beq.s	.direction
-		asr.w	#1,d0			; damaged Anton: half speed
+		asr.l	#1,d0			; damaged Anton: half speed
 		move.b	#1,obAnim(a0)
 		move.b	#2,obFrame(a0)
 .direction:
 		btst	#0,obStatus(a0)		; respect the placement's X flip
 		beq.s	.velocity
-		neg.w	d0
+		neg.l	d0
 .velocity:
-		move.w	d0,obVelX(a0)
-		clr.w	obVelY(a0)
+		move.l	d0,obVelX(a0)
 		move.l	#Wanderer_Place,code(a0)
 ; ===========================================================================
 ; Same gravity and fall-speed limit as Caterkiller, but vertical movement
@@ -76,9 +77,11 @@ Wanderer_Place:
 		add.w	d1,obY(a0)
 		clr.w	obYSub(a0)
 		clr.w	obVelY(a0)
-		move.l	#Wanderer_Patrol,code(a0)
 		tst.w	obSubtype(a0)
-		bne.w	Wanderer_Display
+		beq.s	.motobug
+		move.l	#Wanderer_Patrol,code(a0)
+		bra.w	Wanderer_Display
+.motobug:
 		move.l	#Wanderer_Start,code(a0)	; Motobug starts on the next update
 		bra.w	Wanderer_Display
 ; ===========================================================================
@@ -109,35 +112,50 @@ Wanderer_Patrol:
 		moveq	#8,d0
 		add.w	d1,d0
 		cmpi.w	#16,d0
-		bhi.s	.invalid		; Wanderers accept -8..+8 pixels
+		bhi.s	Wanderer_InvalidTerrain	; Wanderers accept -8..+8 pixels
 		move.l	d4,obX(a0)		; commit only a valid movement
 		add.w	d1,obY(a0)
-		bra.s	Wanderer_AnimateSmoke
-.invalid:
+
+; Common case falls through: no branches around the turnaround or smoke.
+; This entry is for smoke-producing variants; a smokeless patrol can use
+; Wanderer_Animate directly after its own wall/terrain policy.
+Wanderer_AnimateSmoke:
+		bsr.s	BadnikSmoke_Update
+Wanderer_Animate:
+		movea.l	objoff_30(a0),a1
+		bsr.w	AnimateSprite
+Wanderer_Display:
+		bra.w	MarkObjGone
+
+Wanderer_InvalidTerrain:
 		tst.w	obSubtype(a0)
 		beq.s	Wanderer_StopMoving
 		neg.w	obVelX(a0)		; Anton turns immediately
 		bchg	#0,obRender(a0)
 		bchg	#0,obStatus(a0)
-
-Wanderer_AnimateSmoke:
-		movea.l	objoff_30(a0),a1
-		bsr.w	AnimateSprite
-		bsr.w	BadnikSmoke_Update
-		bra.s	Wanderer_Display
+		bra.s	Wanderer_AnimateSmoke
 ; ===========================================================================
 Wanderer_StopMoving:
 		move.l	#Wanderer_Pause,code(a0)
 		move.w	#60-1,objoff_34(a0)	; set pause time to 1 second
 		clr.w	obVelX(a0)
 		clr.b	obAnim(a0)
-		clr.b	attached_frame(a0)
-		clr.b	BadnikSmoke_phase(a0)
-Wanderer_Animate:
-		movea.l	objoff_30(a0),a1
-		bsr.w	AnimateSprite
-Wanderer_Display:
-		bra.w	MarkObjGone
+		clr.w	attached_frame(a0)	; hide smoke and reset its phase
+		bra.s	Wanderer_Animate
+; ===========================================================================
+; Each word contains the displayed mapping frame and the next phase.
+; Four updates per frame; phase 11 wraps to zero without a branch.
+BadnikSmoke_Table:
+		dc.w $0101,$0102,$0103,$0104
+		dc.w $0205,$0206,$0207,$0208
+		dc.w $0309,$030A,$030B,$0300
+
+BadnikSmoke_Update:
+		moveq	#0,d0
+		move.b	BadnikSmoke_phase(a0),d0
+		add.w	d0,d0
+		move.w	BadnikSmoke_Table(pc,d0.w),attached_frame(a0)
+		rts
 ; ===========================================================================
 Ani_MotoBug:	dc.w byte_F386-Ani_MotoBug
 		dc.w byte_F389-Ani_MotoBug
@@ -158,28 +176,14 @@ Map_PP_Anton:
 
 ; Shared smoke: one independent mapping group, no extra object slot.
 BadnikSmoke_Init:
-		ori.b	#(1<<obRender.multi_sprite)|(1<<obRender.static_mappings),obRender(a0)
+		ori.b	#(1<<obRender.level_fg)|(1<<obRender.multi_sprite)|(1<<obRender.static_mappings),obRender(a0)
 		move.l	#Map_BadnikSmoke,attached_map(a0)
 		move.w	#ArtTile_BadnikSmoke,attached_gfx(a0)
 		cmpi.b	#$A,(Current_Zone).w
 		bne.s	.ready
 		move.w	#ArtTile_PP_BadnikSmoke,attached_gfx(a0)
 .ready:
-		clr.b	attached_frame(a0)
-		clr.b	BadnikSmoke_phase(a0)
-		rts
-
-BadnikSmoke_Update:
-		moveq	#0,d0
-		move.b	BadnikSmoke_phase(a0),d0
-		addq.b	#1,BadnikSmoke_phase(a0)
-		cmpi.b	#12,BadnikSmoke_phase(a0)
-		blo.s	.frame
-		clr.b	BadnikSmoke_phase(a0)
-.frame:
-		lsr.b	#2,d0
-		addq.b	#1,d0
-		move.b	d0,attached_frame(a0)
+		clr.w	attached_frame(a0)	; frame and private phase are adjacent
 		rts
 
 ; Raw resident bank, loaded only in acts that currently use either enemy.
