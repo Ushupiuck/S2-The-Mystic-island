@@ -44,8 +44,13 @@ def main():
 		raise AssertionError('Object pass did not finish')
 
 	def enemy_codes(name):
-		labels = ('PP_Anton', 'PP_Anton_Place', 'PP_Anton_Main') if name == 'Anton' else ('PP_'+name,)
+		labels = ('Wanderer', 'Wanderer_Place', 'Wanderer_Patrol') if name == 'Anton' else ('PP_'+name,)
 		return {g.s[label] for label in labels}
+
+	def spawn_enemy(name, x, y, variant=0):
+		if name == 'Anton':
+			return spawn(g, 'Wanderer', x, y, 0x81 if variant else 1)
+		return spawn(g, 'PP_'+name, x, y, variant)
 
 	# Confirm actual VDP uploads, including the independent carrier bank.
 	for name in ENEMIES:
@@ -75,7 +80,7 @@ def main():
 			g.put('v_player2', 'code', 0)  # keep patrol fixtures free of CPU arrival
 			y = {'Anton':365, 'Mosqui':320, 'PataBata':300,
 				 'TagaTaga':384, 'Tamabboh':369}[name]
-			obj = spawn(g, 'PP_'+name, 480, y, variant)
+			obj = spawn_enemy(name, 480, y, variant)
 			rows = []
 			codes = enemy_codes(name)
 			for _ in range(400):
@@ -104,9 +109,9 @@ def main():
 			if name == 'Anton':
 				# A floor-level spawn can finish its fall during initialization.
 				# The separate high-drop cases below verify the gravity state.
-				assert g.s['PP_Anton_Main'] in {r['code'] for r in rows}
-				patrol = [r for r in rows if r['code'] == g.s['PP_Anton_Main']]
-				assert all(r['smoke'] == 0 for r in rows if r['code'] == g.s['PP_Anton_Place'])
+				assert g.s['Wanderer_Patrol'] in {r['code'] for r in rows}
+				patrol = [r for r in rows if r['code'] == g.s['Wanderer_Patrol']]
+				assert all(r['smoke'] == 0 for r in rows if r['code'] == g.s['Wanderer_Place'])
 				assert {1, 2, 3} <= {r['smoke'] for r in patrol}
 				step = 0x8000 if variant else 0x10000
 				speed = 0x80 if variant else 0x100
@@ -125,7 +130,7 @@ def main():
 	for variant in (0, 1):
 		g.restore(unit)
 		g.put('v_player2', 'code', 0)
-		obj = spawn(g, 'PP_Anton', 480, 250, variant)
+		obj = spawn_enemy('Anton', 480, 250, variant)
 		air = []
 		for _ in range(180):
 			advance()
@@ -134,7 +139,7 @@ def main():
 			assert g.get(obj, 'obX', 4) == 480 << 16, (variant, 'horizontal drift')
 			y = g.get(obj, 'obY', 4)
 			velocity = g.get(obj, 'obVelY', 2)
-			if code == g.s['PP_Anton_Main']:
+			if code == g.s['Wanderer_Patrol']:
 				assert not velocity and not (y & 0xFFFF), (variant, 'unclean landing')
 				break
 			air.append((y, velocity))
@@ -153,7 +158,7 @@ def main():
 			advance()
 			fields = (('obX', 4), ('obY', 4), ('obVelX', 2), ('obStatus', 1), ('code', 4))
 			expected = tuple(g.get(obj, field, size) for field,size in fields)
-			if expected[4] == g.s['PP_Anton_Main'] and expected[0] != x:
+			if expected[4] == g.s['Wanderer_Patrol'] and expected[0] != x:
 				g.restore(before)
 				g.put(obj, 'objoff_34', ((x>>16)-0x200)&0xFFFF, 2)
 				advance()
@@ -177,7 +182,7 @@ def main():
 			for flip in (0, 1):
 				g.restore(unit)
 				g.put('v_player2', 'code', 0)
-				obj = spawn(g, 'PP_'+name, 480, y, variant)
+				obj = spawn_enemy(name, 480, y, variant)
 				g.put(obj, 'obRender', flip)
 				g.put(obj, 'obStatus', flip)
 				codes = enemy_codes(name)
@@ -237,7 +242,7 @@ def main():
 	for name in ENEMIES:
 		for actor in ('v_player', 'v_player2'):
 			g.restore(unit)
-			obj = spawn(g, 'PP_'+name, 480, 384 if name == 'TagaTaga' else 350)
+			obj = spawn_enemy(name, 480, 384 if name == 'TagaTaga' else 350)
 			for _ in range(180):
 				g.run()
 				if g.get(obj, 'obColType') and (name != 'TagaTaga' or g.get(obj,'obY',2)<352):
@@ -272,7 +277,7 @@ def main():
 	records=(ROOT/'level/objects/LV0A_1.bin').read_bytes()
 	for i in range(len(records)//8-1):
 		x,y,oid,eras,sub=struct.unpack_from('>HHBBH',records,i*8)
-		if oid<0xB1:continue
+		if oid != 0x40 and oid < 0xB2:continue
 		g.restore(stage)
 		tag=g.placement_handle(i)
 		def visit(px):

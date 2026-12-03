@@ -7100,7 +7100,7 @@ Obj1A_Conf_HPZ:
 		include	"objects/Enemies/23 Buzz Bomber Missile.asm"
 		include	"objects/Enemies/2B Chopper.asm"
 		include	"objects/Enemies/2C Jaws.asm"
-		include	"objects/Enemies/40 Moto Bug.asm"
+		include	"objects/Enemies/40 - Wanderers.asm"
 		include	"objects/Enemies/42 Newtron.asm"
 		include	"objects/Enemies/4B Buzzer.asm"
 		include	"objects/Enemies/60 Caterkiller.asm"
@@ -7316,7 +7316,7 @@ Obj_Index:
 		dc.l Obj3D		; $3D - (S1) GHZ boss
 		dc.l PrisonCapsule		; $3E - Egg prison
 		dc.l ObjNull		; $3F - Empty
-		dc.l MotoBug		; $40 - (S1) Motobug from GHZ
+		dc.l Wanderer		; $40 - Motobug / Anton
 		dc.l ObjNull		; $41
 		dc.l Newtron		; $42 - (S1) Newtron from GHZ
 		dc.l ObjNull		; $43
@@ -7429,7 +7429,7 @@ Obj_Index:
 		dc.l Bomb		; $AE
 		dc.l SMZ_Button		; $AF
 		dc.l WheelCarrier		; $B0
-		dc.l PP_Anton		; $B1
+		dc.l ObjNull		; $B1 - free (Anton merged into $40)
 		dc.l PP_Mosqui		; $B2
 		dc.l PP_PataBata		; $B3
 		dc.l PP_TagaTaga		; $B4
@@ -12561,7 +12561,7 @@ Kospm_Crabmeat:	binclude	"art/moduled kosinski/Enemy Crabmeat.kospm"
 		include "objects/Scrap Madness/AB Teleporter.asm"
 		include "objects/Common/AF Button.asm"
 		include "objects/B0 Wheel Carrier.asm"
-		include "objects/Enemies/B1 PP Anton.asm"
+		; Anton code and mappings are included with Wanderers.
 		include "objects/Enemies/B2 PP Mosqui.asm"
 		include "objects/Enemies/B3 PP Pata-Bata.asm"
 		include "objects/Enemies/B4 PP Taga-Taga.asm"

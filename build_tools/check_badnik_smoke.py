@@ -95,7 +95,7 @@ def collision_checks(args):
 	s = n.s
 	obj = s['v_lvlobjspace']
 	cases = 0
-	for code, collision in (('MotoBug', 0xC), ('PP_Anton_Main', 0x12)):
+	for code, collision in (('Wanderer_Patrol', 0xC), ('Wanderer_Patrol', 0x12)):
 		# The fixture retains the real touch handler and isolates object motion.
 		n.cpu.mem_write(s[code], b'\x4e\x75')
 		for actor, flags, mode, attack in product(('v_player', 'v_player2'),
@@ -132,7 +132,7 @@ def collision_checks(args):
 	# The rolling census must count attachment bodies while skipping overlays.
 	for flags, expected in ((4, 1), (0x44, 0), (0x64, 1)):
 		n.start()
-		n.put(obj, 'code', s['MotoBug'])
+		n.put(obj, 'code', s['Wanderer_Patrol'])
 		n.put(obj, 'obColType', 0xC)
 		n.put(obj, 'obRender', flags)
 		n.write('Collision_response_list', 0xFFFF, 2)
@@ -151,8 +151,8 @@ def smoke_contact_checks(args):
 	smoke = frames(rom, s['Map_BadnikSmoke'], 4)
 	obj = s['v_lvlobjspace']
 	cases = 0
-	for code, collision, mapping, count in (('MotoBug', 0xC, 'Map_obj40', 3),
-			('PP_Anton_Main', 0x12, 'Map_PP_Anton', 4)):
+	for code, collision, mapping, count in (('Wanderer_Patrol', 0xC, 'Map_obj40', 3),
+			('Wanderer_Patrol', 0x12, 'Map_PP_Anton', 4)):
 		n.cpu.mem_write(s[code], b'\x4e\x75')  # Isolate motion, retain real contact code.
 		body = [piece for row in frames(rom, s[mapping], count) for piece in row]
 		body_radius = rom[s['Touch_Sizes']+(collision-1)*2]
@@ -210,6 +210,93 @@ def smoke_contact_checks(args):
 		no_player_damage=True, no_enemy_defeat_or_score=True)
 
 
+def patrol_checks(args):
+	"""Execute the shared constructor and patrol with exact prospective floor samples."""
+	n = Native(args.rom, args.listing)
+	s = n.s
+	obj = s['v_lvlobjspace']
+	sample = 0x3E0000
+	# Record the supplied integer X, then return the fixture's signed floor delta.
+	# D4 is preserved just as in the real ObjHitFloor2 ABI.
+	n.cpu.mem_write(s['ObjHitFloor2'], bytes.fromhex('3143') +
+		struct.pack('>H', s['obAngle']) + bytes.fromhex('3239') +
+		struct.pack('>I', sample) + bytes.fromhex('4E75'))
+	n.cpu.mem_write(s['MarkObjGone'], bytes.fromhex('4E75'))
+	def floor(delta):
+		n.cpu.mem_write(sample, struct.pack('>h', delta))
+	def run():
+		n.act(n.get(obj, 'code'), obj)
+	cases = 0
+	for subtype, flip, delta in product((0, 1, 0x81), (0, 1),
+			(-32, -16, -9, -8, -7, 0, 7, 8, 9, 11, 16, 32)):
+		n.start()
+		if subtype:
+			n.write('Current_Zone', 0xA)
+		x, y = 0x02564000, 0x00C08000
+		for field, value, size in (
+			('code', s['Wanderer'], 4), ('obSubtype', subtype, 2),
+			('obX', x, 4), ('obY', y, 4),
+			('obStatus', flip, 1), ('obRender', flip, 1)):
+			n.put(obj, field, value, size)
+		floor(-1)
+		run()
+		assert n.get(obj, 'obX', 4) == x
+		assert n.get(obj, 'obY', 4) == (y & 0xFFFF0000) - 0x10000
+		assert n.get(obj, 'obVelY', 2) == 0
+		assert n.get(obj, 'obColType') == (0x12 if subtype else 0xC)
+		assert n.get(obj, 'attached_frame') == 0
+		assert n.get(obj, 'attached_gfx', 2) == s['ArtTile_PP_BadnikSmoke' if subtype else 'ArtTile_BadnikSmoke']
+		if not subtype:
+			assert n.get(obj, 'code') == s['Wanderer_Start']
+			run()
+		assert n.get(obj, 'code') == s['Wanderer_Patrol']
+		speed = (0x80 if subtype == 0x81 else 0x100) * (1 if flip else -1)
+		assert n.get(obj, 'obVelX', 2) == speed & 0xFFFF
+		assert n.get(obj, 'obAnim') == (1 if subtype in (0, 0x81) else 0)
+		y = n.get(obj, 'obY', 4)
+		floor(delta)
+		run()
+		proposed = x + (speed << 8)
+		assert n.get(obj, 'obAngle', 2) == proposed >> 16
+		if -8 <= delta <= 8:
+			assert n.get(obj, 'obX', 4) == proposed
+			assert n.get(obj, 'obY', 4) == y + (delta << 16)
+			assert n.get(obj, 'code') == s['Wanderer_Patrol']
+			assert n.get(obj, 'obVelX', 2) == speed & 0xFFFF
+			assert n.get(obj, 'obStatus') & 1 == flip
+		else:
+			assert n.get(obj, 'obX', 4) == x and n.get(obj, 'obY', 4) == y
+			if subtype:
+				assert n.get(obj, 'code') == s['Wanderer_Patrol']
+				assert n.get(obj, 'obVelX', 2) == (-speed) & 0xFFFF
+				assert n.get(obj, 'obStatus') & 1 == flip ^ 1
+			else:
+				assert n.get(obj, 'code') == s['Wanderer_Pause']
+				assert n.get(obj, 'objoff_34', 2) == 59
+				assert n.get(obj, 'obVelX', 2) == 0
+				for _ in range(59):
+					run()
+					assert n.get(obj, 'code') == s['Wanderer_Pause']
+					assert n.get(obj, 'attached_frame') == 0
+					assert n.get(obj, 'obX', 4) == x and n.get(obj, 'obY', 4) == y
+				run()
+				assert n.get(obj, 'code') == s['Wanderer_Patrol']
+				assert n.get(obj, 'obVelX', 2) == (-speed) & 0xFFFF
+				assert n.get(obj, 'obStatus') & 1 == flip ^ 1
+				assert n.get(obj, 'obX', 4) == x and n.get(obj, 'obY', 4) == y
+		assert n.get(obj, 'obRender') & 1 == n.get(obj, 'obStatus') & 1
+		assert n.get(obj, 'attached_frame') in (1, 2, 3)
+		cases += 1
+	for subtype in (2, 3, 0x80, 0x82, 0x100, 0xFFFF):
+		n.start()
+		n.put(obj, 'code', s['Wanderer'])
+		n.put(obj, 'obSubtype', subtype)
+		run()
+		assert not n.get(obj, 'code'), subtype
+	return dict(patrol_cases=cases, invalid_subtypes=6, rejected_steps_preserve_xy=True,
+		motobug_pause_updates=60, anton_immediate_turn=True)
+
+
 def game_checks(args):
 	"""Use actual act loads, enemy constructors and linked VDP sprites."""
 	from check_companion_followup import isolate, spawn
@@ -247,22 +334,20 @@ def game_checks(args):
 					break
 			return rows
 
-		for zone, code, x, radius in ((0, 'MotoBug', 0x620, 14), (0xA, 'PP_Anton', 480, 19)):
+		for zone, name, subtype, x, radius in ((0, 'Motobug', 0, 0x620, 14), (0xA, 'Anton', 1, 480, 19)):
 			g.restore(stages[zone])
 			floor, _ = floor_surface(g, x, 0, 2048)
 			seek(g, x, floor-radius)
 			isolate(g)
 			capacity = g.placement_capacity()
 			g.placement_write(0, int.from_bytes(b'\x80'*capacity, 'big'), capacity)
-			obj = spawn(g, code, x, floor-radius+1)
+			obj = spawn(g, 'Wanderer', x, floor-radius+1, subtype)
 			g.run(24)
 			assert g.get(obj, 'obRender') & 0x60 == 0x60
-			if code == 'MotoBug':
-				assert g.get(obj, 'obRoutine') == 2
-				g.put(obj, 'ob2ndRout', 2)
+			assert g.get(obj, 'code') in {g.s['Wanderer_Patrol'], g.s['Wanderer_Pause']}
+			if not subtype:
+				g.put(obj, 'code', g.s['Wanderer_Patrol'])
 				g.put(obj, 'obAnim', 1)
-			else:
-				assert g.get(obj, 'code') == g.s['PP_Anton_Main']
 			g.put(obj, 'obVelX', 0, 2)
 			unit = g.save()
 			bank = g.get(obj, 'attached_gfx', 2)
@@ -274,19 +359,17 @@ def game_checks(args):
 				seen = set()
 				for _ in range(64):
 					g.run()
-					assert not g.read('v_errortype'), (code, flip)
+					assert not g.read('v_errortype'), (name, flip)
 					for _, size_link, tile, _ in hardware():
 						if bank <= tile & 2047 < bank+3:
-							assert size_link >> 8 == 0 and tile >> 11 & 3 == flip, (code, flip, tile)
+							assert size_link >> 8 == 0 and tile >> 11 & 3 == flip, (name, flip, tile)
 							seen.add((tile & 2047)-bank)
-				assert seen == {0, 1, 2}, (code, flip, seen)
-				poses.append((code, flip))
-				g.video.save(output/f'{code}-flip-{flip}.png')
-			if code == 'MotoBug':
+				assert seen == {0, 1, 2}, (name, flip, seen)
+				poses.append((name, flip))
+				g.video.save(output/f'{name}-flip-{flip}.png')
+			if not subtype:
 				g.restore(unit)
-				g.put(obj, 'ob2ndRout', 0)
-				g.put(obj, 'obAnim', 0)
-				g.put(obj, 'objoff_34', 0x7FFF, 2)
+				g.put(obj, 'code', g.s['Wanderer_StopMoving'])  # use the real pause transition
 				g.run(12)
 				assert g.get(obj, 'attached_frame') == 0 and g.get(obj, 'BadnikSmoke_phase') == 0
 				assert not any(bank <= tile & 2047 < bank+3 for _, _, tile, _ in hardware())
@@ -306,7 +389,7 @@ def main():
 	p.add_argument('--pal', action='store_true')
 	args = p.parse_args()
 	report = dict(renderer=attachment_checks(args), collision=collision_checks(args),
-		smoke_contact=smoke_contact_checks(args))
+		smoke_contact=smoke_contact_checks(args), patrol=patrol_checks(args))
 	if args.core:
 		report['game'] = game_checks(args)
 	args.output.parent.mkdir(parents=True, exist_ok=True)
