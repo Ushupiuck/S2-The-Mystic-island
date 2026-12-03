@@ -228,7 +228,12 @@ The Act-1 sprite atlas occupies `$26D-$449`; the complete 41-tile Bomb bank
 follows at `$44A-$472`, leaving five tiles before the reused morphing bank at
 `$478`. Each act selects seven primary Moduled Kosinski+
 banks: 165 tiles shared between acts (crusher/floor, Mecha-Bu, time-post heads
-and generator), plus three private ranges. Act 1 has 312 private tiles and
+and generator), plus three private ranges. All four era headers select the
+same primary list for a given act. Act 1 queues five invariant banks and one
+saw/seesaw variant; Act 2 queues six invariant banks. Both then select one
+shared generator variant in `LoadLevelPrimaryPLC`. The mutually exclusive
+supplements occupy identical VRAM destinations; the default is not uploaded
+before its alternative. Act 1 has 312 private tiles and
 Act 2 has 261, retaining the common address footprint with gaps. Twin Walker
 streams its 17 tiles into the Act-1 propeller window when needed. Past uses
 the separate generator bank; Act-1 Good Future selects its own saw/seesaw bank.
@@ -382,7 +387,9 @@ background dimensions stay intact. Ordinary acts keep all 32 foreground rows.
 `_inc/Pattern Load Cues.asm` contains the pointer table, IDs, and separate
 Nemesis Main/Extra lists for all 64 acts, including starter slots.
 Each has an independent **unsigned-byte** ID; IDs above `$7F` are valid.
-The four `LevelHeaders*.asm` tables choose act IDs independently.
+The four `LevelHeaders*.asm` tables choose act IDs independently, but reuse
+the same IDs when the art list is shared. MMZ's typed primary lists and
+small timezone-specific supplements live in the Kosinski+ section.
 
 Edit the desired act's `plcm ArtLabel, ArtTile_Destination` entries directly.
 Each list follows the ordinary count/entries/end-label format; `plccheck`

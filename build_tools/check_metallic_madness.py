@@ -56,10 +56,11 @@ def native(args):
 		assert parts[2]>>24==n.s['palid_MMZ1_'+key]
 		# Follow the live header's unsigned IDs and typed PLC index, including
 		# the two era overlays; a nearby unused list is not sufficient evidence.
+		assert parts[0]>>24==n.s['plcid_LVF1_Main']
 		base=n.s['ArtLoadCues'];flag=n.s['PLCKos_IndexFlag']
 		entry=struct.unpack_from('>H',rom,base+(parts[0]>>24)*2)[0]
-		assert entry&flag
-		plc=base+(entry&~flag)
+		assert entry&flag;plc=base+(entry&~flag)
+		assert struct.unpack_from('>h',rom,plc)[0]+1==5
 		expected=[(n.s[label],n.s[tile]*32) for label,tile in (
 			('Kospm_MMZ1_Platforms','ArtTile_MMZ_Atlas'),('Kospm_MMZ_CrusherFloor','ArtTile_MMZ_CrusherFloor'),
 			('Kospm_MMZ1_SawsSeesawGoodFuture' if era==2 else 'Kospm_MMZ1_SawsSeesaw','ArtTile_MMZ_Saw'),
@@ -67,8 +68,16 @@ def native(args):
 			('Kospm_MMZ_TimePostHeads','ArtTile_TimePostHeads'),
 			('Kospm_MMZ_GeneratorPast' if era==1 else 'Kospm_MMZ_Generator','ArtTile_MMZ_Generator'))]
 		expected[4]=(expected[4][0],(n.s['ArtTile_MMZ_Atlas']+318)*32)
-		count=struct.unpack_from('>h',rom,plc)[0]+1
-		assert [struct.unpack_from('>IH',rom,plc+2+i*6) for i in range(count)]==expected,(era,'primary PLC')
+		# Exercise the actual title-card routine, not just the common list.
+		queue=n.s['v_plc_buffer']&0xffffff
+		n.cpu.mem_write(queue,bytes(16*6))
+		n.act('LoadLevelPrimaryPLC')
+		actual=[struct.unpack_from('>IH',n.cpu.mem_read(queue+i*6,6)) for i in range(8)]
+		tag=1<<n.s['PLCKos_SourceBit']
+		assert all(source&tag for source,_ in actual[:7])
+		assert sorted((source&0xffffff,dest) for source,dest in actual[:7])==sorted(expected),(era,'primary PLC')
+		assert actual[7]==(0,0)
+		assert 7+n.s['ActPLC_Main_Reserve']<=16
 		assert parts[1]>>24==n.s['plcid_LVF1_Extra']
 		n.act('LoadCollisionIndexes')
 		assert n.read('v_colladdr1',4)==n.s['Col_MMZ1_'+key]

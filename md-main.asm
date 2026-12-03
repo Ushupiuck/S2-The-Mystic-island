@@ -2335,11 +2335,7 @@ Level_NoMusicFade:
 		tst.w	(f_demo).w	; are we on an ending demo?
 		bmi.s	Level_ClrRam	; if so, branch
 		disable_ints
-		bsr.w	GetLevelArtHeader
-		moveq	#0,d0
-		move.b	(a2),d0		; primary PLC for this timezone and act
-		beq.s	loc_3BB0
-		bsr.w	LoadPLC
+		bsr.w	LoadLevelPrimaryPLC
 
 loc_3BB0:
 		moveq	#plcid_Main2,d0
@@ -3156,10 +3152,45 @@ LoadRingFrame:
 
 ; ---------------------------------------------------------------------------
 ; ||||||||||||||| S U B R O U T I N E |||||||||||||||||||||||||||||||||||||||
-; Return the current timezone/zone/act's LevelArtPointers entry in a2.
-; Shared by the title-card primary PLC load and LoadZone; destroys d0-d1.
+; Queue the primary act list and its mutually exclusive MMZ supplements.
 ; Current_Timezone: 0 = Present, 1 = Past, 2 = Good Future, 3 = Bad Future.
+; Both MMZ acts submit exactly seven requests; no default art is overwritten.
 
+LoadLevelPrimaryPLC:
+		bsr.s	GetLevelArtHeader
+		moveq	#0,d0
+		move.b	(a2),d0		; shared primary PLC for the selected act
+		beq.s	.variants
+		bsr.w	LoadPLC
+.variants:
+		move.w	(Current_ZoneAndAct).w,d0
+		subi.w	#id_MMZ<<8,d0
+		cmpi.w	#1,d0
+		bhi.s	.return		; MMZ acts 1-2 only
+		tst.w	d0
+		bne.s	.generator
+		move.w	#plcid_MMZ1_Saw,d0
+	if	TimeTravel=1
+		cmpi.b	#2,(Current_Timezone).w
+		bne.s	.saw
+		move.w	#plcid_MMZ1_SawGF,d0
+.saw:
+	endif
+		bsr.w	LoadPLC
+.generator:
+		move.w	#plcid_MMZ_Generator,d0
+	if	TimeTravel=1
+		cmpi.b	#1,(Current_Timezone).w
+		bne.s	.load
+		move.w	#plcid_MMZ_GeneratorPast,d0
+.load:
+	endif
+		bra.w	LoadPLC
+.return:
+		rts
+
+; Return the current timezone/zone/act's LevelArtPointers entry in a2.
+; Destroys d0-d1.
 GetLevelArtHeader:
 		move.w	(Current_ZoneAndAct).w,d0
 		ror.b	#2,d0

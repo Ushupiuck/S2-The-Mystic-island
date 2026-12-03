@@ -50,15 +50,26 @@ def native(a):
 		parts=struct.unpack_from('>3I',rom,at)
 		assert [v&0xffffff for v in parts]==[n.s[p+key] for p in ('Kosp_MMZ2_','Map16_MMZ2_','Map128_MMZ2_')]
 		assert parts[2]>>24==n.s['palid_MMZ2_'+key]
-		base=n.s['ArtLoadCues'];entry=struct.unpack_from('>H',rom,base+(parts[0]>>24)*2)[0]
-		assert entry&n.s['PLCKos_IndexFlag'];plc=base+(entry&~n.s['PLCKos_IndexFlag'])
-		count=struct.unpack_from('>h',rom,plc)[0]+1
+		assert parts[0]>>24==n.s['plcid_LVF2_Main']
+		base=n.s['ArtLoadCues'];flag=n.s['PLCKos_IndexFlag']
+		entry=struct.unpack_from('>H',rom,base+(parts[0]>>24)*2)[0]
+		assert entry&flag;plc=base+(entry&~flag)
+		assert struct.unpack_from('>h',rom,plc)[0]+1==6
 		expected=[(n.s[label],(n.s['ArtTile_MMZ_Atlas']+offset)*32) for label,offset in (
 			('Kospm_MMZ2_EmittersDoors',0),('Kospm_MMZ_CrusherFloor',38),('Kospm_MMZ2_BombCrushers',110),
 			('Kospm_MMZ_MechaBu',270),('Kospm_MMZ2_DangoDoors',318),('Kospm_MMZ_TimePostHeads',432),
 			('Kospm_MMZ_GeneratorPast' if era==1 else 'Kospm_MMZ_Generator',454))]
-		assert [struct.unpack_from('>IH',rom,plc+2+i*6) for i in range(count)]==expected
-		assert count+n.s['ActPLC_Main_Reserve']<=16
+		# Exercise the actual title-card routine, not just the common list.
+		queue=n.s['v_plc_buffer']&0xffffff
+		n.cpu.mem_write(queue,bytes(16*6))
+		n.act('LoadLevelPrimaryPLC')
+		actual=[struct.unpack_from('>IH',n.cpu.mem_read(queue+i*6,6)) for i in range(8)]
+		tag=1<<n.s['PLCKos_SourceBit']
+		assert all(source&tag for source,_ in actual[:7])
+		assert sorted((source&0xffffff,dest) for source,dest in actual[:7])==sorted(expected),(era,'primary PLC')
+		assert actual[7]==(0,0)
+		assert 7+n.s['ActPLC_Main_Reserve']<=16
+		assert parts[1]>>24==n.s['plcid_LVF2_Extra']
 		n.act('LoadCollisionIndexes');assert n.read('v_colladdr1',4)==n.s['Col_MMZ2_'+key]
 		selectors=rows(era==1);assert len(selectors)==64
 		for x in (0,1,15,16,127,128,1023,4095,5121,6000,7831):

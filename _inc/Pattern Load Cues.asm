@@ -228,11 +228,12 @@ ActLoadCues_End:
 		if ActLoadCues_End-ActLoadCues<>LevelActCount*4
 			fatal "Act PLC index must contain Main and Extra for every act"
 		endif
-; Era-specific primary lists follow the fixed Main/Extra act index.
-ptr_PLC_MMZ1_Past:	dc.w PLCKosM_MMZ1_Past-ArtLoadCues+PLCKos_IndexFlag
-ptr_PLC_MMZ1_GoodFuture:	dc.w PLCKosM_MMZ1_GoodFuture-ArtLoadCues+PLCKos_IndexFlag
-ptr_PLC_MMZ2_Past:	dc.w PLCKosM_MMZ2_Past-ArtLoadCues+PLCKos_IndexFlag
-ptr_PLC_MMZ2_BadFuture:	dc.w PLCKosM_MMZ2_BadFuture-ArtLoadCues+PLCKos_IndexFlag
+; MMZ primary-list supplements: select exactly one saw and one generator
+; bank where applicable. Each variant uses the same VRAM destination.
+ptr_PLC_MMZ1_Saw:	dc.w PLCKosM_MMZ1_Saw-ArtLoadCues+PLCKos_IndexFlag
+ptr_PLC_MMZ1_SawGF:	dc.w PLCKosM_MMZ1_SawGF-ArtLoadCues+PLCKos_IndexFlag
+ptr_PLC_MMZ_Generator:	dc.w PLCKosM_MMZ_Generator-ArtLoadCues+PLCKos_IndexFlag
+ptr_PLC_MMZ_GeneratorPast:	dc.w PLCKosM_MMZ_GeneratorPast-ArtLoadCues+PLCKos_IndexFlag
 ArtLoadCues_End:
 		if (ArtLoadCues_End-ArtLoadCues)/2>$100
 			fatal "PLC IDs no longer fit level-header bytes"
@@ -1407,10 +1408,10 @@ plcid_LVE4_Main:	equ (ptr_PLC_LVE4_Main-ArtLoadCues)/2
 plcid_LVE4_Extra:	equ (ptr_PLC_LVE4_Extra-ArtLoadCues)/2
 ; ---------------------------------------------------------------------------
 ; Level slot $0F: Level 0F
-plcid_MMZ2_Past:	equ (ptr_PLC_MMZ2_Past-ArtLoadCues)/2
-plcid_MMZ2_BadFuture:	equ (ptr_PLC_MMZ2_BadFuture-ArtLoadCues)/2
-plcid_MMZ1_Past:	equ (ptr_PLC_MMZ1_Past-ArtLoadCues)/2
-plcid_MMZ1_GoodFuture:	equ (ptr_PLC_MMZ1_GoodFuture-ArtLoadCues)/2
+plcid_MMZ1_Saw:	equ (ptr_PLC_MMZ1_Saw-ArtLoadCues)/2
+plcid_MMZ1_SawGF:	equ (ptr_PLC_MMZ1_SawGF-ArtLoadCues)/2
+plcid_MMZ_Generator:	equ (ptr_PLC_MMZ_Generator-ArtLoadCues)/2
+plcid_MMZ_GeneratorPast:	equ (ptr_PLC_MMZ_GeneratorPast-ArtLoadCues)/2
 plcid_LVF1_Main:	equ (ptr_PLC_LVF1_Main-ArtLoadCues)/2
 plcid_LVF1_Extra:	equ (ptr_PLC_LVF1_Extra-ArtLoadCues)/2
 plcid_LVF2_Main:	equ (ptr_PLC_LVF2_Main-ArtLoadCues)/2
@@ -1998,40 +1999,24 @@ PLCKosM_LVE4: dc.w -1
 ; LV0F - Metallic Madness Zone
 ; ---------------------------------------------------------------------------
 ; Act 1
-; All lists stay directly editable. Seven banks store common art once; each
-; act fills the same three private ranges. Small Bomb has a separate complete
-; module in the act list, in the free space after the 477-tile MMZ bank.
-PLC_LVF1_Main:
-PLCKosM_MMZ1_Present:	plrKosMlistheader
+; The primary lists contain only era-invariant banks. LoadLevelPrimaryPLC
+; selects the remaining banks before the shared title-card requests.
+PLC_LVF1_Main:	plrKosMlistheader
 		plreqKosM ArtTile_MMZ_Atlas,Kospm_MMZ1_Platforms
 		plreqKosM ArtTile_MMZ_CrusherFloor,Kospm_MMZ_CrusherFloor
-		plreqKosM ArtTile_MMZ_Saw,Kospm_MMZ1_SawsSeesaw
 		plreqKosM ArtTile_MMZ_MechaBu,Kospm_MMZ_MechaBu
 		plreqKosM ArtTile_MMZ_Atlas+318,Kospm_MMZ1_Enemies
 		plreqKosM ArtTile_TimePostHeads,Kospm_MMZ_TimePostHeads
-		plreqKosM ArtTile_MMZ_Generator,Kospm_MMZ_Generator
-PLCKosM_MMZ1_Present_End:
 PLC_LVF1_Main_End:
 
-PLCKosM_MMZ1_Past:	plrKosMlistheader
-		plreqKosM ArtTile_MMZ_Atlas,Kospm_MMZ1_Platforms
-		plreqKosM ArtTile_MMZ_CrusherFloor,Kospm_MMZ_CrusherFloor
+; Saw/seesaw variants (same VRAM range; never loaded together).
+PLCKosM_MMZ1_Saw:	plrKosMlistheader
 		plreqKosM ArtTile_MMZ_Saw,Kospm_MMZ1_SawsSeesaw
-		plreqKosM ArtTile_MMZ_MechaBu,Kospm_MMZ_MechaBu
-		plreqKosM ArtTile_MMZ_Atlas+318,Kospm_MMZ1_Enemies
-		plreqKosM ArtTile_TimePostHeads,Kospm_MMZ_TimePostHeads
-		plreqKosM ArtTile_MMZ_Generator,Kospm_MMZ_GeneratorPast
-PLCKosM_MMZ1_Past_End:
+PLCKosM_MMZ1_Saw_End:
 
-PLCKosM_MMZ1_GoodFuture:	plrKosMlistheader
-		plreqKosM ArtTile_MMZ_Atlas,Kospm_MMZ1_Platforms
-		plreqKosM ArtTile_MMZ_CrusherFloor,Kospm_MMZ_CrusherFloor
+PLCKosM_MMZ1_SawGF:	plrKosMlistheader
 		plreqKosM ArtTile_MMZ_Saw,Kospm_MMZ1_SawsSeesawGoodFuture
-		plreqKosM ArtTile_MMZ_MechaBu,Kospm_MMZ_MechaBu
-		plreqKosM ArtTile_MMZ_Atlas+318,Kospm_MMZ1_Enemies
-		plreqKosM ArtTile_TimePostHeads,Kospm_MMZ_TimePostHeads
-		plreqKosM ArtTile_MMZ_Generator,Kospm_MMZ_Generator
-PLCKosM_MMZ1_GoodFuture_End:
+PLCKosM_MMZ1_SawGF_End:
 
 PLCKosM_LVF1:	plrKosMlistheader
 		plreqKosM ArtTile_Bomb_MMZ,Kospm_Bomb
@@ -2039,41 +2024,28 @@ PLCKosM_LVF1_End:
 
 ; ---------------------------------------------------------------------------
 ; Act 2
-PLC_LVF2_Main:
-PLCKosM_MMZ2_Present:	plrKosMlistheader
+PLC_LVF2_Main:	plrKosMlistheader
 		plreqKosM ArtTile_MMZ_Atlas,Kospm_MMZ2_EmittersDoors
 		plreqKosM ArtTile_MMZ_CrusherFloor,Kospm_MMZ_CrusherFloor
 		plreqKosM ArtTile_MMZ_Saw,Kospm_MMZ2_BombCrushers
 		plreqKosM ArtTile_MMZ_MechaBu,Kospm_MMZ_MechaBu
 		plreqKosM ArtTile_MMZ_Atlas+318,Kospm_MMZ2_DangoDoors
 		plreqKosM ArtTile_TimePostHeads,Kospm_MMZ_TimePostHeads
-		plreqKosM ArtTile_MMZ_Generator,Kospm_MMZ_Generator
-PLCKosM_MMZ2_Present_End:
 PLC_LVF2_Main_End:
-
-PLCKosM_MMZ2_Past:	plrKosMlistheader
-		plreqKosM ArtTile_MMZ_Atlas,Kospm_MMZ2_EmittersDoors
-		plreqKosM ArtTile_MMZ_CrusherFloor,Kospm_MMZ_CrusherFloor
-		plreqKosM ArtTile_MMZ_Saw,Kospm_MMZ2_BombCrushers
-		plreqKosM ArtTile_MMZ_MechaBu,Kospm_MMZ_MechaBu
-		plreqKosM ArtTile_MMZ_Atlas+318,Kospm_MMZ2_DangoDoors
-		plreqKosM ArtTile_TimePostHeads,Kospm_MMZ_TimePostHeads
-		plreqKosM ArtTile_MMZ_Generator,Kospm_MMZ_GeneratorPast
-PLCKosM_MMZ2_Past_End:
-
-PLCKosM_MMZ2_BadFuture:	plrKosMlistheader
-		plreqKosM ArtTile_MMZ_Atlas,Kospm_MMZ2_EmittersDoors
-		plreqKosM ArtTile_MMZ_CrusherFloor,Kospm_MMZ_CrusherFloor
-		plreqKosM ArtTile_MMZ_Saw,Kospm_MMZ2_BombCrushers
-		plreqKosM ArtTile_MMZ_MechaBu,Kospm_MMZ_MechaBu
-		plreqKosM ArtTile_MMZ_Atlas+318,Kospm_MMZ2_DangoDoors
-		plreqKosM ArtTile_TimePostHeads,Kospm_MMZ_TimePostHeads
-		plreqKosM ArtTile_MMZ_Generator,Kospm_MMZ_Generator
-PLCKosM_MMZ2_BadFuture_End:
 
 PLCKosM_LVF2:	plrKosMlistheader
 		plreqKosM ArtTile_Bomb_MMZ,Kospm_Bomb
 PLCKosM_LVF2_End:
+
+; ---------------------------------------------------------------------------
+; Acts 1-2 shared timezone-specific generator bank.
+PLCKosM_MMZ_Generator:	plrKosMlistheader
+		plreqKosM ArtTile_MMZ_Generator,Kospm_MMZ_Generator
+PLCKosM_MMZ_Generator_End:
+
+PLCKosM_MMZ_GeneratorPast:	plrKosMlistheader
+		plreqKosM ArtTile_MMZ_Generator,Kospm_MMZ_GeneratorPast
+PLCKosM_MMZ_GeneratorPast_End:
 
 ; ---------------------------------------------------------------------------
 ; Act 3
