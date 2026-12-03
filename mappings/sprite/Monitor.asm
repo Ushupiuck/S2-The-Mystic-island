@@ -3,7 +3,7 @@
 Map_Obj26:
 	dc.w Map_Monitor_Body-Map_Obj26
 	dc.w Map_Monitor_Slot0Icon-Map_Obj26
-	dc.w Map_Monitor_Slot0Rings-Map_Obj26
+	dc.w Map_Monitor_Slot0Icon-Map_Obj26
 	dc.w Map_Monitor_Slot0Icon-Map_Obj26
 	dc.w Map_Monitor_Slot0Icon-Map_Obj26
 	dc.w Map_Monitor_Slot0Icon-Map_Obj26
@@ -16,7 +16,7 @@ Map_Obj26:
 Map_MonitorSlot1:
 	dc.w Map_Monitor_Body-Map_MonitorSlot1
 	dc.w Map_Monitor_Slot1Icon-Map_MonitorSlot1
-	dc.w Map_Monitor_Slot1Rings-Map_MonitorSlot1
+	dc.w Map_Monitor_Slot1Icon-Map_MonitorSlot1
 	dc.w Map_Monitor_Slot1Icon-Map_MonitorSlot1
 	dc.w Map_Monitor_Slot1Icon-Map_MonitorSlot1
 	dc.w Map_Monitor_Slot1Icon-Map_MonitorSlot1
@@ -29,7 +29,7 @@ Map_MonitorSlot1:
 Map_MonitorSlot2:
 	dc.w Map_Monitor_Body-Map_MonitorSlot2
 	dc.w Map_Monitor_Slot2Icon-Map_MonitorSlot2
-	dc.w Map_Monitor_Slot2Rings-Map_MonitorSlot2
+	dc.w Map_Monitor_Slot2Icon-Map_MonitorSlot2
 	dc.w Map_Monitor_Slot2Icon-Map_MonitorSlot2
 	dc.w Map_Monitor_Slot2Icon-Map_MonitorSlot2
 	dc.w Map_Monitor_Slot2Icon-Map_MonitorSlot2
@@ -42,7 +42,7 @@ Map_MonitorSlot2:
 Map_MonitorSlot3:
 	dc.w Map_Monitor_Body-Map_MonitorSlot3
 	dc.w Map_Monitor_Slot3Icon-Map_MonitorSlot3
-	dc.w Map_Monitor_Slot3Rings-Map_MonitorSlot3
+	dc.w Map_Monitor_Slot3Icon-Map_MonitorSlot3
 	dc.w Map_Monitor_Slot3Icon-Map_MonitorSlot3
 	dc.w Map_Monitor_Slot3Icon-Map_MonitorSlot3
 	dc.w Map_Monitor_Slot3Icon-Map_MonitorSlot3
@@ -55,7 +55,7 @@ Map_MonitorSlot3:
 Map_MonitorHUD:
 	dc.w Map_Monitor_Body-Map_MonitorHUD
 	dc.w Map_Monitor_Slot0Icon-Map_MonitorHUD
-	dc.w Map_Monitor_Slot0Rings-Map_MonitorHUD
+	dc.w Map_Monitor_Slot0Icon-Map_MonitorHUD
 	dc.w Map_Monitor_Slot0Icon-Map_MonitorHUD
 	dc.w Map_Monitor_Slot0Icon-Map_MonitorHUD
 	dc.w Map_Monitor_Slot0Icon-Map_MonitorHUD
@@ -73,11 +73,6 @@ Map_Monitor_Slot0Icon:	dc.w 2
 	dc.w $0018,-8
 	dc.b -17,$0F
 	dc.w $0000,-16
-Map_Monitor_Slot0Rings:	dc.w 2
-	dc.b -11,$05
-	dc.w $2018,-8
-	dc.b -17,$0F
-	dc.w $0000,-16
 Map_Monitor_Broken:	dc.w 1
 	dc.b -1,$0D
 	dc.w $0010,-16
@@ -86,29 +81,14 @@ Map_Monitor_Slot1Icon:	dc.w 2
 	dc.w $001C,-8
 	dc.b -17,$0F
 	dc.w $0000,-16
-Map_Monitor_Slot1Rings:	dc.w 2
-	dc.b -11,$05
-	dc.w $201C,-8
-	dc.b -17,$0F
-	dc.w $0000,-16
 Map_Monitor_Slot2Icon:	dc.w 2
 	dc.b -11,$05
 	dc.w $0020,-8
 	dc.b -17,$0F
 	dc.w $0000,-16
-Map_Monitor_Slot2Rings:	dc.w 2
-	dc.b -11,$05
-	dc.w $2020,-8
-	dc.b -17,$0F
-	dc.w $0000,-16
 Map_Monitor_Slot3Icon:	dc.w 2
 	dc.b -11,$05
 	dc.w $0024,-8
-	dc.b -17,$0F
-	dc.w $0000,-16
-Map_Monitor_Slot3Rings:	dc.w 2
-	dc.b -11,$05
-	dc.w $2024,-8
 	dc.b -17,$0F
 	dc.w $0000,-16
 Map_Monitor_HUDLife:	dc.w 2

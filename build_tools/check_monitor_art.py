@@ -46,7 +46,7 @@ def native(args):
 					mapping=m.cpu.reg_read(UC_M68K_REG_A1)
 					row=frames(rom,mapping,12)[kind+1]
 					assert (row[0][2]+m.s['ArtTile_Monitor'])&2047==m.s['ArtTile_Monitor_Icons']+slot*4
-					assert row[0][2]&0x6000==(0x2000 if kind==1 else 0)
+					assert row[0][2]&0x6000==0
 					checks+=1
 				for kind in kinds:
 					assert load(kind) and not m.uploads;checks+=1

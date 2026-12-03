@@ -39,7 +39,7 @@ def runtime_mappings(tables):
 			if key not in shared:
 				name={0:'Body',11:'Broken'}.get(frame)
 				if slot==4 and frame in (9,10):name='HUDLife'
-				if name is None:name=f'Slot{slot}'+('Rings' if frame==2 else 'Icon')
+				if name is None:name=f'Slot{slot}Icon'
 				shared[key]='Map_Monitor_'+name
 			lines.append(f'\tdc.w {shared[key]}-{label}')
 	for row,label in shared.items():
@@ -70,7 +70,6 @@ def generate():
 			tile=24+kind*4 if slot==5 else 24+(slot%4)*4
 			if (slot==4 and kind>=8) or (slot==5 and kind==8):tile=(life-base)&2047
 			elif slot==5 and kind==9:tile=56
-			if kind==1:tile|=0x2000
 			rows.append([(-11,5,tile,-8),body])
 		rows.append([broken])
 		if slot==5:outputs['mappings/sprite/Monitor.bin']=mappings(rows)
