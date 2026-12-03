@@ -49,7 +49,7 @@ def main():
 
 	def spawn_enemy(name, x, y, variant=0):
 		if name == 'Anton':
-			return spawn(g, 'Wanderer', x, y, 0x81 if variant else 1)
+			return spawn(g, 'Wanderer', x, y, 0x80 if variant else 0)
 		return spawn(g, 'PP_'+name, x, y, variant)
 
 	# Confirm actual VDP uploads, including the independent carrier bank.

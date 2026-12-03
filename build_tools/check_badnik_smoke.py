@@ -237,10 +237,10 @@ def patrol_checks(args):
 	def run():
 		n.act(n.get(obj, 'code'), obj)
 	cases = 0
-	for subtype, flip, delta in product((0, 1, 0x81), (0, 1),
+	for subtype, flip, delta in product((1, 0, 0x80), (0, 1),
 			(-32, -16, -9, -8, -7, 0, 7, 8, 9, 11, 16, 32)):
 		n.start()
-		if subtype:
+		if subtype != 1:
 			n.write('Current_Zone', 0xA)
 		x, y = 0x02564000, 0x00C08000
 		for field, value, size in (
@@ -253,16 +253,16 @@ def patrol_checks(args):
 		assert n.get(obj, 'obX', 4) == x
 		assert n.get(obj, 'obY', 4) == (y & 0xFFFF0000) - 0x10000
 		assert n.get(obj, 'obVelY', 2) == 0
-		assert n.get(obj, 'obColType') == (0x12 if subtype else 0xC)
+		assert n.get(obj, 'obColType') == (0x12 if subtype != 1 else 0xC)
 		assert n.get(obj, 'attached_frame') == 0
-		assert n.get(obj, 'attached_gfx', 2) == s['ArtTile_PP_BadnikSmoke' if subtype else 'ArtTile_BadnikSmoke']
-		if not subtype:
+		assert n.get(obj, 'attached_gfx', 2) == s['ArtTile_PP_BadnikSmoke' if subtype != 1 else 'ArtTile_BadnikSmoke']
+		if subtype == 1:
 			assert n.get(obj, 'code') == s['Wanderer_Start']
 			run()
 		assert n.get(obj, 'code') == s['Wanderer_Patrol']
-		speed = (0x80 if subtype == 0x81 else 0x100) * (1 if flip else -1)
+		speed = (0x80 if subtype == 0x80 else 0x100) * (1 if flip else -1)
 		assert n.get(obj, 'obVelX', 2) == speed & 0xFFFF
-		assert n.get(obj, 'obAnim') == (1 if subtype in (0, 0x81) else 0)
+		assert n.get(obj, 'obAnim') == (1 if subtype in (1, 0x80) else 0)
 		y = n.get(obj, 'obY', 4)
 		floor(delta)
 		run()
@@ -276,7 +276,7 @@ def patrol_checks(args):
 			assert n.get(obj, 'obStatus') & 1 == flip
 		else:
 			assert n.get(obj, 'obX', 4) == x and n.get(obj, 'obY', 4) == y
-			if subtype:
+			if subtype != 1:
 				assert n.get(obj, 'code') == s['Wanderer_Patrol']
 				assert n.get(obj, 'obVelX', 2) == (-speed) & 0xFFFF
 				assert n.get(obj, 'obStatus') & 1 == flip ^ 1
@@ -308,7 +308,7 @@ def patrol_checks(args):
 		n.act('Wanderer_Animate', obj)
 		assert n.get(obj, 'attached_frame', 2) == 0x000B
 		assert n.get(obj, 'obRender') & 0x60 == 0
-	for subtype in (3, 0x80, 0x82, 0x100, 0xFFFF):
+	for subtype in (3, 0x81, 0x82, 0x100, 0xFFFF):
 		n.start()
 		n.put(obj, 'code', s['Wanderer'])
 		n.put(obj, 'obSubtype', subtype)
@@ -421,7 +421,7 @@ def game_checks(args):
 					break
 			return rows
 
-		for zone, name, subtype, x, radius in ((0, 'Motobug', 0, 0x620, 14), (0xA, 'Anton', 1, 480, 19)):
+		for zone, name, subtype, x, radius in ((0, 'Motobug', 1, 0x620, 14), (0xA, 'Anton', 0, 480, 19)):
 			g.restore(stages[zone])
 			floor, _ = floor_surface(g, x, 0, 2048)
 			seek(g, x, floor-radius)
@@ -432,7 +432,7 @@ def game_checks(args):
 			g.run(24)
 			assert g.get(obj, 'obRender') & 0x60 == 0x60
 			assert g.get(obj, 'code') in {g.s['Wanderer_Patrol'], g.s['Wanderer_Pause']}
-			if not subtype:
+			if subtype == 1:
 				g.put(obj, 'code', g.s['Wanderer_Patrol'])
 				g.put(obj, 'obAnim', 1)
 			g.put(obj, 'obVelX', 0, 2)
@@ -454,7 +454,7 @@ def game_checks(args):
 				assert seen == {0, 1, 2}, (name, flip, seen)
 				poses.append((name, flip))
 				g.video.save(output/f'{name}-flip-{flip}.png')
-			if not subtype:
+			if subtype == 1:
 				g.restore(unit)
 				g.put(obj, 'code', g.s['Wanderer_StopMoving'])  # use the real pause transition
 				g.run(12)

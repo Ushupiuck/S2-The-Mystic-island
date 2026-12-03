@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='utf-8'?>
-<ObjDef xmlns="http://www.sonicretro.org" Name="Wanderers (Anton)" Image="normal" DefaultSubtype="01" RememberState="true">
+<ObjDef xmlns="http://www.sonicretro.org" Name="Wanderers (Anton)" Image="normal" DefaultSubtype="00" RememberState="true">
   <Images>
     <ImageFromMappings id="normal">
       <ArtFile filename="../art/moduled kosinski/PP Anton.kospm" compression="KosinskiPlusM" />
@@ -15,11 +15,11 @@
     </ImageFromMappings>
   </Images>
   <Subtypes>
-    <Subtype id="01" name="Normal">
+    <Subtype id="00" name="Normal">
       <ImageRef image="normal" />
       <ImageRef image="smoke" />
     </Subtype>
-    <Subtype id="81" name="Damaged">
+    <Subtype id="80" name="Damaged">
       <ImageRef image="damaged" />
       <ImageRef image="smoke" />
     </Subtype>

@@ -1,7 +1,7 @@
 ; ---------------------------------------------------------------------------
 ; Object 40 - Wanderers
-; subtype $00 = Motobug (GHZ/EHZ)
-; subtype $01 = Anton (PP), $81 = damaged Anton (half speed)
+; subtype $00 = Anton (PP), $80 = damaged Anton (half speed)
+; subtype $01 = Motobug (GHZ/EHZ)
 ; subtype $02 = Yadrin (GHZ4 test bank; original palette line 1)
 ; Yadrin retains $CC contact response and has no smoke.
 ; It pauses on a rejected floor or wall; its wall probe is staggered over
@@ -11,14 +11,14 @@
 ; Stat table: map(4), animation(4), display H/W(2), gfx(2),
 ; terrain H/W(2), collision type/property(2).
 Wanderer_StatTable:
-		dc.l Map_obj40,Ani_MotoBug
-		dc.w (Map_obj40_height<<8)|sprite_bound($18,Map_obj40_width)
-		dc.w make_art_tile(ArtTile_Moto_Bug,0,0)
-		dc.w $0E08,$0C00
 		dc.l Map_PP_Anton,Ani_PP_Anton
 		dc.w (Map_PP_Anton_height<<8)|sprite_bound($18,Map_PP_Anton_width)
 		dc.w make_art_tile(ArtTile_PP_Anton,0,0)
 		dc.w $1318,$1200
+		dc.l Map_obj40,Ani_MotoBug
+		dc.w (Map_obj40_height<<8)|sprite_bound($18,Map_obj40_width)
+		dc.w make_art_tile(ArtTile_Moto_Bug,0,0)
+		dc.w $0E08,$0C00
 		dc.l Map_Yad,Ani_Yad
 		dc.w (Map_Yad_height<<8)|sprite_bound($14,Map_Yad_width)
 		dc.w make_art_tile(ArtTile_Yadrin,1,0)
@@ -27,9 +27,9 @@ Wanderer_StatTable:
 
 Wanderer:
 		move.w	obSubtype(a0),d0
-		cmpi.w	#$81,d0
+		cmpi.w	#$80,d0
 		bne.s	.kind
-		moveq	#1,d0
+		moveq	#0,d0
 .kind:
 		cmpi.w	#2,d0
 		bhi.w	DeleteObject		; reject unsupported subtypes before table access
@@ -85,8 +85,8 @@ Wanderer_Place:
 		add.w	d1,obY(a0)
 		clr.w	obYSub(a0)
 		clr.w	obVelY(a0)
-		btst	#0,obSubtype+1(a0)	; Anton starts immediately after landing
-		beq.s	.delayed
+		tst.b	obSubtype+1(a0)	; Anton ($00/$80) starts immediately
+		bgt.s	.delayed
 		move.l	#Wanderer_Patrol,code(a0)
 		bra.w	Wanderer_Display
 .delayed:
@@ -142,18 +142,16 @@ Wanderer_YadrinWall:
 		bmi.s	Wanderer_PauseSetup	; wall hit pauses, as in Sonic 1
 		bra.s	Wanderer_Animate
 
-Wanderer_InvalidTerrain:
-		btst	#0,obSubtype+1(a0)
-		bne.s	.anton
-		tst.w	obSubtype(a0)
-		bne.s	Wanderer_PauseSetup	; Yadrin does not have smoke state
-		bra.s	Wanderer_StopMoving
-.anton:
+Wanderer_TurnImmediately:
 		neg.w	obVelX(a0)		; Anton turns immediately
 		bchg	#0,obRender(a0)
 		bchg	#0,obStatus(a0)
 		bra.s	Wanderer_AnimateSmoke
 ; ===========================================================================
+Wanderer_InvalidTerrain:
+		cmpi.b	#1,obSubtype+1(a0)	; signed: Anton $80/$00 < Motobug $01 < Yadrin $02
+		blt.s	Wanderer_TurnImmediately
+		bgt.s	Wanderer_PauseSetup	; Yadrin has no smoke state
 Wanderer_StopMoving:
 		clr.w	attached_frame(a0)	; Motobug: hide smoke and reset phase
 Wanderer_PauseSetup:

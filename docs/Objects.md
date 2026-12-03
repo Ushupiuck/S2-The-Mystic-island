@@ -605,16 +605,18 @@ remain valid. Existence/deletion checks must access the full longword: the high
 byte of a live ROM pointer is usually zero. Test helpers' `layout_id` is only a
 reverse projection for fixtures.
 
-Experimental Anton (`$B1`) uses direct fall/patrol code pointers. Initial
-fall uses a `$38` gravity increment and Caterkiller's `$800` applied
-speed cap, without applying its initialized horizontal patrol speed. First
-floor penetration snaps Y to the surface, clears the Y fraction and speed,
-and starts patrol. Falling below the `$800` vertical period unloads the object
-instead of wrapping it to the top. Ground movement commits the proposed 16.16
-X only if its floor distance is in `-7..7`; otherwise it reverses immediately.
-The normal/damaged speeds remain `$100`/`$80`. There is no spawn-relative
-patrol limit or stored patrol origin: `MarkObjGone` uses current X and the
-placement manager's existing spawn-window check. Motobug is still separate.
+Wanderers (`$40`) share direct fall/patrol code pointers: Anton (`$00`,
+`$80` damaged), Motobug (`$01`), and Yadrin (`$02`). Initial fall uses a `$38`
+gravity increment and Caterkiller's `$800` applied speed cap, without applying
+horizontal patrol speed. First floor penetration snaps Y to the surface,
+clears the Y fraction and speed, and starts patrol immediately for Anton or on
+the following update for Motobug/Yadrin. Falling below the `$800` vertical
+period unloads the object instead of wrapping it to the top. Ground movement
+commits the proposed 16.16 X only if its floor distance is in `-8..8`.
+Anton reverses immediately; Motobug and Yadrin share a 60-update pause before
+reversing. Yadrin also uses a staggered wall check and has no smoke. Anton's
+normal/damaged speeds remain `$100`/`$80`. There is no spawn-relative patrol
+limit: `MarkObjGone` uses current X and the placement manager's spawn-window check.
 
 Snailbot's animation tails push `MarkObjGone(pc)` with `pea`,
 then branch to `AnimateSprite`; animation returns into the lifetime/display service.
