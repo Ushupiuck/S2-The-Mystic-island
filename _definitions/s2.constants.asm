@@ -1868,7 +1868,10 @@ ArtTile_Level:			equ $000
 ArtTile_Bomb:			equ $487 ; complete 41-tile resident bank, before junction gap
 
 
-ArtTile_Yadrin:			equ $47B
+ArtTile_Yadrin:			equ $47B ; 61 tiles, GHZ4 test bank ($47B-$4B7)
+	if ArtTile_Yadrin+$3D>ArtTile_Springs
+		fatal "Yadrin test art overlaps common springs."
+	endif
 ArtTile_Jaws:			equ $486
 ArtTile_Burrobot:		equ $4A6
 ArtTile_Basaran:		equ $385

@@ -308,14 +308,80 @@ def patrol_checks(args):
 		n.act('Wanderer_Animate', obj)
 		assert n.get(obj, 'attached_frame', 2) == 0x000B
 		assert n.get(obj, 'obRender') & 0x60 == 0
-	for subtype in (2, 3, 0x80, 0x82, 0x100, 0xFFFF):
+	for subtype in (3, 0x80, 0x82, 0x100, 0xFFFF):
 		n.start()
 		n.put(obj, 'code', s['Wanderer'])
 		n.put(obj, 'obSubtype', subtype)
 		run()
 		assert not n.get(obj, 'code'), subtype
-	return dict(patrol_cases=cases, invalid_subtypes=6, rejected_steps_preserve_xy=True,
+	return dict(patrol_cases=cases, invalid_subtypes=5, rejected_steps_preserve_xy=True,
 		motobug_pause_updates=60, anton_immediate_turn=True, smokeless_exit=True)
+
+
+def yadrin_checks(args):
+	"""Use the real shared wall scheduler with instrumented floor/wall results."""
+	from native_test_core import UC_M68K_REG_D7
+	n = Native(args.rom, args.listing)
+	s = n.s
+	obj = s['v_lvlobjspace']
+	sample = 0x3E0000
+	def stub(address, field, value_address):
+		n.cpu.mem_write(address, bytes.fromhex('3143') + struct.pack('>H', s[field]) +
+			bytes.fromhex('3239') + struct.pack('>I', value_address) + bytes.fromhex('4E75'))
+	stub(s['ObjHitFloor2'], 'obAngle', sample)
+	for label in ('ObjHitWallLeft', 'ObjHitWallRight'):
+		stub(s[label], 'objoff_36', sample+2)
+	n.cpu.mem_write(s['MarkObjGone'], bytes.fromhex('4E75'))
+	def run(slot):
+		n.act(n.get(obj, 'code'), obj, regs={UC_M68K_REG_D7: slot})
+	cases = 0
+	for flip, slot, tick, delta, wall in product(range(2), range(4), range(4),
+			(-16, -8, 0, 8, 16), (-1, 0)):
+		n.start()
+		n.write('Current_Zone', 0)
+		n.write('Current_Act', 3)
+		x, y = 0x02564000, 0x00C08000
+		for field, value, size in (('code', s['Wanderer'], 4), ('obSubtype', 2, 2),
+				('obX', x, 4), ('obY', y, 4), ('obStatus', flip, 1), ('obRender', flip, 1)):
+			n.put(obj, field, value, size)
+		n.cpu.mem_write(sample, struct.pack('>hh', -1, wall))
+		run(slot)
+		assert n.get(obj, 'obMap', 4) == s['Map_Yad']
+		assert n.get(obj, 'obGfx', 2) == s['ArtTile_Yadrin'] | 0x2000
+		assert n.get(obj, 'obColType') == 0xCC
+		assert n.get(obj, 'obHeight') == 17 and n.get(obj, 'obWidth') == 8
+		assert n.get(obj, 'obActWid') == 20 and n.get(obj, 'height_pixels') == 20
+		assert n.get(obj, 'obRender') & 0x60 == 0
+		assert n.get(obj, 'code') == s['Wanderer_Start']
+		run(slot)
+		assert n.get(obj, 'code') == s['Wanderer_Patrol']
+		y = n.get(obj, 'obY', 4)
+		n.put(obj, 'objoff_36', 0x7FFF, 2)  # sentinel: no wall probe yet
+		n.write('v_framecount', tick, 2)
+		n.cpu.mem_write(sample, struct.pack('>hh', delta, wall))
+		run(slot)
+		valid = -8 <= delta <= 8
+		checked = valid and (tick+slot) % 4 == 0
+		blocked = not valid or (checked and wall < 0)
+		step = 0x10000 if flip else -0x10000
+		assert n.get(obj, 'objoff_36', 2) == ((20 if flip else -21) & 0xFFFF if checked else 0x7FFF)
+		assert n.get(obj, 'obX', 4) == x + (step if valid else 0)
+		assert n.get(obj, 'obY', 4) == y + ((delta << 16) if valid else 0)
+		assert n.get(obj, 'code') == s['Wanderer_Pause' if blocked else 'Wanderer_Patrol']
+		assert n.get(obj, 'attached_map', 4) == 0 and n.get(obj, 'attached_frame', 2) == 0
+		if blocked:
+			assert n.get(obj, 'objoff_34', 2) == 59
+			for _ in range(59):
+				run(slot)
+				assert n.get(obj, 'code') == s['Wanderer_Pause']
+			run(slot)
+			assert n.get(obj, 'code') == s['Wanderer_Patrol']
+			assert n.get(obj, 'obStatus') & 1 == flip ^ 1
+			assert n.get(obj, 'obVelX', 2) == ((-step >> 8) & 0xFFFF)
+		assert n.get(obj, 'obRender') & 0x60 == 0
+		assert n.get(obj, 'attached_frame', 2) == 0
+		cases += 1
+	return dict(yadrin_cases=cases, staggered_wall_probe=True, smoke_free=True)
 
 
 def game_checks(args):
@@ -410,7 +476,7 @@ def main():
 	p.add_argument('--pal', action='store_true')
 	args = p.parse_args()
 	report = dict(renderer=attachment_checks(args), collision=collision_checks(args),
-		smoke_contact=smoke_contact_checks(args), patrol=patrol_checks(args))
+		smoke_contact=smoke_contact_checks(args), patrol=patrol_checks(args), yadrin=yadrin_checks(args))
 	if args.core:
 		report['game'] = game_checks(args)
 	args.output.parent.mkdir(parents=True, exist_ok=True)

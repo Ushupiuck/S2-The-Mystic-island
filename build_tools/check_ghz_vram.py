@@ -163,10 +163,11 @@ def main():
 			mappings += [('Map_Newtron', 'ArtTile_Newtron'),
 						 ('Map_obj44', 'ArtTile_GHZ_Edge_Wall')]
 		else:
-			assert not cues('PLCKosM_THZ4')
+			assert cues('PLCKosM_THZ4') == [(symbols['Kospm_Yadrin'], symbols['ArtTile_Yadrin']*32,
+				symbols['ArtTile_Yadrin']*32+61*32)]
 			assert [src for src, _, _ in cues('PLC_GHZ4_Main')] == [symbols[n] for n in ('Nem_Swing','Nem_GHZ_Ball','Nem_PlatformButton')]
 			assert [src for src, _, _ in cues('PLC_GHZ4_Extra')] == [symbols[n] for n in ('Nem_Springs','Nem_HangingSurface')]
-			mappings += [('Map_PullChain','ArtTile_HangingSurface'),
+			mappings += [('Map_Yad','ArtTile_Yadrin'), ('Map_PullChain','ArtTile_HangingSurface'),
 						 ('Map_HangingSurface','ArtTile_HangingSurface'),
 						 ('Map_PlatformButton','ArtTile_PlatformButton')]
 		for mapping, base in mappings:
@@ -187,7 +188,9 @@ def main():
 			count=struct.unpack_from('>H',rom,pos)[0]
 			for i in range(count):
 				obj,mapping,sub,frame,unused,gfx=struct.unpack_from('>IIHBBH',rom,pos+2+i*symbols['DebugEntry_size'])
-				assert obj not in (symbols['Crabmeat'],symbols['Newtron'],symbols['MotoBug'],symbols['Obj22'],symbols['Obj2B'])
+				assert obj not in (symbols['Crabmeat'],symbols['Newtron'],symbols['Obj22'],symbols['Obj2B'])
+				if obj == symbols['Wanderer']:
+					assert sub == 2 and mapping == symbols['Map_Yad'] and gfx == symbols['ArtTile_Yadrin'] | 0x2000
 				offset=struct.unpack_from('>h',rom,mapping+frame*2)[0]
 				pieces=struct.unpack_from('>H',rom,mapping+offset)[0]
 				for j in range(pieces):

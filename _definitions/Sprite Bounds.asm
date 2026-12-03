@@ -5,6 +5,9 @@
 ; ---------------------------------------------------------------------------
 sprite_bound function limit,maplimit,limit+((maplimit-limit)*(limit<maplimit))
 
+Map_Yad_width = $14
+Map_Yad_height = $14
+Map_Yad_frames = 6
 Map_Animals1_width = $08
 Map_Animals1_height = $0C
 Map_Animals1_frames = 3

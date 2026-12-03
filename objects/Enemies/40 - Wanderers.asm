@@ -2,8 +2,8 @@
 ; Object 40 - Wanderers
 ; subtype $00 = Motobug (GHZ/EHZ)
 ; subtype $01 = Anton (PP), $81 = damaged Anton (half speed)
-; subtype $02 = reserved for Yadrin; not yet implemented
-; Yadrin reference: palette line 1, $CC contact response, no smoke.
+; subtype $02 = Yadrin (GHZ4 test bank; original palette line 1)
+; Yadrin retains $CC contact response and has no smoke.
 ; It pauses on a rejected floor or wall; its wall probe is staggered over
 ; four updates. Keep the animation-only exit independent of smoke.
 ; ---------------------------------------------------------------------------
@@ -19,6 +19,10 @@ Wanderer_StatTable:
 		dc.w (Map_PP_Anton_height<<8)|sprite_bound($18,Map_PP_Anton_width)
 		dc.w make_art_tile(ArtTile_PP_Anton,0,0)
 		dc.w $1318,$1200
+		dc.l Map_Yad,Ani_Yad
+		dc.w (Map_Yad_height<<8)|sprite_bound($14,Map_Yad_width)
+		dc.w make_art_tile(ArtTile_Yadrin,1,0)
+		dc.w $1108,$CC00
 ; ===========================================================================
 
 Wanderer:
@@ -27,7 +31,7 @@ Wanderer:
 		bne.s	.kind
 		moveq	#1,d0
 .kind:
-		cmpi.w	#1,d0
+		cmpi.w	#2,d0
 		bhi.w	DeleteObject		; reject unsupported subtypes before table access
 		lsl.w	#4,d0			; 16 bytes per entry
 		lea	Wanderer_StatTable(pc,d0.w),a1
@@ -39,9 +43,13 @@ Wanderer:
 		move.w	(a1)+,obColType(a0)	; collision type & property
 		andi.b	#3,obRender(a0)		; retain layout/Debug flips
 		move.w	#$200,obPriority(a0)
-		; Both implemented variants use smoke. A smokeless constructor must
-		; set foreground render bit 2 only, and skip BadnikSmoke_Init.
+		btst	#1,obSubtype+1(a0)	; Yadrin has no attachment
+		bne.s	.noSmoke
 		bsr.w	BadnikSmoke_Init
+		bra.s	.speed
+.noSmoke:
+		ori.b	#4,obRender(a0)
+.speed:
 		move.l	#-$1000000,d0		; packed 8.8 X velocity and zero Y velocity
 		clr.b	obAnim(a0)
 		btst	#7,obSubtype+1(a0)
@@ -77,16 +85,16 @@ Wanderer_Place:
 		add.w	d1,obY(a0)
 		clr.w	obYSub(a0)
 		clr.w	obVelY(a0)
-		tst.w	obSubtype(a0)
-		beq.s	.motobug
+		btst	#0,obSubtype+1(a0)	; Anton starts immediately after landing
+		beq.s	.delayed
 		move.l	#Wanderer_Patrol,code(a0)
 		bra.w	Wanderer_Display
-.motobug:
-		move.l	#Wanderer_Start,code(a0)	; Motobug starts on the next update
+.delayed:
+		move.l	#Wanderer_Start,code(a0)	; Motobug/Yadrin start on the next update
 		bra.w	Wanderer_Display
 ; ===========================================================================
 Wanderer_Pause:
-		subq.w	#1,objoff_34(a0)		; is Motobug still?
+		subq.w	#1,objoff_34(a0)		; is the wanderer still paused?
 		bpl.w	Wanderer_Animate		; if so, branch
 		bchg	#0,obStatus(a0)
 		bchg	#0,obRender(a0)
@@ -99,7 +107,9 @@ Wanderer_Start:
 		beq.s	.animate
 		neg.w	obVelX(a0)
 .animate:
-		bra.s	Wanderer_AnimateSmoke
+		btst	#obRender.multi_sprite,obRender(a0)
+		beq.w	Wanderer_Animate	; Yadrin's first step does not emit smoke
+		bra.w	Wanderer_AnimateSmoke
 ; ===========================================================================
 Wanderer_Patrol:
 		move.w	obVelX(a0),d4
@@ -115,33 +125,43 @@ Wanderer_Patrol:
 		bhi.s	Wanderer_InvalidTerrain	; Wanderers accept -8..+8 pixels
 		move.l	d4,obX(a0)		; commit only a valid movement
 		add.w	d1,obY(a0)
+		btst	#obRender.multi_sprite,obRender(a0)
+		beq.s	Wanderer_YadrinWall	; wall check only after a valid floor step
 
-; Common case falls through: no branches around the turnaround or smoke.
-; This entry is for smoke-producing variants; a smokeless patrol can use
-; Wanderer_Animate directly after its own wall/terrain policy.
+; Smoke-producing variants fall through; Yadrin skips attachment processing.
 Wanderer_AnimateSmoke:
-		bsr.s	BadnikSmoke_Update
+		bsr.w	BadnikSmoke_Update
 Wanderer_Animate:
 		movea.l	objoff_30(a0),a1
 		bsr.w	AnimateSprite
 Wanderer_Display:
 		bra.w	MarkObjGone
 
+Wanderer_YadrinWall:
+		bsr.w	Obj_ChkWall		; existing staggered directional probe
+		bmi.s	Wanderer_PauseSetup	; wall hit pauses, as in Sonic 1
+		bra.s	Wanderer_Animate
+
 Wanderer_InvalidTerrain:
+		btst	#0,obSubtype+1(a0)
+		bne.s	.anton
 		tst.w	obSubtype(a0)
-		beq.s	Wanderer_StopMoving
+		bne.s	Wanderer_PauseSetup	; Yadrin does not have smoke state
+		bra.s	Wanderer_StopMoving
+.anton:
 		neg.w	obVelX(a0)		; Anton turns immediately
 		bchg	#0,obRender(a0)
 		bchg	#0,obStatus(a0)
 		bra.s	Wanderer_AnimateSmoke
 ; ===========================================================================
 Wanderer_StopMoving:
+		clr.w	attached_frame(a0)	; Motobug: hide smoke and reset phase
+Wanderer_PauseSetup:
 		move.l	#Wanderer_Pause,code(a0)
 		move.w	#60-1,objoff_34(a0)	; set pause time to 1 second
 		clr.w	obVelX(a0)
 		clr.b	obAnim(a0)
-		clr.w	attached_frame(a0)	; hide smoke and reset its phase
-		bra.s	Wanderer_Animate
+		bra.w	Wanderer_Animate
 ; ===========================================================================
 ; Each word contains the displayed mapping frame and the next phase.
 ; Four updates per frame; phase 11 wraps to zero without a branch.
@@ -173,6 +193,21 @@ PP_Anim_20B3A6:	dc.b	7,	2, 3, $FF
 Map_PP_Anton:
 	binclude "mappings/sprite/PP Anton.bin"
 	even
+
+; ---------------------------------------------------------------------------
+; Animation script - Yadrin enemy
+; ---------------------------------------------------------------------------
+Ani_Yad:	dc.w .stand-Ani_Yad
+		dc.w .walk-Ani_Yad
+
+.stand:		dc.b 7,	0, afEnd
+		even
+.walk:		dc.b 7,	0, 3, 1, 4, 0, 3, 2, 5,	afEnd
+		even
+
+Map_Yad:
+		binclude "mappings/sprite/Yadrin.bin"
+		even
 
 ; Shared smoke: one independent mapping group, no extra object slot.
 BadnikSmoke_Init:

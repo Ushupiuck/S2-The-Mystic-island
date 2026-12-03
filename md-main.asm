@@ -7316,7 +7316,7 @@ Obj_Index:
 		dc.l Obj3D		; $3D - (S1) GHZ boss
 		dc.l PrisonCapsule		; $3E - Egg prison
 		dc.l ObjNull		; $3F - Empty
-		dc.l Wanderer		; $40 - Motobug / Anton
+		dc.l Wanderer		; $40 - Motobug / Anton / Yadrin
 		dc.l ObjNull		; $41
 		dc.l Newtron		; $42 - (S1) Newtron from GHZ
 		dc.l ObjNull		; $43

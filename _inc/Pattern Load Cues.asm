@@ -1640,7 +1640,8 @@ PLCKosM_THZ3:	plrKosMlistheader
 PLCKosM_THZ3_End
 ; ---------------------------------------------------------------------------
 ; Act 4
-PLCKosM_THZ4:	dc.w -1	; GHZ4 is the sparse object test act; no copied badnik bank
+PLCKosM_THZ4:	plrKosMlistheader
+	plreqKosM	ArtTile_Yadrin, Kospm_Yadrin ; GHZ4 test bank, original art
 PLCKosM_THZ4_End
 ; ---------------------------------------------------------------------------
 ; KOSM PATTERN LOAD REQUEST LIST
