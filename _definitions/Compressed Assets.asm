@@ -768,7 +768,7 @@ MCD_CompressedAssets:
 	dc.l Kospm_MonitorTailsLife,Kospm_MonitorTailsLife+$60	; art/moduled kosinski/Monitor Tails life.kospm
 	endif
 	if defined(Kospm_Motobug)
-	dc.l Kospm_Motobug,Kospm_Motobug+$25E	; art/moduled kosinski/Enemy Motobug.kospm
+	dc.l Kospm_Motobug,Kospm_Motobug+$21A	; art/moduled kosinski/Enemy Motobug.kospm
 	endif
 	if defined(Kospm_Newtron)
 	dc.l Kospm_Newtron,Kospm_Newtron+$4CC	; art/moduled kosinski/Enemy Newtron.kospm
@@ -1449,7 +1449,7 @@ MCD_CompressedAssets:
 	dc.l Nem_Octus,Nem_Octus+$333	; art/nemesis/Enemy Octus.nem
 	endif
 	if defined(Nem_PP_Anton)
-	dc.l Nem_PP_Anton,Nem_PP_Anton+$1C4	; art/nemesis/PP Anton.nem
+	dc.l Nem_PP_Anton,Nem_PP_Anton+$1B3	; art/nemesis/PP Anton.nem
 	endif
 	if defined(Nem_PP_Mosqui)
 	dc.l Nem_PP_Mosqui,Nem_PP_Mosqui+$341	; art/nemesis/PP Mosqui.nem

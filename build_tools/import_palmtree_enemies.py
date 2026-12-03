@@ -9,7 +9,7 @@ needed: all five art sets fit in a single resident interval in LV0A.
 """
 from pathlib import Path
 import argparse, re, struct, sys
-from import_scrap_madness import nemesis_inline, palette_lookup, remap_pixels
+from import_scrap_madness import nemesis_inline, nemesis_compress, palette_lookup, remap_pixels
 
 ROOT = Path(__file__).resolve().parents[1]
 NAMES = ('Anton', 'Mosqui', 'Pata-Bata', 'Taga-Taga', 'Tamabboh')
@@ -94,7 +94,11 @@ def main():
         raw = remap_pixels(bytes(native.cpu.mem_read(0xFF0000, count*32)), lut)
         for folder in ('art/nemesis', 'art/uncompressed'):
             (ROOT/folder).mkdir(exist_ok=True)
-        (ROOT/f'art/nemesis/PP {name}.nem').write_bytes(nemesis_inline(raw))
+        # Replace Anton's original smoke tile with the common raw bank.
+        if name == 'Anton':
+            raw = raw[:17*32] + raw[18*32:]
+        packed = nemesis_compress(raw) if name == 'Anton' else nemesis_inline(raw)
+        (ROOT/f'art/nemesis/PP {name}.nem').write_bytes(packed)
         (ROOT/f'art/uncompressed/PP {name}.unc').write_bytes(raw)
         label = name.replace('-', '')
         mappings = []
@@ -111,12 +115,23 @@ def main():
                 mappings.append(('Mappings (Missile).asm', '.Map', 'Tamabboh Missile'))
         for filename, root, output in mappings:
             data = mapping((directory/filename).read_text(), root)
-            (ROOT/f'mappings/sprite/PP {output}.bin').write_bytes(data)
-            # Every rectangle stays within its original art file.
             from check_sprite_assets import frames
+            if name == 'Anton':
+                rows = frames(data)
+                out = bytearray(len(rows)*2)
+                for i, row in enumerate(rows):
+                    struct.pack_into('>H', out, i*2, len(out))
+                    body = [(y, size, tile - ((tile & 0x7FF) > 17), x)
+                            for y, size, tile, x in row if (tile & 0x7FF) != 17]
+                    out.extend(struct.pack('>H', len(body)))
+                    for piece in body:
+                        out.extend(struct.pack('>bBHh', *piece))
+                data = bytes(out)
+            (ROOT/f'mappings/sprite/PP {output}.bin').write_bytes(data)
+            # Every rectangle stays within its resulting art file.
             for frame in frames(data):
                 for _, size, tile, _ in frame:
-                    assert (tile & 0x7FF) + ((size >> 2)+1)*((size & 3)+1) <= count
+                    assert (tile & 0x7FF) + ((size >> 2)+1)*((size & 3)+1) <= len(raw)//32
     print(f'PP: {cursor-0x32B} tiles at $32B-${cursor:X}; palette remap {lut}; 9 enemy mapping sets + missile')
 
 

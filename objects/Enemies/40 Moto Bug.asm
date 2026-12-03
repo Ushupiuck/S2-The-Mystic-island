@@ -11,9 +11,6 @@ MotoBug:
 MotoBug_Index:
 		dc.w MotoBug_Init-MotoBug_Index		; 0
 		dc.w MotoBug_Main-MotoBug_Index		; 2
-		dc.w MotoBug_Animate-MotoBug_Index	; 4
-		dc.w DeleteObject-MotoBug_Index		; 6 ; We can reach it directly. If it ever goes out of range,
-	;	dc.w MotoBug_Delete-MotoBug_Index	; 6 ; Swap the above line with this
 ; ===========================================================================
 
 MotoBug_Init:
@@ -21,10 +18,9 @@ MotoBug_Init:
 		move.b	#Map_obj40_height,height_pixels(a0)
 		move.w	#make_art_tile(ArtTile_Moto_Bug,0,0),obGfx(a0)
 		move.b	#4,obRender(a0)
+		bsr.w	BadnikSmoke_Init
 		move.w	#$200,obPriority(a0)
-		move.b	#sprite_bound($14,Map_obj40_width),obActWid(a0)
-		tst.b	obAnim(a0)
-		bne.s	MotoBug_Smoke
+		move.b	#sprite_bound($18,Map_obj40_width),obActWid(a0)
 		move.b	#$E,obHeight(a0)
 		move.b	#8,obWidth(a0)
 		move.b	#$C,obColType(a0)
@@ -38,14 +34,6 @@ MotoBug_Init:
 .return:	rts
 ; ===========================================================================
 
-MotoBug_Smoke:
-		addq.b	#4,obRoutine(a0)
-MotoBug_Animate:
-		lea	Ani_MotoBug(pc),a1
-		bsr.w	AnimateSprite
-		bra.w	DisplaySprite
-; ===========================================================================
-
 MotoBug_Main:
 		moveq	#0,d0
 		move.b	ob2ndRout(a0),d0
@@ -53,6 +41,13 @@ MotoBug_Main:
 		jsr	.secondary_index(pc,d1.w)
 		lea	Ani_MotoBug(pc),a1
 		bsr.w	AnimateSprite
+		tst.b	obAnim(a0)
+		beq.s	.no_smoke
+		bsr.w	BadnikSmoke_Update
+		bra.w	MarkObjGone
+.no_smoke:
+		clr.b	attached_frame(a0)
+		clr.b	BadnikSmoke_phase(a0)
 		bra.w	MarkObjGone
 ; ===========================================================================
 .secondary_index:
@@ -80,17 +75,7 @@ MotoBug_Floor:
 		cmpi.w	#$C,d1
 		bge.s	MotoBug_StopMoving
 		add.w	d1,obY(a0)
-		subq.b	#1,objoff_37(a0)
-		bpl.s	.return
-		move.b	#15,objoff_37(a0)
-		bsr.w	FindFreeObj
-		bne.s	.return
-		move.l	#MotoBug,code(a1)
-		move.w	obX(a0),obX(a1)
-		move.w	obY(a0),obY(a1)
-		move.b	obStatus(a0),obStatus(a1)
-		move.b	#2,obAnim(a1)
-.return:	rts
+		rts
 ; ===========================================================================
 
 MotoBug_StopMoving:
@@ -106,9 +91,57 @@ MotoBug_StopMoving:
 ; ===========================================================================
 Ani_MotoBug:	dc.w byte_F386-Ani_MotoBug
 		dc.w byte_F389-Ani_MotoBug
-		dc.w byte_F38F-Ani_MotoBug
 byte_F386:	dc.b  $F,  2,afEnd
 byte_F389:	dc.b   7,  0,  1,  0,  2,afEnd
-byte_F38F:	dc.b   1,  3,  6,  3,  6,  4,  6,  4
-		dc.b   6,  4,  6,  5,afRoutine
+		even
+
+; Shared smoke: one independent mapping group, no extra object slot.
+BadnikSmoke_Init:
+		ori.b	#(1<<obRender.multi_sprite)|(1<<obRender.static_mappings),obRender(a0)
+		move.l	#Map_BadnikSmoke,attached_map(a0)
+		move.w	#ArtTile_BadnikSmoke,attached_gfx(a0)
+		cmpi.b	#$A,(Current_Zone).w
+		bne.s	.ready
+		move.w	#ArtTile_PP_BadnikSmoke,attached_gfx(a0)
+.ready:
+		clr.b	attached_frame(a0)
+		clr.b	BadnikSmoke_phase(a0)
+		rts
+
+BadnikSmoke_Update:
+		moveq	#0,d0
+		move.b	BadnikSmoke_phase(a0),d0
+		addq.b	#1,BadnikSmoke_phase(a0)
+		cmpi.b	#12,BadnikSmoke_phase(a0)
+		blo.s	.frame
+		clr.b	BadnikSmoke_phase(a0)
+.frame:
+		lsr.b	#2,d0
+		addq.b	#1,d0
+		move.b	d0,attached_frame(a0)
+		rts
+
+; Raw resident bank, loaded only in acts that currently use either enemy.
+Load_BadnikSmokeArt:
+		move.w	#ArtTile_BadnikSmoke*32,d2
+		cmpi.b	#id_EHZ,(Current_Zone).w
+		beq.s	.load
+		cmpi.b	#id_GHZ,(Current_Zone).w
+		bne.s	.pp
+		cmpi.b	#3,(Current_Act).w
+		bne.s	.load
+		rts
+.pp:
+		cmpi.b	#$A,(Current_Zone).w
+		bne.s	.return
+		move.w	#ArtTile_PP_BadnikSmoke*32,d2
+.load:
+		move.l	#Art_BadnikSmoke,d1
+		moveq	#96/2,d3
+		jmp	(QueueDMATransfer).l
+.return:
+		rts
+
+Map_BadnikSmoke:
+		binclude "mappings/sprite/Badnik Smoke.bin"
 		even

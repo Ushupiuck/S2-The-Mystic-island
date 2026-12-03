@@ -388,6 +388,8 @@ Render_Sprites_Composite:
 		ori.b	#$80,obRender(a0)
 		tst.w	d7
 		bmi.w	Render_Sprites_NextObj
+		btst	#obRender.static_mappings,d6 ; bits 5+6: independent attachment
+		bne.w	.attached_setup
 		move.l	a4,-(sp)
 		movea.l	obMap(a0),a4
 		move.w	obGfx(a0),d5
@@ -429,6 +431,8 @@ Render_Sprites_Composite:
 		ori.b	#$80,obRender(a0)
 		tst.w	d7
 		bmi.w	Render_Sprites_NextObj
+		btst	#obRender.static_mappings,d6 ; bits 5+6: independent attachment
+		bne.w	.attached_setup
 		move.l	a4,-(sp)
 		movea.l	obMap(a0),a4
 		move.w	obGfx(a0),d5
@@ -440,22 +444,45 @@ Render_Sprites_Composite:
 		moveq	#0,d4
 		move.b	mainspr_mapframe(a0),d4
 		lea	subspr_data(a0),a0	; the same continuation handles main and child groups
-		beq.s	.children
+		beq.w	.children
 		add.w	d4,d4
 		movea.l	a4,a1
 		adda.w	(a1,d4.w),a1
 		move.w	(a1)+,d4
 		subq.w	#1,d4
-		bmi.s	.children
+		bmi.w	.children
 		bra.w	Render_CompositeMappings	; main group rejoins .next_piece directly
+.attached_setup:
+		move.l	a4,-(sp)
+		movea.l	obMap(a0),a4
+		move.w	obGfx(a0),d5
+		moveq	#0,d3
+		tst.b	attached_frame(a0)
+		beq.s	.attached_count
+		moveq	#1,d3
+.attached_count:
+		swap	d3
+		move.w	d6,d3
+		swap	d3
+		moveq	#0,d4
+		move.b	obFrame(a0),d4
+		add.w	d4,d4
+		movea.l	a4,a1
+		adda.w	(a1,d4.w),a1
+		move.w	(a1)+,d4
+		subq.w	#1,d4
+		bmi.w	.children
+		bra.w	Render_CompositeMappings
 .children:
 		subq.w	#1,d3
-		bcs.s	.done
+		bcs.w	.done
 .child:
+		btst	#obRender.static_mappings,d6
+		bne.w	.attached_child
 		move.w	(a0)+,d0
 		move.w	(a0)+,d1
 		btst	#obRender.level_fg,d6
-		beq.s	.child_screen
+		beq.w	.child_screen
 		sub.w	(a3),d0
 		addi.w	#128,d0
 		sub.w	Camera_Y_pos-Camera_RAM(a3),d1
@@ -470,8 +497,20 @@ Render_Sprites_Composite:
 		adda.w	(a1,d4.w),a1
 		move.w	(a1)+,d4
 		subq.w	#1,d4
-		bmi.s	.next_piece
+		bmi.w	.next_piece
 		bra.w	Render_CompositeMappings	; child groups use the same branch continuation
+.attached_child:
+		; Same origin and flip as the body; independent art and frame table.
+		movea.l	attached_map(a0),a1
+		move.w	attached_gfx(a0),d5
+		moveq	#0,d4
+		move.b	attached_frame(a0),d4
+		add.w	d4,d4
+		adda.w	(a1,d4.w),a1
+		move.w	(a1)+,d4
+		subq.w	#1,d4
+		bmi.w	.next_piece
+		bra.w	Render_CompositeMappings
 .next_piece:
 		swap	d3
 		move.w	d3,d6

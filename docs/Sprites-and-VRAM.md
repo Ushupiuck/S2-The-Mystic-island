@@ -17,10 +17,15 @@ also leave staging when they feed the resident atlas. Keep unused references
 in staging until needed; remove the folder once it is empty. Preserve byte
 content on a move, and keep generators writing to the adopted destination.
 
-Motobug's resident `Enemy Motobug.kospm` bank starts with three 8x8 smoke
-tiles (`$00-$02`), followed by its 26 body tiles (`$03-$1C`). The ordinary
-`Motobug.bin` mappings follow this order; smoke still uses its original
-independent animation and object lifetime. The allocation remains 29 tiles.
+Motobug and Anton have independent 26- and 21-tile body banks. The shared
+`art/uncompressed/Badnik Smoke.unc` is three tiles (96 bytes), with
+`Badnik Smoke.bin` providing an empty frame and three 8x8 frames. Level entry
+queues its raw DMA separately: after Motobug in THZ/EHZ, or after the propeller
+in PP. Existing adjacent banks do not move. The attachment mode (render bits
+5+6) uses one independent mapping group at the parent's origin and flip, with
+its own tile base and frame in `$38-$3E`. It leaves velocity and collision data
+intact and consumes no child SST. Motobug hides smoke while stopped; Anton
+cycles it during patrol. SonLVL builds the Anton preview from two images.
 
 ## Mapping and rendering ABI
 

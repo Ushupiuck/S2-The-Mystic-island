@@ -344,6 +344,12 @@ mainspr_width =         width_pixels
 mainspr_childsprites =  obYSub
 mainspr_height =        height_pixels
 subspr_data =           $18
+; Render bits 5+6 select one independent, same-origin attachment without
+; the legacy child overlay. Ordinary motion/collision fields remain intact.
+attached_map =          objoff_38 ; long
+attached_gfx =          objoff_3C ; word
+attached_frame =        objoff_3E ; byte, zero hides attachment
+BadnikSmoke_phase =     objoff_37 ; byte
 sub2_x_pos =          $18
 sub2_y_pos =          $1A
 sub2_mapframe =       $1D
@@ -1754,7 +1760,8 @@ ArtTile_Ground_Explosion:	equ ArtTile_GHZ_Purple_Rock+$18
 ArtTile_Buzz_Bomber:		equ ArtTile_Ground_Explosion+$24
 ArtTile_Crabmeat:		equ ArtTile_Buzz_Bomber+$37
 ArtTile_Moto_Bug:		equ ArtTile_Crabmeat+$44
-ArtTile_Ball_HogV:		equ ArtTile_Moto_Bug+$1D
+ArtTile_BadnikSmoke:	equ ArtTile_Moto_Bug+$1A ; three independent raw tiles
+ArtTile_Ball_HogV:		equ ArtTile_BadnikSmoke+3
 ArtTile_Ball_HogH:		equ ArtTile_Ball_HogV+$18
 ArtTile_Newtron:		equ ArtTile_Moto_Bug+$1D ; 85 tiles, including tail and exhaust
 ArtTile_Chopper:		equ ArtTile_Newtron+$55 ; 32 tiles; clear of all spring orientations
@@ -2164,7 +2171,7 @@ ArtTile_MechaSonic:	equ $400 ; 39 streamed tiles, through $426
 ArtTile_MechaEffects:	equ $427 ; 62 resident jet/spark/laser tiles, through $464
 
 ; Resident LV0A enemy art; verified by import_palmtree_enemies.py.
-ArtTile_PP_Anton: equ $32B ; 22 tiles
+ArtTile_PP_Anton: equ $32B ; 21 body tiles; next bank retains its address
 ArtTile_PP_Mosqui: equ $341 ; 70 tiles
 ArtTile_PP_PataBata: equ $387 ; 50 tiles
 ArtTile_PP_TagaTaga: equ $3B9 ; 45 tiles
@@ -2172,3 +2179,7 @@ ArtTile_PP_Tamabboh: equ $3E6 ; 59 tiles
 ArtTile_PP_End: equ $421
 ArtTile_Propeller: equ ArtTile_PP_End	; 49 tiles, after the LV0A enemies
 ArtTile_Propeller_End: equ ArtTile_Propeller+49
+ArtTile_PP_BadnikSmoke: equ ArtTile_Propeller_End ; three raw tiles
+	if ArtTile_PP_BadnikSmoke+3>ArtTile_Wheel
+		fatal "PP smoke overlaps the wheel bank."
+	endif

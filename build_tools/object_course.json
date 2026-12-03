@@ -50,7 +50,7 @@
       {"name":"Crabmeat", "id":"61", "x":448, "y":1248},
       {"name":"Ball Hog horizontal", "id":"21", "x":640, "y":1248},
       {"name":"Ball Hog vertical", "id":"21", "x":768, "y":1248, "subtype":17}],
-      "art":[["kos","Kospm_Motobug","ArtTile_Moto_Bug"],["kos","Kospm_Crabmeat","ArtTile_Crabmeat"],["kos","Kospm_BallhogH","ArtTile_Ball_HogH"],["kos","Kospm_BallhogV","ArtTile_Ball_HogV"]]},
+      "art":[["kos","Kospm_Motobug","ArtTile_Moto_Bug"],["raw","Art_BadnikSmoke","ArtTile_BadnikSmoke",96],["kos","Kospm_Crabmeat","ArtTile_Crabmeat"],["kos","Kospm_BallhogH","ArtTile_Ball_HogH"],["kos","Kospm_BallhogV","ArtTile_Ball_HogV"]]},
     {"name":"GHZ airborne enemies", "objects":[
       {"name":"Buzz Bomber", "id":"22", "x":256, "y":1168},
       {"name":"Newtron", "id":"42", "x":512, "y":1256},

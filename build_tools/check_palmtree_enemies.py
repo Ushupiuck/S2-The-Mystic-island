@@ -45,6 +45,9 @@ def main():
     base = g.s['ArtTile_Wheel']*32
     raw = (ROOT/'art/uncompressed/Wheel carrier.unc').read_bytes()
     assert raw == bytes(g.vram[(base+i)^1] for i in range(len(raw)))
+    raw = (ROOT/'art/uncompressed/Badnik Smoke.unc').read_bytes()
+    base = g.s['ArtTile_PP_BadnikSmoke']*32
+    assert len(raw) == 96 and raw == bytes(g.vram[(base+i)^1] for i in range(len(raw)))
     finish('resident-PP-and-wheel-art')
 
     isolate(g)
@@ -73,6 +76,7 @@ def main():
                 if name == 'Anton':
                     row['fixed_x'] = g.get(obj, 'obX', 4)
                     row['speed'] = g.get(obj, 'obVelX', 2)
+                    row['smoke'] = g.get(obj, 'attached_frame', 1)
                 rows.append(row)
             xs = [r['obX'] for r in rows]
             ys = [r['obY'] for r in rows]
@@ -89,6 +93,8 @@ def main():
             if name == 'Anton':
                 assert {g.s['PP_Anton_Place'], g.s['PP_Anton_Main']} <= {r['code'] for r in rows}
                 patrol = [r for r in rows if r['code'] == g.s['PP_Anton_Main']]
+                assert all(r['smoke'] == 0 for r in rows if r['code'] == g.s['PP_Anton_Place'])
+                assert {1, 2, 3} <= {r['smoke'] for r in patrol}
                 step = 0x8000 if variant else 0x10000
                 speed = 0x80 if variant else 0x100
                 assert {r['speed'] for r in patrol} <= {speed, (-speed)&0xFFFF}

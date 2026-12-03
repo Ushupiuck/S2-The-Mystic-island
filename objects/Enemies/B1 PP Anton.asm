@@ -7,6 +7,7 @@ PP_Anton:
 	move.w	#(Map_PP_Anton_height<<8)|sprite_bound($18,Map_PP_Anton_width),height_pixels(a0)
 	move.l	#($200<<16)|ArtTile_PP_Anton,obPriority(a0)
 	move.l	#Map_PP_Anton,obMap(a0)
+	jsr	(BadnikSmoke_Init).l
 	move.w	#$1318,obHeight(a0)	; collision height & width
 	move.b	#$12,obColType(a0)
 	move.l	#-$1000000,d0		; normal X velocity, zero Y velocity
@@ -74,6 +75,7 @@ PP_Anton_Main:
 .Animate:
 	lea	Ani_PP_Anton(pc),a1
 	jsr	(AnimateSprite).l
+	jsr	(BadnikSmoke_Update).l
 
 PP_Anton_Display:
 	jmp	(MarkObjGone).l

@@ -2442,6 +2442,7 @@ Level_SkipTtlCard:
 		bsr.w	DeformBGLayer
 		bset	#2,(Scroll_flags).w
 		bsr.w	LoadZone
+		jsr	(Load_BadnikSmokeArt).l
 		bsr.w	LoadCollisionIndexes
 		jsr	(MCD_LoadTerrain).l
 		bsr.w	TimeWarp_ResolveEntry
@@ -12537,6 +12538,8 @@ Kospm_FireballMaker:	binclude "art/moduled kosinski/Fireball maker.kospm"
 Map_FireballMaker:	binclude "mappings/sprite/Fireball maker.bin"
 			even
 Kospm_Motobug:	binclude	"art/moduled kosinski/Enemy Motobug.kospm"
+		even
+Art_BadnikSmoke:	binclude "art/uncompressed/Badnik Smoke.unc"
 		even
 Kospm_Crabmeat:	binclude	"art/moduled kosinski/Enemy Crabmeat.kospm"
 		even
