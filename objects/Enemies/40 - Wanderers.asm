@@ -7,6 +7,19 @@
 ; Map_Yad and the prototype wall helper are not present in the live engine.
 ; ---------------------------------------------------------------------------
 
+; Stat table: map(4), animation(4), display H/W(2), gfx(2),
+; terrain H/W(2), collision type/property(2).
+Wanderer_StatTable:
+		dc.l Map_obj40,Ani_MotoBug
+		dc.w (Map_obj40_height<<8)|sprite_bound($18,Map_obj40_width)
+		dc.w make_art_tile(ArtTile_Moto_Bug,0,0)
+		dc.w $0E08,$0C00
+		dc.l Map_PP_Anton,Ani_PP_Anton
+		dc.w (Map_PP_Anton_height<<8)|sprite_bound($18,Map_PP_Anton_width)
+		dc.w make_art_tile(ArtTile_PP_Anton,0,0)
+		dc.w $1318,$1200
+; ===========================================================================
+
 Wanderer:
 		move.w	obSubtype(a0),d0
 		cmpi.w	#$81,d0
@@ -42,19 +55,6 @@ Wanderer:
 		move.w	d0,obVelX(a0)
 		clr.w	obVelY(a0)
 		move.l	#Wanderer_Place,code(a0)
-		bra.s	Wanderer_Place
-; ===========================================================================
-; Stat table: map(4), animation(4), display H/W(2), gfx(2),
-; terrain H/W(2), collision type/property(2).
-Wanderer_StatTable:
-		dc.l Map_obj40,Ani_MotoBug
-		dc.w (Map_obj40_height<<8)|sprite_bound($18,Map_obj40_width)
-		dc.w make_art_tile(ArtTile_Moto_Bug,0,0)
-		dc.w $0E08,$0C00
-		dc.l Map_PP_Anton,Ani_PP_Anton
-		dc.w (Map_PP_Anton_height<<8)|sprite_bound($18,Map_PP_Anton_width)
-		dc.w make_art_tile(ArtTile_PP_Anton,0,0)
-		dc.w $1318,$1200
 ; ===========================================================================
 ; Same gravity and fall-speed limit as Caterkiller, but vertical movement
 ; only: already initialized patrol velocity must not move the enemy in air.
