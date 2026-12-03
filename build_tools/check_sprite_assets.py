@@ -114,7 +114,8 @@ def main():
 					(symbols['ArtTile_Points_2'] * 32, (symbols['ArtTile_Points_2'] + 2) * 32)]
 	assert points_banks == [(0xF780, 0xF7C0), (0xF7C0, 0xF800)]
 	assert symbols['ArtTile_HUD_Numbers'] + 14 == symbols['ArtTile_HUD_End']
-	assert symbols['ArtTile_Signpost'] + 26 == symbols['ArtTile_Springs']
+	assert symbols['ArtTile_Signpost'] == symbols['ArtTile_Monitor']
+	assert symbols['ArtTile_Signpost'] + 26 <= symbols['ArtTile_Monitor_Free']
 	assert symbols['ArtTile_HUD_Debug_Numbers'] + 16 == symbols['ArtTile_HUD_Time']
 	assert struct.unpack_from('>H', rom, symbols['Nem_HUD'])[0] & 0x7FFF == 10, 'HUD must load only its ten label letters'
 	assert (ROOT/'art/uncompressed/HUD Numbers.bin').stat().st_size == 11*32
@@ -126,7 +127,7 @@ def main():
 	assert 'Art_SSResultsRing' not in symbols
 	assert points_banks[-1][1] == symbols['VRAM_Sprite_Attribute_Table']
 
-	# Hidden awards are ordinary act art; the end sign overlays the final object tiles.
+	# Hidden awards remain resident; the end sign overlays the monitor bank.
 	bonus_tiles = struct.unpack_from('>H', rom, symbols['Kospm_Bonus'])[0] // 32
 	for plc, bank, end in (('THZ1', 'GHZ', 'ArtTile_GHZ_Edge_Wall'),
 			('THZ2', 'GHZ', 'ArtTile_GHZ_Edge_Wall'), ('SMZ1', 'SMZ', 'ArtTile_SMZ_Atlas')):
@@ -142,7 +143,7 @@ def main():
 		runs = struct.unpack_from('>H', rom, start)[0]
 		loaded = sum((struct.unpack_from('>H', rom, start + 2 + run * 2)[0] >> 12) + 1
 					 for run in range(runs))
-		assert symbols['ArtTile_Signpost'] + loaded <= symbols['ArtTile_Springs']
+		assert symbols['ArtTile_Signpost'] + loaded <= symbols['ArtTile_Monitor_Free']
 	for row in frames(rom, symbols['Map_Obj7D'], symbols['Map_Obj7D_frames']):
 		for _, size, tile, _ in row:
 			assert (tile & 0x7FF) + ((size >> 2) + 1) * ((size & 3) + 1) <= bonus_tiles

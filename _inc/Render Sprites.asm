@@ -158,6 +158,15 @@ Render_Sprites_NextEntry:
 		move.b	obRender(a0),d6
 		andi.w	#$7F,d6
 		move.b	d6,obRender(a0)
+		; A sign can claim the bank after a monitor was queued this pass.
+		; Suppress its body, preview and embedded reward mapping, not its logic.
+		tst.b	(Signpost_ArtActive).w
+		beq.s	.monitor_art_ready
+		cmpi.l	#Map_Obj26,obMap(a0)
+		blo.s	.monitor_art_ready
+		cmpi.l	#Map_Monitor_End,obMap(a0)
+		blo.w	Render_Sprites_NextObj
+.monitor_art_ready:
 		move.w	obX(a0),d0
 		; An unflipped world-space single mapping needs no frame lookup,
 		; mapping loop or composite/clip dispatch. Other static forms retain

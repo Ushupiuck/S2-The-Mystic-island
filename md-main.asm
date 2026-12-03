@@ -11438,8 +11438,6 @@ Animate_MMZ:
 Animate_SMZ:
 		cmpi.b	#1,(Current_Act).w	; indoor Act 2 reuses the smoke bank for Kemusi
 		beq.w	Dynamic_Null
-		tst.b	(Signpost_ArtActive).w	; end sign replaces both outdoor smoke banks
-		bne.w	Dynamic_Null
 		cmpi.w	#$FFFF,(SMZ_SmokeStop1).w
 		beq.w	Dynamic_Null
 		tst.w	(SMZ_SmokeStop1).w
@@ -11480,7 +11478,7 @@ Animate_SMZ:
 		bne.s	.return
 		cmpi.b	#1,-1(a3)		; wrapping 8 -> 1 queued the blank first entry
 		bne.s	.return
-		move.b	#$80,(a4)		; leave one VBlank before the sign may claim it
+		move.b	#$80,(a4)		; leave one VBlank before marking the vent stopped
 .return:
 		rts
 

@@ -217,7 +217,8 @@ content mappings. The 262-byte block retains one mapping file and the ordinary
 renderer lookup. The single actual DPLC table is
 `mappings/spriteDPLC/Monitor.bin` (60 bytes, ten cues). The usual frame convention
 remains type+1, with zero for the bare box and 11 for its broken base. The end
-sign's object-art overlay sits below the springs, clear of this monitor bank.
+sign overlays the monitor bodies and the first two tiles of the content cache.
+While it owns the bank, monitor cache uploads and rendering are suppressed.
 
 ### Checkpoint and time-pole art
 
@@ -857,19 +858,17 @@ figures. The ordinary tally awards the full amount, including score lives.
 `build_signpost_art.py` owns the streamed signpost and delegates monitor
 generation to `build_monitor_art.py`. The signpost begins streaming as it
 approaches the visible viewport. The finish trigger locks the camera at the
-crossing. Monitor bodies and cached contents can stay visible beside the post.
-Its frame uses `$4C3-$4DC`, ending exactly at `ArtTile_Springs`. This borrows
-the act's object art for the finish rather than reserving a permanent bank.
-SMZ1 first [retires both smoke vents on their blank frame](Levels.md#scrap-madness);
-the signpost defers streaming until that handoff is ready. The first successful
-frame upload sets `Signpost_ArtActive`, preventing further smoke uploads into
-the claimed tiles. Normal level loading
-clears ownership before loading the new act's object art. Seamless transitions
-would need to restore that object art after the sign leaves the screen;
-that restoration is not implemented yet.
+crossing. Its frame uses `$529-$542`, starting at `ArtTile_Monitor` and fitting inside
+the 40-tile monitor body/icon allocation. The first successful frame upload sets
+`Signpost_ArtActive`, preventing monitor icon uploads and suppressing monitor
+mapping draws (including draws queued earlier in that pass). Monitor rewards
+continue to update. SMZ1's route-triggered smoke retirement is independent of
+this overlay. Normal level loading clears ownership before loading the new
+act's monitor bodies. As with the previous end overlay, retreating after the
+sign has claimed the bank does not restore its former artwork until level load.
 Hidden bonuses are resident in the act PLCs at `$4B2-$4CD` in GHZ1/2 and
-`$29D-$2B8` in SMZ1. The GHZ edge-wall tiles sit at `$4CE-$4D5`. The end overlay
-replaces the overlapping GHZ object tiles for its separate finish lifetime.
+`$29D-$2B8` in SMZ1. The GHZ edge-wall tiles sit at `$4CE-$4D5`. The end overlay no longer
+intersects either GHZ hidden bonuses or edge-wall tiles.
 HUD score uses ten-point units, with maximum display 9,999,990.
 
 Signpost frame `$06` uses Mecha Sonic's original head and upper body in skdisasm

@@ -30,6 +30,7 @@ def check_approach(g, player):
 		if zone == 0:
 			bonus = unpack(bytes(g.rom), g.s['Kospm_Bonus'])
 			assert tiles('ArtTile_GHZ_Hidden_Points', len(bonus)//32) == bonus
+			edge = tiles('ArtTile_GHZ_Edge_Wall', 8)
 		camera_min = g.read('Camera_Min_X_pos', 2)
 		monitor = tiles('ArtTile_Monitor', 24)
 		seek(g, x-340, y)
@@ -39,10 +40,15 @@ def check_approach(g, player):
 		assert g.get(sign, 'signpost_loaded') != 255
 		assert g.read('f_timecount') and g.read('Camera_Min_X_pos', 2) == camera_min
 		near_x = g.read('Camera_X_pos', 2)
-		assert tiles('ArtTile_Monitor', 24) == monitor
+		assert tiles('ArtTile_Monitor', 24) != monitor
+		if zone == 0:
+			assert tiles('ArtTile_GHZ_Hidden_Points', len(bonus)//32) == bonus
+			assert tiles('ArtTile_GHZ_Edge_Wall', 8) == edge
 		seek(g, x-340, y)
 		assert g.read('Camera_X_pos', 2) < near_x-125
-		assert tiles('ArtTile_Monitor', 24) == monitor
+		if zone == 0:
+			assert tiles('ArtTile_GHZ_Hidden_Points', len(bonus)//32) == bonus
+			assert tiles('ArtTile_GHZ_Edge_Wall', 8) == edge
 		assert not g.read('v_errortype')
 	g.restore(baseline)
 
@@ -243,7 +249,8 @@ def check_object_art_overlay(g, player):
 	s = g.s
 	initial = g.save()
 	rom = bytes(g.rom)
-	assert s['ArtTile_Signpost']+26 == s['ArtTile_Springs']
+	assert s['ArtTile_Signpost'] == s['ArtTile_Monitor']
+	assert s['ArtTile_Signpost']+26 <= s['ArtTile_Monitor_Free']
 
 	def tiles(first, count):
 		return bytes(g.vram[(first*32+i)^1] for i in range(count*32))
@@ -273,7 +280,8 @@ def check_object_art_overlay(g, player):
 		if zone == 8 and act == 0:
 			assert len(smoke) > 1, 'Outdoor smoke must animate before the end overlay'
 		guards = [(s['ArtTile_Springs'], s['ArtTile_Spikes']+16-s['ArtTile_Springs']),
-			(s['ArtTile_Monitor'], 24), (s['ArtTile_HUD_End'], s['vram_bg']//32-s['ArtTile_HUD_End'])]
+			(s['ArtTile_Monitor']+26, s['ArtTile_Monitor_Free']-s['ArtTile_Monitor']-26),
+			(s['ArtTile_HUD_End'], s['vram_bg']//32-s['ArtTile_HUD_End'])]
 		before = [tiles(first, count) for first, count in guards]
 		if zone == 8 and act == 0:
 			# Enter the retirement region while retaining this isolated camera
@@ -284,8 +292,7 @@ def check_object_art_overlay(g, player):
 			g.put('v_player', 'obX', 0x1E08, 2)
 			g.put('v_player', 'obY', 0x34C, 2)
 		sign = spawn(g, 'Signpost', g.read('Camera_X_pos', 2)+240, g.read('Camera_Y_pos', 2)+128)
-		# Outdoor SMZ lets both smoke vents queue their final blank before
-		# handing the overlapping tiles to the post, including placed signs.
+		# The sign now claims monitor art independently of the smoke vents.
 		for _ in range(80 if zone == 8 and act == 0 else 10):
 			g.run()
 			if g.read('Signpost_ArtActive'):
@@ -318,8 +325,8 @@ def main():
     check_approach(g,args.player)
     boot_level(g,zone=0,act=0,player=args.player)
     isolate(g);base=g.save();rom=args.rom.read_bytes()
-    checks=transitions+['end overlay before springs: SMZ smoke retires; springs, spikes, monitors and reclaimed HUD tail stay intact',
-        'GHZ2 and MMZ1: signpost art range, camera approach and retreat, resident monitor bodies']
+    checks=transitions+['end overlay at monitors: springs, spikes, remaining icon slots and reclaimed HUD tail stay intact',
+        'GHZ2 and MMZ1: monitor overlay, camera approach and retreat, intact hidden bonuses']
     actors=['v_player','v_player2'] if args.player==0 else ['v_player']
     def run(n=1):
         for _ in range(n):
