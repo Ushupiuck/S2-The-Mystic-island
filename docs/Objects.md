@@ -743,8 +743,10 @@ matching S3&K's `Touch_Enemy`; repeated rebounds do not halve the velocity.
 
 `ExecuteObjects` lets both player slots consume the previous object pass's
 candidates before resetting the queue. `RunTouchObject` automatically registers
-live dynamic hitboxes after their update; reserved SSTs and composite groups
-are excluded. Visibility/display queuing does not control eligibility. Do not
+live dynamic hitboxes after their update; reserved SSTs and legacy composite
+groups are excluded. Attachment mode (render bits 5+6) retains the body's ordinary
+hitbox and remains eligible, including in the dense fallback and rolling census.
+Visibility/display queuing does not control eligibility. Do not
 add an explicit registration call to each imported object's ordinary update.
 The dispatcher already supplies it. Its usual increasing-slot append is inline;
 external insertion uses the sorted/unique helper. Each player rechecks live

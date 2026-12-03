@@ -29,6 +29,12 @@ in PP. Existing adjacent banks do not move. The attachment mode (render bits
 its own tile base and frame in `$38-$3E`. It leaves velocity and collision data
 intact and consumes no child SST. Motobug hides smoke while stopped; Anton
 cycles it during patrol. SonLVL builds the Anton preview from two images.
+The [touch-candidate filters](Objects.md#touch-collision-candidates) distinguish
+this mode from legacy composites so the body can still hurt actors and be defeated.
+The PP `.unc` sheets retain subsequent palette edits. Repack Anton's current
+sheet with `build_end_art.pack_moduled`; the source importer rebuilds all five
+enemies and recalculates their palette conversion. It uses the shared Python
+Nemesis decoder because the runtime codec now executes on CD.
 
 ## Mapping and rendering ABI
 

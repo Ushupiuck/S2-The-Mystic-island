@@ -84,7 +84,7 @@ python build_tools/check_object_manager.py
 
 | Runner in `build_tools/` | What it checks / special inputs |
 | --- | --- |
-| `check_ram_ranges.py` | Packed RAM boundaries including retained time-warp buffers, palette aliases and actual `clearRAM` instructions, including odd starts, short tails, DBF counts and canaries; fills and retires all 16 KosM+ slots with a canary after the queue (completed CD decode is a fixture) |
+| `check_ram_ranges.py` | Packed RAM boundaries including retained time-warp buffers, palette aliases and actual `clearRAM` instructions, including odd starts, short tails, DBF counts and canaries; fills and retires all 16 KosM+ slots with a canary after the queue (completed CD decode is a fixture). `--core CORE --system-directory BIOS` additionally drains sixteen actual archives through the CD decoder and VBlank DMA, checking every payload and its neighboring VRAM guard; optional `--pal`. |
 | `check_object_layouts.py`, `check_word_subtypes.py` | Eight-byte records, word settings, era masks, MD/CD loaders and Debug; rejects duplicate bridge placements; optional `--before-ref`/`--before-listing` audit a specific migration |
 | `check_object_manager.py` | Loading/dispatch/deletion, all 768 placements per era, indices above 255, Debug, collision and effect-bank behavior |
 | `check_scattered_rings.py` | Original sine reference versus 216 allocation/count/water cases, both-player single rewards and exact sparkle timing, goddess proximity/fifty-emission/full-pool behavior, both-character cage phases, single-piece SAT parity and batched-floor/update parity |
@@ -252,6 +252,25 @@ The grounded-step fixture checks cosine projection from the current support
 angle, a separate candidate-floor angle, and exact fractional rollback after
 a blocked step. The Present MMZ2 slope near `$0192,$00AD` can be used to
 inspect downhill rolling with either Debug shell.
+
+`check_badnik_smoke.py --output test-results/badnik-smoke.json` compares 1,400
+Motobug/Anton attachment cases against ordinary clipped mappings, including
+every body/smoke frame, all flips, screen edges and SAT exhaustion. It checks
+the shared phase and preserves ordinary SST fields. Seventy-two touch cases
+cover both actors, hurt/defeat, explicit/automatic registration and dense scans;
+legacy composite overlays remain excluded. The rolling census checks all three
+render modes too. `--core CORE --system-directory BIOS` verifies the raw smoke
+bank in all eleven applicable act loads, both bodies' three smoke frames in the
+linked hardware SAT with all flips, and stopped Motobug smoke suppression.
+`--pal` repeats PAL. Positioned smoke poses hold the enemy's X velocity at zero;
+the native mapping oracle independently checks the precise piece positions.
+
+`check_palmtree_enemies.py --rom s2built.bin --listing md-main.lst --core CORE
+--system-directory BIOS --output test-results/palmtree` checks the imported PP
+enemies on LV0A terrain, including Anton's high falls, fall-speed cap, exact
+fractional patrol steps, floor rejection and current-position unloading. Pass
+`--pal` to repeat PAL. Exact-step Anton fixtures wait for a completed object
+pass because CD terrain requests can split an update across video frames.
 
 `check_bomb.py --output test-results/bomb.json` checks all speed nibbles,
 floor/ceiling edge rollback, both actors, original patrol/charge/fuse clocks,

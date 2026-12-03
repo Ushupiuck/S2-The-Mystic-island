@@ -53,11 +53,69 @@ def check_module_queue(rom, listing):
 	assert n.read('MCD_KosDMAWords',2) == 0
 
 
+def module_queue_game(args):
+	"""Drain sixteen actual archives through the CD decoder and VBlank DMA."""
+	from check_companion_followup import isolate
+	from check_object_course import boot_level
+	from convert_s1_ss_background import kosinski_plus_decode
+	from genesis_test_core import Genesis
+
+	n = Native(args.rom, args.listing)
+	n.start()
+	rom = args.rom.read_bytes()
+	queue = n.s['Kos_module_queue'] & 0xFFFFFF
+	length = n.s['Kos_module_queue_End'] - n.s['Kos_module_queue']
+	requests = []
+	for i in range(16):
+		source = n.s[('Kospm_Bomb', 'Kospm_Motobug', 'Kospm_PP_Anton', 'Kospm_Crabmeat')[i % 4]]
+		size, = struct.unpack_from('>H', rom, source)
+		raw, _ = kosinski_plus_decode(rom, source + 2)
+		assert len(raw) == size <= 0x900
+		destination = 0x2000 + i * 0x900
+		n.act('Queue_Kos_Module', regs={UC_M68K_REG_A1: source, UC_M68K_REG_D2: destination})
+		requests.append((destination, raw))
+	g = Genesis(args.core, args.rom, args.listing, args.output/'modules-game', args.pal,
+		system_directory=args.system_directory)
+	try:
+		# This starter act has no tile animation writing into the test destinations.
+		boot_level(g, zone=0xB)
+		isolate(g)
+		for actor in ('v_player', 'v_player2'):
+			g.put(actor, 'obControl', 0x81)
+		assert not g.read('Kos_modules_left', 2) and not g.read('Kos_decomp_queue_count', 2)
+		for destination, raw in requests:
+			for i in range(len(raw) + 32):
+				g.vram[(destination + i) ^ 1] = 0xA5
+		g.write(queue, int.from_bytes(n.cpu.mem_read(queue, length), 'big'), length)
+		for field in ('Kos_modules_left', 'Kos_last_module_size'):
+			g.write(field, n.read(field, 2), 2)
+		for frame in range(640):
+			g.run()
+			assert not g.read('v_errortype'), ('Module queue exception', frame)
+			if not g.read('Kos_modules_left', 2) and not g.read('MCD_KosDMAWords', 2):
+				break
+		else:
+			raise AssertionError('Sixteen archives did not finish')
+		# Include the VBlank that publishes the final prepared transfer.
+		g.run(2)
+		assert not g.read('Kos_module_queue', 4) and not g.read('Kos_decomp_queue_count', 2)
+		for destination, raw in requests:
+			actual = bytes(g.vram[(destination + i) ^ 1] for i in range(len(raw)))
+			assert actual == raw, ('Module DMA differs', hex(destination))
+			assert bytes(g.vram[(destination + len(raw) + i) ^ 1] for i in range(32)) == b'\xA5' * 32
+		print(f'Sixteen archives decoded and uploaded through CD/VBlank in {frame+3} video frames.')
+	finally:
+		g.close()
+
+
 def main():
 	p = argparse.ArgumentParser(description=__doc__)
 	p.add_argument('--rom', type=Path, default=ROOT / 's2built.bin')
 	p.add_argument('--listing', type=Path, default=ROOT / 'md-main.lst')
 	p.add_argument('--output', type=Path, default=ROOT / 'test-results/ram-ranges')
+	p.add_argument('--core', type=Path, help='Also drain the full module queue in Genesis Plus GX')
+	p.add_argument('--system-directory', type=Path)
+	p.add_argument('--pal', action='store_true')
 	args = p.parse_args()
 	symbols = {name: int(value, 16) for name, value in re.findall(
 		r'\*?([A-Za-z_][\w.]*)\s*:\s*([0-9A-F]+)\s+[C-]', args.listing.read_text())}
@@ -136,6 +194,8 @@ def main():
 		assert bytes(cpu.mem_read(0xFFFF0000, 0x10000)) == expected, (start, size, 'boundary write')
 		assert cpu.reg_read(UC_M68K_REG_A1) & 0xFFFFFF == (start+size) & 0xFFFFFF
 	check_module_queue(args.rom, args.listing)
+	if args.core:
+		module_queue_game(args)
 	print(f'Packed RAM boundaries, palette aliases, {len(cases)} native clearRAM cases and 16-slot module queue pass.')
 
 

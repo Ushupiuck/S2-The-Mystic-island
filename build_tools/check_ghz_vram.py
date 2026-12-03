@@ -56,7 +56,7 @@ def main():
 	module_sources = {value for name,value in symbols.items() if name.startswith("Kospm_")}
 
 	def cues(label):
-		start = symbols[label]
+		start = symbols[label] if isinstance(label, str) else label
 		count = struct.unpack_from('>h', rom, start)[0] + 1
 		assert 0 <= count <= 16, (label, count)
 		result = []
@@ -210,7 +210,13 @@ def main():
 		ptr = symbols['ArtLoadCues'] + index * 2
 		assert symbols['ArtLoadCues'] + (struct.unpack_from('>h', rom, ptr)[0]&~symbols['PLCKos_IndexFlag']) == symbols[label], (
 			'PLC ID resolves to another list', label, index)
-	for label in act_lists + ['PLCKosM_MMZ1_Past','PLCKosM_MMZ1_GoodFuture'] + [f'PLCKosM_CVZ{act}' for act in range(1, 5)]:
+	# Follow the live per-act module index and the mutually exclusive MMZ banks.
+	module_index = symbols['KosMLoadCues']
+	module_lists = [module_index + struct.unpack_from('>h', rom, module_index + act * 2)[0]
+		for act in range(symbols['LevelActCount'])]
+	supplements = ['PLCKosM_MMZ1_Saw', 'PLCKosM_MMZ1_SawGF',
+		'PLCKosM_MMZ_Generator', 'PLCKosM_MMZ_GeneratorPast']
+	for label in act_lists + module_lists + supplements:
 		for source, low, high in cues(label):
 			assert all(source == s or high <= a or low >= b for s, a, b in shared), (
 				'common sprite bank overwritten', label, hex(low), hex(high))

@@ -193,11 +193,6 @@ def main():
 	assert act_count == symbols['LevelCount'] * symbols['ActsPerZone']
 	assert len(act_lists) == act_count * 2
 	base_ids = [rom[symbols['LevelArtPointers']+act*12+offset] for act in range(act_count) for offset in (0,4)]
-	era_primary = {'LevelArtPointersP': ((1, 'Past'), (2, 'Past')),
-		'LevelArtPointersGF': ((1, 'GoodFuture'),),
-		'LevelArtPointersBF': ((2, 'BadFuture'),)}
-	era_lists = tuple('PLCKosM_MMZ%d_%s' % (act, era)
-		for overrides in era_primary.values() for act, era in overrides)
 	for table in ('LevelArtPointers', 'LevelArtPointersP', 'LevelArtPointersGF', 'LevelArtPointersBF'):
 		assert symbols[table + '_End'] - symbols[table] == act_count * 12, table
 		ids = [rom[symbols[table]+act*12+offset] for act in range(act_count) for offset in (0,4)]
@@ -205,24 +200,18 @@ def main():
 			'>h', rom, symbols['ArtLoadCues']+ident*2)[0]&~symbols['PLCKos_IndexFlag']) for ident in ids]
 		assert len(set(ids)) == len(set(targets)) == act_count * 2, table
 		expected_targets = {symbols[label] for label in act_lists}
-		expected_ids = base_ids[:]
-		for act, era in era_primary.get(table, ()):
-			expected_targets.remove(symbols['PLC_LVF%d_Main' % act])
-			expected_targets.add(symbols['PLCKosM_MMZ%d_%s' % (act, era)])
-			index = (symbols['id_MMZ']*symbols['ActsPerZone']+act-1)*2
-			expected_ids[index] = symbols['plcid_MMZ%d_%s' % (act, era)]
 		assert set(targets) == expected_targets, table
-		assert ids == expected_ids, table
+		assert ids == base_ids, table  # Era-dependent banks are queued separately.
 	assert symbols['KosMLevelCues_End'] - symbols['KosMLoadCues'] == act_count * 2
 	module_targets = [symbols['KosMLoadCues'] + struct.unpack_from(
 		'>h', rom, symbols['KosMLoadCues']+act*2)[0] for act in range(act_count)]
 	assert len(set(module_targets)) == act_count
-	for label in act_lists + era_lists + ('PLC_Main', 'PLC_Main2', 'PLC_Explode', 'PLC_Boss', 'PLC_Capsule') + tuple(
+	for label in act_lists + ('PLC_Main', 'PLC_Main2', 'PLC_Explode', 'PLC_Boss', 'PLC_Capsule') + tuple(
 			'PLC_' + zone + 'Animals' for zone in ('GHZ', 'LZ', 'CPZ', 'EHZ', 'HPZ', 'HTZ')):
 		base = symbols[label]
 		count = struct.unpack_from('>h', rom, base)[0] + 1
 		assert 0 <= count <= 16, (label, count)
-		if label.endswith('_Main') or label in era_lists:
+		if label.endswith('_Main'):
 			assert count + symbols['ActPLC_Main_Reserve'] <= 16, (label, count)
 		for i in range(count):
 			source, low = struct.unpack_from('>IH', rom, base + 2 + i * 6)
@@ -230,14 +219,15 @@ def main():
 			header = struct.unpack_from('>H', rom, source)[0]
 			high = low + (header if source in module_sources else (header & 0x7FFF) * 32)
 			assert all(high <= a or low >= b for a, b in effect_banks + points_banks), (label, hex(low), hex(high))
-	for label, base in symbols.items():
-		if not re.fullmatch(r'PLCKosM_[A-Z0-9]+[1-4]', label):
-			continue
+	variants = ('PLCKosM_MMZ1_Saw', 'PLCKosM_MMZ1_SawGF',
+		'PLCKosM_MMZ_Generator', 'PLCKosM_MMZ_GeneratorPast')
+	for base in module_targets + [symbols[label] for label in variants]:
 		count = struct.unpack_from('>h', rom, base)[0] + 1
+		assert 0 <= count <= 16, hex(base)
 		for i in range(count):
 			source, low = struct.unpack_from('>IH', rom, base + 2 + i * 6)
 			high = low + struct.unpack_from('>H', rom, source)[0]
-			assert all(high <= a or low >= b for a, b in effect_banks + points_banks), (label, hex(low), hex(high))
+			assert all(high <= a or low >= b for a, b in effect_banks + points_banks), (hex(base), hex(low), hex(high))
 
 	# The complete level explosion/animal group ends at Plane A. Read the
 	# actual art headers so a future larger asset cannot spill into its neighbor.

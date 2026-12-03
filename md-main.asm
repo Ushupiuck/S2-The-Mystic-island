@@ -7191,7 +7191,7 @@ RunObject:
 		rts
 
 ; Register after updating, including invisible hitboxes and newly initialized
-; objects. Composite records overlay obColType and are never touch candidates.
+; objects. Legacy composite records overlay obColType; attachments retain it.
 RunTouchObject:
 		move.l	code(a0),d0
 		beq.s	.skip
@@ -7200,7 +7200,10 @@ RunTouchObject:
 		tst.b	obColType(a0)
 		beq.s	.skip
 		btst	#obRender.multi_sprite,obRender(a0)
-		bne.s	.skip
+		beq.s	.hitbox
+		btst	#obRender.static_mappings,obRender(a0)
+		beq.s	.skip
+.hitbox:
 		; Normal execution registers in increasing-slot order. Append here
 		; without another JSR/RTS; the rare external insertion stays shared.
 		lea	(Collision_response_list).l,a1
@@ -9841,7 +9844,9 @@ Add_SpriteToCollisionResponseList:
 		tst.b	obColType(a0)
 		beq.s	.return
 		btst	#obRender.multi_sprite,obRender(a0)
-		bne.s	.return
+		beq.s	.validated
+		btst	#obRender.static_mappings,obRender(a0)
+		beq.s	.return
 .validated:
 		lea	(Collision_response_list).l,a1
 		move.w	(a1),d0
@@ -9903,7 +9908,10 @@ Touch_ProbeDense:
 		tst.b	obColType(a2)
 		beq.s	.next
 		btst	#obRender.multi_sprite,obRender(a2)
-		bne.s	.next
+		beq.s	.hitbox
+		btst	#obRender.static_mappings,obRender(a2)
+		beq.s	.next
+.hitbox:
 		addq.w	#1,d1
 		cmpi.w	#Collision_response_list_capacity,d1
 		bhi.s	.reset
@@ -9997,7 +10005,10 @@ Touch_Dense:
 		move.b	obColType(a1),d0
 		beq.s	.next
 		btst	#obRender.multi_sprite,obRender(a1)
-		bne.s	.next
+		beq.s	.hitbox
+		btst	#obRender.static_mappings,obRender(a1)
+		beq.s	.next
+.hitbox:
 		andi.w	#$3F,d0
 		beq.s	.next
 		add.w	d0,d0
@@ -10112,10 +10123,13 @@ Touch_Size_MechaFront_ID = (Touch_Size_MechaFront-Touch_Sizes)/2+1
 ; ---------------------------------------------------------------------------
 
 Touch_Height:
-		; Composite child records overlay NPC collision fields. Their
-		; visual groups have no touch hitbox; normal parents handle contact.
+		; Legacy child records overlay collision fields. The attachment
+		; mode keeps the parent's ordinary hitbox.
 		btst	#obRender.multi_sprite,obRender(a1)
-		bne.w	loc_19826
+		beq.s	.hitbox
+		btst	#obRender.static_mappings,obRender(a1)
+		beq.w	loc_19826
+.hitbox:
 		andi.w	#$3F,d0
 		beq.w	loc_19826
 		add.w	d0,d0
