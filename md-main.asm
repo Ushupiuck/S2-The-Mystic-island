@@ -722,6 +722,18 @@ VDPSetupArray:
 		dc.w $9200			; Disable window
 VDPSetupArray_End:
 
+; Optional development clear before scene art loads. Ordinary loads retain
+; unused patterns; plane maps, SAT links and scroll state initialize separately.
+Debug_ClearVRAM:
+		tst.b	(f_vramclear).w
+		beq.s	.return
+		move.w	sr,-(sp)
+		disable_ints
+		fillVRAM	0,0,$10000
+		move.w	(sp)+,sr
+.return:
+		rts
+
 ; ||||||||||||||| S U B R O U T I N E |||||||||||||||||||||||||||||||||||||||
 
 
@@ -2331,6 +2343,7 @@ Level_NoMusicFade:
 		bsr.w	Pal_FadeToBlack
 		bsr.w	ResetMusicTempo
 		bsr.w	ClearPLC
+		bsr.w	Debug_ClearVRAM
 		bset	#7,(v_gamemode).w	; GameModeFlag_TitleCard
 		tst.w	(f_demo).w	; are we on an ending demo?
 		bmi.s	Level_ClrRam	; if so, branch
@@ -2367,13 +2380,6 @@ Level_WaterFlagInit:
 		move.b	(a1,d0.w),(Water_flag).w
 Level_WaterFlagInit_End:
 		bsr.w	ClearScreen
-		; The shorter EHZ sheet cannot overwrite PP scenery left by Act 2.
-		cmpi.b	#id_EHZ,(Current_Zone).w
-		bne.s	.ehz_art_ready
-		cmpi.b	#1,(Current_Act).w
-		beq.s	.ehz_art_ready
-		fillVRAM	0,tiles_to_bytes(ArtTile_EHZ_Common_End),tiles_to_bytes(ArtTile_Art_Flowers1)
-.ehz_art_ready:
 		lea	(vdp_control_port).l,a6
 		move.w	#$8B00+3,(a6)	; set horizontal scrolling single pixel rows mode
 		move.w	#$8200+(vram_fg>>10),(a6)
@@ -3437,7 +3443,7 @@ BonusStage:
 		move.w	d0,(vdp_control_port).l
 		ResetDMAQueue
 		bsr.w	ClearScreen
-		fillVRAM	0,0,$10000	; clear the entirety of VRAM
+		bsr.w	Debug_ClearVRAM
 		enable_ints
 		bsr.w	S1_SSBGLoad
 		lea	(PLCKosM_SSBackground).l,a6

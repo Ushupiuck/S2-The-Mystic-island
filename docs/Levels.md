@@ -7,6 +7,11 @@ data and goals; they remain level-design templates.
 
 On SOUND TEST, play `01`, `03`, `05`, `07` to unlock Debug with the ring jingle.
 See [Debug controls](Objects.md#debug) for level-entry activation.
+Play `0C`, `00`, `0D`, `0E` (C0DE) to toggle diagnostic VRAM clearing. The menu
+shows `VRAM CLEAR ON/OFF`; the ring jingle confirms either change. It defaults
+off, works independently of Debug, and persists through level, era, special-stage
+and title/menu changes until toggled again or the console resets.
+[Sprites and VRAM](Sprites-and-VRAM.md#scene-entry-pattern-retention) defines its scope.
 
 | ID | Name | Current content |
 | --- | --- | --- |
@@ -731,9 +736,10 @@ Shared blocks, editable unplaced blocks, platforms, walls and collision data
 for foreground blocks keep their IDs. The 14 PP chunks use these holes first;
 the act has 242 chunks and 926 terrain tiles, including the animation seeds.
 
-Act 1 transfers its own 814-tile sheet. When entering the shorter EHZ bank,
-the loader clears the gap from `ArtTile_EHZ_Common_End` to the first flower,
-so a return from Act 2 also clears PP pixels beyond the shorter upload.
+Act 1 transfers its own 814-tile sheet. The unused gap from
+`ArtTile_EHZ_Common_End` to the first flower retains the preceding scene's
+pixels, including PP scenery after an Act-2 visit. The optional diagnostic
+VRAM clear removes these remnants before loading the new scene's art.
 Act 2's P2 green merges (`$060` into `$064`, `$080` into `$0A0`) remain;
 P2 `A/B` supply the fixed `$EEA/$CC6` background-waterfall shades.
 

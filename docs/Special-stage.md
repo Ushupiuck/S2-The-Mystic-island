@@ -58,6 +58,9 @@ Ranges are **end exclusive**, during stage play before results PLCs load.
 | `$FA80-$10000` | Free in this mode; lives/dust inactive |
 
 Stage PLCs, rotating-wall uploads and palette animation use `ArtTile_SS_*`.
+Unused patterns retain the preceding scene's data unless the
+[scene-entry diagnostic clear](Sprites-and-VRAM.md#scene-entry-pattern-retention)
+is enabled. The live maps and sprite/scroll state still initialize normally.
 Emerald art is separate from the live maps. Results use the shared HUD's
 RINGS lettering; no results-only ring copy or ring-frame animation is loaded.
 

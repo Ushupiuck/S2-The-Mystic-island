@@ -36,6 +36,19 @@ sheet with `build_end_art.pack_moduled`; the source importer rebuilds all five
 enemies and recalculates their palette conversion. It uses the shared Python
 Nemesis decoder because the runtime codec now executes on CD.
 
+## Scene-entry pattern retention
+
+Ordinary level reloads and rotating-stage entry retain unused VRAM patterns.
+New terrain, PLCs and dynamic uploads overwrite their declared ranges. Plane
+maps, sprite-table links and scroll state still initialize for each scene;
+the hardware startup also performs its initial full VRAM clear.
+
+The [Sound Test toggle](Levels.md) enables a full development clear before
+scene art loads, including same-act era reloads. `f_vramclear` defaults to zero,
+occupies the former final Main-RAM alignment byte, and survives scene changes.
+The sound-code recognizer shares `v_debugcheat_count`: its high bit selects the
+VRAM code and its low bits hold progress. Neither change grows the RAM map.
+
 ## Mapping and rendering ABI
 
 Ordinary mappings use a word piece count followed by six-byte pieces:

@@ -3,6 +3,7 @@
 LevelSelect_PageItem = 32
 LevelSelect_BonusItem = 33
 LevelSelect_SoundItem = 34
+LevelSelect_VRAMCodeBit = 7
 
 LevelSelect_Init:
 		bsr.w	Pal_FadeToBlack
@@ -111,7 +112,8 @@ LevelSelect_Loop:
 		move.l	#5000,(v_scorelife).w
 		rts
 
-; Play requests, rather than cursor changes, advance the Debug unlock code.
+; Play requests advance either sound code. The shared progress byte's high
+; bit selects VRAM clearing; both explicit four-word sequences restart cleanly.
 LevelSelect_PlaySound:
 		move.w	(v_levselsound).w,d0
 		jsr	(PlaySound_Special).l
@@ -119,27 +121,54 @@ LevelSelect_PlaySound:
 		move.b	(v_debugcheat_count).w,d0
 		move.w	(v_levselsound).w,d1
 		lea	LevelSelect_DebugCode(pc),a0
+		bclr	#LevelSelect_VRAMCodeBit,d0
+		beq.s	.code_ready
+		lea	LevelSelect_VRAMCode(pc),a0
+.code_ready:
 		add.w	d0,d0
 		cmp.w	(a0,d0.w),d1
 		bne.s	.restart
 		addq.b	#1,(v_debugcheat_count).w
-		cmpi.b	#(LevelSelect_DebugCode_End-LevelSelect_DebugCode)/2,(v_debugcheat_count).w
+		addq.w	#2,d0
+		cmpi.w	#LevelSelect_DebugCode_End-LevelSelect_DebugCode,d0
 		bne.s	.return
+		move.b	(v_debugcheat_count).w,d0
 		clr.b	(v_debugcheat_count).w
+		tst.b	d0
+		bmi.s	.vram
 		move.b	#1,(f_slomocheat).w	; Debug also unlocks the pause controls
 		move.b	#1,(f_debugcheat).w
+		bra.s	.confirm
+.vram:
+		eori.b	#1,(f_vramclear).w
+		move.w	sr,-(sp)
+		disable_ints
+		bsr.w	LevelSelect_TextLoad
+		move.w	(sp)+,sr
+.confirm:
 		move.w	#SndID_Ring,d0
 		jmp	(PlaySound_Special).l
 .restart:
 		clr.b	(v_debugcheat_count).w
 		cmp.w	LevelSelect_DebugCode(pc),d1	; the first sound starts another attempt
+		beq.s	.debug_start
+		cmp.w	LevelSelect_VRAMCode(pc),d1
 		bne.s	.return
+		move.b	#(1<<LevelSelect_VRAMCodeBit)|1,(v_debugcheat_count).w
+		rts
+.debug_start:
 		addq.b	#1,(v_debugcheat_count).w
 .return:
 		rts
 LevelSelect_DebugCode:
 		dc.w	1,3,5,7
 LevelSelect_DebugCode_End:
+LevelSelect_VRAMCode:
+		dc.w	$0C,$00,$0D,$0E	; C0DE: toggle scene-entry VRAM clearing
+LevelSelect_VRAMCode_End:
+	if LevelSelect_VRAMCode_End-LevelSelect_VRAMCode<>LevelSelect_DebugCode_End-LevelSelect_DebugCode
+		fatal "Sound-test codes must have the same number of words"
+	endif
 		even
 
 LevelSelect_Controls:
@@ -221,6 +250,13 @@ LevelSelect_TextLoad:
 		lea	LevelSelect_Heading(pc),a1
 		lea	(a4),a2
 		moveq	#0,d3
+		bsr.w	LevelSelect_WriteString
+		lea	LevelSelect_VRAMOff(pc),a1
+		tst.b	(f_vramclear).w
+		beq.s	.vram_status
+		lea	LevelSelect_VRAMOn(pc),a1
+.vram_status:
+		lea	26*80+2(a4),a2
 		bsr.w	LevelSelect_WriteString
 		moveq	#0,d6
 		move.b	(v_levselitem).w,d6
@@ -399,5 +435,7 @@ LevelSelect_Both: dc.b 16,16,0,48,44,43,38,32,0,30,43,33,0,49,30,38,41,48,255
 LevelSelect_Sonic: dc.b 16,17,0,48,44,43,38,32,255
 LevelSelect_Tails: dc.b 16,18,0,49,30,38,41,48,255
 LevelSelect_Reverse: dc.b 16,19,0,49,30,38,41,48,0,30,43,33,0,48,44,43,38,32,255
+LevelSelect_VRAMOff: dc.b 51,47,30,42,0,32,41,34,30,47,0,44,35,35,255
+LevelSelect_VRAMOn: dc.b 51,47,30,42,0,32,41,34,30,47,0,44,43,0,255
 	even
 LevelSelect_Characters: dc.l LevelSelect_Both,LevelSelect_Sonic,LevelSelect_Tails,LevelSelect_Reverse

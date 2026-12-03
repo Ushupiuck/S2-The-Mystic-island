@@ -122,6 +122,29 @@ def native_pause(rom,listing):
 	return checks
 
 
+def native_vram_code(rom, listing):
+	m = Native(rom, listing)
+	# The core scenes check the actual status row; isolate recognition here.
+	m.cpu.mem_write(m.s['LevelSelect_TextLoad'], b'\x4e\x75')
+	code = (0xC, 0, 0xD, 0xE)
+	cases = ((code, 1, 0), (code*2, 0, 0), ((0xC,)+code, 1, 0),
+		((0xC, 0, 0xC, 0, 0xD, 0xE), 1, 0), ((0xC, 0, 0xD, 0xF), 0, 0),
+		((0x10C, 0, 0xD, 0xE), 0, 0), ((0xC, 0x100, 0xD, 0xE), 0, 0),
+		((0xC, 0, 0x10D, 0xE), 0, 0), ((0xC, 0, 0xD, 0x10E), 0, 0),
+		((1, 3)+code, 1, 0), ((0xC, 0, 1, 3, 5, 7), 0, 1),
+		((1, 3, 5, 7)+code, 1, 1))
+	for sequence, clear, debug in cases:
+		m.start()
+		m.write('f_levselcheat', 1)
+		for sound in sequence:
+			m.write('v_levselsound', sound, 2)
+			m.act('LevelSelect_PlaySound')
+		assert m.read('f_vramclear') == clear, sequence
+		assert m.read('f_debugcheat') == debug and m.read('f_slomocheat') == debug, sequence
+		assert m.read('f_levselcheat') == 1, sequence
+	return dict(sequences=len(cases), toggles_both_ways=True, independent_debug_code=True)
+
+
 def runtime(a):
 	from genesis_test_core import Genesis
 	g = Genesis(a.core, a.rom, a.listing, a.output / 'runtime', a.pal,
@@ -191,6 +214,49 @@ def runtime(a):
 			count=g.s['SoundTest_MaxID']+1
 			press(RIGHT if (sound-current) % count < (count+1)//2 else LEFT)
 		raise AssertionError(('Could not select sound', sound))
+
+	rom = a.rom.read_bytes()
+	for playback in (B, C, START):
+		g.restore(menu)
+		press(UP)
+		assert not g.read('f_vramclear')
+		for enabled in (1, 0):
+			for sound in (0xC, 0, 0xD, 0xE):
+				select(sound)
+				press(playback)
+			assert g.read('f_vramclear') == enabled and not g.read('f_debugcheat')
+			label = 'LevelSelect_VRAMOn' if enabled else 'LevelSelect_VRAMOff'
+			at = g.s[label]
+			expected = rom[at:rom.index(255, at)]
+			base = g.s['vram_fg']+26*128+2
+			actual = [int.from_bytes(bytes(g.vram[(base+i*2+j)^1] for j in range(2)), 'big')
+				for i in range(len(expected))]
+			assert actual == list(expected), ('VRAM status row', enabled, actual)
+			g.video.save(a.output/'runtime'/f'vram-clear-{enabled}.png')
+			if playback == B and enabled:
+				clear_menu = g.save()
+
+	g.restore(clear_menu)
+	for sound in (1, 3, 5, 7):
+		select(sound)
+		press(B)
+	press(DOWN)
+	press(START)
+	for _ in range(800):
+		step()
+		if g.read('v_gamemode', 2) == g.s['Level'] and g.read('f_timecount'):
+			break
+	else:
+		raise AssertionError('Diagnostic level entry failed')
+	assert g.read('f_vramclear') and g.read('f_debugcheat')
+	g.video.save(a.output/'runtime'/'vram-clear-level.png')
+	press(START)
+	press(A)
+	title_ready()
+	assert g.read('f_vramclear'), 'Title return lost the diagnostic flag'
+	press(START)
+	step(110)
+	assert g.read('f_vramclear'), 'Menu entry lost the diagnostic flag'
 
 	for playback in (B, C, START):
 		g.restore(menu)
@@ -289,7 +355,70 @@ def runtime(a):
 	g.video.save(a.output / 'runtime' / 'debug-return.png')
 	g.close()
 	return dict(controller_playback_buttons=3, held_button_single_request=True,
-		cross_page_sequence=True, direct_debug_level_entry=players,pause_controls=pause_cases)
+		cross_page_sequence=True, direct_debug_level_entry=players,pause_controls=pause_cases,
+		vram_toggle_buttons=3, vram_status_row=True)
+
+
+def vram_loads(a):
+	"""Unused patterns survive ordinary/bonus entry unless clearing is enabled."""
+	from check_object_course import boot_level
+	from genesis_test_core import Genesis
+
+	g = Genesis(a.core, a.rom, a.listing, a.output/'vram-loads', a.pal,
+		system_directory=a.system_directory)
+	cold, checks = g.save(), []
+	try:
+		for enabled in (0, 1):
+			g.restore(cold)
+			boot_level(g, zone=g.s['id_EHZ'], act=1)
+			g.write('f_vramclear', enabled)
+			# This interval is unused by EHZ1 and by the rotating stage.
+			base = g.s['ArtTile_EHZ_Common_End']*32
+			pattern = bytes((i*37+19) & 255 for i in range(64))
+			def seed():
+				for i, value in enumerate(pattern):
+					g.vram[(base+i)^1] = value
+			def verify(scene):
+				actual = bytes(g.vram[(base+i)^1] for i in range(len(pattern)))
+				assert actual == (bytes(len(pattern)) if enabled else pattern), (scene, enabled)
+				assert g.read('f_vramclear') == enabled
+				checks.append(dict(scene=scene, clear=enabled, retained=not enabled))
+			seed()
+			g.write('Current_ZoneAndAct', g.s['id_EHZ']<<8, 2)
+			g.write('Level_Inactive_flag', 1, 2)
+			loading = False
+			for _ in range(1200):
+				g.run()
+				assert not g.read('v_errortype')
+				loading |= g.read('v_gamemode', 2) != g.s['Level']
+				if loading and g.read('v_gamemode', 2) == g.s['Level'] and g.read('f_timecount'):
+					break
+			else:
+				raise AssertionError('EHZ act reload did not complete')
+			g.put('v_player', 'obControl', 0x81)
+			g.put('v_player2', 'obControl', 0x81)
+			g.run(8)
+			verify('EHZ2 to EHZ1')
+			g.video.save(g.output/f'ehz-clear-{enabled}.png')
+			seed()
+			g.write('v_gamemode', g.s['BonusStage'], 2)
+			for _ in range(1200):
+				g.run()
+				assert not g.read('v_errortype')
+				if g.read('v_vbla_routine', 2) == g.s['Vint_S1SS'] and g.get('v_player', 'obRoutine') == 2:
+					break
+			else:
+				raise AssertionError('Rotating-stage entry did not complete')
+			g.run(8)
+			verify('level to rotating stage')
+			g.video.save(g.output/f'rotating-stage-clear-{enabled}.png')
+		g.core.retro_reset()
+		boot_level(g, zone=g.s['id_EHZ'])
+		assert not g.read('f_vramclear'), 'Reset did not restore the default'
+		checks.append(dict(scene='console reset', clear=0))
+		return checks
+	finally:
+		g.close()
 
 
 def main():
@@ -302,9 +431,10 @@ def main():
 	p.add_argument('--output', type=Path, required=True)
 	a = p.parse_args()
 	a.output.mkdir(parents=True, exist_ok=True)
-	report = dict(native=native(a.rom, a.listing))
+	report = dict(native=native(a.rom, a.listing), vram_code=native_vram_code(a.rom, a.listing))
 	if a.core:
 		report['runtime'] = runtime(a)
+		report['vram_loads'] = vram_loads(a)
 	(a.output / 'report.json').write_text(json.dumps(report, indent=2) + '\n')
 	print(json.dumps(report), flush=True)
 

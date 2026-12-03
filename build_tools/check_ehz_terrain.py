@@ -30,7 +30,9 @@ def resident_terrain(g,act):
 			dynamic.update(range(first,first+count))
 		lo = g.s['ArtTile_EHZ_Common_End']*32
 		hi = g.s['ArtTile_Art_Flowers1']*32
-		assert lo == len(raw) and not any(g.vram[lo:hi]), 'Previous-act background left in VRAM'
+		assert lo == len(raw)
+		if g.read('f_vramclear'):
+			assert not any(g.vram[lo:hi]), 'Diagnostic clear left stale art in the unused gap'
 	dynamic.update(range(g.s['ArtTile_Art_Flowers1'],g.s['ArtTile_Art_EHZPulseBall']+2))
 	if act:
 		dynamic.update(range(g.s['ArtTile_EHZ2_BGWaterfall'],
@@ -303,11 +305,15 @@ def main():
 				wall_runs.append(walls(g,act,args.rom.read_bytes(),args.output))
 	# Re-enter Act 1 directly from Act 2, without a VDP reset between them.
 	g.restore(base)
+	lo = g.s['ArtTile_EHZ_Common_End']*32
+	hi = g.s['ArtTile_Art_Flowers1']*32
+	previous_art = bytes(g.vram[lo:hi])
 	g.write('Current_ZoneAndAct',g.s['id_EHZ']<<8,2)
 	g.write('Level_Inactive_flag',1,2)
 	g.run(720)
 	assert g.read('v_gamemode',2)==g.s['Level'] and g.read('f_timecount')
 	resident_terrain(g,0)
+	assert bytes(g.vram[lo:hi]) == previous_art, 'Unused previous-act art was cleared'
 	g.core.retro_reset()
 	boot_level(g,zone=5,act=0,player=0)
 	saws.extend(seesaws(g,5,0,args.output))
@@ -322,7 +328,7 @@ def main():
 					active.append(row)
 			rows.append(active)
 		assert all(row==rows[0] for row in rows), ('Act/path traversal geometry differs',player)
-	report = dict(pal=args.pal,tunnel_runs=results,platform_landings=bodies,seesaw_runs=saws,wall_runs=wall_runs,act2_to_act1_clear=True,
+	report = dict(pal=args.pal,tunnel_runs=results,platform_landings=bodies,seesaw_runs=saws,wall_runs=wall_runs,act2_to_act1_retains_unused_art=True,
 		controller_only_playthrough=False)
 	(args.output/'report.json').write_bytes((json.dumps(report,indent=2)+'\n').replace('\n','\r\n').encode())
 	print(f'{len(results)} S-tunnel traversals, {len(bodies)} platform landings and {len(saws)} full-art seesaw rides/ball launches pass.')

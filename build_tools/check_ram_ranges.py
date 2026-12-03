@@ -135,6 +135,7 @@ def main():
 	assert address('Player_Art_Buffer_End') == address('Main_RAM_Start')
 	assert address('Main_RAM_Start') >= 0xFF8000
 	assert address('Main_RAM_End') == 0
+	assert (address('f_vramclear')+1)&0xFFFFFF == address('Main_RAM_End')
 	assert address('Kos_decomp_buffer') == symbols['MCD_DecompOutput']
 	assert address('Kos_module_queue_End')-address('Kos_module_queue') == 16*6
 	assert address('v_objspace') == address('Main_RAM_Start')
