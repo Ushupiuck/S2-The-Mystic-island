@@ -384,7 +384,15 @@ the results into its packed work area; see [the decoder boundary](Mega-CD.md#ass
 `Art_Shield`, `Art_Invincibility` and `Art_Ring` name RAM source addresses.
 The editable source art remains available for regeneration. The existing shield
 DPLCs, resident-star upload and eight-frame ring uploader use those
-addresses without changing mappings, frame selection or VRAM banks.
+addresses without changing frame selection or VRAM banks.
+The ordinary ring sheet is the five 16x16 Combine Ring poses from Knuckles'
+Chaotix's 32X sprite 35 (frames 0-4), followed by horizontal mirrors of
+frames 3, 2 and 1. Its four shades map from source indices D/C/B/A to player
+slots 2/3/4/5 (`$006A/$008C/$00AC/$00CC`); source highlight 5 maps to white 6.
+The first hardware palette row (index 0) serves ordinary rings, lost rings
+and their Debug previews; pickup sparkles remain on row 2 (index 1).
+The original eight-frame, four-tile stride and both ring DMA destinations
+remain unchanged. SonLVL reads the same raw ring art.
 
 | RAM bytes, end exclusive | Source | Size |
 | --- | --- | --- |
@@ -396,9 +404,10 @@ addresses without changing mappings, frame selection or VRAM banks.
 The cache occupies `$BA0` bytes after the CD ring event queue. `LoadPlayerEffectArt`
 decompresses all three after level clears/PLCs and before `InitRingFrame`;
 it also runs on death restarts and returns from other scenes. The rotating S1
-stage loads its ring source independently with `LoadRingArt` before its first
-upload immediately after the stage emerald sheet; it needs no shield/star source. Its palette-remapped results
-ring remains a separate ROM asset. Decompression runs outside VBlank.
+stage loads its unchanged ring source independently with
+`LoadSpecialStageRingArt` before its first upload immediately after the stage
+emerald sheet; it needs no shield/star source. The rotating stage's own
+ring art, mappings and palette are separate from the level ring import. Decompression runs outside VBlank.
 
 Keep the editable files in `art/uncompressed/`; SonLVL continues reading the
 raw ring. After editing these sources, run

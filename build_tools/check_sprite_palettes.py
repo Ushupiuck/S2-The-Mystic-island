@@ -27,8 +27,20 @@ def main():
 	player = (ROOT/'palette/SonicAndTails.bin').read_bytes()
 	assert player == (ROOT/'palette/Sonic and Tails.bin').read_bytes()
 	assert struct.unpack('>16H', player) == (
-		0,0x222,0x06C,0x08E,0x0AE,0x8CE,0xEEE,0xECC,
+		0,0x222,0x06A,0x08C,0x0AC,0x0CC,0xEEE,0xECC,
 		0xCAA,0x866,0xE66,0xC42,0x822,0x00E,0x008,0x004)
+	# Level and scattered rings share the eight-frame Chaotix art. The
+	# rotating special stage retains its own compressed sheet and palette.
+	rings = (ROOT/'art/uncompressed/Ring.bin').read_bytes()
+	assert len(rings) == 8*4*32
+	assert nemesis((ROOT/'art/nemesis/Ring.nem').read_bytes()) == rings
+	assert {c for b in rings for c in (b>>4,b&15)} == {0,2,3,4,5,6}
+	def ring_pixels(frame):
+		data = rings[frame*128:(frame+1)*128]
+		return [[(data[(x//8*2+y//8)*32+(y%8)*4+(x%8)//2] >>
+				  (4 if x%2 == 0 else 0)) & 15 for x in range(16)] for y in range(16)]
+	for frame in (1,2,3):
+		assert ring_pixels(8-frame) == [row[::-1] for row in ring_pixels(frame)]
 	over = nemesis((ROOT/'art/nemesis/Game Over.nem').read_bytes())
 	assert len(over) == 34*32
 	v_colors = {c for byte in over[24*32:28*32] for c in (byte>>4, byte&15)}

@@ -6,7 +6,7 @@ Ring:
 		move.l	#Ring_Animate,code(a0)
 		move.l	#Map_Ring,obMap(a0)
 		move.b	#Map_Ring_height,height_pixels(a0)
-		move.w	#make_art_tile(ArtTile_Ring,1,0),obGfx(a0)
+		move.w	#make_art_tile(ArtTile_Ring,0,0),obGfx(a0)
 		cmpi.w	#BonusStage,(v_gamemode).w
 		bne.s	.level
 		move.w	#make_art_tile(ArtTile_SS_Rings,1,0),obGfx(a0)
@@ -23,8 +23,9 @@ LostRing_Collect:
 		; restores the ordinary four sparkle frames before changing state.
 		move.l	#Map_Ring,obMap(a0)
 		bclr	#obRender.static_mappings,obRender(a0)
-		move.w	#make_art_tile(ArtTile_Ring,1,0),obGfx(a0)
+		move.w	#make_art_tile(ArtTile_Ring,0,0),obGfx(a0)
 Ring_Collect:
+		ori.w	#$2000,obGfx(a0)	; pickup sparkles retain palette line 2
 		move.l	#Ring_Sparkle,code(a0)
 		clr.b	obColType(a0)
 		move.w	#$80,obPriority(a0)
@@ -117,7 +118,7 @@ LostRings:
 LostRing_Init:
 		move.l	#LostRing_Move,code(a1)
 		move.l	#($24<<24)|(Map_Ring_height<<8)|sprite_bound(8,Map_Ring_width),obRender(a1)
-		move.l	#($180<<16)|make_art_tile(ArtTile_RingLoss,1,0),obPriority(a1)
+		move.l	#($180<<16)|make_art_tile(ArtTile_RingLoss,0,0),obPriority(a1)
 		; Resolve the existing first piece once, rather than for every draw.
 		lea	(Map_Ring).l,a4
 		adda.w	(a4),a4

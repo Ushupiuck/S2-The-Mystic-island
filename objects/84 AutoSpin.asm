@@ -13,7 +13,7 @@ AutoSpin:
 		move.l	#Map_Obj03,obMap(a0)
 		move.b	#Map_Obj03_height,height_pixels(a0)
 		move.b	#Map_Obj03_width,width_pixels(a0)
-		move.w	#make_art_tile(ArtTile_Ring,1,0),obGfx(a0)
+		move.w	#make_art_tile(ArtTile_Ring,0,0),obGfx(a0)
 		move.w	#$280,obPriority(a0)
 		move.b	#4,obRender(a0)
 		move.w	#-1,autospin_sides(a0)
