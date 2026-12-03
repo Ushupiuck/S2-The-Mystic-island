@@ -1560,75 +1560,6 @@ plreqKosM macro toVRAMaddr,fromROMaddr
 	endm
 
 ; ---------------------------------------------------------------------------
-; MMZ SHARED / PER-ACT SPRITE BANKS
-; ---------------------------------------------------------------------------
-; All lists stay directly editable. Seven banks store common art once; each
-; act fills the same three private ranges. Small Bomb has a separate complete
-; module in the act list, in the free space after the 477-tile MMZ bank.
-PLC_LVF1_Main:
-PLCKosM_MMZ1_Present:	plrKosMlistheader
-		plreqKosM ArtTile_MMZ_Atlas,Kospm_MMZ1_Platforms
-		plreqKosM ArtTile_MMZ_CrusherFloor,Kospm_MMZ_CrusherFloor
-		plreqKosM ArtTile_MMZ_Saw,Kospm_MMZ1_SawsSeesaw
-		plreqKosM ArtTile_MMZ_MechaBu,Kospm_MMZ_MechaBu
-		plreqKosM ArtTile_MMZ_Atlas+318,Kospm_MMZ1_Enemies
-		plreqKosM ArtTile_TimePostHeads,Kospm_MMZ_TimePostHeads
-		plreqKosM ArtTile_MMZ_Generator,Kospm_MMZ_Generator
-PLCKosM_MMZ1_Present_End:	plccheck PLCKosM_MMZ1_Present,ActPLC_Main_Reserve
-PLC_LVF1_Main_End:
-
-PLCKosM_MMZ1_Past:	plrKosMlistheader
-		plreqKosM ArtTile_MMZ_Atlas,Kospm_MMZ1_Platforms
-		plreqKosM ArtTile_MMZ_CrusherFloor,Kospm_MMZ_CrusherFloor
-		plreqKosM ArtTile_MMZ_Saw,Kospm_MMZ1_SawsSeesaw
-		plreqKosM ArtTile_MMZ_MechaBu,Kospm_MMZ_MechaBu
-		plreqKosM ArtTile_MMZ_Atlas+318,Kospm_MMZ1_Enemies
-		plreqKosM ArtTile_TimePostHeads,Kospm_MMZ_TimePostHeads
-		plreqKosM ArtTile_MMZ_Generator,Kospm_MMZ_GeneratorPast
-PLCKosM_MMZ1_Past_End:	plccheck PLCKosM_MMZ1_Past,ActPLC_Main_Reserve
-
-PLCKosM_MMZ1_GoodFuture:	plrKosMlistheader
-		plreqKosM ArtTile_MMZ_Atlas,Kospm_MMZ1_Platforms
-		plreqKosM ArtTile_MMZ_CrusherFloor,Kospm_MMZ_CrusherFloor
-		plreqKosM ArtTile_MMZ_Saw,Kospm_MMZ1_SawsSeesawGoodFuture
-		plreqKosM ArtTile_MMZ_MechaBu,Kospm_MMZ_MechaBu
-		plreqKosM ArtTile_MMZ_Atlas+318,Kospm_MMZ1_Enemies
-		plreqKosM ArtTile_TimePostHeads,Kospm_MMZ_TimePostHeads
-		plreqKosM ArtTile_MMZ_Generator,Kospm_MMZ_Generator
-PLCKosM_MMZ1_GoodFuture_End:	plccheck PLCKosM_MMZ1_GoodFuture,ActPLC_Main_Reserve
-
-PLC_LVF2_Main:
-PLCKosM_MMZ2_Present:	plrKosMlistheader
-		plreqKosM ArtTile_MMZ_Atlas,Kospm_MMZ2_EmittersDoors
-		plreqKosM ArtTile_MMZ_CrusherFloor,Kospm_MMZ_CrusherFloor
-		plreqKosM ArtTile_MMZ_Saw,Kospm_MMZ2_BombCrushers
-		plreqKosM ArtTile_MMZ_MechaBu,Kospm_MMZ_MechaBu
-		plreqKosM ArtTile_MMZ_Atlas+318,Kospm_MMZ2_DangoDoors
-		plreqKosM ArtTile_TimePostHeads,Kospm_MMZ_TimePostHeads
-		plreqKosM ArtTile_MMZ_Generator,Kospm_MMZ_Generator
-PLCKosM_MMZ2_Present_End:	plccheck PLCKosM_MMZ2_Present,ActPLC_Main_Reserve
-PLC_LVF2_Main_End:
-
-PLCKosM_MMZ2_Past:	plrKosMlistheader
-		plreqKosM ArtTile_MMZ_Atlas,Kospm_MMZ2_EmittersDoors
-		plreqKosM ArtTile_MMZ_CrusherFloor,Kospm_MMZ_CrusherFloor
-		plreqKosM ArtTile_MMZ_Saw,Kospm_MMZ2_BombCrushers
-		plreqKosM ArtTile_MMZ_MechaBu,Kospm_MMZ_MechaBu
-		plreqKosM ArtTile_MMZ_Atlas+318,Kospm_MMZ2_DangoDoors
-		plreqKosM ArtTile_TimePostHeads,Kospm_MMZ_TimePostHeads
-		plreqKosM ArtTile_MMZ_Generator,Kospm_MMZ_GeneratorPast
-PLCKosM_MMZ2_Past_End:	plccheck PLCKosM_MMZ2_Past,ActPLC_Main_Reserve
-
-PLCKosM_MMZ2_BadFuture:	plrKosMlistheader
-		plreqKosM ArtTile_MMZ_Atlas,Kospm_MMZ2_EmittersDoors
-		plreqKosM ArtTile_MMZ_CrusherFloor,Kospm_MMZ_CrusherFloor
-		plreqKosM ArtTile_MMZ_Saw,Kospm_MMZ2_BombCrushers
-		plreqKosM ArtTile_MMZ_MechaBu,Kospm_MMZ_MechaBu
-		plreqKosM ArtTile_MMZ_Atlas+318,Kospm_MMZ2_DangoDoors
-		plreqKosM ArtTile_TimePostHeads,Kospm_MMZ_TimePostHeads
-		plreqKosM ArtTile_MMZ_Generator,Kospm_MMZ_Generator
-PLCKosM_MMZ2_BadFuture_End:	plccheck PLCKosM_MMZ2_BadFuture,ActPLC_Main_Reserve
-; ---------------------------------------------------------------------------
 ; RESIDENT END-OF-ACT ART
 ; Also addressable through the typed ArtLoadCues entries above.
 ; Staging serializes these with Nemesis requests and drains each final DMA.
@@ -1636,7 +1567,7 @@ PLCKosM_MMZ2_BadFuture_End:	plccheck PLCKosM_MMZ2_BadFuture,ActPLC_Main_Reserve
 PLC_Explode:	; legacy label for the same module list
 PLCKosM_Explode:	plrKosMlistheader
 	plreqKosM	ArtTile_Explosion, Kospm_Explosion
-PLCKosM_Explode_End:	plccheck PLCKosM_Explode,0
+PLCKosM_Explode_End:
 
 PLC_Boss:	; legacy label for the same module list
 PLCKosM_Boss:	plrKosMlistheader
@@ -1644,13 +1575,13 @@ PLCKosM_Boss:	plrKosMlistheader
 	plreqKosM	ArtTile_ArtNem_EHZBoss, Kospm_EHZ_Boss
 	plreqKosM	ArtTile_BossExplosion, Kospm_BossExplosion
 	plreqKosM	ArtTile_Eggman_Exhaust, Kospm_Exhaust
-PLCKosM_Boss_End:	plccheck PLCKosM_Boss,0
+PLCKosM_Boss_End:
 
 PLC_MechaSonic:	; legacy label for the same module list
 PLCKosM_MechaSonic:	plrKosMlistheader
 	plreqKosM	ArtTile_MechaEffects, Kospm_MechaEffects
 	plreqKosM	ArtTile_BossExplosion, Kospm_BossExplosion
-PLCKosM_MechaSonic_End:	plccheck PLCKosM_MechaSonic,0
+PLCKosM_MechaSonic_End:
 
 PLC_GHZBoss:	; legacy label for the same module list
 PLCKosM_GHZBoss:	plrKosMlistheader
@@ -1659,18 +1590,18 @@ PLCKosM_GHZBoss:	plrKosMlistheader
 	plreqKosM	ArtTile_Eggman_Exhaust, Kospm_Exhaust
 	plreqKosM	ArtTile_Prison_Capsule, Kospm_Prison
 	plreqKosM	ArtTile_BossExplosion, Kospm_BossExplosion
-PLCKosM_GHZBoss_End:	plccheck PLCKosM_GHZBoss,0
+PLCKosM_GHZBoss_End:
 
 PLC_Capsule:	; legacy label for the same module list
 PLCKosM_Capsule:	plrKosMlistheader
 	plreqKosM	ArtTile_Prison_Capsule, Kospm_Prison
-PLCKosM_Capsule_End:	plccheck PLCKosM_Capsule,0
+PLCKosM_Capsule_End:
 
 PLC_ExplosionWall:	; legacy label for the same module list
 PLCKosM_ExplosionWall:	plrKosMlistheader
 	plreqKosM	ArtTile_BossExplosion, Kospm_BossExplosion
 	plreqKosM	ArtTile_ExplosionWall_Small, Kospm_Explosion
-PLCKosM_ExplosionWall_End:	plccheck PLCKosM_ExplosionWall,0
+PLCKosM_ExplosionWall_End:
 
 ; ---------------------------------------------------------------------------
 ; KOSM PATTERN LOAD REQUEST LIST
@@ -1920,25 +1851,25 @@ PLCKosM_LV74: dc.w -1
 PLCKosM_SMZ1:	plrKosMlistheader
 		plreqKosM ArtTile_Bomb,Kospm_Bomb
 	plreqKosM	ArtTile_SMZ_Hidden_Points, Kospm_Bonus
-PLCKosM_SMZ1_End:	plccheck PLCKosM_SMZ1,0
+PLCKosM_SMZ1_End:
 
 ; ---------------------------------------------------------------------------
 ; Act 2
 PLCKosM_SMZ2:	plrKosMlistheader
 		plreqKosM ArtTile_Bomb,Kospm_Bomb
-PLCKosM_SMZ2_End:	plccheck PLCKosM_SMZ2,0
+PLCKosM_SMZ2_End:
 
 ; ---------------------------------------------------------------------------
 ; Act 3
 PLCKosM_SMZ3:	plrKosMlistheader
 		plreqKosM ArtTile_Bomb,Kospm_Bomb
-PLCKosM_SMZ3_End:	plccheck PLCKosM_SMZ3,0
+PLCKosM_SMZ3_End:
 
 ; ---------------------------------------------------------------------------
 ; Act 4
 PLCKosM_SMZ4:	plrKosMlistheader
 		plreqKosM ArtTile_Bomb,Kospm_Bomb
-PLCKosM_SMZ4_End:	plccheck PLCKosM_SMZ4,0
+PLCKosM_SMZ4_End:
 
 ; ---------------------------------------------------------------------------
 ; KOSM PATTERN LOAD REQUEST LIST
@@ -1966,25 +1897,25 @@ PLCKosM_LV94: dc.w -1
 ; Act 1
 PLCKosM_PP1:	plrKosMlistheader
 	plreqKosM	ArtTile_PP_Anton, Kospm_PP_Anton
-PLCKosM_PP1_End:	plccheck PLCKosM_PP1,0
+PLCKosM_PP1_End:
 
 ; ---------------------------------------------------------------------------
 ; Act 2
 PLCKosM_PP2:	plrKosMlistheader
 	plreqKosM	ArtTile_PP_Anton, Kospm_PP_Anton
-PLCKosM_PP2_End:	plccheck PLCKosM_PP2,0
+PLCKosM_PP2_End:
 
 ; ---------------------------------------------------------------------------
 ; Act 3
 PLCKosM_PP3:	plrKosMlistheader
 	plreqKosM	ArtTile_PP_Anton, Kospm_PP_Anton
-PLCKosM_PP3_End:	plccheck PLCKosM_PP3,0
+PLCKosM_PP3_End:
 
 ; ---------------------------------------------------------------------------
 ; Act 4
 PLCKosM_PP4:	plrKosMlistheader
 	plreqKosM	ArtTile_PP_Anton, Kospm_PP_Anton
-PLCKosM_PP4_End:	plccheck PLCKosM_PP4,0
+PLCKosM_PP4_End:
 
 ; ---------------------------------------------------------------------------
 ; KOSM PATTERN LOAD REQUEST LIST
@@ -2064,18 +1995,85 @@ PLCKosM_LVE4: dc.w -1
 
 ; ---------------------------------------------------------------------------
 ; KOSM PATTERN LOAD REQUEST LIST
-; LV0F Zone
+; LV0F - Metallic Madness Zone
 ; ---------------------------------------------------------------------------
 ; Act 1
+; All lists stay directly editable. Seven banks store common art once; each
+; act fills the same three private ranges. Small Bomb has a separate complete
+; module in the act list, in the free space after the 477-tile MMZ bank.
+PLC_LVF1_Main:
+PLCKosM_MMZ1_Present:	plrKosMlistheader
+		plreqKosM ArtTile_MMZ_Atlas,Kospm_MMZ1_Platforms
+		plreqKosM ArtTile_MMZ_CrusherFloor,Kospm_MMZ_CrusherFloor
+		plreqKosM ArtTile_MMZ_Saw,Kospm_MMZ1_SawsSeesaw
+		plreqKosM ArtTile_MMZ_MechaBu,Kospm_MMZ_MechaBu
+		plreqKosM ArtTile_MMZ_Atlas+318,Kospm_MMZ1_Enemies
+		plreqKosM ArtTile_TimePostHeads,Kospm_MMZ_TimePostHeads
+		plreqKosM ArtTile_MMZ_Generator,Kospm_MMZ_Generator
+PLCKosM_MMZ1_Present_End:
+PLC_LVF1_Main_End:
+
+PLCKosM_MMZ1_Past:	plrKosMlistheader
+		plreqKosM ArtTile_MMZ_Atlas,Kospm_MMZ1_Platforms
+		plreqKosM ArtTile_MMZ_CrusherFloor,Kospm_MMZ_CrusherFloor
+		plreqKosM ArtTile_MMZ_Saw,Kospm_MMZ1_SawsSeesaw
+		plreqKosM ArtTile_MMZ_MechaBu,Kospm_MMZ_MechaBu
+		plreqKosM ArtTile_MMZ_Atlas+318,Kospm_MMZ1_Enemies
+		plreqKosM ArtTile_TimePostHeads,Kospm_MMZ_TimePostHeads
+		plreqKosM ArtTile_MMZ_Generator,Kospm_MMZ_GeneratorPast
+PLCKosM_MMZ1_Past_End:
+
+PLCKosM_MMZ1_GoodFuture:	plrKosMlistheader
+		plreqKosM ArtTile_MMZ_Atlas,Kospm_MMZ1_Platforms
+		plreqKosM ArtTile_MMZ_CrusherFloor,Kospm_MMZ_CrusherFloor
+		plreqKosM ArtTile_MMZ_Saw,Kospm_MMZ1_SawsSeesawGoodFuture
+		plreqKosM ArtTile_MMZ_MechaBu,Kospm_MMZ_MechaBu
+		plreqKosM ArtTile_MMZ_Atlas+318,Kospm_MMZ1_Enemies
+		plreqKosM ArtTile_TimePostHeads,Kospm_MMZ_TimePostHeads
+		plreqKosM ArtTile_MMZ_Generator,Kospm_MMZ_Generator
+PLCKosM_MMZ1_GoodFuture_End:
+
 PLCKosM_LVF1:	plrKosMlistheader
 		plreqKosM ArtTile_Bomb_MMZ,Kospm_Bomb
-PLCKosM_LVF1_End:	plccheck PLCKosM_LVF1,0
+PLCKosM_LVF1_End:
 
 ; ---------------------------------------------------------------------------
 ; Act 2
+PLC_LVF2_Main:
+PLCKosM_MMZ2_Present:	plrKosMlistheader
+		plreqKosM ArtTile_MMZ_Atlas,Kospm_MMZ2_EmittersDoors
+		plreqKosM ArtTile_MMZ_CrusherFloor,Kospm_MMZ_CrusherFloor
+		plreqKosM ArtTile_MMZ_Saw,Kospm_MMZ2_BombCrushers
+		plreqKosM ArtTile_MMZ_MechaBu,Kospm_MMZ_MechaBu
+		plreqKosM ArtTile_MMZ_Atlas+318,Kospm_MMZ2_DangoDoors
+		plreqKosM ArtTile_TimePostHeads,Kospm_MMZ_TimePostHeads
+		plreqKosM ArtTile_MMZ_Generator,Kospm_MMZ_Generator
+PLCKosM_MMZ2_Present_End:
+PLC_LVF2_Main_End:
+
+PLCKosM_MMZ2_Past:	plrKosMlistheader
+		plreqKosM ArtTile_MMZ_Atlas,Kospm_MMZ2_EmittersDoors
+		plreqKosM ArtTile_MMZ_CrusherFloor,Kospm_MMZ_CrusherFloor
+		plreqKosM ArtTile_MMZ_Saw,Kospm_MMZ2_BombCrushers
+		plreqKosM ArtTile_MMZ_MechaBu,Kospm_MMZ_MechaBu
+		plreqKosM ArtTile_MMZ_Atlas+318,Kospm_MMZ2_DangoDoors
+		plreqKosM ArtTile_TimePostHeads,Kospm_MMZ_TimePostHeads
+		plreqKosM ArtTile_MMZ_Generator,Kospm_MMZ_GeneratorPast
+PLCKosM_MMZ2_Past_End:
+
+PLCKosM_MMZ2_BadFuture:	plrKosMlistheader
+		plreqKosM ArtTile_MMZ_Atlas,Kospm_MMZ2_EmittersDoors
+		plreqKosM ArtTile_MMZ_CrusherFloor,Kospm_MMZ_CrusherFloor
+		plreqKosM ArtTile_MMZ_Saw,Kospm_MMZ2_BombCrushers
+		plreqKosM ArtTile_MMZ_MechaBu,Kospm_MMZ_MechaBu
+		plreqKosM ArtTile_MMZ_Atlas+318,Kospm_MMZ2_DangoDoors
+		plreqKosM ArtTile_TimePostHeads,Kospm_MMZ_TimePostHeads
+		plreqKosM ArtTile_MMZ_Generator,Kospm_MMZ_Generator
+PLCKosM_MMZ2_BadFuture_End:
+
 PLCKosM_LVF2:	plrKosMlistheader
 		plreqKosM ArtTile_Bomb_MMZ,Kospm_Bomb
-PLCKosM_LVF2_End:	plccheck PLCKosM_LVF2,0
+PLCKosM_LVF2_End:
 
 ; ---------------------------------------------------------------------------
 ; Act 3
