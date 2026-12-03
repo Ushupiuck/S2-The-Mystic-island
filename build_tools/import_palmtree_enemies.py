@@ -9,7 +9,8 @@ needed: all five art sets fit in a single resident interval in LV0A.
 """
 from pathlib import Path
 import argparse, re, struct, sys
-from import_scrap_madness import nemesis_inline, nemesis_compress, palette_lookup, remap_pixels
+from import_scrap_madness import nemesis_inline, palette_lookup, remap_pixels
+from build_end_art import pack_moduled
 
 ROOT = Path(__file__).resolve().parents[1]
 NAMES = ('Anton', 'Mosqui', 'Pata-Bata', 'Taga-Taga', 'Tamabboh')
@@ -92,13 +93,15 @@ def main():
         native.act('NemDecToRAM', limit=2000000, regs={m68k.UC_M68K_REG_A0: 0x300000,
                                                     m68k.UC_M68K_REG_A4: 0xFF0000})
         raw = remap_pixels(bytes(native.cpu.mem_read(0xFF0000, count*32)), lut)
-        for folder in ('art/nemesis', 'art/uncompressed'):
+        for folder in ('art/nemesis', 'art/uncompressed', 'art/moduled kosinski'):
             (ROOT/folder).mkdir(exist_ok=True)
         # Replace Anton's original smoke tile with the common raw bank.
         if name == 'Anton':
             raw = raw[:17*32] + raw[18*32:]
-        packed = nemesis_compress(raw) if name == 'Anton' else nemesis_inline(raw)
-        (ROOT/f'art/nemesis/PP {name}.nem').write_bytes(packed)
+        if name == 'Anton':
+            (ROOT/f'art/moduled kosinski/PP {name}.kospm').write_bytes(pack_moduled(raw))
+        else:
+            (ROOT/f'art/nemesis/PP {name}.nem').write_bytes(nemesis_inline(raw))
         (ROOT/f'art/uncompressed/PP {name}.unc').write_bytes(raw)
         label = name.replace('-', '')
         mappings = []

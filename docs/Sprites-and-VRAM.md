@@ -17,7 +17,7 @@ also leave staging when they feed the resident atlas. Keep unused references
 in staging until needed; remove the folder once it is empty. Preserve byte
 content on a move, and keep generators writing to the adopted destination.
 
-Motobug and Anton have independent 26- and 21-tile body banks. The shared
+Motobug and Anton have independent 26- and 21-tile KosM+ body banks. The shared
 `art/uncompressed/Badnik Smoke.unc` is three tiles (96 bytes), with
 `Badnik Smoke.bin` providing an empty frame and three 8x8 frames. Level entry
 queues its raw DMA separately: after Motobug in THZ/EHZ, or after the propeller

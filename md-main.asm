@@ -12539,6 +12539,8 @@ Map_FireballMaker:	binclude "mappings/sprite/Fireball maker.bin"
 			even
 Kospm_Motobug:	binclude	"art/moduled kosinski/Enemy Motobug.kospm"
 		even
+Kospm_PP_Anton:	binclude "art/moduled kosinski/PP Anton.kospm"
+		even
 Art_BadnikSmoke:	binclude "art/uncompressed/Badnik Smoke.unc"
 		even
 Kospm_Crabmeat:	binclude	"art/moduled kosinski/Enemy Crabmeat.kospm"
@@ -12620,8 +12622,6 @@ Nem_Bubbler:	binclude	"art/nemesis/Enemy Bubbler.nem"
 Nem_Crawl:	binclude	"art/nemesis/Enemy Crawl.nem"
 		even
 Nem_Masher:	binclude	"art/nemesis/Enemy Masher.nem"
-		even
-Nem_PP_Anton:	binclude	"art/nemesis/PP Anton.nem"
 		even
 Nem_PP_Mosqui:	binclude	"art/nemesis/PP Mosqui.nem"
 		even

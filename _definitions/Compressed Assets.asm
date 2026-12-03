@@ -779,6 +779,9 @@ MCD_CompressedAssets:
 	if defined(Kospm_Orbinaut)
 	dc.l Kospm_Orbinaut,Kospm_Orbinaut+$1A6	; art/moduled kosinski/Enemy Orbinaut.kospm
 	endif
+	if defined(Kospm_PP_Anton)
+	dc.l Kospm_PP_Anton,Kospm_PP_Anton+$157	; art/moduled kosinski/PP Anton.kospm
+	endif
 	if defined(Kospm_Prison)
 	dc.l Kospm_Prison,Kospm_Prison+$590	; art/moduled kosinski/Prison Capsule.kospm
 	endif
@@ -1447,9 +1450,6 @@ MCD_CompressedAssets:
 	endif
 	if defined(Nem_Octus)
 	dc.l Nem_Octus,Nem_Octus+$333	; art/nemesis/Enemy Octus.nem
-	endif
-	if defined(Nem_PP_Anton)
-	dc.l Nem_PP_Anton,Nem_PP_Anton+$1B3	; art/nemesis/PP Anton.nem
 	endif
 	if defined(Nem_PP_Mosqui)
 	dc.l Nem_PP_Mosqui,Nem_PP_Mosqui+$341	; art/nemesis/PP Mosqui.nem

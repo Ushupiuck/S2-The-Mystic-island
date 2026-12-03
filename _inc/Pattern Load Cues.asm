@@ -944,7 +944,7 @@ PLC_LV94_Extra_End:	plccheck PLC_LV94_Extra,0
 ; Level 0A - Act 1
 ; ---------------------------------------------------------------------------
 PLC_PP1_Main:		dc.w (PLC_PP1_Main_End-PLC_PP1_Main-2)/6-1
-		plcm	Nem_PP_Anton,	ArtTile_PP_Anton
+		plcm	Kospm_PP_Anton|(1<<PLCKos_SourceBit),ArtTile_PP_Anton
 		plcm	Nem_PP_Mosqui,	ArtTile_PP_Mosqui
 		plcm	Nem_PP_PataBata,	ArtTile_PP_PataBata
 		plcm	Nem_PP_TagaTaga,	ArtTile_PP_TagaTaga
@@ -962,7 +962,7 @@ PLC_PP1_Extra_End:	plccheck PLC_PP1_Extra,0
 ; Level 0A - Act 2
 ; ---------------------------------------------------------------------------
 PLC_PP2_Main:		dc.w (PLC_PP2_Main_End-PLC_PP2_Main-2)/6-1
-		plcm	Nem_PP_Anton,	ArtTile_PP_Anton
+		plcm	Kospm_PP_Anton|(1<<PLCKos_SourceBit),ArtTile_PP_Anton
 		plcm	Nem_PP_Mosqui,	ArtTile_PP_Mosqui
 		plcm	Nem_PP_PataBata,	ArtTile_PP_PataBata
 		plcm	Nem_PP_TagaTaga,	ArtTile_PP_TagaTaga
@@ -980,7 +980,7 @@ PLC_PP2_Extra_End:	plccheck PLC_PP2_Extra,0
 ; Level 0A - Act 3
 ; ---------------------------------------------------------------------------
 PLC_PP3_Main:		dc.w (PLC_PP3_Main_End-PLC_PP3_Main-2)/6-1
-		plcm	Nem_PP_Anton,	ArtTile_PP_Anton
+		plcm	Kospm_PP_Anton|(1<<PLCKos_SourceBit),ArtTile_PP_Anton
 		plcm	Nem_PP_Mosqui,	ArtTile_PP_Mosqui
 		plcm	Nem_PP_PataBata,	ArtTile_PP_PataBata
 		plcm	Nem_PP_TagaTaga,	ArtTile_PP_TagaTaga
@@ -998,7 +998,7 @@ PLC_PP3_Extra_End:	plccheck PLC_PP3_Extra,0
 ; Level 0A - Act 4
 ; ---------------------------------------------------------------------------
 PLC_PP4_Main:		dc.w (PLC_PP4_Main_End-PLC_PP4_Main-2)/6-1
-		plcm	Nem_PP_Anton,	ArtTile_PP_Anton
+		plcm	Kospm_PP_Anton|(1<<PLCKos_SourceBit),ArtTile_PP_Anton
 		plcm	Nem_PP_Mosqui,	ArtTile_PP_Mosqui
 		plcm	Nem_PP_PataBata,	ArtTile_PP_PataBata
 		plcm	Nem_PP_TagaTaga,	ArtTile_PP_TagaTaga
