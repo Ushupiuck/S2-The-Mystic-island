@@ -392,6 +392,8 @@ slots 2/3/4/5 (`$006C/$008C/$00AC/$04CE`); source highlight 5 maps to white 6.
 The first hardware palette row (index 0) serves ordinary rings, lost rings
 their Debug previews and pickup sparkles. Sparkle shades use slots 2/3/5/6;
 the independent rotating special stage keeps its own sparkle art and palette.
+The giant ring and its entry flash also share the player row, with their
+original eight-frame, 64-tile animation banks preserved.
 The original eight-frame, four-tile stride and both ring DMA destinations
 remain unchanged. SonLVL reads the same raw ring art.
 

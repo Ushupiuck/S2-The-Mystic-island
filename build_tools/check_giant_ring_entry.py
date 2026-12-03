@@ -47,6 +47,9 @@ def main():
         for tick in range(100):
             g.run()
             flashes = sum(g.get(a, 'code') == g.s['GiantRingFlash'] for a in slots)
+            for a in slots:
+                if g.get(a, 'code') in (g.s['GiantRing'], g.s['GiantRingFlash']):
+                    assert g.get(a, 'obGfx', 2) & 0x6000 == 0
             max_flashes = max(max_flashes, flashes)
             seen_flash |= flashes > 0
             vanished |= not g.get('v_player', 'code')
