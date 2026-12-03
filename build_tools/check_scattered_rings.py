@@ -231,6 +231,11 @@ def check(args):
 			assert m.get(a, 'code') == m.s[entry]
 			m.act(entry, a)
 			assert m.get(a, 'obMap', 4) == m.s['Map_Ring'] and not m.get(a, 'obRender')&32
+			assert m.get(a, 'obGfx', 2)&0x6000 == 0
+			for frame in range(1, 5):
+				mapping = m.s['MapUnc_Rings'] + frame*8
+				attr = int.from_bytes(m.cpu.mem_read(mapping+4, 2), 'big')
+				assert attr&0x6000 == 0 and attr&0x7FF == m.s['ArtTile_Sparkles']
 			assert m.read('v_rings', 2) == 1 and not m.get(a, 'obColType')
 			frames = [m.get(a, 'obFrame')]
 			for tick in range(1, 25):

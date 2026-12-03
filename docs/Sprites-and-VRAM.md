@@ -390,7 +390,8 @@ Chaotix's 32X sprite 35 (frames 0-4), followed by horizontal mirrors of
 frames 3, 2 and 1. Its four shades map from source indices D/C/B/A to player
 slots 2/3/4/5 (`$006C/$008C/$00AC/$04CE`); source highlight 5 maps to white 6.
 The first hardware palette row (index 0) serves ordinary rings, lost rings
-and their Debug previews; pickup sparkles remain on row 2 (index 1).
+their Debug previews and pickup sparkles. Sparkle shades use slots 2/3/5/6;
+the independent rotating special stage keeps its own sparkle art and palette.
 The original eight-frame, four-tile stride and both ring DMA destinations
 remain unchanged. SonLVL reads the same raw ring art.
 

@@ -35,6 +35,10 @@ def main():
 	assert len(rings) == 8*4*32
 	assert nemesis((ROOT/'art/nemesis/Ring.nem').read_bytes()) == rings
 	assert {c for b in rings for c in (b>>4,b&15)} == {0,2,3,4,5,6}
+	# The four mirrored pickup frames share the same four-tile player-palette art.
+	sparkles = nemesis((ROOT/'art/nemesis/Ring Sparkles.nem').read_bytes())
+	assert len(sparkles) == 4*32
+	assert {c for b in sparkles for c in (b>>4,b&15)} == {0,2,3,5,6}
 	def ring_pixels(frame):
 		data = rings[frame*128:(frame+1)*128]
 		return [[(data[(x//8*2+y//8)*32+(y%8)*4+(x%8)//2] >>

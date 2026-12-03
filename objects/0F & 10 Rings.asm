@@ -25,7 +25,6 @@ LostRing_Collect:
 		bclr	#obRender.static_mappings,obRender(a0)
 		move.w	#make_art_tile(ArtTile_Ring,0,0),obGfx(a0)
 Ring_Collect:
-		ori.w	#$2000,obGfx(a0)	; pickup sparkles retain palette line 2
 		move.l	#Ring_Sparkle,code(a0)
 		clr.b	obColType(a0)
 		move.w	#$80,obPriority(a0)
