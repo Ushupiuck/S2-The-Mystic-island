@@ -147,8 +147,15 @@ editor pixels against the real runtime art banks. With `--core`,
 `--system-directory` and optional `--pal`, it visits every MMZ1 era plus solo
 Tails in GHZ, checks real seed/head VRAM, verifies all five heads in the linked
 hardware SAT, and activates both time-post directions without changing the
-checkpoint snapshot. These are constructor/positioned interaction fixtures;
-they do not establish a complete time-warp transition or authored MMZ route.
+checkpoint snapshot. The travel scenes verify all 15 Act-1 and 13 Act-2 resident
+sprite banks after eight cold era entries and twelve complete era reloads.
+Before each transition, fixture writes corrupt the outgoing banks; the actual
+loader must restore primary, Extra, per-act module, explosion and animal art.
+Those twelve cases preset the final charge update. An additional MMZ2 Present
+scene touches the authored FUTURE post at `$0011,$02E8`, drops onto the wheel at
+`$0170,$02D0`, holds Right through the full charge and verifies Bad Future art
+after arrival. Coordinates and damage flashing establish that approach; wheel,
+terrain, charge and reload execute normally. This remains a focused route fixture.
 `python build_tools/build_checkpoint_art.py --check` checks generated outputs.
 
 `python build_tools/check_monitor_art.py --output test-results/monitor-art.json`
@@ -204,6 +211,8 @@ certify collision seams, object mappings or the Mecha arena.
 `check_metallic_madness2.py --source /path/to/scddisasm --output test-results/mmz2`
 compares all authored source-quadrant pixels and both collision paths, then
 executes the real Act-2 headers, parallax providers and palette/tile animation.
+Both MMZ runners also decode the linked terrain archives, require exact equality
+with the editable sheets and reject any span crossing the object-art boundary.
 It checks the revolving door on both axes, including independent occupancy,
 opposed exits, grounded-only exits, absent actors and the complete turn.
 `--core CORE --system-directory BIOS` adds 24 actual era/camera scenes;

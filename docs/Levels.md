@@ -401,6 +401,9 @@ SMZ act 2's Kemusi load is an example of a differing act list.
 Main loads during the title card; Extra loads after terrain. Main reserves
 five of the 16 request slots for shared requests, leaving 11 for its act list.
 Extra has 16 slots. Assembly rejects overflow; an empty list has count `-1`.
+Same-act era travel reloads Main and Extra normally, then uses the shared
+post-card tail to queue the act's module list, explosion art and animals even
+though no title card is created.
 Shared HUD, monitors and checkpoints retain their own lifecycle. Resident boss,
 capsule, explosion, signpost bonus and Mecha effect art use the named
 `PLCKosM_Boss`, `GHZBoss`, `Capsule`, `Explode`, `ExplosionWall`, `Signpost` and

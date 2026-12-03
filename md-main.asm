@@ -2550,7 +2550,7 @@ Level_DelayLoop:
 		tst.b	(TimeWarp_Target).l
 		beq.s	.title_palette
 		bsr.w	Pal_FadeFromBlack
-		bra.s	Level_StartGame
+		bra.s	Level_ClrTitleCard	; cardless travel still queues the act/effect art
 .title_palette:
 		move.w	#$202F,(v_pfade_start).w
 		bsr.w	Pal_FadeFromCurrent	; keep the title card's yellow while the level fades in

@@ -15,6 +15,7 @@ from sprite_palette import PLAYER_FROM_S1,remap_pixels
 from import_metallic_madness import ENEMY_FROM_MMZ,animations
 from import_ehz2_pp_background import nemesis
 from check_metallic_madness import ERAS,animation_checks
+from convert_s1_ss_background import kosinski_plus_decode
 from level_layout import load
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -49,6 +50,9 @@ def native(a):
 		n.act('GetLevelArtHeader');at=n.cpu.reg_read(UC_M68K_REG_A2)&0xffffff
 		parts=struct.unpack_from('>3I',rom,at)
 		assert [v&0xffffff for v in parts]==[n.s[p+key] for p in ('Kosp_MMZ2_','Map16_MMZ2_','Map128_MMZ2_')]
+		terrain=kosinski_plus_decode(rom,parts[0]&0xFFFFFF)[0]
+		assert terrain==(ROOT/f'art/kosinski/level/8x8 - MMZ2 {title}.unc').read_bytes(),(title,'terrain archive differs from editable art')
+		assert len(terrain)<=n.s['ArtTile_MMZ_Atlas']*32,(title,'terrain overwrites sprite banks')
 		assert parts[2]>>24==n.s['palid_MMZ2_'+key]
 		assert parts[0]>>24==n.s['plcid_LVF2_Main']
 		base=n.s['ArtLoadCues'];flag=n.s['PLCKos_IndexFlag']
@@ -402,7 +406,6 @@ def game(a):
 def twin_allocation(a):
 	from check_sprite_assets import frames
 	from native_test_core import UC_M68K_REG_A0, UC_M68K_REG_SR
-	from convert_s1_ss_background import kosinski_plus_decode
 
 	n = Native(a.rom, a.listing)
 	n.start()

@@ -243,6 +243,13 @@ Run the checkpoint generator after editing the master or importing MMZ art.
 
 ### MMZ enemy art
 
+Each era's compressed terrain must decode exactly to its editable `.unc` sheet,
+including its length. The loader uploads the full decoded span after loading
+primary object art, so trailing blank padding can erase resident sprites.
+`ArtTile_MMZ_Atlas` is the terrain limit; MMZ2 Bad Future uses exactly 621 tiles
+(`$4DA0` bytes), ending at that boundary. Check the linked archive as well as
+the editable sheet when repacking it.
+
 Bomb's editable complete sheet is `art/uncompressed/Enemy Bomb.unc` (41 tiles).
 `build_end_art.py` packs its 518-byte `Enemy Bomb.kospm`; the adopted 701-byte
 Nemesis reference feeds explicit S1 imports. SMZ no longer duplicates those

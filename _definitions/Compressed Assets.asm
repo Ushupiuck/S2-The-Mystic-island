@@ -582,7 +582,7 @@ MCD_CompressedAssets:
 	dc.l Kosp_MMZ1_Present,Kosp_MMZ1_Present+$1F00	; art/kosinski/level/8x8 - MMZ1 Present.kosp
 	endif
 	if defined(Kosp_MMZ2_BadFuture)
-	dc.l Kosp_MMZ2_BadFuture,Kosp_MMZ2_BadFuture+$252C	; art/kosinski/level/8x8 - MMZ2 Bad Future.kosp
+	dc.l Kosp_MMZ2_BadFuture,Kosp_MMZ2_BadFuture+$247D	; art/kosinski/level/8x8 - MMZ2 Bad Future.kosp
 	endif
 	if defined(Kosp_MMZ2_GoodFuture)
 	dc.l Kosp_MMZ2_GoodFuture,Kosp_MMZ2_GoodFuture+$24D0	; art/kosinski/level/8x8 - MMZ2 Good Future.kosp

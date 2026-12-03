@@ -51,6 +51,9 @@ def native(args):
 		parts=struct.unpack_from('>3I',rom,address)
 		for part,label in zip(parts,('Kosp_MMZ1_','Map16_MMZ1_','Map128_MMZ1_')):
 			assert part&0xFFFFFF==n.s[label+key],(era,label)
+		terrain=kosinski_plus_decode(rom,parts[0]&0xFFFFFF)[0]
+		assert terrain==(ROOT/f'art/kosinski/level/8x8 - MMZ1 {title}.unc').read_bytes(),(title,'terrain archive differs from editable art')
+		assert len(terrain)<=n.s['ArtTile_MMZ_Atlas']*32,(title,'terrain overwrites sprite banks')
 		chunks=kosinski_plus_decode(rom[parts[2]&0xFFFFFF:])[0]
 		assert len(chunks)==445*128
 		assert parts[2]>>24==n.s['palid_MMZ1_'+key]

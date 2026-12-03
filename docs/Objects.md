@@ -312,7 +312,8 @@ Slowing down resets progress. An interruption after 90 updates spends the
 pole. The Past generator determines which Future loads.
 
 An era change uses the ordinary level loader, skips the act card and carries
-forward the ring count and play time. A clear destination preserves position
+forward the ring count and play time. Its [act/effect art requests](Levels.md#per-act-art)
+still run without the card. A clear destination preserves position
 and momentum. If neither collision path has clearance, entry uses the act
 start. The destination begins without the old era’s checkpoint. Ring
 collection flags survive visits back to an era and reset on a normal restart.

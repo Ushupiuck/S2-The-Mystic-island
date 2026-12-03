@@ -226,13 +226,153 @@ def time_warp_native(a):
 	return cases
 
 
+def time_warp_game(a):
+	"""Check resident art after cold entry and real cardless era reloads."""
+	from check_companion_followup import place
+	from check_object_course import boot_level, objects
+	from check_rising_crushers import seek
+	from convert_s1_ss_background import kosinski_plus_decode
+	from genesis_test_core import Genesis
+
+	g = Genesis(a.core, a.rom, a.listing, a.output.with_suffix('')/'travel', a.pal,
+		system_directory=a.system_directory)
+	n = Native(a.rom, a.listing)
+	s, rom, expected = g.s, a.rom.read_bytes(), {}
+	cold, stages, report = g.save(), {}, []
+	module_sources = {value for name, value in s.items() if name.startswith('Kospm_')}
+
+	def banks(act, era):
+		if (act, era) in expected:
+			return expected[act, era]
+		n.start()
+		n.write('Current_ZoneAndAct', (s['id_MMZ']<<8)|act, 2)
+		n.write('Current_Timezone', era)
+		n.act('LoadLevelPrimaryPLC')
+		queue_size = s['v_plc_buffer_only_end']-s['v_plc_buffer']
+		requests = [(source, destination) for source, destination in struct.iter_unpack('>IH',
+			n.cpu.mem_read(s['v_plc_buffer'] & 0xFFFFFF, queue_size)) if source]
+		module_index = s['KosMLoadCues']
+		act_index = s['id_MMZ']*s['ActsPerZone']+act
+		act_list = module_index + struct.unpack_from('>h', rom, module_index+act_index*2)[0]
+		animal_id = struct.unpack_from('>H', rom, s['Card_AnimalPLC']+s['id_MMZ']*2)[0]
+		animal_list = s['ArtLoadCues'] + (struct.unpack_from('>H', rom,
+			s['ArtLoadCues']+animal_id*2)[0] & ~s['PLCKos_IndexFlag'])
+		for base in (act_list, s[f'PLC_LVF{act+1}_Extra'], s['PLC_Explode'], animal_list):
+			count = struct.unpack_from('>h', rom, base)[0]+1
+			requests.extend(struct.iter_unpack('>IH', rom[base+2:base+2+count*6]))
+		result = []
+		for source, destination in requests:
+			source &= 0xFFFFFF
+			if source in module_sources:
+				size = struct.unpack_from('>H', rom, source)[0]
+				data, offset = bytearray(), source+2
+				while len(data) < size:
+					module, offset = kosinski_plus_decode(rom, offset)
+					data.extend(module)
+				assert len(data) == size
+				data = bytes(data)
+			else:
+				data = nemesis(rom[source:])
+			result.append((source, destination, data))
+		expected[act, era] = result
+		return result
+
+	def settle(era):
+		for _ in range(1800):
+			g.run()
+			assert not g.read('v_errortype'), ('era reload exception', era)
+			if (g.read('Current_Timezone') == era and not g.read('TimeWarp_Target')
+					and g.read('v_gamemode', 2) == s['Level']):
+				g.put('v_player', 'obControl', 0x81)
+				g.put('v_player2', 'obControl', 0x81)
+				if not any(g.read(name, size) for name, size in (
+						('v_plc_buffer', 4), ('Kos_modules_left', 2), ('MCD_KosDMAWords', 2),
+						('v_plc_framepatternsleft', 2), ('MCD_PLCPrepared', 2))):
+					g.run(2)
+					return
+		raise AssertionError(('Era art did not finish', era))
+
+	def check(act, era, case):
+		for source, destination, data in banks(act, era):
+			actual = bytes(g.vram[(destination+i)^1] for i in range(len(data)))
+			assert actual == data, (case, hex(source), hex(destination), 'resident art differs')
+		report.append(dict(case=case, act=act+1, era=era, banks=len(banks(act, era))))
+		print(report[-1], flush=True)
+
+	def poison(act, era):
+		for _, destination, data in banks(act, era):
+			for i in range(len(data)):
+				g.vram[(destination+i)^1] = 0xA5
+
+	try:
+		for act in (0, 1):
+			for era in range(4):
+				g.restore(cold)
+				boot_level(g, zone=s['id_MMZ'], act=act, timezone=era)
+				settle(era)
+				check(act, era, 'cold entry')
+				stages[act, era] = g.save()
+			for era, direction, good_future, target in (
+					(0, -1, 0, 1), (0, 1, 0, 3), (0, 1, 1, 2),
+					(1, 1, 0, 0), (2, -1, 1, 0), (3, -1, 0, 0)):
+				g.restore(stages[act, era])
+				poison(act, era)
+				g.put('v_player2', 'code', 0)
+				g.put('v_player', 'obControl', 0)
+				g.put('v_player', 'obInertia', 0x800, 2)
+				g.put('v_player', 'obStatus', 2)
+				g.write('TimeWarp_Direction', direction & 255)
+				g.write('TimeWarp_GoodFuture', good_future)
+				g.write('TimeWarp_Frames', s['TimeWarp_CommitFrames']-1)
+				# The final charge update, destination selection and reload run in ROM.
+				settle(target)
+				check(act, target, f'travel {era}->{target}')
+
+		# Reproduce the authored Present future post and the nearby running wheel.
+		g.restore(stages[1, 0])
+		g.put('v_player2', 'code', 0)
+		seek(g, 152, 0x2E8)
+		place(g, 'v_player', 0x11, 0x2E8)
+		g.put('v_player', 'obControl', 1)
+		g.run(6)
+		assert g.read('TimeWarp_Direction') == 1, 'Authored future post did not arm'
+		seek(g, 0x170, 0x2D0)
+		place(g, 'v_player', 0x170, 0x2D0-96)
+		g.put('v_player', 'flashtime', 1800, 2)
+		g.buttons = {7}
+		disc = next(slot for slot in objects(g, 0xA1) if
+			g.get(slot, 'SMZ_disc_origX', 2) == 0x170 and g.get(slot, 'SMZ_disc_origY', 2) == 0x2D0)
+		ridden = poisoned = False
+		for _ in range(1800):
+			g.run()
+			assert not g.read('v_errortype')
+			ridden |= bool(g.get(disc, 'SMZ_disc_sonic_attached'))
+			if g.read('TimeWarp_Frames') >= 200 and not poisoned:
+				poison(1, 0)
+				poisoned = True
+			if g.read('TimeWarp_Target'):
+				g.buttons = set()
+				break
+		else:
+			raise AssertionError('Wheel did not complete the future charge')
+		assert ridden and poisoned
+		settle(3)
+		check(1, 3, 'authored future post and wheel')
+		g.video.save(g.output/'wheel-bad-future-arrival.png')
+		return report
+	finally:
+		g.close()
+
+
 def main():
 	p=argparse.ArgumentParser(description=__doc__)
 	p.add_argument('--rom',type=Path,default=ROOT/'s2built.bin');p.add_argument('--listing',type=Path,default=ROOT/'md-main.lst')
 	p.add_argument('--core',type=Path);p.add_argument('--system-directory',type=Path);p.add_argument('--pal',action='store_true')
 	p.add_argument('--output',type=Path,required=True);a=p.parse_args()
 	report={'native':native(a), 'time_warp_cases':time_warp_native(a)}
-	if a.core:report['game']=game(a)
+	if a.core:
+		report['game']=game(a)
+		report['time_warp_game']=time_warp_game(a)
 	a.output.parent.mkdir(parents=True,exist_ok=True);a.output.write_text(json.dumps(report,indent=2)+'\n');print(json.dumps(report,indent=2))
 
 
