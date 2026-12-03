@@ -84,7 +84,7 @@ python build_tools/check_object_manager.py
 
 | Runner in `build_tools/` | What it checks / special inputs |
 | --- | --- |
-| `check_ram_ranges.py` | Packed RAM boundaries including retained time-warp buffers, palette aliases and actual `clearRAM` instructions, including odd starts, short tails, DBF counts and canaries |
+| `check_ram_ranges.py` | Packed RAM boundaries including retained time-warp buffers, palette aliases and actual `clearRAM` instructions, including odd starts, short tails, DBF counts and canaries; fills and retires all 16 KosM+ slots with a canary after the queue (completed CD decode is a fixture) |
 | `check_object_layouts.py`, `check_word_subtypes.py` | Eight-byte records, word settings, era masks, MD/CD loaders and Debug; rejects duplicate bridge placements; optional `--before-ref`/`--before-listing` audit a specific migration |
 | `check_object_manager.py` | Loading/dispatch/deletion, all 768 placements per era, indices above 255, Debug, collision and effect-bank behavior |
 | `check_scattered_rings.py` | Original sine reference versus 216 allocation/count/water cases, both-player single rewards and exact sparkle timing, goddess proximity/fifty-emission/full-pool behavior, both-character cage phases, single-piece SAT parity and batched-floor/update parity |

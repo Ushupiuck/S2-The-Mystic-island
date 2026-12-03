@@ -1242,7 +1242,7 @@ Kos_decomp_destination =	Kos_decomp_queue+4	; long ; the decompression location 
 Kos_decomp_queue_End:
 Kos_modules_left		ds.w	1		; the number of modules left to decompresses. Sign bit set indicates a module is being decompressed/has been decompressed
 Kos_last_module_size		ds.w	1		; the uncompressed size of the last module in words. All other modules are $800 words
-Kos_module_queue:		ds.w	3*7		; 6 bytes per entry, first longword is source location and next word is VRAM destination
+Kos_module_queue:		ds.w	3*16		; 16 entries, 6 bytes per entry, first longword is source location and next word is VRAM destination
 Kos_module_source =		Kos_module_queue	; long ; the compressed data location for the first module in the queue
 Kos_module_destination =	Kos_module_queue+4	; word ; the VRAM destination for the first module in the queue
 Kos_module_queue_End:

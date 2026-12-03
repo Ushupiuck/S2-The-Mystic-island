@@ -6,9 +6,12 @@ byte ranges. A tile is 32 bytes. Object-specific act loads are selected through
 
 ## Compression and staging assets
 
-Prefer Nemesis for ordinary art unless the Kosinski+ moduled archive is smaller,
-or its use benefits from a persistent decompressed source, DPLCs or fast loading
-(such as a boss). Use complete resident Kosinski+ module banks for both Bomb and Bigbom. Compression choice must follow measured data and the actual loader path.
+Prefer Moduled Kosinski+ for ordinary object art. Retain Nemesis where it is
+convenient or necessary, notably when it provides meaningfully better compression.
+Compare actual packed sizes (including alignment) and loader requirements before
+converting existing assets; do not remove the Nemesis decoder or convert art
+indiscriminately. Use complete resident Kosinski+ module banks for both Bomb and
+Bigbom. Compression choice must follow measured data and the actual loader path.
 
 `art/nemesis/S1/` is temporary staging for unused assets, not an origin-based
 permanent category. Move an adopted archive to its compression folder and update

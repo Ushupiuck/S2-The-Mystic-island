@@ -86,7 +86,9 @@ allocation with word IDs. Mixed-size editor stamping remains future work.
 MD work RAM is packed against the top of its 64 KiB address space. The single
 free allocation begins at `Free_RAM_Start` (`$FF6A4A`) and ends just before
 `Free_RAM_End` (`$FFB070`), giving **`$4626` bytes (17,958)** in the
-experimental build. Terrain, placement loading and decompression work
+previous experimental RAM-map snapshot below. The 16-entry module queue
+consumes 54 additional bytes from the free allocation; use the current build's
+listing for exact addresses. Terrain, placement loading and decompression work
 storage live with their CD executors.
 
 | Allocation | MD address, inclusive | Size |
@@ -372,11 +374,15 @@ remain the ROM address. Mixed lists set the same source tag per KosM entry.
 The common monitor body and Tails portrait loads use that form.
 `RunPLC_KosModule` submits one archive only when the module queue is idle, holds
 the staging entry through decompression, then records the low five VInt bits
-and waits for a later VInt before retiring it. This preserves ordering, the
-seven-slot module limit and existing `v_plc_buffer` completion waits without
-new RAM. Repeated foreground calls in one frame cannot release a DMA source.
-The CD codecs and DMA transport use this same scheduler.
-The direct `QuickKosPLC` path retains its ordinary untagged list format.
+and waits for a later VInt before retiring it. This preserves ordering and the
+existing `v_plc_buffer` completion waits. Repeated foreground calls in one
+frame cannot release a DMA source. The CD codecs and DMA transport use this
+same scheduler. The direct `QuickKosPLC` path retains its ordinary untagged
+list format. Both MD PLC queues hold 16 six-byte entries (96 bytes each).
+The Kosinski+ module queue grew by 54 bytes; the four-entry decompression
+job queue and CD Word-RAM output buffer are unchanged. Module removal shifts
+complete entries and clears the final slot; all 16 entries are usable.
+Callers must keep the combined queued archive count within capacity.
 
 PLCs keep a separate compressed archive and code table in PRG RAM, so general
 decodes cannot damage a suspended PLC. Frame commands combine terrain, placement

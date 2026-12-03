@@ -407,7 +407,9 @@ capsule, explosion, signpost bonus and Mecha effect art use the named
 `MechaSonic` lists in the same file. Edit their explicit `plreqKosM` entries.
 The old `plcid_*` event IDs still address these lists through typed index entries;
 there is one payload per list, with `PLC_*` labels retained as address aliases. The Kosinski module index also has separately named act lists,
-including distinct empty recipes ready for later additions.
+including distinct empty recipes ready for later additions. The direct module
+queue holds 16 archives, matching the 16-entry Nemesis staging queue. Its
+capacity is independent of the four-entry decompression job queue.
 Typed module requests retire only after the final DMA crosses an actual VBlank.
 They use `Vint_runcount`, which advances during loading/title cards as well as
 gameplay, rather than the level-only `Timer_frames`. Repeated service calls

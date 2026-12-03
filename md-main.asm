@@ -933,7 +933,7 @@ NewPLC:
 ; Tagged KosM requests retain their staging entry until the module DMA has
 ; passed a VBlank. Existing callers can still wait on v_plc_buffer. No decoder
 ; runs in an IRQ, and admission waits for the module queue to be empty, so an
-; event cannot overflow its seven slots or overtake an earlier level request.
+; event cannot overflow the module queue or overtake an earlier level request.
 ; Source high byte: KosM/submitted/drain flags, then the low five VInt bits.
 ; The 24-bit source address is intact; only the scheduler owns its tag byte.
 RunPLC_KosModule:

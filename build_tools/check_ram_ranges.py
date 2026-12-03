@@ -5,6 +5,9 @@ import argparse
 import platform
 import re
 import subprocess
+import struct
+
+from native_test_core import Native, UC_M68K_REG_D2
 
 from unicorn import Uc, UC_ARCH_M68K, UC_MODE_BIG_ENDIAN
 from unicorn.m68k_const import (UC_CPU_M68K_M68000, UC_M68K_REG_A1,
@@ -13,8 +16,46 @@ from unicorn.m68k_const import (UC_CPU_M68K_M68000, UC_M68K_REG_A1,
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def check_module_queue(rom, listing):
+	"""Fill and retire all 16 archive slots; fixture the completed CD decode."""
+	n = Native(rom, listing)
+	n.start()
+	base = n.s['Kos_module_queue'] & 0xFFFFFF
+	end = n.s['Kos_module_queue_End'] & 0xFFFFFF
+	assert end-base == 16*6
+	assert n.s['Kos_decomp_queue_End']-n.s['Kos_decomp_queue'] == 4*8
+	guard = b'\xA5'*8
+	n.cpu.mem_write(end, guard)
+	# Bomb fits one module; distinct destinations expose any lost/repeated slot.
+	source = n.s['Kospm_Bomb']
+	destinations = [0x2000+i*32 for i in range(16)]
+	def entries():
+		return list(struct.iter_unpack('>IH', n.cpu.mem_read(base, end-base)))
+	for dest in destinations:
+		n.act('Queue_Kos_Module', regs={UC_M68K_REG_A1:source, UC_M68K_REG_D2:dest})
+	assert entries() == [(source+2, destinations[0])] + [(source,d) for d in destinations[1:]]
+	assert n.cpu.mem_read(end, len(guard)) == guard
+	for i, dest in enumerate(destinations):
+		assert n.read('Kos_modules_left',2) == 1
+		# The real final-module retirement runs; no codec or VDP is needed here.
+		n.write('Kos_decomp_source',source+2,4)
+		n.write('Kos_modules_left',0x8001,2)
+		n.act('Process_Kos_Module_Queue')
+		assert n.read('MCD_KosDMADest',2) == dest
+		remaining = destinations[i+1:]
+		expected = ([(source+2,remaining[0])] + [(source,d) for d in remaining[1:]]) if remaining else []
+		assert entries() == expected + [(0,0)]*(16-len(remaining))
+		assert n.cpu.mem_read(end,len(guard)) == guard
+	assert n.read('Kos_modules_left',2) == 0
+	# Another service call cannot resurrect the final request.
+	n.write('MCD_KosDMAWords',0,2)
+	n.act('Process_Kos_Module_Queue')
+	assert n.read('MCD_KosDMAWords',2) == 0
+
+
 def main():
 	p = argparse.ArgumentParser(description=__doc__)
+	p.add_argument('--rom', type=Path, default=ROOT / 's2built.bin')
 	p.add_argument('--listing', type=Path, default=ROOT / 'md-main.lst')
 	p.add_argument('--output', type=Path, default=ROOT / 'test-results/ram-ranges')
 	args = p.parse_args()
@@ -37,6 +78,7 @@ def main():
 	assert address('Main_RAM_Start') >= 0xFF8000
 	assert address('Main_RAM_End') == 0
 	assert address('Kos_decomp_buffer') == symbols['MCD_DecompOutput']
+	assert address('Kos_module_queue_End')-address('Kos_module_queue') == 16*6
 	assert address('v_objspace') == address('Main_RAM_Start')
 	assert address('v_objspace_end') == address('TempArray_LayerDef')
 	assert address('v_16x16') == symbols['MCD_TerrainBlockStage']
@@ -93,7 +135,8 @@ def main():
 		# ramaddr emits sign-extended addresses in both operand forms.
 		assert bytes(cpu.mem_read(0xFFFF0000, 0x10000)) == expected, (start, size, 'boundary write')
 		assert cpu.reg_read(UC_M68K_REG_A1) & 0xFFFFFF == (start+size) & 0xFFFFFF
-	print(f'Packed RAM boundaries, palette aliases and {len(cases)} native clearRAM cases pass.')
+	check_module_queue(args.rom, args.listing)
+	print(f'Packed RAM boundaries, palette aliases, {len(cases)} native clearRAM cases and 16-slot module queue pass.')
 
 
 if __name__ == '__main__':
