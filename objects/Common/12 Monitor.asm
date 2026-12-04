@@ -312,7 +312,7 @@ Monitor_UpdateIcon:
 ; ---------------------------------------------------------------------------
 Monitor_Retire:
 		tst.b	Monitor_IconLive(a0)
-		beq.w	DeleteObject
+		beq.w	DeleteQueuedObject
 		clr.w	Mount_parent(a0)
 		clr.w	respawn_addr(a0)	; the carrier releases the placement
 		clr.b	obFrame(a0)

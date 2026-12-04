@@ -951,7 +951,7 @@ Platform_DeleteBody:
 		bne.s	.delete
 		clr.w	swing_body(a1)
 .delete:
-		jmp	(DeleteObject).l
+		jmp	(DeleteQueuedObject).l
 
 ; The suspension passes its already validated body through swing_body.
 Platform_SwingMomentumInput:

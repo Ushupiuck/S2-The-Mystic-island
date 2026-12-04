@@ -66,6 +66,46 @@ def check_unload_display_queues(m, act, fixture, children):
 				assert m.cpu.mem_read(queue + tier * 0x80, 2) == b'\0\0', (label, setting, tier)
 
 
+def check_swing_queue_retirement(m, act, fixture, children):
+	queue = m.s['v_spritequeue'] & 0xFFFFFF
+	foreign = m.s['v_player'] & 0xFFFF
+	foreign2 = m.s['v_player2'] & 0xFFFF
+	for root_index in (0, 10):
+		for setting in (1, 18, 21, 23):
+			root, body = fixture(setting, 0x26, 'SwingingPtfm', root_index)
+			group = children(body)
+			helper = m.get(root, 'swing_helper_ptr', 4)
+			assert helper and group
+			victims = [body, helper] + group
+			entries = [foreign] + [a & 0xFFFF for a in victims]
+			if setting == 23:
+				entries.append((group[0] + m.s['Monitor_Icon']) & 0xFFFF)
+			entries += [foreign2, helper & 0xFFFF, foreign]
+			m.cpu.mem_write(queue, bytes(0x400))
+			# Seed two tiers, including repeated entries and an embedded header.
+			for tier in (0, 7):
+				data = [2 * len(entries)] + entries
+				m.cpu.mem_write(queue + tier * 0x80,
+					b''.join(v.to_bytes(2, 'big') for v in data))
+			act('SwingingPtfm_HelperDisplay', helper)
+			m.write('Camera_X_pos_coarse_back', 0x1800, 2)
+			act('SwingingPtfm_SetSolid', root)
+			assert all(not m.get(a, 'code') for a in [root] + victims), (root_index, setting)
+			for tier in range(8):
+				expected = [6, foreign, foreign2, foreign] if tier in (0, 7) else [0]
+				address = queue + tier * 0x80
+				assert bytes(m.cpu.mem_read(address, len(expected) * 2)) == b''.join(
+					v.to_bytes(2, 'big') for v in expected), (root_index, setting, tier)
+			# A newly initialized code pointer must not inherit a deleted owner's draw.
+			m.put(body, 'code', m.s['Explosion'], 4)
+			assert not m.get(body, 'obMap', 4)
+			# The two synthetic unrelated entries need no actual player art.
+			m.put('v_player', 'code', 0, 4)
+			m.put('v_player2', 'code', 0, 4)
+			m.act('Render_Sprites')
+			assert all(m.cpu.mem_read(queue + i * 0x80, 2) == b'\0\0' for i in range(8))
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--rom', type=Path, required=True)
@@ -81,12 +121,12 @@ def main():
         m.act(label, obj, {c.UC_M68K_REG_D7: guard})
         assert m.cpu.reg_read(c.UC_M68K_REG_D7) == guard, (label, 'object loop counter')
 
-    def fixture(setting=0, word=0x20, label='Obj18'):
+    def fixture(setting=0, word=0x20, label='Obj18', root_index=0):
         m.start()
         m.write('Camera_X_pos_coarse_back', 0x700, 2)
         m.write('Camera_Max_Y_pos', 0x1000, 2)
         m.act('OscillateNumInit')
-        obj = next(iter(m.pool()))
+        obj = list(m.pool())[root_index]
         for f, v, n in [('code', m.s[label], 4), ('obX', 0x800, 2), ('obY', 0x400, 2),
                         ('obSubtype', word, 2), ('PlatformMount_settings', setting, 1)]:
             m.put(obj, f, v, n)
@@ -177,6 +217,8 @@ def main():
 
     check_unload_display_queues(m, act, fixture, children)
     checks.append('ordinary and released platform culls leave no queued payload sprites on the unload frame')
+    check_swing_queue_retirement(m, act, fixture, children)
+    checks.append('suspension teardown removes all queued child headers before reuse, in both allocation orders')
 
     # Either character can stand on a mounted monitor; carry and body sag/fall
     # must use that relationship rather than pretending they stand on the base.

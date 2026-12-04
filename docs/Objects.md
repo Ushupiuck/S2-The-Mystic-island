@@ -1270,6 +1270,9 @@ never needs reparenting. Only the suspension owns the placement respawn handle.
 The suspension validates the body and helper before moving. It reuses the body
 reference for collision and rail input, and initializes its dimensions when the
 body is created. Independent child updates and cleanup validate ownership again.
+Composite teardown removes queued addresses belonging to each deleted SST
+before freeing it, including embedded sprite headers. This preserves allocation
+in earlier or later slots and avoids an additional check in the renderer.
 
 Movement dispatch uses the cached callback. Classification uses the placement
 movement bits cached at construction, including during a temporary relay swing.
@@ -1517,7 +1520,10 @@ checks reject reused slots. Explicit cleanup and orphan cleanup release riders
 and a button's momentary channel. Intangible falling removes payloads.
 Ordinary platforms and released suspended bodies test their own cull range
 before updating mounts or hanging children, so unloading cannot first enqueue
-a child and then free its SST for another object in the same update.
+a child and then free its SST for another object in the same update. A swing
+may already have queued its body or helper before teardown; its deletion path
+compacts the affected display queues, preserving other entries and live retired
+monitor rewards.
 
 Monitors have no independent placement handle. Consuming one sets local state
 bit 1 on the actual placement owner (the suspension for a swinging body), using

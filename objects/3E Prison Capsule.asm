@@ -11,7 +11,9 @@ PrisonCapsule:
 		moveq	#0,d0
 		move.b	obRoutine(a0),d0
 		move.w	Pri_Index(pc,d0.w),d1
-		jsr	Pri_Index(pc,d1.w)
+		jmp	Pri_Index(pc,d1.w)
+
+Pri_Draw:
 		out_of_range2	UnloadObject
 		jmp	(DisplaySprite).l
 ; ===========================================================================
@@ -46,7 +48,7 @@ Pri_Init:	; Routine 0
 		andi.w	#$380,d1
 		move.w	d1,obPriority(a0)
 		move.b	(a1)+,obFrame(a0)
-		rts
+		bra.w	Pri_Draw
 ; ===========================================================================
 
 Pri_BodyMain:	; Routine 2
@@ -56,6 +58,7 @@ Pri_BodyMain:	; Routine 2
 		moveq	#$18,d2
 		moveq	#$18,d3
 		move.w	obX(a0),d4
+		pea	Pri_Draw(pc)
 		jmp	(SolidObject).l
 ; ---------------------------------------------------------------------------
 
@@ -64,7 +67,7 @@ Pri_BodyMain:	; Routine 2
 		beq.s	.done		; then don't bother with all of this
 		bsr.s	Pri_DropCharacters
 		move.b	#2,obFrame(a0)	; use frame number 2 (destroyed prison)
-.done:		rts
+.done:		bra.w	Pri_Draw
 ; ---------------------------------------------------------------------------
 ; Drop characters only when standing on the capsule. Object rider bits are
 ; 3/4, but the on-object bit in either player's own status is always bit 3.
@@ -106,8 +109,9 @@ Pri_Switched:	; Routine 4
 		clr.b	(f_lockscreen).w	; lock screen position
 		move.w	(Timer_frames).w,d0
 		move.w	d0,pri_burst_start(a0)
+		pea	Pri_Draw(pc)
 		jmp	(BossExplosion_StartCapsule).l
-.opened2:	rts
+.opened2:	bra.w	Pri_Draw
 ; ---------------------------------------------------------------------------
 
 Pri_Explosion:	; Routine 6
@@ -134,7 +138,7 @@ Pri_Explosion:	; Routine 6
 		move.w	d5,animal_release_signal(a1)
 		subq.w	#8,d5
 		dbf	d6,-	; repeat 7 more times
-.fail:		rts
+.fail:		bra.w	Pri_Draw
 ; ---------------------------------------------------------------------------
 
 Pri_Animals:	; Routine 8
@@ -161,7 +165,7 @@ Pri_Animals:	; Routine 8
 		subq.b	#1,obTimeFrame(a0)
 		bne.s	.wait
 		addq.b	#2,obRoutine(a0)
-.wait:		rts
+.wait:		bra.w	Pri_Draw
 ; ---------------------------------------------------------------------------
 
 Pri_EndAct:	; Routine $A

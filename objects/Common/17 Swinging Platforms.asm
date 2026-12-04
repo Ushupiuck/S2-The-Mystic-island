@@ -727,7 +727,7 @@ SwingingPtfm_DelAll:
 		move.w	a0,d0
 		cmp.w	swing_helper_owner(a1),d0
 		bne.s	.body
-		jsr	(DeleteObject2).l
+		jsr	(DeleteQueuedObject2).l
 .body:
 		tst.w	swing_body(a0)
 		beq.s	.unload

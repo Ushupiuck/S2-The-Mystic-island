@@ -72,12 +72,15 @@ loc_8CDC:	; Ledge_Collapse?
 
 Ledge_Destroy:
 Ledge_WalkOff:	; Routine $A ; Misnomer now! See below.
+		bsr.s	Ledge_Support
+		bra.w	MarkObjGone
+
+Ledge_Support:
 		moveq	#0,d1
 		move.b	obActWid(a0),d1
 		movea.l	collapsing_platform_slope_pointer(a0),a2	; This is now stored in it's own custom constant
 		move.w	obX(a0),d4
-		jsr	(SlopedPlatform).l
-		bra.w	MarkObjGone
+		jmp	(SlopedPlatform).l
 ; End of function Ledge_WalkOff
 
 ; ---------------------------------------------------------------------------
@@ -91,15 +94,17 @@ Ledge_Display:	; Routine 6
 		bra.w	DisplaySprite
 ; ---------------------------------------------------------------------------
 
-loc_8D16:	; Actually "Ledge_WalkOff"! Due to how the subroutine evolved
-		; You'd support two players, the code split into two. This,
-		bsr.w	Ledge_WalkOff	; and "Ledge_Destroy"
+loc_8D16:
+		; Finish the countdown before the terminal lifetime/display service.
+		bsr.s	Ledge_Support
 		subq.b	#1,ledge_timedelay(a0)
-		bne.s	.return
+		bne.s	.draw
 		lea	(v_player).w,a1
 		bsr.s	.bothplayers
 		lea	(v_player2).w,a1
-		; fall through (as the previous label implied
+		bsr.s	.bothplayers
+.draw:
+		bra.w	MarkObjGone
 ; =============== S U B	R O U T	I N E =======================================
 
 
