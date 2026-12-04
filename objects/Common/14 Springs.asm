@@ -567,3 +567,26 @@ Springs_ResetPlayer:
 		jsr	(Tails_ReleaseCarry).l
 		move.b	#$3C,(Tails_Carry_RegrabDelay).w
 .return:	rts
+; ===========================================================================
+; byte_E934:
+Springs_SlopeData_DiagUp:
+		dc.b $10,$10,$10,$10
+		dc.b $10,$10,$10,$10
+		dc.b $10,$10,$10,$10
+		dc.b  $E, $C, $A,  8
+		dc.b   6,  4,  2,  0
+		dc.b $FE,$FC,$FC,$FC
+		dc.b $FC,$FC,$FC,$FC
+		even
+
+; byte_E950:
+Springs_SlopeData_DiagDown:
+		dc.b $F4,$F0,$F0,$F0
+		dc.b $F0,$F0,$F0,$F0
+		dc.b $F0,$F0,$F0,$F0
+		dc.b $F2,$F4,$F6,$F8
+		dc.b $FA,$FC,$FE,  0
+		dc.b   2,  4,  4,  4
+		dc.b   4,  4,  4,  4
+		even
+; ----------------------------------------------------------------------------
