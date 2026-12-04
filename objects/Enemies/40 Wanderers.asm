@@ -129,12 +129,6 @@ Wanderer_Patrol:
 ; Age both records every update. Emit only after a successful patrol step.
 Wanderer_AnimateSmoke:
 		moveq	#1,d0
-		bra.s	BadnikSmoke_Update
-Wanderer_AnimateIdle:
-		btst	#1,obSubtype+1(a0)
-		bne.s	Wanderer_Animate	; Yadrin has no smoke state
-BadnikSmoke_Age:
-		moveq	#0,d0
 BadnikSmoke_Update:
 		lea	BadnikSmoke_puff1(a0),a1
 		tst.b	BadnikSmoke_age(a1)
@@ -174,7 +168,7 @@ Wanderer_TurnImmediately:
 		neg.w	obVelX(a0)		; Anton turns immediately
 		bchg	#0,obRender(a0)
 		bchg	#0,obStatus(a0)
-		bra.w	BadnikSmoke_Age	; preserve existing puffs and their original flips
+		bra.s	BadnikSmoke_Age	; preserve existing puffs and their original flips
 ; ===========================================================================
 Wanderer_InvalidTerrain:
 		cmpi.b	#1,obSubtype+1(a0)	; signed: Anton $80/$00 < Motobug $01 < Yadrin $02
@@ -185,7 +179,12 @@ Wanderer_PauseSetup:
 		move.w	#60-1,objoff_34(a0)	; set pause time to 1 second
 		clr.w	obVelX(a0)
 		clr.b	obAnim(a0)
-		bra.w	Wanderer_AnimateIdle
+Wanderer_AnimateIdle:
+		btst	#1,obSubtype+1(a0)
+		bne.w	Wanderer_Animate	; Yadrin has no smoke state
+BadnikSmoke_Age:
+		moveq	#0,d0
+		bra.w	BadnikSmoke_Update
 ; ===========================================================================
 ; ---------------------------------------------------------------------------
 ; Animation scripts

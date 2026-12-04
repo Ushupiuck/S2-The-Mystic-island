@@ -562,6 +562,7 @@ Render_Sprites_SmokeChild:
 		move.b	BadnikSmoke_age(a1),d4
 		move.b	.frames(pc,d4.w),d4
 		beq.w	Render_Sprites_Composite.next_piece
+		move.b	BadnikSmoke_flip(a1),d6
 		move.w	(a1)+,d0
 		sub.w	(a3),d0
 		addi.w	#128,d0
@@ -569,7 +570,6 @@ Render_Sprites_SmokeChild:
 		sub.w	Camera_Y_pos-Camera_RAM(a3),d1
 		addi.w	#128,d1
 		andi.w	#$7FF,d1
-		move.b	1(a1),d6
 		bra.w	Render_Sprites_Composite.attached_frame_lookup
 ; Remaining lifetime indexes the original S1 flicker sequence in reverse.
 .frames:
