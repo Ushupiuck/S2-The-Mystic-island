@@ -614,6 +614,9 @@ MCD_CompressedAssets:
 	if defined(Kospm_ARZBossWeapons)
 	dc.l Kospm_ARZBossWeapons,Kospm_ARZBossWeapons+$A05	; art/moduled kosinski/ARZ boss weapons.kospm
 	endif
+	if defined(Kospm_Anton)
+	dc.l Kospm_Anton,Kospm_Anton+$157	; art/moduled kosinski/Anton.kospm
+	endif
 	if defined(Kospm_BBat)
 	dc.l Kospm_BBat,Kospm_BBat+$361	; art/moduled kosinski/Enemy BBat.kospm
 	endif
@@ -778,9 +781,6 @@ MCD_CompressedAssets:
 	endif
 	if defined(Kospm_Orbinaut)
 	dc.l Kospm_Orbinaut,Kospm_Orbinaut+$1A6	; art/moduled kosinski/Enemy Orbinaut.kospm
-	endif
-	if defined(Kospm_PP_Anton)
-	dc.l Kospm_PP_Anton,Kospm_PP_Anton+$157	; art/moduled kosinski/PP Anton.kospm
 	endif
 	if defined(Kospm_Prison)
 	dc.l Kospm_Prison,Kospm_Prison+$590	; art/moduled kosinski/Prison Capsule.kospm
@@ -1476,7 +1476,7 @@ MCD_CompressedAssets:
 	dc.l Nem_ResultEm,Nem_ResultEm+$298	; art/nemesis/Results emeralds.nem
 	endif
 	if defined(Nem_Ring)
-	dc.l Nem_Ring,Nem_Ring+$1E8	; art/nemesis/Ring.nem
+	dc.l Nem_Ring,Nem_Ring+$204	; art/nemesis/Ring.nem
 	endif
 	if defined(Nem_S3LevelSelect)
 	dc.l Nem_S3LevelSelect,Nem_S3LevelSelect+$574	; art/nemesis/S3 Level Select.nem

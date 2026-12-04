@@ -7100,7 +7100,7 @@ Obj1A_Conf_HPZ:
 		include	"objects/Enemies/23 Buzz Bomber Missile.asm"
 		include	"objects/Enemies/2B Chopper.asm"
 		include	"objects/Enemies/2C Jaws.asm"
-		include	"objects/Enemies/40 - Wanderers.asm"
+		include	"objects/Enemies/40 Wanderers.asm"
 		include	"objects/Enemies/42 Newtron.asm"
 		include	"objects/Enemies/4B Buzzer.asm"
 		include	"objects/Enemies/60 Caterkiller.asm"
@@ -12527,7 +12527,7 @@ Map_FireballMaker:	binclude "mappings/sprite/Fireball maker.bin"
 			even
 Kospm_Motobug:	binclude	"art/moduled kosinski/Enemy Motobug.kospm"
 		even
-Kospm_PP_Anton:	binclude "art/moduled kosinski/PP Anton.kospm"
+Kospm_Anton:	binclude "art/moduled kosinski/Anton.kospm"
 		even
 Art_BadnikSmoke:	binclude "art/uncompressed/Badnik Smoke.unc"
 		even
@@ -14525,6 +14525,12 @@ Map_Obj3C:	binclude	"mappings/sprite/Breakable wall.bin"
 Map_Pri:	binclude	"mappings/sprite/Prison Capsule.bin"
 		even
 Map_obj40:	binclude	"mappings/sprite/Motobug.bin"
+		even
+Map_Anton:	binclude "mappings/sprite/Anton.bin"
+		even
+Map_Yad:	binclude "mappings/sprite/Yadrin.bin"
+		even
+Map_BadnikSmoke:binclude "mappings/sprite/Badnik Smoke.bin"
 		even
 Map_obj41:	binclude	"mappings/sprite/Spring.bin"
 		even

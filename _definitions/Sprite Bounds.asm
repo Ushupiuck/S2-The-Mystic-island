@@ -5,9 +5,6 @@
 ; ---------------------------------------------------------------------------
 sprite_bound function limit,maplimit,limit+((maplimit-limit)*(limit<maplimit))
 
-Map_Yad_width = $14
-Map_Yad_height = $14
-Map_Yad_frames = 6
 Map_Animals1_width = $08
 Map_Animals1_height = $0C
 Map_Animals1_frames = 3
@@ -23,6 +20,9 @@ Map_Animals4_frames = 3
 Map_Animals5_width = $08
 Map_Animals5_height = $0C
 Map_Animals5_frames = 3
+Map_Anton_width = $0C
+Map_Anton_height = $14
+Map_Anton_frames = 4
 Map_BallHogH_width = $0C
 Map_BallHogH_height = $1C
 Map_BallHogH_frames = 6
@@ -275,9 +275,6 @@ Map_Octus_frames = 7
 Map_Over_width = $4C
 Map_Over_height = $08
 Map_Over_frames = 4
-Map_PP_Anton_width = $0C
-Map_PP_Anton_height = $14
-Map_PP_Anton_frames = 4
 Map_PP_Mosqui2_width = $10
 Map_PP_Mosqui2_height = $10
 Map_PP_Mosqui2_frames = 5
@@ -422,6 +419,9 @@ Map_Waterfall1_frames = 6
 Map_Waterfall2_width = $18
 Map_Waterfall2_height = $80
 Map_Waterfall2_frames = 28
+Map_Yad_width = $14
+Map_Yad_height = $14
+Map_Yad_frames = 6
 Map_obj22_width = $1C
 Map_obj22_height = $14
 Map_obj22_frames = 6

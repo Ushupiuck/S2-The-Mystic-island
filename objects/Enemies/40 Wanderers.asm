@@ -11,9 +11,9 @@
 ; Stat table: map(4), animation(4), display H/W(2), gfx(2),
 ; terrain H/W(2), collision type/property(2).
 Wanderer_StatTable:
-		dc.l Map_PP_Anton,Ani_PP_Anton
-		dc.w (Map_PP_Anton_height<<8)|sprite_bound($18,Map_PP_Anton_width)
-		dc.w make_art_tile(ArtTile_PP_Anton,0,0)
+		dc.l Map_Anton,Ani_Anton
+		dc.w (Map_Anton_height<<8)|sprite_bound($18,Map_Anton_width)
+		dc.w make_art_tile(ArtTile_Anton,0,0)
 		dc.w $1318,$1200
 		dc.l Map_obj40,Ani_MotoBug
 		dc.w (Map_obj40_height<<8)|sprite_bound($18,Map_obj40_width)
@@ -81,17 +81,17 @@ Wanderer_Place:
 		cmpi.w	#$7FF,obY(a0)		; do not wrap a fall through the bottom
 		bgt.w	UnloadObject
 		jsr	(ObjHitFloor).l
-		bpl.w	Wanderer_Display
+		bpl.w	MarkObjGone
 		add.w	d1,obY(a0)
 		clr.w	obYSub(a0)
 		clr.w	obVelY(a0)
 		tst.b	obSubtype+1(a0)	; Anton ($00/$80) starts immediately
 		bgt.s	.delayed
 		move.l	#Wanderer_Patrol,code(a0)
-		bra.w	Wanderer_Display
+		bra.w	MarkObjGone
 .delayed:
 		move.l	#Wanderer_Start,code(a0)	; Motobug/Yadrin start on the next update
-		bra.w	Wanderer_Display
+		bra.w	MarkObjGone
 ; ===========================================================================
 Wanderer_Pause:
 		subq.w	#1,objoff_34(a0)		; is the wanderer still paused?
@@ -108,8 +108,8 @@ Wanderer_Start:
 		neg.w	obVelX(a0)
 .animate:
 		btst	#obRender.multi_sprite,obRender(a0)
-		beq.w	Wanderer_Animate	; Yadrin's first step does not emit smoke
-		bra.w	Wanderer_AnimateSmoke
+		beq.s	Wanderer_Animate	; Yadrin's first step does not emit smoke
+		bra.s	Wanderer_AnimateSmoke
 ; ===========================================================================
 Wanderer_Patrol:
 		move.w	obVelX(a0),d4
@@ -130,15 +130,17 @@ Wanderer_Patrol:
 
 ; Smoke-producing variants fall through; Yadrin skips attachment processing.
 Wanderer_AnimateSmoke:
-		bsr.w	BadnikSmoke_Update
+		moveq	#0,d0
+		move.b	BadnikSmoke_phase(a0),d0
+		add.w	d0,d0
+		move.w	BadnikSmoke_Table(pc,d0.w),attached_frame(a0)
 Wanderer_Animate:
 		movea.l	objoff_30(a0),a1
 		bsr.w	AnimateSprite
-Wanderer_Display:
 		bra.w	MarkObjGone
 
 Wanderer_YadrinWall:
-		bsr.w	Obj_ChkWall		; existing staggered directional probe
+		jsr	(Obj_ChkWall).l		; existing staggered directional probe
 		bmi.s	Wanderer_PauseSetup	; wall hit pauses, as in Sonic 1
 		bra.s	Wanderer_Animate
 
@@ -159,7 +161,7 @@ Wanderer_PauseSetup:
 		move.w	#60-1,objoff_34(a0)	; set pause time to 1 second
 		clr.w	obVelX(a0)
 		clr.b	obAnim(a0)
-		bra.w	Wanderer_Animate
+		bra.s	Wanderer_Animate
 ; ===========================================================================
 ; Each word contains the displayed mapping frame and the next phase.
 ; Four updates per frame; phase 11 wraps to zero without a branch.
@@ -167,46 +169,28 @@ BadnikSmoke_Table:
 		dc.w $0101,$0102,$0103,$0104
 		dc.w $0205,$0206,$0207,$0208
 		dc.w $0309,$030A,$030B,$0300
-
-BadnikSmoke_Update:
-		moveq	#0,d0
-		move.b	BadnikSmoke_phase(a0),d0
-		add.w	d0,d0
-		move.w	BadnikSmoke_Table(pc,d0.w),attached_frame(a0)
-		rts
 ; ===========================================================================
+; ---------------------------------------------------------------------------
+; Animation scripts
+; ---------------------------------------------------------------------------
+
 Ani_MotoBug:	dc.w byte_F386-Ani_MotoBug
 		dc.w byte_F389-Ani_MotoBug
-byte_F386:	dc.b  $F,  2,afEnd
-byte_F389:	dc.b   7,  0,  1,  0,  2,afEnd
+byte_F386:	dc.b $F, 2,afEnd
+byte_F389:	dc.b 7, 0, 1, 0, 2,afEnd
 		even
 
-
-Ani_PP_Anton:
-	dc.w	PP_Anim_20B3A2-Ani_PP_Anton
-	dc.w	PP_Anim_20B3A6-Ani_PP_Anton
-PP_Anim_20B3A2:	dc.b	3,	0, 1, $FF
-PP_Anim_20B3A6:	dc.b	7,	2, 3, $FF
+Ani_Anton:	dc.w PP_Anim_20B3A2-Ani_Anton
+		dc.w PP_Anim_20B3A6-Ani_Anton
+PP_Anim_20B3A2:	dc.b 3, 0, 1,afEnd
+PP_Anim_20B3A6:	dc.b 7, 2, 3,afEnd
 	even
-Map_PP_Anton:
-	binclude "mappings/sprite/PP Anton.bin"
-	even
-
-; ---------------------------------------------------------------------------
-; Animation script - Yadrin enemy
-; ---------------------------------------------------------------------------
 Ani_Yad:	dc.w .stand-Ani_Yad
 		dc.w .walk-Ani_Yad
-
 .stand:		dc.b 7,	0, afEnd
-		even
 .walk:		dc.b 7,	0, 3, 1, 4, 0, 3, 2, 5,	afEnd
 		even
-
-Map_Yad:
-		binclude "mappings/sprite/Yadrin.bin"
-		even
-
+; ===========================================================================
 ; Shared smoke: one independent mapping group, no extra object slot.
 BadnikSmoke_Init:
 		ori.b	#(1<<obRender.level_fg)|(1<<obRender.multi_sprite)|(1<<obRender.static_mappings),obRender(a0)
@@ -215,31 +199,23 @@ BadnikSmoke_Init:
 		cmpi.b	#$A,(Current_Zone).w
 		bne.s	.ready
 		move.w	#ArtTile_PP_BadnikSmoke,attached_gfx(a0)
-.ready:
-		clr.w	attached_frame(a0)	; frame and private phase are adjacent
-		rts
-
+.ready:		clr.w	attached_frame(a0)	; frame and private phase are adjacent
+.return:	rts
+; ===========================================================================
 ; Raw resident bank, loaded only in acts that currently use either enemy.
 Load_BadnikSmokeArt:
 		move.w	#ArtTile_BadnikSmoke*32,d2
 		cmpi.b	#id_EHZ,(Current_Zone).w
 		beq.s	.load
-		cmpi.b	#id_GHZ,(Current_Zone).w
-		bne.s	.pp
+		tst.b	(Current_Zone).w
+		bne.s	.anton
 		cmpi.b	#3,(Current_Act).w
 		bne.s	.load
-		rts
-.pp:
+.anton:
 		cmpi.b	#$A,(Current_Zone).w
-		bne.s	.return
+		bne.s	BadnikSmoke_Init.return
 		move.w	#ArtTile_PP_BadnikSmoke*32,d2
 .load:
 		move.l	#Art_BadnikSmoke,d1
 		moveq	#96/2,d3
 		jmp	(QueueDMATransfer).l
-.return:
-		rts
-
-Map_BadnikSmoke:
-		binclude "mappings/sprite/Badnik Smoke.bin"
-		even

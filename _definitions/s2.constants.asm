@@ -2170,7 +2170,7 @@ ArtTile_MechaSonic:	equ $400 ; 39 streamed tiles, through $426
 ArtTile_MechaEffects:	equ $427 ; 62 resident jet/spark/laser tiles, through $464
 
 ; Resident LV0A enemy art; verified by import_palmtree_enemies.py.
-ArtTile_PP_Anton: equ $32B ; 21 body tiles; next bank retains its address
+ArtTile_Anton: equ $32B ; 21 body tiles; next bank retains its address
 ArtTile_PP_Mosqui: equ $341 ; 70 tiles
 ArtTile_PP_PataBata: equ $387 ; 50 tiles
 ArtTile_PP_TagaTaga: equ $3B9 ; 45 tiles

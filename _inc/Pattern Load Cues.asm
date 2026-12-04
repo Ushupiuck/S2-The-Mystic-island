@@ -1898,25 +1898,25 @@ PLCKosM_LV94: dc.w -1
 ; ---------------------------------------------------------------------------
 ; Act 1
 PLCKosM_PP1:	plrKosMlistheader
-	plreqKosM	ArtTile_PP_Anton, Kospm_PP_Anton
+	plreqKosM	ArtTile_Anton, Kospm_Anton
 PLCKosM_PP1_End:
 
 ; ---------------------------------------------------------------------------
 ; Act 2
 PLCKosM_PP2:	plrKosMlistheader
-	plreqKosM	ArtTile_PP_Anton, Kospm_PP_Anton
+	plreqKosM	ArtTile_Anton, Kospm_Anton
 PLCKosM_PP2_End:
 
 ; ---------------------------------------------------------------------------
 ; Act 3
 PLCKosM_PP3:	plrKosMlistheader
-	plreqKosM	ArtTile_PP_Anton, Kospm_PP_Anton
+	plreqKosM	ArtTile_Anton, Kospm_Anton
 PLCKosM_PP3_End:
 
 ; ---------------------------------------------------------------------------
 ; Act 4
 PLCKosM_PP4:	plrKosMlistheader
-	plreqKosM	ArtTile_PP_Anton, Kospm_PP_Anton
+	plreqKosM	ArtTile_Anton, Kospm_Anton
 PLCKosM_PP4_End:
 
 ; ---------------------------------------------------------------------------
