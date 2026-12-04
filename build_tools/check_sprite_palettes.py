@@ -28,7 +28,7 @@ def main():
 	assert not (ROOT/'palette/Sonic and Tails.bin').exists(), 'Obsolete duplicate player palette'
 	assert struct.unpack('>16H', player) == (
 		0,0x222,0x06C,0x08C,0x0AC,0x4CE,0xEEE,0xECC,
-		0xCAA,0x866,0xE86,0xC42,0x820,0x00E,0x008,0x004)
+		0xCAA,0x866,0xEA4,0xC42,0x820,0x00E,0x008,0x004)
 	# Level and scattered rings share the eight-frame Chaotix art. The
 	# rotating special stage retains its own compressed sheet and palette.
 	rings = (ROOT/'art/uncompressed/Ring.bin').read_bytes()
