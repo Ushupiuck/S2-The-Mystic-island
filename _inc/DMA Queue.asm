@@ -386,6 +386,13 @@ ProcessDMAQueue:
 
 .jump0:
 	ResetDMAQueue
+; Raw PLCs are the only positive tagged source high byte. A nonempty DMA
+; drain (including DMA-only loading VBlanks) completes their pending batch.
+PLC_RawDMAComplete:
+	tst.b	(v_plc_buffer).w
+	ble.s	.return
+	bclr	#0,(v_plc_buffer+3).w
+.return:
 	rts
 ; End of function ProcessDMAQueue
 ; ===========================================================================
@@ -478,4 +485,4 @@ ProcessDMAQueue_WordRAM:
 .done:
 	ResetDMAQueue
 	movem.l	(sp)+,d0-d3/a0/a2
-	rts
+	bra.w	PLC_RawDMAComplete
