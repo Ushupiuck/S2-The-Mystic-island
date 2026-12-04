@@ -115,7 +115,11 @@ python build_tools/pack_scrap_sprites.py --check
 
 The atlas check uses a host Nemesis decoder. `build_seesaw_art.py --source
 /path/to/s1disasm --check` additionally compares original art/mappings. The
-life-portrait producer is `build_life_art.py`; shared UI regeneration runs
+life-portrait/name producer is `build_life_art.py`; the life HUD PLCs reuse
+portraits from `build_monitor_art.py`'s raw icon bank and load raw name strips.
+`check_monitor_art.py` verifies their queue records and exact ROM pixels;
+`check_card_screens.py --case normal` checks the rendered HUD and results.
+Shared UI regeneration runs
 `build_hud_art.py`, then `build_card_art.py` and `build_special_results_art.py`.
 These write outputs; do not invoke them just to inspect source.
 

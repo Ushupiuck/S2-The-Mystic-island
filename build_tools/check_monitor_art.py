@@ -15,6 +15,7 @@ from check_object_layouts import ZONES
 from check_sprite_assets import frames
 from import_ehz2_pp_background import nemesis
 from check_boss_shared_art import unpack
+from build_life_art import sonic_lives
 
 ROOT=Path(__file__).resolve().parents[1]
 
@@ -76,14 +77,13 @@ def native(args):
 		m.s['Kospm_MonitorBodies']|kosm,m.s['ArtTile_Monitor']*32,
 		m.s['Nem_VSpikes'],m.s['ArtTile_Spikes']*32)
 	# Use the loader's recorded identity, even if Player_mode changes afterwards.
-	for mode,resident,source in ((0,8,'Nem_Lives'),(1,8,'Nem_Lives'),(2,9,'Kospm_MonitorTailsLife')):
+	for mode,resident,text in ((0,8,'Art_SonicLifeText'),(1,8,'Art_SonicLifeText'),(2,9,'Art_TailsLifeText')):
 		reset();m.write('Player_mode',mode,2);m.act('Load_LifeArtPLC')
 		assert m.read('HUD_LifeType')==resident
-		assert m.read('v_plc_buffer',4)==(m.s[source]|(kosm if mode==2 else 0))
-		if mode==2:
-			assert struct.unpack('>IH',m.cpu.mem_read(queue+6,6)) == (
-				m.s['Nem_TailsLifeText'],(m.s['ArtTile_Lives_Counter']+4)*32)
-		assert int.from_bytes(m.cpu.mem_read((m.s['v_plc_buffer']+4)&0xffffff,2),'big')==m.s['ArtTile_Lives_Counter']*32
+		raw_tag=m.s['PLCRaw_Tag']<<24
+		assert struct.unpack('>IHIH',m.cpu.mem_read(queue,12)) == (
+			m.s['Art_MonitorIcons']+resident*128|raw_tag,m.s['ArtTile_Lives_Counter']*32|3,
+			m.s[text]|raw_tag,(m.s['ArtTile_Lives_Counter']+4)*32|7)
 		m.write('Player_mode',0 if mode==2 else 2,2)
 		assert load(resident,True) and not m.uploads
 		assert load(17-resident) and len(m.uploads)==1
@@ -276,9 +276,11 @@ def native(args):
 	mapping_bytes=m.s['Map_Monitor_End']-m.s['Map_Obj26']
 	master=(ROOT/'art/uncompressed/Monitor and contents.unc').read_bytes()
 	assert unpack(rom,m.s['Kospm_MonitorBodies'])==master[:24*32]
-	assert unpack(rom,m.s['Kospm_MonitorTailsLife'])==master[56*32:]
-	assert art[8*128:9*128]==nemesis(rom[m.s['Nem_Lives']:])[:128]
+	assert art[8*128:9*128]==sonic_lives()[:128]
 	assert art[9*128:]==master[56*32:]
+	for label,expected in (('Art_SonicLifeText',sonic_lives()[128:]),
+			('Art_TailsLifeText',(ROOT/'art/uncompressed/Tails Life Text Source.unc').read_bytes())):
+		assert rom[m.s[label]:m.s[label+'_End']]==expected
 	assert m.s['ArtTile_Monitor_FreeEnd']-m.s['ArtTile_Monitor_Free']==18
 	assert m.s['HUD_LifeType']==m.s['v_lives']+1,'Use the persistent former padding byte'
 	return dict(cache_cases=checks,animation_checks=animation_checks,break_pool_cases=4,

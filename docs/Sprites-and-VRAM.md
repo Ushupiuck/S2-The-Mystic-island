@@ -214,10 +214,18 @@ not moved after the ring counter.
 
 `build_monitor_art.py` appends corrected Sonic pixels from `build_life_art.py`
 and the master Tails portrait to the single uncompressed icon bank, in type
-order. The generator packs the resident bodies and Tails HUD portrait as separate
-moduled Kosinski+ archives. The shared level PLC loads the bodies. The Tails HUD
-PLC loads his portrait, followed by his name strip. Its mappings place the label one pixel farther right, leaving
-a one-pixel gap after the portrait. Sonic's HUD uses its original life archive.
+order. The generator packs only the resident bodies as moduled Kosinski+.
+Both life HUD PLCs reuse their four portrait tiles directly from that raw icon
+bank, then load their eight-tile name strips with `plreqRaw`. No extra portrait
+copy or decompression job is needed. `build_life_art.py` extracts Sonic's name
+strip to `Sonic Life Text.unc`; Tails uses `Tails Life Text Source.unc` directly.
+Tails's mappings place the label one pixel farther right, leaving a one-pixel
+gap after the portrait. Both lists use two requests, within the existing budget.
+
+Animated poses use the shared `Load_DynamicPLC` loader, including Sonic, Tails
+and their miniature forms. It queues a whole frame atomically and updates its
+cache only after admission. Raw PLCs instead serialize resident scene loads
+through `v_plc_buffer`; they do not replace that frame-selection/cache contract.
 
 The nine kinds other than the loaded HUD portrait share four physical 16x16
 slots, including rising rewards and Debug previews. `MonitorArt_Select` reuses

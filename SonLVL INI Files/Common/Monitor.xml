@@ -35,7 +35,8 @@
 		</ImageFromMappings>
 		<ImageFromMappings id="sonic">
 			<ArtFile filename="../art/uncompressed/Monitor and contents.unc" compression="Uncompressed" />
-			<ArtFile filename="../art/nemesis/Sonic lives counter.nem" offset="21856" />
+			<!-- Portrait 8 starts at byte 1024: place it at the editor map's HUD offset 21856. -->
+			<ArtFile filename="../art/uncompressed/Monitor icons.unc" compression="Uncompressed" offset="20832" />
 			<MapFile type="Binary" filename="../mappings/sprite/Monitor.bin" frame="9" startpal="0" />
 		</ImageFromMappings>
 		<ImageFromMappings id="tails">

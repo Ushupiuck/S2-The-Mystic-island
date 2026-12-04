@@ -31,14 +31,14 @@ plreqKosMixed:	macro vram,gfx
 ; Raw source must be an even cartridge ROM address. No RAM staging or header.
 ; Tile count 1..$800, destination and extent must fit VRAM.
 plreqRaw:	macro vram,gfx,tiles
-	if tiles<1
+	if (tiles)<1
 		fatal "Raw PLC must transfer at least one tile"
 	endif
-	if (vram+tiles)>$800
+	if ((vram)+(tiles))>$800
 		fatal "Raw PLC exceeds VRAM"
 	endif
-	dc.l gfx|((PLCRaw_Tag|((tiles-1)>>5))<<24)
-	dc.w (vram<<5)|((tiles-1)&$1F)
+	dc.l (gfx)|((PLCRaw_Tag|(((tiles)-1)>>5))<<24)
+	dc.w ((vram)<<5)|(((tiles)-1)&$1F)
 	endm
 ; Check a completed list against the 16-request queue. Main act lists share
 ; it with the common art and the larger character-life list.
@@ -265,12 +265,14 @@ PLC_Main:	dc.w ((PLC_Main_End-PLC_Main)/6)-1
 		plcm	Nem_Sparkles,	ArtTile_Sparkles
 PLC_Main_End:
 ; Character selection happens on level select, after the shared HUD PLC.
-PLC_LivesSonic:	dc.w 0
-		plcm	Nem_Lives,	ArtTile_Lives_Counter
+; Reuse the raw monitor portraits; only the two name strips need their own art.
+PLC_LivesSonic:	dc.w (PLC_LivesSonic_End-PLC_LivesSonic-2)/6-1
+		plreqRaw ArtTile_Lives_Counter,Art_MonitorIcons+MonitorType_DoubleLife*MonitorArt_IconTiles*tile_size,MonitorArt_IconTiles
+		plreqRaw ArtTile_Lives_Counter+MonitorArt_IconTiles,Art_SonicLifeText,LifeArt_NameTiles
 PLC_LivesSonic_End:
-PLC_LivesTails:	dc.w 1
-		plcm	Kospm_MonitorTailsLife|(1<<PLCKos_SourceBit),ArtTile_Lives_Counter
-		plcm	Nem_TailsLifeText,(ArtTile_Lives_Counter+4)
+PLC_LivesTails:	dc.w (PLC_LivesTails_End-PLC_LivesTails-2)/6-1
+		plreqRaw ArtTile_Lives_Counter,Art_MonitorIcons+MonitorType_ExtraLife*MonitorArt_IconTiles*tile_size,MonitorArt_IconTiles
+		plreqRaw ArtTile_Lives_Counter+MonitorArt_IconTiles,Art_TailsLifeText,LifeArt_NameTiles
 PLC_LivesTails_End:
 ; ---------------------------------------------------------------------------
 ; PATTERN LOAD REQUEST LIST

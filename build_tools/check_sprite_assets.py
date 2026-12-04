@@ -331,7 +331,7 @@ def main():
 	print(f'{len(points_frames) - 1} points values fit both two-tile banks; hidden-frame and HUD/plane/PLC boundaries pass.')
 	print('Explosion/fiery and all six animal PLC pairs fit the reordered $B040-$BFFF group.')
 	print('Life-monitor icon, 56 resident bubble tiles and both streamed splash/countdown banks pass.')
-	print('Hidden bonuses fit their act banks; the end sign overlays object art immediately before springs.')
+	print('Hidden bonuses fit their act banks; the end sign overlays the monitor body/content bank.')
 	if args.skdisasm:
 		print('All three Tails art files match the palette-remapped S&K source pixels.')
 

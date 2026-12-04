@@ -1924,6 +1924,7 @@ ArtTile_Points_2:		equ ArtTile_Points+2 ; two tiles for the companion
 
 
 ArtTile_Lives_Counter:		equ $7D4
+LifeArt_NameTiles:		equ 8 ; name strip and placeholders for the live counter
 ArtTile_Sonic_Dust:		equ $7E0
 ArtTile_Tails_Dust:		equ $7F0
 ArtTile_Water_Surface:		equ $001	; 16 DPLC tiles immediately after transparent terrain tile zero

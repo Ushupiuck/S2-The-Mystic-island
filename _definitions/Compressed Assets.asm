@@ -767,9 +767,6 @@ MCD_CompressedAssets:
 	if defined(Kospm_MonitorBodies)
 	dc.l Kospm_MonitorBodies,Kospm_MonitorBodies+$178	; art/moduled kosinski/Monitor bodies.kospm
 	endif
-	if defined(Kospm_MonitorTailsLife)
-	dc.l Kospm_MonitorTailsLife,Kospm_MonitorTailsLife+$60	; art/moduled kosinski/Monitor Tails life.kospm
-	endif
 	if defined(Kospm_Motobug)
 	dc.l Kospm_Motobug,Kospm_Motobug+$21A	; art/moduled kosinski/Enemy Motobug.kospm
 	endif
@@ -1427,9 +1424,6 @@ MCD_CompressedAssets:
 	if defined(Nem_Lamppost)
 	dc.l Nem_Lamppost,Nem_Lamppost+$F3	; art/nemesis/Lamppost.nem
 	endif
-	if defined(Nem_Lives)
-	dc.l Nem_Lives,Nem_Lives+$204	; art/nemesis/Sonic lives counter.nem
-	endif
 	if defined(Nem_MBubbler)
 	dc.l Nem_MBubbler,Nem_MBubbler+$25B	; art/nemesis/Enemy Bubbler's Mother.nem
 	endif
@@ -1543,9 +1537,6 @@ MCD_CompressedAssets:
 	endif
 	if defined(Nem_Swing2)
 	dc.l Nem_Swing2,Nem_Swing2+$24C	; art/nemesis/SLZ Swinging Platform.nem
-	endif
-	if defined(Nem_TailsLifeText)
-	dc.l Nem_TailsLifeText,Nem_TailsLifeText+$10D	; art/nemesis/Tails Life Text.nem
 	endif
 	if defined(Nem_TitleSonicTails)
 	dc.l Nem_TitleSonicTails,Nem_TitleSonicTails+$B23	; art/nemesis/Title Sonic and Tails.nem

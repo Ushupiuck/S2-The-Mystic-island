@@ -213,12 +213,12 @@ def build(source, output):
 	for filename in ('art/nemesis/HUD.nem', 'art/uncompressed/HUD Numbers.bin',
 						'art/uncompressed/Lives Counter Numbers.bin',
 						'art/uncompressed/Points.unc', 'art/uncompressed/Ring.bin',
-						'art/nemesis/Tails Life Text.nem'):
+						'art/uncompressed/Tails Life Text Source.unc',
+						'art/uncompressed/Sonic Life Text.unc'):
 		raw = (ROOT/filename).read_bytes()
 		if filename.endswith('.nem'):
 			raw = nemesis(raw)
 		hud_colors.update(tile_pixels(raw))
-	hud_colors.update(tile_pixels(nemesis((ROOT/'art/nemesis/Sonic lives counter.nem').read_bytes())[4*32:]))
 	used |= hud_colors - {0}
 	protected_changes = [(i, hex(original_pal[i]), hex(value)) for i, value in additions.items()
 						if i in used and i not in (16+8, 16+13) and original_pal[i] != value]

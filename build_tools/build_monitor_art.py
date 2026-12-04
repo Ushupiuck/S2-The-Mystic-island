@@ -59,7 +59,6 @@ def generate():
 	body=(-17,15,0,-16);broken=(-1,13,16,-16)
 	outputs={
 		'art/moduled kosinski/Monitor bodies.kospm':pack_moduled(raw[:24*32]),
-		'art/moduled kosinski/Monitor Tails life.kospm':pack_moduled(raw[56*32:]),
 		'art/uncompressed/Monitor icons.unc':raw[24*32:56*32]+sonic_lives()[:128]+raw[56*32:],
 	}
 	runtime=[]

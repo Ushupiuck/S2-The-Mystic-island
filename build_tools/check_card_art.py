@@ -17,7 +17,7 @@ p.add_argument('--listing',type=Path,required=True)
 p.add_argument('--output',type=Path)
 args = p.parse_args()
 import native_test_core as m68k
-from check_sprite_assets import frames
+from check_sprite_assets import frames, plc_span
 from build_signpost_art import signpost_frames
 
 
@@ -344,14 +344,18 @@ for mode in (0,1,2):
 monitor=frames(rom,m.s['Map_MonitorHUD'],m.s['Map_Obj26_frames'])
 for kind in (m.s['MonitorType_DoubleLife'],m.s['MonitorType_ExtraLife']):
 	assert (monitor[kind+1][0][2]+m.s['ArtTile_Monitor'])&0x7FF==m.s['ArtTile_Lives_Counter']
-assert m.s['ArtTile_Signpost']+26 == m.s['ArtTile_Springs']
+assert m.s['ArtTile_Signpost'] == m.s['ArtTile_Monitor']
+assert m.s['ArtTile_Signpost']+26 <= m.s['ArtTile_Monitor_Free']
 hud=frames(rom,m.s['Map_obj21'],8)
 for row in hud:
 	assert (row[-2][2]+m.s['ArtTile_HUD']) & 0xFFFF == m.s['ArtTile_Lives_Counter'] | 0x8000
 
-# Arithmetic in a PLC macro argument needs parentheses before << 5.
-tails_plc=m.s['PLC_LivesTails']
-assert struct.unpack_from('>H',rom,tails_plc+2+6+4)[0] == (m.s['ArtTile_Lives_Counter']+4)*32
+# Raw entries pack their count into the destination's low bits. Decode the
+# real span after the calculated portrait offset and name destination.
+for character in ('Sonic','Tails'):
+	_,start,end=plc_span(rom,m.s['PLC_Lives'+character]+2+6,set())
+	assert start == (m.s['ArtTile_Lives_Counter']+m.s['MonitorArt_IconTiles'])*32
+	assert end-start == m.s['LifeArt_NameTiles']*32
 # Preserve the authored GHZ -> imported SMZ -> EHZ route as well as templates.
 # These detours predate the eight-byte placement and special-stage Debug work.
 detours = {(0, 2): (8, 0), (8, 1): (3, 0), (8, 2): (3, 0), (3, 1): (0, 0)}

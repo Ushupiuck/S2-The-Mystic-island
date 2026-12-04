@@ -9,7 +9,6 @@ No decompression buffer is required: DPLCs read the raw art directly from ROM.
 """
 from pathlib import Path
 import json
-from import_scrap_madness import nemesis_inline
 from sprite_palette import PLAYER_FROM_LEGACY, remap_pixels
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -332,9 +331,6 @@ Map_Results_ContinueText = make_art_tile(ArtTile_Mini_Sonic,1,0)-ArtTile_Results
 	lines.append('\tif ArtTile_Bonuses<ArtTile_Shield_2_End\n\t\tfatal "Results bonus digits overlap the auxiliary shield"\n\tendif\n')
 	lines.append('\tif ArtTile_Bonuses+9>ArtTile_Results_Card\n\t\tfatal "Results glyphs overlap bonus digits"\n\tendif\n')
 	(ROOT/'mappings/spriteDPLC/Cards.asm').write_text(''.join(lines),newline='\r\n')
-	life_text = (ROOT/'art/uncompressed/Tails Life Text Source.unc').read_bytes()
-	assert len(life_text) == 8*32
-	(ROOT/'art/nemesis/Tails Life Text.nem').write_bytes(nemesis_inline(life_text))
 	report={'font_source_tiles':len(raw)//32,'intro_max_tiles':max(len(x[1]) for x in scenes[:64]),
 			'normal_result_tiles':[len(x[1]) for x in scenes[64:72]],
 			'special_result_tiles':[len(x[1]) for x in scenes[72:]],

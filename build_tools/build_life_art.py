@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
-"""Adapt the original lives portrait to the shared player palette.
+"""Adapt the shared lives portrait and extract the raw Sonic HUD name strip.
 
 The source already uses the shared slot order. Merge its legacy extra
 blue (now $F) into blue $A; lit shoes use red $D, shadow corners red $E.
 """
 from pathlib import Path
-from import_scrap_madness import nemesis_inline
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -24,7 +23,9 @@ def sonic_lives():
 
 
 def build():
-	(ROOT/'art/nemesis/Sonic lives counter.nem').write_bytes(nemesis_inline(sonic_lives()))
+	# The corrected portrait is already in the monitor icon bank. Keep only
+	# its name strip here; both life HUDs use raw PLCs and share those portraits.
+	(ROOT/'art/uncompressed/Sonic Life Text.unc').write_bytes(sonic_lives()[4*32:])
 
 if __name__ == '__main__':
 	build()

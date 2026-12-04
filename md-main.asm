@@ -12707,10 +12707,6 @@ Nem_Sparkles:	binclude	"art/nemesis/Ring Sparkles.nem"
 		even
 Kospm_MonitorBodies:	binclude "art/moduled kosinski/Monitor bodies.kospm"
 		even
-Kospm_MonitorTailsLife:	binclude "art/moduled kosinski/Monitor Tails life.kospm"
-		even
-Art_MonitorIcons:	binclude "art/uncompressed/Monitor icons.unc"
-		even
 Nem_Lamppost:	binclude	"art/nemesis/Lamppost.nem"
 		even
 Nem_Wheel:	binclude	"art/nemesis/Wheel carrier.nem"
@@ -12777,11 +12773,6 @@ Nem_WaterBubbles:
 		binclude	"art/nemesis/Water bubbles.nem"
 		even
 Kospm_Bonus:	binclude "art/moduled kosinski/Hidden bonus.kospm"
-		even
-Nem_Lives:	binclude	"art/nemesis/Sonic lives counter.nem"
-		even
-Nem_TailsLifeText:
-		binclude	"art/nemesis/Tails Life Text.nem"
 		even
 Nem_GameOver:	binclude	"art/nemesis/Game Over.nem"
 		even
@@ -12897,6 +12888,20 @@ Nem_GroundExplosion:
 ; ---------------------------------------------------------------------------
 ; Uncompressed Assets
 ; ---------------------------------------------------------------------------
+Art_MonitorIcons:	binclude "art/uncompressed/Monitor icons.unc"
+		even
+Art_SonicLifeText:	binclude "art/uncompressed/Sonic Life Text.unc"
+Art_SonicLifeText_End:
+		even
+Art_TailsLifeText:	binclude "art/uncompressed/Tails Life Text Source.unc"
+Art_TailsLifeText_End:
+		if Art_SonicLifeText_End-Art_SonicLifeText<>LifeArt_NameTiles*tile_size
+			fatal "Sonic life HUD name must match its VRAM bank"
+		endif
+		if Art_TailsLifeText_End-Art_TailsLifeText<>LifeArt_NameTiles*tile_size
+			fatal "Tails life HUD name must match its VRAM bank"
+		endif
+		even
 	;	align $100
 	;	align $8000
 Art_Sonic:	binclude	"art/uncompressed/Sonic's art.unc"
