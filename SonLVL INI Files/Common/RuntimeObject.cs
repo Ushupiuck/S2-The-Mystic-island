@@ -78,7 +78,7 @@ namespace MysticIsland.ObjectDefinitions
 					{
 						alternate = frames;
 						Bits("Appearance", 8, 1, "The door uses the resident MMZ2 bank and the length of its sprite.", "Invisible switch", "Revolving door");
-						Bits("Door paths", 9, 1, "The rotating base changes each rider to the other path.", "Set path on exit", "Toggle on boarding");
+						Bits("Door paths", 9, 1, "The rotating base holds each rider for a half-turn before changing paths.", "Set path on exit", "Timed half-turn");
 					}
 					LoadPathSwapperMarkers();
 					Bits("Length", 0, 3, "Invisible switch length; the runtime tests half this distance on either side of the origin.", "64 pixels", "128 pixels", "256 pixels", "512 pixels");
@@ -643,7 +643,7 @@ namespace MysticIsland.ObjectDefinitions
 					return At((subtype & 2) != 0 ? alternate : frames, springFrame);
 				case "PathSwapper":
 					if (alternate != null && (subtype & 0x100) != 0)
-						return alternate[(subtype & 0x200) != 0 ? 3 : (subtype & 4) != 0 ? 0 : 2];
+						return alternate[(subtype & 0x200) != 0 ? 5 : (subtype & 4) != 0 ? 0 : 2];
 					return frames[subtype & 0x1F];
 				case "AutoSpin":
 					Sprite entrance = new Sprite(frames[subtype & 7]);

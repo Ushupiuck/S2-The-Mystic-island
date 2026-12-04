@@ -92,6 +92,9 @@ def sonic_rows():
 	repeats(rows, 0xD1, 4, 2, 13, available=2)
 	repeats(rows, 0xDA, 5, 2, 8)
 	repeats(rows, 0xE2, 4, 1, 18, available=2, foot=10)
+	# Existing full-size CD turning IDs use the supplied vertical twirl poses.
+	for frame, column in ((0xF4, 10), (0xF5, 11), (0xF6, 12), (0xF8, 8)):
+		rows[frame] = (2, column, None, 0, 10)
 	return rows
 
 
@@ -129,6 +132,9 @@ def tails_rows():
 	repeats(rows, 0xEE, 2, 2, 0)
 	repeats(rows, 0xF0, 2, 2, 6)
 	repeats(rows, 0xF2, 4, 2, 2)
+	# Door-only miniature turning IDs leave the existing tumble frames intact.
+	for frame, column in ((0xF6, 14), (0xF7, 13), (0xF8, 15), (0xF9, 16)):
+		rows[frame] = (2, column, None, 0, 10)
 	return rows
 
 

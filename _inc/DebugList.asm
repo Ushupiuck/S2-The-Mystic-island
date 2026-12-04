@@ -542,6 +542,7 @@ Debug_MMZ2:	dc.w (Debug_MMZ2_End-Debug_MMZ2-2)/DebugEntry_size
 	dbug		Map_PlatformButton,	SMZ_Button,		0,				0,			make_art_tile(ArtTile_MMZ2_Button,0,0)
 	dbug		Map_MMZ_Door2,		Obj30,			$81,				2,			make_art_tile(ArtTile_MMZ_Atlas,0,0)
 	dbug		Map_MMZ_Door3,		Obj30,			$82,				2,			make_art_tile(ArtTile_MMZ_Atlas,0,0)
+	dbug		Map_MMZ_RevolveDoor,	CollisionSwitcher,	PathSwitch_Door|PathSwitch_Revolving,		5,			make_art_tile(ArtTile_MMZ_Atlas,0,0)
 	dbug		Map_MMZ_RevolveDoor,	CollisionSwitcher,	PathSwitch_Door|$28,		2,			make_art_tile(ArtTile_MMZ_Atlas,0,0)
 	dbug		Map_MMZ_RevolveDoor,	CollisionSwitcher,	PathSwitch_Door|$2C,		0,			make_art_tile(ArtTile_MMZ_Atlas,0,0)
 	dbug		Map_MMZ_MechaBu,	MMZ_MechaBu,		0,				0,			make_art_tile(ArtTile_MMZ_Atlas,0,0)

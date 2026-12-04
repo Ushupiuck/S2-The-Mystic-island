@@ -281,8 +281,8 @@ banks, but level-specific/shared object art can occupy the available space.
 
 The [revolving door variant of `$0A`](Objects.md#collision-path-switches-and-doors)
 uses the resident Act-2 door sprites and the shared per-actor path and priority
-switch. The six authored entries change the path of whichever player boards
-the door's bottom plate. The source route pairs and three steering junctions
+switch. The six authored entries hold either player through a half-turn on
+the bottom plate, then change that player's path, priority and facing. The source route pairs and three steering junctions
 use the shared [automatic pipe](Objects.md#automatic-transport-paths).
 Pressure buttons and passage from below open the pipe covers.
 

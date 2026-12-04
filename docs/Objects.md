@@ -133,10 +133,20 @@ crossing band. Either actor entering starts a
 the path and priority of their own exit side. The door uses the two
 horizontal panel poses and the upright rail's mirrored shading from the
 resident Act-2 atlas. The MMZ2 Debug list and editor expose both axes.
-With door bit 8 set, bit 9 selects a revolving base that exchanges the
-rider's current path and priority on boarding. The placement is midway
-between its two caps. The trigger only switches an actor standing on
-the base, and each actor can leave and reboard to switch back.
+With door bit 8 set, bit 9 selects the authored MMZ2 revolving assembly,
+anchored midway between its caps. Three rails orbit at the original phase
+offsets and use front/rear sprite queues. They share the resident rail art;
+the caps share one SST and alternate poses every three updates.
+
+A standing actor reaching the base's center is held for a 32-update half-turn.
+Sonic uses his existing CD front/back turning poses; Tails uses his existing
+S3&K poses. Miniature forms reuse the supplied spring-twirl art. The character's
+path, priority and facing change at the end. Both players can turn together;
+each retains separate support and occupancy. Leaving the center permits another
+turn. A full DMA queue waits for the whole player pose before advancing.
+The three rail slots allocate atomically and validate reciprocal ownership;
+unloading, recycled helpers and Debug release any still-owned players.
+Debug and SonLVL show the complete three-rail assembly.
 
 ## Twisting pathway and wire cage
 

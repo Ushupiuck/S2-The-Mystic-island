@@ -427,7 +427,10 @@ against separate panels from the first opening step, are blocked when fully
 closed, hold the door open from the exit side and reopen it while it closes.
 The same checks cover both approach directions, paired unloading and slot
 allocation retry. Authored visits exercise each revolving door and automatic
-pipe in its available eras and both characters. They verify path and sprite
+pipe in its available eras and both characters. Revolving-door visits cover
+both collision paths and both body sizes, the held turning poses and delayed
+path/priority handoff. Native door cases also cover simultaneous riders, DMA
+backpressure, all-or-nothing rail allocation, recycled helpers and unload release. The pipe visits verify path and sprite
 priority changes, exact exit points, handoffs at adjacent entrances, steering
 junctions and cover opening. The pipe switch visits check every live `$AF`
 placement in all four eras and place a switch with the Debug controls to verify

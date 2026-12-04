@@ -35,6 +35,8 @@ CollisionSwitcher:
 		move.w	d2,switch_half_height(a0)	; line half-length on either axis
 		bra.w	CollisionSwitcher_Line
 .door:
+		btst	#9,d0
+		bne.w	CollisionSwitcher_RevolveInit
 		move.l	#CollisionSwitcher_Run,code(a0)
 		move.l	#Map_MMZ_RevolveDoor,obMap(a0)
 		move.w	#ArtTile_MMZ_Atlas,obGfx(a0)
@@ -42,11 +44,6 @@ CollisionSwitcher:
 		move.b	#Map_MMZ_RevolveDoor_height,height_pixels(a0)
 		move.b	#2,obFrame(a0)
 		moveq	#PathSwitch_DoorRailH,d2
-		btst	#9,d0
-		beq.s	.door_axis
-		move.b	#3,obFrame(a0)
-		moveq	#16,d2				; rider origin range above the bottom cap
-		bra.s	.set_extent
 .door_axis:
 		btst	#2,d0
 		beq.s	.set_extent
@@ -65,25 +62,12 @@ CollisionSwitcher:
 CollisionSwitcher_Run:
 		tst.w	(Debug_placement_mode).w
 		bne.s	.draw
-		btst	#1,obSubtype(a0)		; PathSwitch_Revolving
-		beq.s	.bounds
-		addi.w	#PathSwitch_DoorBaseY,obY(a0)
-		moveq	#40+sonic_solid_width,d1
-		moveq	#PathSwitch_DoorBaseH,d2
-		moveq	#PathSwitch_DoorBaseH+1,d3
-		move.w	obX(a0),d4
-		jsr	(PlatformObject).l
-		subi.w	#PathSwitch_DoorBaseY,obY(a0)
 .bounds:
 		move.w	obX(a0),d2
 		move.w	d2,d3
 		sub.w	switch_half_width(a0),d2
 		add.w	switch_half_width(a0),d3
 		move.w	obY(a0),d4
-		btst	#1,obSubtype(a0)
-		beq.s	.height
-		addi.w	#PathSwitch_DoorBaseY-26,d4
-.height:
 		move.w	d4,d5
 		sub.w	switch_half_height(a0),d4
 		add.w	switch_half_height(a0),d5
@@ -113,25 +97,11 @@ CollisionSwitcher_Actor:
 		blo.s	.exit
 		cmp.w	d5,d1
 		bhs.s	.exit
-		btst	#1,obSubtype(a0)
-		beq.s	.enter
-		jsr	(ObjectOwnsRider).l
-		bne.s	.missing
 .enter:
 		bset	d6,switch_inside(a0)
 		bne.s	.return
 		move.w	obSubtype(a0),d0
 		move.b	#16,switch_turn(a0)
-		btst	#9,d0
-		beq.s	.return
-		move.w	#$0C0D,d0
-		bset	#7,obGfx(a1)
-		cmpi.b	#$E,obTopSolidBit(a1)
-		beq.s	.path_ready
-		move.w	#$0E0F,d0
-		bclr	#7,obGfx(a1)
-.path_ready:
-		move.w	d0,obTopSolidBit(a1)
 .return:
 		rts
 
@@ -143,8 +113,6 @@ CollisionSwitcher_Actor:
 		bclr	d6,switch_inside(a0)
 		beq.s	.return
 		move.w	obSubtype(a0),d0
-		btst	#9,d0
-		bne.s	.return
 		btst	#7,d0
 		beq.s	.side
 		btst	#1,obStatus(a1)
@@ -241,16 +209,6 @@ CollisionSwitcher_LineActor:
 ; Either actor starts the same short turn. The horizontal mapping alternates
 ; panel poses; the upright rail alternates its shading using the sprite flip.
 CollisionSwitcher_DrawDoor:
-		btst	#9,d0
-		beq.s	.standard
-		moveq	#3,d1
-		tst.b	switch_turn(a0)
-		beq.s	.draw
-		subq.b	#1,switch_turn(a0)
-		btst	#2,switch_turn(a0)
-		beq.s	.draw
-		moveq	#4,d1
-		bra.s	.draw
 .standard:
 		moveq	#2,d1
 		btst	#2,d0
@@ -272,6 +230,339 @@ CollisionSwitcher_DrawDoor:
 .draw:
 		move.b	d1,obFrame(a0)
 		bra.w	MarkObjGone
+
+; The authored MMZ2 variant keeps a timed half-turn and three orbiting rails.
+; Three visual helpers reuse the atomic platform-group allocator and links.
+; They occupy separate queue tiers so the rear rails stay behind either path.
+switch_phase		equ objoff_2E
+switch_radius		equ objoff_2F
+switch_direction	equ objoff_30
+switch_cap_phase	equ objoff_31
+switch_riders		equ objoff_32
+switch_deferred		equ objoff_33
+switch_rail_phase	equ objoff_2E
+PathSwitch_TurnTime	equ 32
+
+CollisionSwitcher_RevolveInit:
+		moveq	#3,d6
+		jsr	(PlatformGroup_Preflight).l
+		bne.w	.return
+		move.l	#CollisionSwitcher_Revolve,code(a0)
+		move.l	#Map_MMZ_RevolveDoor,obMap(a0)
+		move.w	#ArtTile_MMZ_Atlas,obGfx(a0)
+		move.w	#$80,obPriority(a0)
+		move.b	#$14,obRender(a0)
+		move.b	#Map_MMZ_RevolveDoor_width,width_pixels(a0)
+		move.b	#Map_MMZ_RevolveDoor_height,height_pixels(a0)
+		move.b	#3,obFrame(a0)
+		clr.b	switch_phase(a0)
+		move.b	#32,switch_radius(a0)
+		clr.w	switch_direction(a0)
+		clr.w	switch_riders(a0)
+		lea	.phases(pc),a2
+		moveq	#2,d5
+.make:
+		jsr	(PlatformGroup_Allocate).l
+		move.l	#CollisionSwitcher_Rail,code(a1)
+		move.l	#Map_MMZ_RevolveDoor,obMap(a1)
+		move.w	#ArtTile_MMZ_Atlas,obGfx(a1)
+		move.b	#$14,obRender(a1)
+		move.b	#8,width_pixels(a1)
+		move.b	#PathSwitch_DoorRailH,height_pixels(a1)
+		move.b	#2,obFrame(a1)
+		move.b	(a2)+,switch_rail_phase(a1)
+		bsr.w	CollisionSwitcher_PositionRail
+		dbf	d5,.make
+		bra.s	CollisionSwitcher_Revolve
+.return:	rts
+.phases:	dc.b $40,$95,$EA,0
+
+CollisionSwitcher_Revolve:
+		out_of_range.w	CollisionSwitcher_RevolveUnload
+		; Reject a recycled rail before holding any player.
+		lea	platgroup_members(a0),a3
+		moveq	#2,d5
+.check:
+		movea.w	(a3)+,a1
+		bsr.w	CollisionSwitcher_OwnsRail
+		bne.w	CollisionSwitcher_RevolveUnload
+		dbf	d5,.check
+		tst.w	(Debug_placement_mode).w
+		bne.w	.release
+		addi.w	#PathSwitch_DoorBaseY,obY(a0)
+		moveq	#40+sonic_solid_width,d1
+		moveq	#PathSwitch_DoorBaseH,d2
+		moveq	#PathSwitch_DoorBaseH+1,d3
+		move.w	obX(a0),d4
+		jsr	(PlatformObject).l
+		subi.w	#PathSwitch_DoorBaseY,obY(a0)
+		lea	(v_player).w,a1
+		moveq	#7,d6
+		bsr.w	CollisionSwitcher_RevolveActor
+		lea	(v_player2).w,a1
+		moveq	#6,d6
+		bsr.w	CollisionSwitcher_RevolveActor
+		tst.b	switch_turn(a0)
+		beq.s	.draw
+		clr.b	switch_deferred(a0)
+		lea	(v_player).w,a1
+		moveq	#7,d6
+		bsr.w	CollisionSwitcher_TurnPlayer
+		lea	(v_player2).w,a1
+		moveq	#6,d6
+		bsr.w	CollisionSwitcher_TurnPlayer
+		tst.b	switch_deferred(a0)
+		bne.s	.draw			; a complete player pose must fit before advancing
+		move.b	switch_direction(a0),d0
+		add.b	d0,switch_phase(a0)
+		addq.b	#1,switch_cap_phase(a0)
+		cmpi.b	#6,switch_cap_phase(a0)
+		blo.s	.cap_ready
+		clr.b	switch_cap_phase(a0)
+.cap_ready:
+		subq.b	#1,switch_turn(a0)
+		bne.s	.draw
+		lea	(v_player).w,a1
+		moveq	#7,d6
+		bsr.w	CollisionSwitcher_FinishTurn
+		lea	(v_player2).w,a1
+		moveq	#6,d6
+		bsr.w	CollisionSwitcher_FinishTurn
+		bsr.w	CollisionSwitcher_ReleaseTurn
+.draw:
+		movea.l	a0,a4
+		lea	platgroup_members(a0),a3
+		moveq	#2,d5
+.rails:
+		movea.w	(a3)+,a1
+		bsr.w	CollisionSwitcher_PositionRail
+		movea.l	a1,a0
+		jsr	(DisplaySprite).l
+		movea.l	a4,a0
+		dbf	d5,.rails
+		moveq	#3,d0
+		tst.b	switch_turn(a0)
+		beq.s	.frame
+		cmpi.b	#3,switch_cap_phase(a0)	; CD cap poses alternate every three updates
+		blo.s	.frame
+		moveq	#4,d0
+.frame:
+		move.b	d0,obFrame(a0)
+		jmp	(DisplaySprite).l
+.release:
+		bsr.w	CollisionSwitcher_ReleaseTurn
+		clr.b	switch_turn(a0)
+		bra.s	.draw
+
+; d6 selects this player's held/occupancy bit. Support ownership prevents a
+; jump or airborne crossing from triggering a turn. Boarding is latched until
+; the actor leaves the center, so standing still cannot retrigger it.
+CollisionSwitcher_RevolveActor:
+		btst	d6,switch_riders(a0)
+		bne.w	.held
+		tst.l	code(a1)
+		beq.w	.outside
+		move.w	obX(a1),d0
+		sub.w	obX(a0),d0
+		addq.w	#8,d0
+		cmpi.w	#16,d0
+		bhs.w	.outside
+		jsr	(ObjectOwnsRider).l
+		bne.w	.outside
+		btst	d6,switch_inside(a0)
+		bne.w	.return
+		cmpi.b	#2,obRoutine(a1)
+		bne.w	.return
+		tst.b	obControl(a1)
+		bne.w	.return
+		btst	#status.player.rolling,obStatus(a1)
+		bne.w	.return			; wait for the ordinary standing-size transition
+		bset	d6,switch_inside(a0)
+		bset	d6,switch_riders(a0)
+		move.b	#$83,obControl(a1)
+		move.b	#AniIDSonAni_Blank,obAnim(a1)	; separate Tails rotor stays hidden
+		clr.l	obVelX(a1)
+		clr.w	obInertia(a1)
+		clr.b	flip_angle(a1)
+		tst.b	switch_turn(a0)
+		bne.s	.held
+		move.b	#PathSwitch_TurnTime,switch_turn(a0)
+		move.b	#24,switch_radius(a0)
+		move.b	#4,switch_direction(a0)
+		move.b	obTopSolidBit(a1),d0
+		lsr.b	#1,d0
+		move.b	obStatus(a1),d1
+		eor.b	d1,d0
+		btst	#0,d0			; current path XOR facing selects the turn direction
+		beq.s	.held
+		neg.b	switch_direction(a0)
+.held:
+		cmpi.b	#2,obRoutine(a1)
+		bne.s	.lost
+		cmpi.b	#$83,obControl(a1)
+		bne.s	.lost
+		jsr	(ObjectOwnsRider).l
+		bne.s	.lost
+		move.w	obX(a0),obX(a1)
+		clr.w	obXSub(a1)
+.return:	rts
+.outside:
+		bclr	d6,switch_inside(a0)
+		rts
+.lost:
+		bclr	d6,switch_riders(a0)
+		cmpi.b	#$83,obControl(a1)
+		bne.s	.return
+		clr.b	obControl(a1)
+		rts
+
+; Use the existing CD turning poses in Sonic's ordinary frame table. Tails
+; uses his S3&K front/back poses; miniature forms select their own mappings.
+CollisionSwitcher_TurnPlayer:
+		btst	d6,switch_riders(a0)
+		beq.w	.return
+		movem.l	d0-d7/a0-a6,-(sp)
+		moveq	#PathSwitch_TurnTime,d0
+		sub.b	switch_turn(a0),d0
+		lsr.w	#2,d0
+		move.w	d0,d7
+		lea	.sonic(pc),a2
+		cmpi.b	#CharacterID_Tails,character_id(a1)
+		bne.s	.path
+		lea	.tails(pc),a2
+		cmpi.l	#Map_MiniTails,obMap(a1)
+		bne.s	.path
+		lea	.mini_tails(pc),a2
+.path:
+		cmpi.b	#$0C,obTopSolidBit(a1)
+		beq.s	.pose
+		addq.w	#8,a2
+.pose:
+		move.b	(a2,d0.w),d0
+		movea.l	a1,a0
+		move.w	d0,-(sp)
+		cmpi.b	#CharacterID_Tails,character_id(a0)
+		beq.s	.tails_art
+		jsr	(LoadSonicDynPLC_Frame).l
+		bra.s	.loaded
+.tails_art:
+		jsr	(LoadTailsDynPLC_Frame).l
+.loaded:
+		movem.w	(sp)+,d0
+		bcs.s	.defer
+		move.b	d0,obFrame(a0)
+		move.b	obStatus(a0),d0
+		andi.b	#1,d0
+		cmpi.w	#7,d7
+		bne.s	.flip
+		eori.b	#1,d0			; CD's final pose is the mirrored ordinary stand
+.flip:
+		andi.b	#$FC,obRender(a0)
+		or.b	d0,obRender(a0)
+		movem.l	(sp)+,d0-d7/a0-a6
+		rts
+.defer:
+		movem.l	(sp)+,d0-d7/a0-a6
+		st	switch_deferred(a0)
+.return:	rts
+.sonic:	dc.b 1,$F4,$F4,$F5,$F5,$F6,$F6,1
+		dc.b 1,$F4,$F4,1,1,$F8,$F8,1
+.tails:	dc.b 1,$E7,$E7,$E9,$E9,$E8,$E8,1
+		dc.b 1,$E7,$E7,1,1,$E6,$E6,1
+.mini_tails:	dc.b 1,$F6,$F6,$F8,$F8,$F9,$F9,1
+		dc.b 1,$F6,$F6,1,1,$F7,$F7,1
+
+CollisionSwitcher_FinishTurn:
+		btst	d6,switch_riders(a0)
+		beq.s	.return
+		eori.w	#$0202,obTopSolidBit(a1)
+		bset	#7,obGfx(a1)
+		btst	#1,obTopSolidBit(a1)
+		beq.s	.priority_ready
+		bclr	#7,obGfx(a1)
+.priority_ready:
+		eori.b	#1,obStatus(a1)
+.return:	rts
+
+CollisionSwitcher_ReleaseTurn:
+		lea	(v_player).w,a1
+		moveq	#7,d6
+		bsr.s	.actor
+		lea	(v_player2).w,a1
+		moveq	#6,d6
+.actor:
+		bclr	d6,switch_riders(a0)
+		beq.s	.return
+		cmpi.b	#$83,obControl(a1)
+		bne.s	.return
+		clr.b	obControl(a1)
+		cmpi.b	#4,obRoutine(a1)
+		bhs.s	.return			; hurt/death retain their current pose
+		move.b	#AniIDSonAni_Walk,obAnim(a1)
+		move.b	#$FF,obPrevAni(a1)
+.return:	rts
+
+; a0 root, a1 rail. The allocator's reciprocal link rejects a recycled SST.
+CollisionSwitcher_OwnsRail:
+		cmpi.l	#CollisionSwitcher_Rail,code(a1)
+		bne.s	.return
+		move.w	a0,d0
+		cmp.w	platgroup_owner(a1),d0
+		bne.s	.return
+		move.w	platgroup_link(a1),d0
+		move.w	a1,d1
+		cmp.w	(a0,d0.w),d1
+.return:	rts
+
+CollisionSwitcher_PositionRail:
+		moveq	#0,d0
+		move.b	switch_rail_phase(a1),d0
+		add.b	switch_phase(a0),d0
+		move.w	#$80,obPriority(a1)
+		tst.b	d0
+		bmi.s	.front
+		move.w	#$300,obPriority(a1)
+.front:
+		jsr	(CalcSine).l
+		moveq	#0,d0
+		move.b	switch_radius(a0),d0
+		muls.w	d0,d1
+		asr.l	#8,d1
+		add.w	obX(a0),d1
+		move.w	d1,obX(a1)
+		move.w	obY(a0),obY(a1)
+		rts
+
+CollisionSwitcher_Rail:
+		movea.l	a0,a2
+		movea.w	platgroup_owner(a0),a0
+		cmpi.l	#CollisionSwitcher_Revolve,code(a0)
+		bne.s	.delete
+		movea.l	a2,a1
+		bsr.w	CollisionSwitcher_OwnsRail
+		bne.s	.delete
+		movea.l	a2,a0
+		rts
+.delete:
+		movea.l	a2,a0
+		jmp	(DeleteObject).l
+
+CollisionSwitcher_RevolveUnload:
+		bsr.w	CollisionSwitcher_ReleaseTurn
+		jsr	(ReleaseObjectRiders).l
+		movea.l	a0,a4
+		lea	platgroup_members(a0),a3
+		moveq	#2,d5
+.next:
+		movea.w	(a3)+,a1
+		bsr.w	CollisionSwitcher_OwnsRail
+		bne.s	.skip
+		exg	a0,a1
+		jsr	(DeleteObject).l
+		movea.l	a4,a0
+.skip:
+		dbf	d5,.next
+		jmp	(UnloadObject).l
 
 Map_MMZ_RevolveDoor:
 		binclude "mappings/sprite/MMZ RevolveDoor.bin"

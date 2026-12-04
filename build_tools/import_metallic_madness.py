@@ -425,10 +425,12 @@ def sprites2(source):
 				rows.append([(y,size,word,x+dx) for frame,dx in ((1,-52),(3,0),(2,52))
 					for y,size,word,x in rows[frame]])
 			if family == 'RevolveDoor':
-				# Two cap poses and a rail share one object, anchored between the caps.
+				# Runtime caps and independent rails share art; frame 5 previews all three.
 				for cap in rows[:2]:
-					rows.append(rows[2] + [(y + dy, size, tile, x) for dy in (-88, 88)
+					rows.append([(y + dy, size, tile, x) for dy in (-88, 88)
 						for y, size, tile, x in cap])
+				rows.append(rows[3] + [(y, size, tile, x + dx)
+					for dx in (0, -28, 27) for y, size, tile, x in rows[2]])
 			outputs[f'mappings/sprite/MMZ {filename}.bin']=encode(rows)
 			for fi,(before,after) in enumerate(zip(original,rows)):
 				expected={(x,y):((basepal+pal)&3,lookup[(basepal+pal)&3][c]) for (x,y),(pal,c) in raster(before,[(0,raw)]).items()}

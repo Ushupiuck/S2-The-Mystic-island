@@ -100,6 +100,7 @@ def native(a):
 		delta=x-x*3//16
 		assert ((delta*0xAAAB)&0xFFFFE000)>>3==((delta*64)//12)<<10
 	revolving_doors(n)
+	revolving_turns(n)
 	return dict(eras=4,header_parallax_cases=cases,reciprocal_domain=7832,max_initial_plcs=14,door_axes=2,
 		vertical_doors=vertical_doors(n))
 
@@ -243,6 +244,111 @@ def revolving_doors(n):
 			update((-20, 20))
 		assert n.get(door, 'obFrame') == (0 if axis else 2)
 		assert not n.get(door, 'obRender') & 1
+
+
+def revolving_turns(n):
+	"""Board the actual half-turn with either actor, path, facing and body size."""
+	from itertools import product
+	s, root = n.s, n.s['v_lvlobjspace']
+	actors = ('v_player', 'v_player2')
+	for actor, path, flip, mini in product(actors, range(2), range(2), range(2)):
+		n.start()
+		n.write('Camera_X_pos_coarse_back', 256, 2)
+		for who in actors:
+			n.put(who, 'obX', 450, 2)
+			n.put(who, 'obY', 450, 2)
+		n.put(root, 'code', s['CollisionSwitcher'])
+		n.put(root, 'obX', 512, 2)
+		n.put(root, 'obY', 512, 2)
+		n.put(root, 'obSubtype', 0x300)
+		n.act('CollisionSwitcher', root)
+		assert n.get(root, 'code') == s['CollisionSwitcher_Revolve']
+		rails = [n.get(root, 'platgroup_members', 2), n.get(root+2, 'platgroup_members', 2),
+			n.get(root+4, 'platgroup_members', 2)]
+		rails = [rail | 0xFFFF0000 for rail in rails]
+		assert len(set(rails)) == 3 and all(n.get(rail, 'code') == s['CollisionSwitcher_Rail'] for rail in rails)
+		assert [n.get(rail, 'obX', 2) for rail in rails] == [512, 484, 539]
+		assert all(n.get(rail, 'obY', 2) == 512 for rail in rails)
+		companion = actor == 'v_player2'
+		character = s['CharacterID_Tails'] if companion else 0
+		radius = 10 if mini else 19
+		mapping = ('Map_MiniTails' if companion else 'Map_MiniSonic') if mini else ('Map_Tails' if companion else 'Map_Sonic')
+		for field, value, size in (('character_id', character, 1), ('obX', 512, 2),
+				('obY', 512+88-9-radius, 2), ('obStatus', 8|flip, 1), ('obRender', 4|flip, 1),
+				('standonobject', (root-s['v_objspace'])//s['object_size'], 1),
+				('obHeight', radius, 1), ('default_y_radius', radius, 1), ('obMap', s[mapping], 4),
+				('obTopSolidBit', 0xC0D+path*0x202, 2)):
+			n.put(actor, field, value, size)
+		n.put(root, 'obStatus', 16 if companion else 8)
+		frames, caps = [], set()
+		for tick in range(32):
+			n.act('CollisionSwitcher_Revolve', root)
+			frames.append(n.get(actor, 'obFrame'))
+			caps.add(n.get(root, 'obFrame'))
+			assert n.get(actor, 'obX', 2) == 512
+			assert n.get(actor, 'obTopSolidBit', 2) == (0xC0D+path*0x202 if tick<31 else 0xE0F-path*0x202)
+			assert n.get(actor, 'obControl') == (0x83 if tick<31 else 0)
+		assert caps == {3, 4}
+		assert len(set(frames)) >= 3 and n.get(root, 'switch_phase') == 128
+		assert n.get(actor, 'obStatus') & 1 == flip^1
+		assert n.get(actor, 'obGfx', 2)>>15 == path
+		for _ in range(8): n.act('CollisionSwitcher_Revolve', root)
+		assert not n.get(root, 'switch_turn') and not n.get(actor, 'obControl')
+		# Unloading during another turn releases the actor and all three rails.
+		n.put(root, 'switch_inside', 0)
+		n.act('CollisionSwitcher_Revolve', root)
+		assert n.get(actor, 'obControl') == 0x83
+		n.put(actor, 'obRoutine', 4)
+		n.put(actor, 'obAnim', s['AniIDSonAni_Hurt'])
+		n.act('CollisionSwitcher_RevolveUnload', root)
+		assert n.get(actor, 'obAnim') == s['AniIDSonAni_Hurt']
+		assert not n.get(actor, 'obControl') and not n.get(root, 'code')
+		assert not any(n.get(rail, 'code') for rail in rails)
+
+	# The physical assembly advances once with two riders and waits for DMA.
+	n.start()
+	n.write('Camera_X_pos_coarse_back', 256, 2)
+	n.put(root, 'code', s['CollisionSwitcher'])
+	n.put(root, 'obX', 512, 2)
+	n.put(root, 'obY', 512, 2)
+	n.put(root, 'obSubtype', 0x300)
+	n.act('CollisionSwitcher', root)
+	for i, actor in enumerate(actors):
+		for field, value, size in (('obX', 512, 2), ('obY', 572, 2),
+				('obStatus', 8, 1), ('character_id', i, 1),
+				('standonobject', (root-s['v_objspace'])//s['object_size'], 1),
+				('obMap', s['Map_Tails' if i else 'Map_Sonic'], 4),
+				('obTopSolidBit', 0xC0D+i*0x202, 2)):
+			n.put(actor, field, value, size)
+	n.put(root, 'obStatus', 24)
+	n.write('VDP_Command_Buffer_Slot', s['VDP_Command_Buffer_Slot'] & 0xFFFF, 2)
+	n.act('CollisionSwitcher_Revolve', root)
+	assert n.get(root, 'switch_turn') == 32 and n.get(root, 'switch_phase') == 0
+	assert all(n.get(actor, 'obControl') == 0x83 for actor in actors)
+	n.write('VDP_Command_Buffer_Slot', s['VDP_Command_Buffer'] & 0xFFFF, 2)
+	for _ in range(32): n.act('CollisionSwitcher_Revolve', root)
+	assert [n.get(actor, 'obTopSolidBit', 2) for actor in actors] == [0xE0F, 0xC0D]
+	assert not n.get(root, 'switch_riders') and n.get(root, 'switch_phase') == 128
+	# Retry atomically when only two of the three rail slots are available.
+	n.start()
+	pool = list(range(s['v_lvlobjspace'], s['v_lvlobjend'], s['object_size']))
+	for slot in pool: n.put(slot, 'code', s['ObjNull'])
+	for slot in pool[-2:]: n.put(slot, 'code', 0)
+	n.put(root, 'code', s['CollisionSwitcher'])
+	n.put(root, 'obX', 512, 2)
+	n.put(root, 'obY', 512, 2)
+	n.put(root, 'obSubtype', 0x300)
+	n.act('CollisionSwitcher', root)
+	assert n.get(root, 'code') == s['CollisionSwitcher'] and not n.get(root, 'platgroup_count')
+	assert all(not n.get(slot, 'code') for slot in pool[-2:])
+	n.put(pool[-3], 'code', 0)
+	n.act('CollisionSwitcher', root)
+	assert n.get(root, 'code') == s['CollisionSwitcher_Revolve']
+	# A recycled child belongs to the new object and must survive cleanup.
+	foreign = n.get(root, 'platgroup_members', 2) | 0xFFFF0000
+	n.put(foreign, 'code', s['ObjNull'])
+	n.act('CollisionSwitcher_Revolve', root)
+	assert not n.get(root, 'code') and n.get(foreign, 'code') == s['ObjNull']
 
 
 def source_geometry(a):
@@ -840,21 +946,34 @@ def transport_game(args):
 			if not presence & mask:
 				continue
 			if oid == 0x0A and subtype == 0x300:
-				door, scene = visit(x, y, 'CollisionSwitcher_Run')
+				door, scene = visit(x, y, 'CollisionSwitcher_Revolve')
 				for actor in ACTORS:
-					for path in (0, 1):
-						g.restore(scene)
-						g.buttons, g.buttons2 = set(), {4}
-						place(g, actor, x-2, y+78-g.get(actor, 'default_y_radius'))
-						g.put(actor, 'obVelY', 0x100, 2)
-						g.put(actor, 'obTopSolidBit', 0xC0D+path*0x202, 2)
-						for _ in range(12):
-							g.run()
-							if g.get(actor, 'obTopSolidBit') == 0xE-2*path:
-								break
-						else:
-							raise AssertionError((title, 'door', x, y, actor, path))
-						assert g.get(door, 'switch_turn') and g.get(actor, 'obGfx', 2) >> 15 == path
+					for mini in (False, True):
+						for path in (0, 1):
+							g.restore(scene)
+							g.buttons, g.buttons2 = set(), {4}
+							if mini:
+								g.put(actor, 'default_y_radius', 0xA05, 2)
+								g.put(actor, 'obMap', s['Map_MiniSonic' if actor==ACTORS[0] else 'Map_MiniTails'], 4)
+								g.write('Sonic_LastLoadedDPLC' if actor==ACTORS[0] else 'Tails_LastLoadedDPLC', 0xFF)
+							place(g, actor, x-2, y+78-g.get(actor, 'default_y_radius'))
+							g.put(actor, 'obVelY', 0x100, 2)
+							g.put(actor, 'obTopSolidBit', 0xC0D+path*0x202, 2)
+							for _ in range(16):
+								g.run()
+								if g.get(actor, 'obControl') == 0x83: break
+							else: raise AssertionError((title, 'door entry', x, y, actor, path))
+							assert g.get(actor, 'obTopSolidBit') == 0xC+2*path
+							poses = set()
+							for tick in range(90):
+								poses.add(g.get(actor, 'obFrame'))
+								g.run()
+								if era==0 and doors==0 and path==0 and tick in (5,13,21):
+									g.video.save(args.output/'transport'/f'door-{actor}-mini{int(mini)}-{tick}.png')
+								if not g.get(actor, 'obControl'): break
+							else: raise AssertionError((title, 'door exit', x, y, actor, path))
+							assert len(poses) >= 3 and g.get(actor, 'obTopSolidBit') == 0xE-2*path
+							assert not g.get(door, 'switch_turn') and g.get(actor, 'obGfx', 2) >> 15 == path
 				doors += 1
 			elif oid == 0xAB:
 				pipe, scene = visit(x, y, 'SMZ_Teleport_Main')
