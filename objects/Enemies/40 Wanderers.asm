@@ -95,7 +95,7 @@ Wanderer_Place:
 ; ===========================================================================
 Wanderer_Pause:
 		subq.w	#1,objoff_34(a0)		; is the wanderer still paused?
-		bpl.w	Wanderer_Animate		; if so, branch
+		bpl.w	Wanderer_AnimateIdle	; age existing smoke during the pause
 		bchg	#0,obStatus(a0)
 		bchg	#0,obRender(a0)
 
@@ -107,9 +107,7 @@ Wanderer_Start:
 		beq.s	.animate
 		neg.w	obVelX(a0)
 .animate:
-		btst	#obRender.multi_sprite,obRender(a0)
-		beq.s	Wanderer_Animate	; Yadrin's first step does not emit smoke
-		bra.s	Wanderer_AnimateSmoke
+		bra.w	Wanderer_AnimateIdle	; emit only after an actual patrol step
 ; ===========================================================================
 Wanderer_Patrol:
 		move.w	obVelX(a0),d4
@@ -122,18 +120,46 @@ Wanderer_Patrol:
 		moveq	#8,d0
 		add.w	d1,d0
 		cmpi.w	#16,d0
-		bhi.s	Wanderer_InvalidTerrain	; Wanderers accept -8..+8 pixels
+		bhi.w	Wanderer_InvalidTerrain	; Wanderers accept -8..+8 pixels
 		move.l	d4,obX(a0)		; commit only a valid movement
 		add.w	d1,obY(a0)
-		btst	#obRender.multi_sprite,obRender(a0)
-		beq.s	Wanderer_YadrinWall	; wall check only after a valid floor step
+		btst	#1,obSubtype+1(a0)
+		bne.w	Wanderer_YadrinWall	; wall check only after a valid floor step
 
-; Smoke-producing variants fall through; Yadrin skips attachment processing.
+; Age both records every update. Emit only after a successful patrol step.
 Wanderer_AnimateSmoke:
+		moveq	#1,d0
+		bra.s	BadnikSmoke_Update
+Wanderer_AnimateIdle:
+		btst	#1,obSubtype+1(a0)
+		bne.s	Wanderer_Animate	; Yadrin has no smoke state
+BadnikSmoke_Age:
 		moveq	#0,d0
-		move.b	BadnikSmoke_phase(a0),d0
-		add.w	d0,d0
-		move.w	BadnikSmoke_Table(pc,d0.w),attached_frame(a0)
+BadnikSmoke_Update:
+		lea	BadnikSmoke_puff1(a0),a1
+		tst.b	BadnikSmoke_age(a1)
+		beq.s	.second
+		subq.b	#1,BadnikSmoke_age(a1)
+.second:
+		tst.b	BadnikSmoke_age2(a0)
+		beq.s	.emit
+		subq.b	#1,BadnikSmoke_age2(a0)
+.emit:
+		tst.b	d0
+		beq.s	Wanderer_Animate
+		subq.b	#1,BadnikSmoke_delay(a0)
+		bpl.s	Wanderer_Animate
+		move.b	#BadnikSmoke_interval-1,BadnikSmoke_delay(a0)
+		tst.b	BadnikSmoke_age(a1)
+		beq.s	.record
+		addq.w	#6,a1			; at most two live puffs (22 < 2*16)
+.record:
+		move.w	obX(a0),(a1)+
+		move.w	obY(a0),(a1)+
+		moveq	#3,d1
+		and.b	obRender(a0),d1
+		ori.w	#(BadnikSmoke_lifetime<<8),d1
+		move.w	d1,(a1)
 Wanderer_Animate:
 		movea.l	objoff_30(a0),a1
 		bsr.w	AnimateSprite
@@ -148,27 +174,18 @@ Wanderer_TurnImmediately:
 		neg.w	obVelX(a0)		; Anton turns immediately
 		bchg	#0,obRender(a0)
 		bchg	#0,obStatus(a0)
-		bra.s	Wanderer_AnimateSmoke
+		bra.w	BadnikSmoke_Age	; preserve existing puffs and their original flips
 ; ===========================================================================
 Wanderer_InvalidTerrain:
 		cmpi.b	#1,obSubtype+1(a0)	; signed: Anton $80/$00 < Motobug $01 < Yadrin $02
 		blt.s	Wanderer_TurnImmediately
-		bgt.s	Wanderer_PauseSetup	; Yadrin has no smoke state
 Wanderer_StopMoving:
-		clr.w	attached_frame(a0)	; Motobug: hide smoke and reset phase
 Wanderer_PauseSetup:
 		move.l	#Wanderer_Pause,code(a0)
 		move.w	#60-1,objoff_34(a0)	; set pause time to 1 second
 		clr.w	obVelX(a0)
 		clr.b	obAnim(a0)
-		bra.s	Wanderer_Animate
-; ===========================================================================
-; Each word contains the displayed mapping frame and the next phase.
-; Four updates per frame; phase 11 wraps to zero without a branch.
-BadnikSmoke_Table:
-		dc.w $0101,$0102,$0103,$0104
-		dc.w $0205,$0206,$0207,$0208
-		dc.w $0309,$030A,$030B,$0300
+		bra.w	Wanderer_AnimateIdle
 ; ===========================================================================
 ; ---------------------------------------------------------------------------
 ; Animation scripts
@@ -191,7 +208,7 @@ Ani_Yad:	dc.w .stand-Ani_Yad
 .walk:		dc.b 7,	0, 3, 1, 4, 0, 3, 2, 5,	afEnd
 		even
 ; ===========================================================================
-; Shared smoke: one independent mapping group, no extra object slot.
+; Shared smoke bank and two stationary puffs; no extra object slots.
 BadnikSmoke_Init:
 		ori.b	#(1<<obRender.level_fg)|(1<<obRender.multi_sprite)|(1<<obRender.static_mappings),obRender(a0)
 		move.l	#Map_BadnikSmoke,attached_map(a0)
@@ -199,5 +216,8 @@ BadnikSmoke_Init:
 		cmpi.b	#$A,(Current_Zone).w
 		bne.s	.ready
 		move.w	#ArtTile_PP_BadnikSmoke,attached_gfx(a0)
-.ready:		clr.w	attached_frame(a0)	; frame and private phase are adjacent
+.ready:
+		move.w	#(BadnikSmoke_trail<<8),attached_frame(a0)
+		clr.b	BadnikSmoke_age1(a0)
+		clr.b	BadnikSmoke_age2(a0)
 		rts

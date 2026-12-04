@@ -74,29 +74,68 @@ def attachment_checks(args):
 					bytes(n.cpu.mem_read(s['Sprite_Table'] & 0xFFFFFF, 80*8))))
 			assert results[0] == results[1], (mapping, frame, smoke_frame, flip, x, y, fill)
 			cases += 1
-	# The shared phase has four updates per frame and does not allocate a child.
+	# The trail keeps stationary puffs with independent lifetimes and flips.
 	n.start()
 	obj = pool[0]
+	n.put(obj, 'code', s['Wanderer_Patrol'], 4)
 	n.put(obj, 'obRender', 4)
 	n.act('BadnikSmoke_Init', obj)
 	n.put(obj, 'objoff_30', s['Ani_MotoBug'], 4)
 	n.cpu.mem_write(s['MarkObjGone'], bytes.fromhex('4E75'))
-	for phase in range(36):
+	puffs = (s['BadnikSmoke_puff1'], s['BadnikSmoke_puff2'])
+	def records():
+		return [struct.unpack('>HHBB', n.cpu.mem_read((obj+off)&0xFFFFFF, 6)) for off in puffs]
+	expected = []
+	for tick in range(80):
+		x, y, flip = 1000-tick, 400+tick//3, (tick//8)&3
+		n.put(obj, 'obX', x, 2)
+		n.put(obj, 'obY', y, 2)
+		n.put(obj, 'obRender', 0x64|flip)
 		n.act('Wanderer_AnimateSmoke', obj)
-		assert n.get(obj, 'attached_frame') == (phase % 12) // 4 + 1
-		assert n.get(obj, 'BadnikSmoke_phase') == (phase + 1) % 12
+		expected = [(x0,y0,age-1,f0) for x0,y0,age,f0 in expected if age>1]
+		if tick%16 == 0:
+			expected.append((x,y,22,flip))
+		assert sorted(r for r in records() if r[2]) == sorted(expected)
 	assert not any(n.get(slot, 'code') for slot in pool[1:])
-	assert s['BadnikSmoke_phase'] == s['attached_frame'] + 1
-	assert not s['attached_frame'] & 1
-	# Initializing an attachment must preserve the layout flips and clear both bytes.
+	for _ in range(22):
+		n.act('Wanderer_AnimateIdle', obj)
+	assert not any(r[2] for r in records())
 	for flip in range(4):
 		n.start()
 		n.put(obj, 'obRender', flip)
-		n.put(obj, 'attached_frame', 0x030B, 2)
+		for off in puffs:
+			n.cpu.mem_write((obj+off)&0xFFFFFF, bytes([255])*6)
 		n.act('BadnikSmoke_Init', obj)
 		assert n.get(obj, 'obRender') == 0x64 | flip
-		assert n.get(obj, 'attached_frame', 2) == 0
-	return dict(sat_cases=cases, phase_updates=36, preserves_sst=True, saturated_sat=True)
+		assert n.get(obj, 'attached_frame', 2) == 0x8000
+		assert not any(r[2] for r in records())
+	# Two visible puffs must render even when the parent is culled.
+	n.start()
+	n.act('Init_SpriteTable')
+	n.write('Camera_X_pos_copy', 1000, 2)
+	n.write('Camera_Y_pos_copy', 400, 2)
+	n.put(obj, 'code', s['Wanderer_Patrol'], 4)
+	n.put(obj, 'obRender', 0x64)
+	n.put(obj, 'obX', 990, 2)
+	n.put(obj, 'obY', 350, 2)
+	n.put(obj, 'obActWid', 24)
+	n.put(obj, 'height_pixels', 24)
+	n.put(obj, 'obPriority', 0x200, 2)
+	n.put(obj, 'obMap', s['Map_obj40'], 4)
+	n.put(obj, 'attached_map', s['Map_BadnikSmoke'], 4)
+	n.put(obj, 'attached_gfx', s['ArtTile_BadnikSmoke'], 2)
+	n.put(obj, 'attached_frame', 0x80)
+	for off, record in zip(puffs, ((1050,450,22,0),(1090,460,2,1))):
+		n.cpu.mem_write((obj+off)&0xFFFFFF, struct.pack('>HHBB', *record))
+	n.act('DisplaySprite', obj)
+	n.act('Render_Sprites')
+	sat = s['Sprite_Table'] & 0xFFFFFF
+	rows = [struct.unpack('>4H', n.cpu.mem_read(sat+8*j, 8)) for j in range(2)]
+	bank = s['ArtTile_BadnikSmoke']
+	assert [(row[0],row[2],row[3]) for row in rows] == [(172,bank,194),(182,bank+2|0x800,194)]
+	assert not n.get(obj, 'obRender') & 0x80
+	return dict(sat_cases=cases, trail_updates=80, two_stationary_puffs=True,
+		preserves_sst=True, saturated_sat=True)
 
 
 def collision_checks(args):
@@ -256,7 +295,7 @@ def patrol_checks(args):
 		assert n.get(obj, 'obY', 4) == (y & 0xFFFF0000) - 0x10000
 		assert n.get(obj, 'obVelY', 2) == 0
 		assert n.get(obj, 'obColType') == (0x12 if subtype != 1 else 0xC)
-		assert n.get(obj, 'attached_frame') == 0
+		assert n.get(obj, 'attached_frame') == 0x80
 		assert n.get(obj, 'attached_gfx', 2) == s['ArtTile_PP_BadnikSmoke' if subtype != 1 else 'ArtTile_BadnikSmoke']
 		if subtype == 1:
 			assert n.get(obj, 'code') == s['Wanderer_Start']
@@ -289,7 +328,7 @@ def patrol_checks(args):
 				for _ in range(59):
 					run()
 					assert n.get(obj, 'code') == s['Wanderer_Pause']
-					assert n.get(obj, 'attached_frame', 2) == 0
+					assert not (n.get(obj, 'BadnikSmoke_age1') or n.get(obj, 'BadnikSmoke_age2'))
 					assert n.get(obj, 'obX', 4) == x and n.get(obj, 'obY', 4) == y
 				run()
 				assert n.get(obj, 'code') == s['Wanderer_Patrol']
@@ -297,7 +336,7 @@ def patrol_checks(args):
 				assert n.get(obj, 'obStatus') & 1 == flip ^ 1
 				assert n.get(obj, 'obX', 4) == x and n.get(obj, 'obY', 4) == y
 		assert n.get(obj, 'obRender') & 1 == n.get(obj, 'obStatus') & 1
-		assert n.get(obj, 'attached_frame') in (1, 2, 3)
+		assert n.get(obj, 'attached_frame') == 0x80
 		cases += 1
 	# A smokeless variant can use the common body animation/display exit
 	# without initializing or advancing any attachment state.
@@ -451,7 +490,7 @@ def game_checks(args):
 					assert not g.read('v_errortype'), (name, flip)
 					for _, size_link, tile, _ in hardware():
 						if bank <= tile & 2047 < bank+3:
-							assert size_link >> 8 == 0 and tile >> 11 & 3 == flip, (name, flip, tile)
+							assert size_link >> 8 == 0, (name, flip, tile)
 							seen.add((tile & 2047)-bank)
 				assert seen == {0, 1, 2}, (name, flip, seen)
 				poses.append((name, flip))
@@ -459,11 +498,11 @@ def game_checks(args):
 			if subtype == 1:
 				g.restore(unit)
 				g.put(obj, 'code', g.s['Wanderer_StopMoving'])  # use the real pause transition
-				g.run(12)
-				assert g.get(obj, 'attached_frame') == 0 and g.get(obj, 'BadnikSmoke_phase') == 0
+				g.run(24)
+				assert not (g.get(obj, 'BadnikSmoke_age1') or g.get(obj, 'BadnikSmoke_age2'))
 				assert not any(bank <= tile & 2047 < bank+3 for _, _, tile, _ in hardware())
 		return dict(region='PAL' if args.pal else 'NTSC', act_loads=loads,
-			live_flip_poses=poses, stopped_motobug_hides_smoke=True)
+			live_flip_poses=poses, stopped_motobug_smoke_expires=True)
 	finally:
 		g.close()
 

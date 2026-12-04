@@ -377,11 +377,11 @@ Render_Sprites_Composite:
 		sub.w	(a3),d0
 		move.w	d0,d3
 		add.w	d2,d3
-		bmi.w	Render_Sprites_NextObj
+		bmi.w	.world_culled
 		move.w	d0,d3
 		sub.w	d2,d3
 		cmpi.w	#320,d3
-		bge.w	Render_Sprites_NextObj
+		bge.w	.world_culled
 		addi.w	#128,d0
 		sub.w	Camera_Y_pos-Camera_RAM(a3),d1
 		move.b	height_pixels(a0),d2
@@ -391,7 +391,7 @@ Render_Sprites_Composite:
 		add.w	d2,d2
 		addi.w	#224,d2
 		cmp.w	d2,d1
-		bhs.w	Render_Sprites_NextObj
+		bhs.w	.world_culled
 		addi.w	#128,d1
 		sub.w	d3,d1
 		ori.b	#$80,obRender(a0)
@@ -418,6 +418,20 @@ Render_Sprites_Composite:
 		subq.w	#1,d4
 		bmi.w	.children
 		bra.w	Render_CompositeMappings	; main group rejoins .next_piece directly
+.world_culled:
+		; A stationary puff can remain visible outside the parent's bounds.
+		btst	#obRender.static_mappings,d6
+		beq.w	Render_Sprites_NextObj
+		tst.b	attached_frame(a0)
+		bpl.w	Render_Sprites_NextObj
+		tst.w	d7
+		bmi.w	Render_Sprites_NextObj
+		move.l	a4,-(sp)
+		moveq	#2,d3
+		swap	d3
+		move.w	d6,d3
+		swap	d3
+		bra.w	.children
 .screen:
 		move.w	d0,d3
 		subi.w	#128,d3
@@ -468,7 +482,11 @@ Render_Sprites_Composite:
 		moveq	#0,d3
 		tst.b	attached_frame(a0)
 		beq.s	.attached_count
+		bmi.s	.trail_count
 		moveq	#1,d3
+		bra.s	.attached_count
+.trail_count:
+		moveq	#2,d3
 .attached_count:
 		swap	d3
 		move.w	d6,d3
@@ -509,11 +527,13 @@ Render_Sprites_Composite:
 		bmi.w	.next_piece
 		bra.w	Render_CompositeMappings	; child groups use the same branch continuation
 .attached_child:
-		; Same origin and flip as the body; independent art and frame table.
-		movea.l	attached_map(a0),a1
-		move.w	attached_gfx(a0),d5
 		moveq	#0,d4
 		move.b	attached_frame(a0),d4
+		bmi.w	Render_Sprites_SmokeChild
+		; Ordinary attachment: same origin and flips as the parent.
+.attached_frame_lookup:
+		movea.l	attached_map(a0),a1
+		move.w	attached_gfx(a0),d5
 		add.w	d4,d4
 		adda.w	(a1,d4.w),a1
 		move.w	(a1)+,d4
@@ -530,6 +550,31 @@ Render_Sprites_Composite:
 		movea.l	(sp)+,a4
 		bra.w	Render_Sprites_NextObj
 
+
+; Draw the record at its emission position, with its original flips.
+Render_Sprites_SmokeChild:
+		lea	BadnikSmoke_puff1(a0),a1
+		tst.w	d3
+		bne.s	.record
+		addq.w	#6,a1
+.record:
+		moveq	#0,d4
+		move.b	BadnikSmoke_age(a1),d4
+		move.b	.frames(pc,d4.w),d4
+		beq.w	Render_Sprites_Composite.next_piece
+		move.w	(a1)+,d0
+		sub.w	(a3),d0
+		addi.w	#128,d0
+		move.w	(a1)+,d1
+		sub.w	Camera_Y_pos-Camera_RAM(a3),d1
+		addi.w	#128,d1
+		andi.w	#$7FF,d1
+		move.b	1(a1),d6
+		bra.w	Render_Sprites_Composite.attached_frame_lookup
+; Remaining lifetime indexes the original S1 flicker sequence in reverse.
+.frames:
+		dc.b 0,3,3,0,0,2,2,0,0,2,2,0,0,2,2,0,0,1,1,0,0,1,1
+		even
 
 Render_Mappings:
 		lsr.b	#1,d6

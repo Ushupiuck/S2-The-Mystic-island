@@ -36,10 +36,14 @@ Motobug and Anton have independent 26- and 21-tile KosM+ body banks. The shared
 request is the first secondary act PLC entry in THZ1-3, EHZ1-4 and PP1-4,
 using the existing smoke banks; THZ4 has no smoke request. The generic level
 loader starts the secondary PLC before display. Existing adjacent banks do not move. The attachment mode (render bits
-5+6) uses one independent mapping group at the parent's origin and flip, with
-its own tile base and frame in `$38-$3E`. It leaves velocity and collision data
-intact and consumes no child SST. Motobug hides smoke while stopped; Anton
-cycles it during patrol. SonLVL builds the Anton preview from two images.
+5+6) retains ordinary same-origin attachments. Wanderers use frame bit 7
+to select two six-byte world-space puff records in `$40-$4B`, sharing the
+existing mapping and tile base. Motobug and Anton emit every 16 successful
+patrol updates; puffs flicker through the original Motobug sequence and expire
+after 22 updates, even while the parent is paused or turning. Their positions
+and flips are fixed at emission. No child SST or new global RAM is required.
+Puffs are clipped independently of the parent's bounds, but are discarded if
+the parent is deleted or unloaded. SonLVL builds the Anton preview from two images.
 The [touch-candidate filters](Objects.md#touch-collision-candidates) distinguish
 this mode from legacy composites so the body can still hurt actors and be defeated.
 The PP `.unc` sheets retain subsequent palette edits. Repack Anton's current

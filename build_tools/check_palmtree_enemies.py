@@ -92,7 +92,7 @@ def main():
 				if name == 'Anton':
 					row['fixed_x'] = g.get(obj, 'obX', 4)
 					row['speed'] = g.get(obj, 'obVelX', 2)
-					row['smoke'] = g.get(obj, 'attached_frame', 1)
+					row['smoke'] = max(g.get(obj, 'BadnikSmoke_age1'), g.get(obj, 'BadnikSmoke_age2'))
 				rows.append(row)
 			xs = [r['obX'] for r in rows]
 			ys = [r['obY'] for r in rows]
@@ -112,7 +112,7 @@ def main():
 				assert g.s['Wanderer_Patrol'] in {r['code'] for r in rows}
 				patrol = [r for r in rows if r['code'] == g.s['Wanderer_Patrol']]
 				assert all(r['smoke'] == 0 for r in rows if r['code'] == g.s['Wanderer_Place'])
-				assert {1, 2, 3} <= {r['smoke'] for r in patrol}
+				assert any(r['smoke'] == 22 for r in patrol)
 				step = 0x8000 if variant else 0x10000
 				speed = 0x80 if variant else 0x100
 				assert {r['speed'] for r in patrol} <= {speed, (-speed)&0xFFFF}
