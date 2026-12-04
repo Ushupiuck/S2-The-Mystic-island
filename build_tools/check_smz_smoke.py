@@ -75,6 +75,11 @@ def game_checks(args):
 		for axis in ('X','Y'):
 			for bound in ('Min','Max'):
 				g.write(f'Camera_{bound}_{axis}_pos',g.read(f'Camera_{axis}_pos',2),2)
+		# Settle the relocated authored signpost, then remove it while keeping
+		# its placement marked loaded. The three cases choose their own post.
+		g.run(16)
+		isolate(g)
+		g.write('Signpost_ArtActive', 0)
 		if sign:
 			spawn(g,'Signpost',g.read('Camera_X_pos',2)+240,g.read('Camera_Y_pos',2)+128,4)
 		g.run(12)

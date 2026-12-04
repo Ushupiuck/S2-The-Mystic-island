@@ -370,8 +370,12 @@ def yadrin_checks(args):
 		n.cpu.mem_write(address, bytes.fromhex('3143') + struct.pack('>H', s[field]) +
 			bytes.fromhex('3239') + struct.pack('>I', value_address) + bytes.fromhex('4E75'))
 	stub(s['ObjHitFloor2'], 'obAngle', sample)
-	for label in ('ObjHitWallLeft', 'ObjHitWallRight'):
-		stub(s[label], 'objoff_36', sample+2)
+	# The terrain-call entries are eight bytes apart; use six-byte JMPs so
+	# instrumenting one cannot overwrite the neighboring entry.
+	for i, label in enumerate(('ObjHitWallLeft', 'ObjHitWallRight')):
+		address = sample + 0x100 + i*16
+		stub(address, 'objoff_36', sample+2)
+		n.cpu.mem_write(s[label], bytes.fromhex('4EF9') + struct.pack('>I', address))
 	n.cpu.mem_write(s['MarkObjGone'], bytes.fromhex('4E75'))
 	def run(slot):
 		n.act(n.get(obj, 'code'), obj, regs={UC_M68K_REG_D7: slot})
@@ -456,6 +460,8 @@ def game_checks(args):
 			for _ in range(80):
 				at = g.s['vram_sprites'] + link*8
 				row = struct.unpack('>4H', bytes(g.vram[(at+i)^1] for i in range(8)))
+				if not row[0] and not row[1]:
+					break  # hidden terminator can retain old tile/X words
 				rows.append(row)
 				link = row[1] & 127
 				if not link:
@@ -501,8 +507,37 @@ def game_checks(args):
 				g.run(24)
 				assert not (g.get(obj, 'BadnikSmoke_age1') or g.get(obj, 'BadnikSmoke_age2'))
 				assert not any(bank <= tile & 2047 < bank+3 for _, _, tile, _ in hardware())
+		# The GHZ4 bank exposes Yadrin's shared-palette body without smoke.
+		g.restore(cold)
+		boot_level(g, zone=0, act=3)
+		floor, _ = floor_surface(g, 0x620, 0, 2048)
+		seek(g, 0x620, floor-17)
+		isolate(g)
+		capacity = g.placement_capacity()
+		g.placement_write(0, int.from_bytes(b'\x80'*capacity, 'big'), capacity)
+		obj = spawn(g, 'Wanderer', 0x620, floor-16, 2)
+		g.run(24)
+		assert g.get(obj, 'obColType') == 0xCC and g.get(obj, 'obGfx', 2) == g.s['ArtTile_Yadrin']
+		seen = set()
+		for _ in range(96):
+			g.run()
+			assert not g.read('v_errortype') and g.get(obj, 'obRender') & 0x60 == 0
+			seen.add(g.get(obj, 'obFrame'))
+		assert seen <= set(range(6)) and len(seen) >= 3, ('Yadrin patrol', seen)
+		patrol_frames = sorted(seen)
+		# Hold the body in view to sample the whole animation independently of
+		# the authored terrain's wall/ledge pauses.
+		g.put(obj, 'code', g.s['Wanderer_Animate'])
+		g.put(obj, 'obAnim', 1)
+		g.put(obj, 'obPrevAni', 0xFF)
+		seen = set()
+		for _ in range(80):
+			g.run()
+			seen.add(g.get(obj, 'obFrame'))
+		assert seen == set(range(6)), ('Yadrin animation', seen)
+		g.video.save(output/'Yadrin-ghz4.png')
 		return dict(region='PAL' if args.pal else 'NTSC', act_loads=loads,
-			live_flip_poses=poses, stopped_motobug_smoke_expires=True)
+			live_flip_poses=poses, stopped_motobug_smoke_expires=True, yadrin_live_frames=sorted(seen), yadrin_patrol_frames=patrol_frames)
 	finally:
 		g.close()
 

@@ -99,7 +99,7 @@ def native(args):
 		obj = m.s['v_lvlobjspace']
 		for field, value, size in (
 				('code', m.s['Monitor'], 4), ('obX', 160, 2), ('obY', 100, 2),
-				('obSubtype', kind, 2), ('obStatus', flip, 1)):
+				('obSubtype', kind, 2), ('obStatus', flip, 1), ('obRender', flip, 1)):
 			m.put(obj, field, value, size)
 		for tick in range(26):
 			m.write('Timer_frames', tick, 2)
@@ -121,7 +121,8 @@ def native(args):
 			m.act(m.get(obj, 'code'), obj)
 			assert m.get(obj, 'obFrame') == (0 if tick < 6 else m.s['MonitorType_Count']+1)
 			state = 'Monitor_Broken' if tick < 6 else 'Monitor_ShellAndIcon'
-			assert m.get(obj, 'code') == m.s[state] and not m.get(obj, 'obRender')&3
+			assert m.get(obj, 'code') == m.s[state] and m.get(obj, 'obRender')&3 == flip
+			assert m.get(obj + m.s['Monitor_Icon'], 'obRender')&3 == flip
 			animation_checks += 1
 	# A full pool keeps the in-slot reward. Only the explosion needs a vacancy.
 	pool = list(range(m.s['v_lvlobjspace'], m.s['v_lvlobjend'], m.s['object_size']))
@@ -164,11 +165,11 @@ def native(args):
 		m.write('v_rings', 40, 2)
 		m.write('v_lives', 3)
 		x, y = 160, 100 << 16
-		rise = 0 if flip & 2 else 32
-		velocity = -0x300 if rise else 0
+		rise = 32
+		velocity = -0x300
 		for field, value, size in (
 				('code', m.s['Monitor'], 4), ('obX', x, 2), ('obY', y | 0x5678, 4),
-				('obStatus', flip, 1), ('obSubtype', kind, 2)):
+				('obStatus', flip, 1), ('obRender', flip, 1), ('obSubtype', kind, 2)):
 			m.put(box, field, value, size)
 		m.act(m.get(box, 'code'), box)
 		m.put(box, 'code', m.s['Monitor_Break'])
@@ -185,11 +186,11 @@ def native(args):
 				assert not m.get(box, 'Monitor_IconLive') and m.get(box, 'code') == m.s['Monitor_DrawShell']
 				continue
 			if not awarded:
-				y += velocity << 8
+				y += (velocity << 8) * (-1 if flip & 2 else 1)
 				velocity += 0x18
 			state = 'Monitor_Broken' if tick < 7 else 'Monitor_ShellAndIcon'
 			assert m.get(box, 'Monitor_IconLive') and m.get(box, 'code') == m.s[state]
-			assert not m.get(box, 'obColType') and not m.get(box, 'obStatus')
+			assert not m.get(box, 'obColType')
 			assert m.get(icon, 'obX', 2) == x and m.get(icon, 'obY', 4) == y
 			assert m.get(box, 'Monitor_IconVelY', 2) == velocity & 65535
 			assert m.get(icon, 'obRender') & 3 == flip and m.get(icon, 'obFrame') == kind + 1
@@ -245,7 +246,9 @@ def native(args):
 		m.put(box, 'obAnim', m.s['MonitorType_Invincibility'])
 		m.put(box, 'obRender', 2)
 		m.put(box, 'obParent', m.s['v_player'], 2)
-		m.act(m.get(box, 'code'), box)
+		for tick in range(33):
+			m.write('Timer_frames', tick, 2)
+			m.act(m.get(box, 'code'), box)
 		assert m.get(box, 'Monitor_IconHold') == 30
 		assert m.get('v_starsobj', 'code') == m.s['Obj35']
 		assert all(m.get(actor, 'invtime', 2) == 1200 for actor in ('v_player', 'v_player2'))

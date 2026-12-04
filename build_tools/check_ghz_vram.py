@@ -5,7 +5,7 @@ from pathlib import Path
 import re
 import struct
 
-from check_sprite_assets import frames
+from check_sprite_assets import frames, plc_span
 from convert_s1_ss_background import kosinski_plus_decode
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -61,12 +61,7 @@ def main():
 		assert 0 <= count <= 16, (label, count)
 		result = []
 		for i in range(count):
-			source, dest = struct.unpack_from('>IH', rom, start + 2 + i * 6)
-			source &= 0xFFFFFF		# strip any per-entry KosM tag
-			header = struct.unpack_from('>H', rom, source)[0]
-			length = header if source in module_sources else (header & 0x7FFF) * 32
-			assert length and length % 32 == 0 and dest % 32 == 0, (label, hex(dest), length)
-			result.append((source, dest, dest + length))
+			result.append(plc_span(rom, start + 2 + i * 6, module_sources))
 		return result
 
 	check_boss(rom, symbols, cues)
@@ -190,7 +185,7 @@ def main():
 				obj,mapping,sub,frame,unused,gfx=struct.unpack_from('>IIHBBH',rom,pos+2+i*symbols['DebugEntry_size'])
 				assert obj not in (symbols['Crabmeat'],symbols['Newtron'],symbols['Obj22'],symbols['Obj2B'])
 				if obj == symbols['Wanderer']:
-					assert sub == 2 and mapping == symbols['Map_Yad'] and gfx == symbols['ArtTile_Yadrin'] | 0x2000
+					assert sub == 2 and mapping == symbols['Map_Yad'] and gfx == symbols['ArtTile_Yadrin']
 				offset=struct.unpack_from('>h',rom,mapping+frame*2)[0]
 				pieces=struct.unpack_from('>H',rom,mapping+offset)[0]
 				for j in range(pieces):

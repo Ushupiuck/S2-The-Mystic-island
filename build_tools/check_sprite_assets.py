@@ -38,6 +38,21 @@ def frames(data, base=0, count=None):
 	return result
 
 
+def plc_span(rom, offset, module_sources):
+	"""Decode the ROM PLC's Nemesis/KosM+ header or packed raw length."""
+	source, dest = struct.unpack_from('>IH', rom, offset)
+	tag, source = source >> 24, source & 0xFFFFFF
+	if 0x40 <= tag < 0x80:
+		length = ((((tag & 0x3F) << 5) | (dest & 31)) + 1) * 32
+		dest &= 0xFFE0
+	else:
+		header = struct.unpack_from('>H', rom, source)[0]
+		length = header if source in module_sources else (header & 0x7FFF) * 32
+	assert length and length % 32 == 0 and dest % 32 == 0
+	assert dest + length <= 0x10000 and source % 2 == 0
+	return source, dest, dest + length
+
+
 def main():
 	parser = ArgumentParser(description=__doc__)
 	parser.add_argument('--skdisasm', type=Path)
@@ -215,10 +230,7 @@ def main():
 		if label.endswith('_Main'):
 			assert count + symbols['ActPLC_Main_Reserve'] <= 16, (label, count)
 		for i in range(count):
-			source, low = struct.unpack_from('>IH', rom, base + 2 + i * 6)
-			source &= 0xFFFFFF		# strip any per-entry KosM tag
-			header = struct.unpack_from('>H', rom, source)[0]
-			high = low + (header if source in module_sources else (header & 0x7FFF) * 32)
+			source, low, high = plc_span(rom, base + 2 + i * 6, module_sources)
 			assert all(high <= a or low >= b for a, b in effect_banks + points_banks), (label, hex(low), hex(high))
 	variants = ('PLCKosM_MMZ1_Saw', 'PLCKosM_MMZ1_SawGF',
 		'PLCKosM_MMZ_Generator', 'PLCKosM_MMZ_GeneratorPast')

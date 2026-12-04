@@ -2,12 +2,12 @@
 <ObjDef xmlns="http://www.sonicretro.org" Name="Wanderers (Anton)" Image="normal" DefaultSubtype="00" RememberState="true">
   <Images>
     <ImageFromMappings id="normal">
-      <ArtFile filename="../art/moduled kosinski/PP Anton.kospm" compression="KosinskiPlusM" />
-      <MapFile type="Binary" filename="../mappings/sprite/PP Anton.bin" frame="0" startpal="0" />
+      <ArtFile filename="../art/moduled kosinski/Anton.kospm" compression="KosinskiPlusM" />
+      <MapFile type="Binary" filename="../mappings/sprite/Anton.bin" frame="0" startpal="0" />
     </ImageFromMappings>
     <ImageFromMappings id="damaged">
-      <ArtFile filename="../art/moduled kosinski/PP Anton.kospm" compression="KosinskiPlusM" />
-      <MapFile type="Binary" filename="../mappings/sprite/PP Anton.bin" frame="2" startpal="0" />
+      <ArtFile filename="../art/moduled kosinski/Anton.kospm" compression="KosinskiPlusM" />
+      <MapFile type="Binary" filename="../mappings/sprite/Anton.bin" frame="2" startpal="0" />
     </ImageFromMappings>
     <ImageFromMappings id="smoke">
       <ArtFile filename="../art/uncompressed/Badnik Smoke.unc" compression="Uncompressed" />

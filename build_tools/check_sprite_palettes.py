@@ -40,8 +40,8 @@ def main():
 	assert len(sparkles) == 4*32
 	assert {c for b in sparkles for c in (b>>4,b&15)} == {0,2,3,5,6}
 	# Giant ring and its entry flash use the same shared player palette.
-	for name, expected in (('Giant Ring.bin', {0,2,3,5,6}),
-	                       ('Giant Ring Flash.bin', {0,3,5,6})):
+	for name, expected in (('Giant Ring.bin', {0,2,3,4,5,6}),
+	                       ('Giant Ring Flash.bin', {0,2,3,4,5,6})):
 		giant = (ROOT/'art/uncompressed'/name).read_bytes()
 		assert len(giant) == 8*0x800
 		assert {c for b in giant for c in (b>>4,b&15)} == expected
