@@ -14671,6 +14671,51 @@ Map_SSRE:	binclude	"mappings/sprite/SSR Emeralds.bin"		; $97
 		even
 Map_Over:	include		"mappings/sprite/Game_Over.asm"			; $98
 		even
+Map_SMZ_Bomb:	binclude	"mappings/sprite/SMZ Bomb.bin"
+		even
+Map_Bigbom:	binclude	"mappings/sprite/MMZ BigBom 1.bin"
+		even
+Map_BigbomFuse:	binclude	"mappings/sprite/MMZ BigBom 2.bin"
+		even
+Map_BigbomDebris:
+		binclude	"mappings/sprite/MMZ BigBom 3.bin"
+		even
+Map_PP_Mosqui1:	binclude	"mappings/sprite/PP Mosqui Normal.bin"		; $B2
+		even
+Map_PP_Mosqui2:	binclude	"mappings/sprite/PP Mosqui Damaged.bin"
+		even
+Map_PP_PataBata1:								; $B3
+		binclude	"mappings/sprite/PP Pata-Bata Normal.bin"
+		even
+Map_PP_PataBata2:
+		binclude	"mappings/sprite/PP Pata-Bata Damaged.bin"
+		even
+Map_PP_TagaTaga1:								; $B4
+		binclude	"mappings/sprite/PP Taga-Taga Normal.bin"
+		even
+Map_PP_TagaTaga2:
+		binclude	"mappings/sprite/PP Taga-Taga Damaged.bin"
+		even
+Map_PP_Tamabboh1:								; $B5
+		binclude	"mappings/sprite/PP Tamabboh Normal.bin"
+		even
+Map_PP_Tamabboh2:
+		binclude	"mappings/sprite/PP Tamabboh Damaged.bin"
+		even
+Map_PP_TamabbohMissile:
+		binclude	"mappings/sprite/PP Tamabboh Missile.bin"
+		even
+Map_MMZ_MechaBu:binclude	"mappings/sprite/MMZ MechaBu.bin"			; $B8
+		even
+Map_MMZ_MechaBuSaw:
+		binclude	"mappings/sprite/MMZ MechaBu Saw.bin"
+		even
+Map_MMZ_PohBee:	binclude	"mappings/sprite/MMZ PohBee.bin"			; $BE
+		even
+Map_MMZ_PohBeeSlow:
+		binclude	"mappings/sprite/MMZ PohBee Alternate.bin"
+		even
+
 Map_Explosion:	binclude	"mappings/sprite/Explosion.bin"			; $FC
 		even
 Map_FExplosion:	binclude	"mappings/sprite/Fiery Explosion.bin"		; $FD
@@ -14680,40 +14725,45 @@ Map_GExplosion:	binclude	"mappings/sprite/Ground Explosion.bin"		; $FE
 		include		"mappings/spriteDPLC/Cards.asm"
 		include		"mappings/spriteDPLC/Signpost.asm"
 
-Map_Points:	include	"mappings/sprite/Points.asm"	; $FF, S3&K mappings
-DPLC_Points:	include	"mappings/spriteDPLC/Points.asm"
+Map_Points:	include		"mappings/sprite/Points.asm"	; $FF, S3&K mappings
+DPLC_Points:	include		"mappings/spriteDPLC/Points.asm"
 		even
-Map_SMZ_Floor: binclude "mappings/sprite/SMZ Floor.bin"
+Map_SMZ_Floor:	binclude	"mappings/sprite/SMZ Floor.bin"
 		even
-Map_SMZ_Door: binclude "mappings/sprite/SMZ Door.bin"
+Map_SMZ_Door:	binclude	"mappings/sprite/SMZ Door.bin"
 		even
-Map_SMZ_Cat: binclude "mappings/sprite/SMZ Cat.bin"
+Map_SMZ_Cat:	binclude	"mappings/sprite/SMZ Cat.bin"
 		even
-Map_SMZ_Hog: binclude "mappings/sprite/SMZ Hog.bin"
+Map_SMZ_Hog:	binclude	"mappings/sprite/SMZ Hog.bin"
 		even
-Map_SMZ_Swing: binclude "mappings/sprite/SMZ Swing.bin"
+Map_SMZ_Swing:	binclude	"mappings/sprite/SMZ Swing.bin"
 		even
-Nem_SMZAtlas: binclude "art/nemesis/SMZ Sprite Atlas.nem"
+Nem_SMZAtlas:	binclude	"art/nemesis/SMZ Sprite Atlas.nem"
 		even
 Nem_Kemusi:	binclude	"art/nemesis/Enemy Kemusi.nem"
 		even
-Nem_S3LevelSelect: binclude "art/nemesis/S3 Level Select.nem"
+
+Nem_S3LevelSelect:
+		binclude	"art/nemesis/S3 Level Select.nem"
 		even
-Eni_S3LevelSelect: binclude "mappings/misc/S3 Level Select.eni"
+Eni_S3LevelSelect:
+		binclude	"mappings/misc/S3 Level Select.eni"
 		even
-Art_S3LevelSelectBackground: binclude "art/uncompressed/S3 Level Select Background.unc"
+Art_S3LevelSelectBackground:
+		binclude	"art/uncompressed/S3 Level Select Background.unc"
 		even
 
-
-Art_MMZ1Animated: binclude "art/uncompressed/MMZ1 Animated.unc"
+Art_MMZ1Animated:
+		binclude	"art/uncompressed/MMZ1 Animated.unc"
 		even
-Art_MMZ2Animated: binclude "art/uncompressed/MMZ2 Animated.unc"
-		even
-
-Art_SMZSmoke: binclude "art/uncompressed/SMZ Smoke.bin"
+Art_MMZ2Animated:
+		binclude	"art/uncompressed/MMZ2 Animated.unc"
 		even
 
-		include	"_inc/DebugList.asm"
+Art_SMZSmoke:	binclude	"art/uncompressed/SMZ Smoke.bin"
+		even
+
+		include		"_inc/DebugList.asm"
 
 ; Embed the separate CD-CPU program at its execution address. The MD loader
 ; copies this ROM image to CD PRG RAM before starting MCD_SubEntry.

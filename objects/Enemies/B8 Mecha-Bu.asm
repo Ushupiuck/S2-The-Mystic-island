@@ -195,13 +195,3 @@ Ani_MMZ_MechaBuSaw:
 .low:		dc.b 2,0,1,$FF
 .high:		dc.b 2,2,3,$FF
 		even
-; ---------------------------------------------------------------------------
-; Sprite mappings: body and independent saw blade.
-; ---------------------------------------------------------------------------
-Map_MMZ_MechaBu:
-		binclude "mappings/sprite/MMZ MechaBu.bin"
-		even
-Map_MMZ_MechaBuSaw:
-		binclude "mappings/sprite/MMZ MechaBu Saw.bin"
-		even
-

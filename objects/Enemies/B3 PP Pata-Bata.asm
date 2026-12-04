@@ -27,7 +27,7 @@ PP_PataBata:
 	move.w	#-$200,d1
 	moveq	#3,d2
 	moveq	#0,d3
-	lea	Map_PP_PataBata1(pc),a1
+	lea	(Map_PP_PataBata1).l,a1
 	bra.w	.SetInfo
 
 ; -------------------------------------------------------------------------
@@ -37,7 +37,7 @@ PP_PataBata:
 	move.w	#-$100,d1
 	moveq	#4,d2
 	moveq	#1,d3
-	lea	Map_PP_PataBata2(pc),a1
+	lea	(Map_PP_PataBata2).l,a1
 
 .SetInfo:
 	btst	#0,obStatus(a0)		; respect the placement's X flip
@@ -92,11 +92,4 @@ Ani_PP_PataBata:
 PP_Anim_20B520:	dc.b	7,	0, 0, 1, 2, 1, $FF
 PP_Anim_20B527:	dc.b	3,	0, 0, 1, 2, 1, $FF
 	even
-Map_PP_PataBata1:
-	binclude "mappings/sprite/PP Pata-Bata Normal.bin"
-	even
-Map_PP_PataBata2:
-	binclude "mappings/sprite/PP Pata-Bata Damaged.bin"
-	even
-
 ; -------------------------------------------------------------------------

@@ -17,7 +17,8 @@ PP_Mosqui:
 ; End of function PP_Mosqui
 
 ; -------------------------------------------------------------------------
-PP_Mosqui_Index:dc.w	PP_Mosqui_Init-PP_Mosqui_Index
+PP_Mosqui_Index:
+	dc.w	PP_Mosqui_Init-PP_Mosqui_Index
 	dc.w	PP_Mosqui_Main-PP_Mosqui_Index
 	dc.w	PP_Mosqui_Animate-PP_Mosqui_Index
 	dc.w	PP_Mosqui_Dive-PP_Mosqui_Index
@@ -36,7 +37,7 @@ PP_Mosqui_Init:
 	move.w	#ArtTile_PP_Mosqui,obGfx(a0)
 	tst.w	obSubtype(a0)
 	bne.w	.Damaged
-	lea	Map_PP_Mosqui1(pc),a1
+	lea	(Map_PP_Mosqui1).l,a1
 	lea	Ani_PP_Mosqui1(pc),a2
 	move.l	#-$10000,d0
 	bra.w	.SetInfo
@@ -44,7 +45,7 @@ PP_Mosqui_Init:
 ; -------------------------------------------------------------------------
 
 .Damaged:
-	lea	Map_PP_Mosqui2(pc),a1
+	lea	(Map_PP_Mosqui2).l,a1
 	lea	Ani_PP_Mosqui2(pc),a2
 	move.l	#-$8000,d0
 
@@ -173,11 +174,4 @@ Ani_PP_Mosqui2:
 PP_Anim_20B6DC:	dc.b	4,	0, 1, $FF
 PP_Anim_20B6E0:	dc.b	$E, 2, 3, 4, $FC
 	even
-Map_PP_Mosqui1:
-	binclude "mappings/sprite/PP Mosqui Normal.bin"
-	even
-Map_PP_Mosqui2:
-	binclude "mappings/sprite/PP Mosqui Damaged.bin"
-	even
-
 ; -------------------------------------------------------------------------

@@ -17,7 +17,8 @@ PP_TagaTaga:
 ; End of function PP_TagaTaga
 
 ; -------------------------------------------------------------------------
-PP_TagaTaga_Index:dc.w	PP_TagaTaga_Init-PP_TagaTaga_Index
+PP_TagaTaga_Index:
+	dc.w	PP_TagaTaga_Init-PP_TagaTaga_Index
 	dc.w	PP_TagaTaga_Init2-PP_TagaTaga_Index
 	dc.w	PP_TagaTaga_Animate-PP_TagaTaga_Index
 	dc.w	PP_TagaTaga_Jump-PP_TagaTaga_Index
@@ -36,7 +37,7 @@ PP_TagaTaga_Init:
 	move.w	#ArtTile_PP_TagaTaga,obGfx(a0)
 	tst.w	obSubtype(a0)
 	bne.w	.Damaged
-	lea	Map_PP_TagaTaga1(pc),a1
+	lea	(Map_PP_TagaTaga1).l,a1
 	lea	Ani_PP_TagaTaga1(pc),a2
 	move.l	#-$3C000,d0
 	move.l	#$1000,d1
@@ -45,7 +46,7 @@ PP_TagaTaga_Init:
 ; -------------------------------------------------------------------------
 
 .Damaged:
-	lea	Map_PP_TagaTaga2(pc),a1
+	lea	(Map_PP_TagaTaga2).l,a1
 	lea	Ani_PP_TagaTaga2(pc),a2
 	move.l	#-$30000,d0
 	move.l	#$1000,d1
@@ -123,12 +124,4 @@ Ani_PP_TagaTaga2:
 PP_Anim_20BBE4:	dc.b	$59, 6, $FC
 PP_Anim_20BBE7:	dc.b	4,	0, 0, 0, 0, 0, 0, 0, 0,	2, 2, 3, 3, 4, 4, 4, 4,	4, 4, 4, 4, 4, 4, 4, $FF
 	even
-Map_PP_TagaTaga1:
-	binclude "mappings/sprite/PP Taga-Taga Normal.bin"
-	even
-Map_PP_TagaTaga2:
-	binclude "mappings/sprite/PP Taga-Taga Damaged.bin"
-	even
-	even
-
 ; -------------------------------------------------------------------------

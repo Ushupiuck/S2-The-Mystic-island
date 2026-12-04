@@ -209,13 +209,6 @@ MMZ_PohBee_TipPosition:
 		move.l	d5,obY(a4)
 		rts
 
-Map_MMZ_PohBee:
-		binclude "mappings/sprite/MMZ PohBee.bin"
-		even
-Map_MMZ_PohBeeSlow:
-		binclude "mappings/sprite/MMZ PohBee Alternate.bin"
-		even
-
 Ani_MMZ_PohBee:
 		dc.w	.wings-Ani_MMZ_PohBee
 .wings:		dc.b	2,0,1,$FF

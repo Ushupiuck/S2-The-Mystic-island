@@ -541,15 +541,3 @@ Ani_BombDebris:
 .small:		dc.b 3,$A,$B,$FF
 .big:		dc.b 1,0,1,$FF
 		even
-Map_SMZ_Bomb:
-		binclude "mappings/sprite/SMZ Bomb.bin"
-		even
-Map_Bigbom:
-		binclude "mappings/sprite/MMZ BigBom 1.bin"
-		even
-Map_BigbomFuse:
-		binclude "mappings/sprite/MMZ BigBom 2.bin"
-		even
-Map_BigbomDebris:
-		binclude "mappings/sprite/MMZ BigBom 3.bin"
-		even

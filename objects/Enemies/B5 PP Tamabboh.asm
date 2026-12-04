@@ -17,7 +17,8 @@ PP_Tamabboh:
 ; End of function PP_Tamabboh
 
 ; -------------------------------------------------------------------------
-PP_Tamabboh_Index:dc.w	PP_Tamabboh_Init-PP_Tamabboh_Index
+PP_Tamabboh_Index:
+	dc.w	PP_Tamabboh_Init-PP_Tamabboh_Index
 	dc.w	PP_Tamabboh_Position-PP_Tamabboh_Index
 	dc.w	PP_Tamabboh_Main-PP_Tamabboh_Index
 	dc.w	PP_Tamabboh_Wait1-PP_Tamabboh_Index
@@ -37,7 +38,7 @@ PP_Tamabboh_Init:
 	move.w	#ArtTile_PP_Tamabboh,obGfx(a0)
 	tst.w	obSubtype(a0)
 	bne.w	.AltMaps
-	lea	Map_PP_Tamabboh1(pc),a1
+	lea	(Map_PP_Tamabboh1).l,a1
 	lea	Ani_PP_Tamabboh1(pc),a2
 	move.l	#-$A000,d0
 	bra.w	.SetMaps
@@ -45,7 +46,7 @@ PP_Tamabboh_Init:
 ; -------------------------------------------------------------------------
 
 .AltMaps:
-	lea	Map_PP_Tamabboh2(pc),a1
+	lea	(Map_PP_Tamabboh2).l,a1
 	lea	Ani_PP_Tamabboh2(pc),a2
 	move.l	#-$5000,d0
 
@@ -222,14 +223,6 @@ Ani_PP_Tamabboh2:
 PP_Anim_20B952:	dc.b	5,	0, 1, 0, 1, 0, 1, 0, 1,	0, 1, 0, 1, 0, 1, 0, 1,	$FC
 PP_Anim_20B964:	dc.b	$B, 2, $FC, 0
 	even
-Map_PP_Tamabboh1:
-	binclude "mappings/sprite/PP Tamabboh Normal.bin"
-	even
-Map_PP_Tamabboh2:
-	binclude "mappings/sprite/PP Tamabboh Damaged.bin"
-	even
-	even
-
 ; -------------------------------------------------------------------------
 
 PP_TamabbohMissile:
@@ -245,7 +238,8 @@ PP_TamabbohMissile:
 ; End of function PP_TamabbohMissile
 
 ; -------------------------------------------------------------------------
-PP_TamabbohMissile_Index:dc.w	PP_TamabbohMissile_Init-PP_TamabbohMissile_Index
+PP_TamabbohMissile_Index:
+	dc.w	PP_TamabbohMissile_Init-PP_TamabbohMissile_Index
 	dc.w	PP_TamabbohMissile_Main-PP_TamabbohMissile_Index
 ; -------------------------------------------------------------------------
 
@@ -307,8 +301,4 @@ Ani_PP_TamabbohMissile:
 	dc.w	PP_Anim_20BA6A-Ani_PP_TamabbohMissile
 PP_Anim_20BA6A:	dc.b	2,	0, 1, 2, 3, $FF
 	even
-Map_PP_TamabbohMissile:
-	binclude "mappings/sprite/PP Tamabboh Missile.bin"
-	even
-
 ; -------------------------------------------------------------------------
