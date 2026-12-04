@@ -145,7 +145,8 @@ PlatformGroup_Unload:
 		subq.w	#2,d1
 		cmp.w	platgroup_link(a0),d1
 		bne.s	.next
-		bsr.s	PlatformGroup_Delete
+		jsr	(ReleaseObjectRiders).l
+		jsr	(DeleteQueuedObject).l	; an earlier member may already have drawn
 .next:
 		dbf	d5,.member
 		movea.l	a4,a0

@@ -188,7 +188,7 @@ MM_Propeller_Unload:
 		move.w	a0,d0
 		cmp.w	prop_parent(a1),d0
 		bne.s	.return
-		jmp	(DeleteObject2).l
+		jmp	(DeleteQueuedObject2).l
 .return:
 		rts
 

@@ -102,9 +102,10 @@ Smash_Solid:	; Routine 2
 		moveq	#7,d1		; load 8 fragments
 		move.w	#$70,d2
 		bsr.s	SmashObject
+		addq.l	#4,sp		; discard the per-player check's return as well
 
 Smash_FragMove:	; Routine 4
-		addq.l	#4,sp
+		addq.l	#4,sp		; fragments finish here, bypassing MarkObjGone
 		bsr.w	ObjectMove
 		addi.w	#$70,obVelY(a0) ; make fragment fall faster
 		tst.b	obRender(a0)

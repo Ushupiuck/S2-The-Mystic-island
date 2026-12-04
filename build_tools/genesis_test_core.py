@@ -5,7 +5,9 @@ explicit test-fixture positioning/state setup, never replacements for code.
 """
 from pathlib import Path
 import ctypes as C
+import hashlib
 import re
+import json
 import numpy as np
 from PIL import Image
 
@@ -76,12 +78,13 @@ class WordSwappedVRAM:
 
 
 class Genesis:
-	def __init__(self, core, rom, listing, output, pal=False, core_options=None, system_directory=None):
+	def __init__(self, core, rom, listing, output, pal=False, core_options=None, system_directory=None, check_exceptions=True):
 		self.s = {name:int(value,16) for name,value in re.findall(
 			r'\*?([A-Za-z_][\w.]*)\s*:\s*([0-9A-F]+)\s+[C-]',listing.read_text())}
 		self.output = output
 		output.mkdir(parents=True,exist_ok=True)
 		self.frame, self.buttons, self.buttons2 = 0, set(), set()
+		self.check_exceptions = check_exceptions
 		self.video, self.pixel_format = None, 0
 		self.directory = str(system_directory or output).encode()
 		self.memory_domains = {}
@@ -310,6 +313,29 @@ class Genesis:
 		for _ in range(frames):
 			self.core.retro_run()
 			self.frame += 1
+			if self.check_exceptions and 'Genesis Plus GX' in self.emulator:
+				pc = self.core.m68k_get_reg(16) & 0xFFFFFF
+				if self.s.get('AdvancedHandler'):
+					active = self.s['SampleDebugger'] <= pc < self.s['EndOfRom']
+				else:
+					active = self.read('v_errortype') != 0
+				if active:
+					self.capture_exception(pc)
+
+	def capture_exception(self, pc):
+		"""Keep the first failing frame; advanced handlers do not set v_errortype."""
+		registers = {name: self.core.m68k_get_reg(i) for i, name in
+				enumerate([f'd{i}' for i in range(8)] + [f'a{i}' for i in range(8)])}
+		report = dict(frame=self.frame, handler_pc=pc, handler_registers=registers,
+			zone_act=self.read('Current_ZoneAndAct', 2), region=self.region.decode(),
+			advanced=bool(self.s.get('AdvancedHandler')),
+			rom_sha256=hashlib.sha256(self.rom.raw[:-1]).hexdigest())
+		self.output.joinpath('cpu-error.json').write_text(json.dumps(report, indent=2)+'\n')
+		self.output.joinpath('cpu-error.state').write_bytes(bytes(self.save()))
+		self.output.joinpath('cpu-error.ram').write_bytes(bytes(self.ram[i^1] for i in range(65536)))
+		if self.video is not None:
+			self.video.save(self.output/'cpu-error.png')
+		raise AssertionError(('Emulated CPU exception', self.frame, hex(pc), str(self.output/'cpu-error.json')))
 
 	def save(self):
 		state = C.create_string_buffer(self.core.retro_serialize_size())

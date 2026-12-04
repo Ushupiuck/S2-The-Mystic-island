@@ -79,7 +79,8 @@ def main():
 		boot_level(g, zone=0xA)
 		stage = g.save()
 		for filename, bank in [('MM Propeller', 'ArtTile_Propeller'), ('Wheel carrier', 'ArtTile_Wheel')]+[
-			('PP '+name, 'ArtTile_PP_'+name.replace('-', '')) for name in ('Anton', 'Mosqui', 'Pata-Bata', 'Taga-Taga', 'Tamabboh')]:
+			('PP '+name, 'ArtTile_Anton' if name == 'Anton' else 'ArtTile_PP_'+name.replace('-', ''))
+			for name in ('Anton', 'Mosqui', 'Pata-Bata', 'Taga-Taga', 'Tamabboh')]:
 			raw = (ROOT/f'art/uncompressed/{filename}.unc').read_bytes()
 			base = g.s[bank]*32
 			assert raw == bytes(g.vram[(base+i)^1] for i in range(len(raw))), filename

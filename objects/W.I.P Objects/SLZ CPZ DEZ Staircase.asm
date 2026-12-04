@@ -23,12 +23,15 @@ stair_yoff_2		= objoff_3C	; Y offset for step 2
 stair_yoff_3		= objoff_3E	; Y offset for step 3
 
 stair_parent		= objoff_40	; pointer to parent staircase object
+stair_members		= objoff_44	; four reciprocal word handles, indexed like Y offsets
 
 Obj78:
 		moveq	#0,d0
 		move.b	obRoutine(a0),d0
 		move.w	Obj78_StateIndex(pc,d0.w),d1
-		jsr	Obj78_StateIndex(pc,d1.w)
+		jmp	Obj78_StateIndex(pc,d1.w)
+
+Obj78_Draw:
 		move.w	stair_origX(a0),d0
 		jmp	(MarkObjGone3).l
 
@@ -84,6 +87,7 @@ Obj78_LoadBlock:
 		addi.w	#$20,d2					; next block is 32px to the right
 		move.b	d3,stair_yoff_slot(a1)			; child's assigned slot in parent Y-offset table
 		move.l	a0,stair_parent(a1)
+		move.w	a1,stair_members-stair_yoff_table(a0,d3.w)
 		add.b	d4,d3					; next slot in table
 		dbf	d1,Obj78_SpawnLoop
 ; ===========================================================================
@@ -97,8 +101,15 @@ Obj78_Main:
 
 Obj78_Solid:
 		movea.l	stair_parent(a0),a2			; parent staircase object
+		cmpi.l	#Obj78,code(a2)
+		bne.s	.unload
+		cmpi.b	#2,obRoutine(a2)			; only an initialized root owns steps
+		bne.s	.unload
 		moveq	#0,d0
 		move.b	stair_yoff_slot(a0),d0			; slot in parent's Y-offset table
+		move.w	a0,d1
+		cmp.w	stair_members-stair_yoff_table(a2,d0.w),d1
+		bne.s	.unload				; a recycled staircase is not our owner
 		move.w	(a2,d0.w),d0				; read this block's Y offset
 		add.w	stair_origY(a0),d0
 		move.w	d0,obY(a0)
@@ -109,7 +120,9 @@ Obj78_Solid:
 		jsr	(SolidObject).l
 		swap	d6
 		or.b	d6,stair_touch_flags(a2)			; merge touch info into parent
-		rts
+		bra.w	Obj78_Draw
+.unload:
+		jmp	(UnloadObject).l			; terminal: no dispatcher draw after deletion
 ; ===========================================================================
 Obj78_ModeIndex:	offsetTable
 		offsetTableEntry.w Obj78_WaitTopTrigger		; 0
@@ -165,7 +178,7 @@ Obj78_WaitBottomTrigger:
 		move.w	d0,(a1)+
 		eori.b	#1,d0
 		move.w	d0,(a1)+
-		rts
+.return:	rts
 ; ===========================================================================
 ; Move staircase in positive direction until first step reaches +$80
 Obj78_AdvancePositive:

@@ -6,6 +6,8 @@ packers. The sole target is Mega-CD Mode 1. A successful build produces
 `s2built.bin`, `md-main.lst` and generated sprite bounds. Keep each ROM with its
 matching listing. See [AGENTS.md](../AGENTS.md) for Windows compatibility checks
 and [the sound guide](../build_tools/sound/README.md) for packer builds.
+The default advanced-handler build also produces `s2built.debug.bin` with its
+own `md-main.debug.lst` and appends debugger symbols to both ROMs.
 
 ## Windows build download
 
@@ -17,6 +19,21 @@ Object-source changes on the workflow's configured branches also trigger the
 build automatically, so an object-only fix gets its own downloadable ROM.
 
 ## Dependencies and fixture boundaries
+
+Linux x86-64 includes a static `build_tools/Linux-x86_64/convsym` for the
+advanced handler; Windows retains its bundled `convsym.exe`. The Linux tool is
+from [md-modules](https://github.com/vladikcomper/md-modules), revision
+`f08223bb35f95c5e3a94225fe325f77de5a73740`; its MIT notice is alongside the binary.
+To rebuild, install a C++23 compiler and PCRE2's static development library.
+In `utils/convsym/src/main.cpp`, cast `pcre2ErrorMessage` to
+`reinterpret_cast<const char*>(pcre2ErrorMessage)` in the regex-error logger;
+this adapts PCRE2's unsigned-byte string to the formatter without changing the
+symbol format. From `utils/convsym`, run:
+
+```sh
+g++ -std=c++23 -fno-plt -O2 -ffunction-sections -fdata-sections -I../lib src/main.cpp -static -Wl,--gc-sections -lpcre2-8 -s -o ../../build/utils/convsym
+make test
+```
 
 Python checks require Python 3. Native 68000 fixtures need Unicorn. Emulator
 runners need NumPy, Pillow and a Genesis Plus GX libretro library exporting the
@@ -57,6 +74,53 @@ collision and rendering then execute the built game. Such fixtures are not
 complete controller-only level playthroughs. A Git/ROM reference must match the
 operation being compared, not merely be the parent commit. Historical migration
 comparisons cannot forbid later intentional art, palette or layout edits.
+
+## Gameplay exception diagnostics
+
+`AdvancedHandler = 1` in `md-main.asm` and `advanced_error_handler = true` in
+`build.lua` are enabled together. Keep both settings synchronized when choosing
+the legacy handler. The bundled MD Debugger 2.6 is distributed as preassembled
+data in `ErrorHandler.asm`; `_definitions/Debugger.asm` configures it, and
+`SampleDebugger.asm` owns its game-state page. That page reads Sonic's frame
+as a byte and displays the SST's actual code pointers as six-digit, 24-bit
+addresses, five slots per row so the complete pool fits on the page.
+
+For an address error, record the first page's **Address** (bad memory access)
+and **Offset** (stacked exception PC), including the symbol names. A opens
+address-register symbols, B the backtrace and C the game-state page. C does
+not resume gameplay with this handler. Retain the exact ROM and matching
+listing; an Offset may point after the instruction that failed.
+
+With Genesis Plus GX, `Genesis.run()` stops on either handler and saves
+`cpu-error.json`, `.state`, `.ram` and `.png` in the runner's output folder.
+The JSON identifies the ROM hash and current handler registers; it does not
+pretend those registers are the original fault's register dump. RAM is saved
+in Mega Drive address order, and the state includes both emulated CPUs.
+Advanced-handler detection samples the PC after each video frame; ClownMDEmu
+does not provide this automatic exception capture. Deliberate handler tests
+may set `check_exceptions=False` to inspect the error UI.
+
+```sh
+python build_tools/check_error_handler.py --rom s2built.bin --listing md-main.lst --core /path/to/genesis_plus_gx_libretro.so --system-directory /path/to/mode1-fixture --output test-results/handler
+python build_tools/check_ghz_loading.py --rom s2built.bin --listing md-main.lst --core /path/to/genesis_plus_gx_libretro.so --system-directory /path/to/mode1-fixture --output test-results/ghz-loading
+```
+
+The handler check injects an odd word read in RAM, verifies automatic capture
+and state restoration, then opens C and requires the original Address/Offset
+to survive. The GHZ probe first runs a deterministic queued-slot reuse case:
+RAM orchestration calls the real display service, Bomb fuse teardown, allocator
+and renderer in sequence. The freed fuse slot must be reusable for an object
+with a nonzero code pointer and null mappings without reaching the renderer.
+This does not change ROM instructions or depend on reproducing a rare timing.
+The subsequent gameplay probe starts with Sonic and Tails before either power-up,
+varies idle/pickup order, fills none/some/most free dynamic slots with valid
+ring objects, and collects invincibility and speed shoes. Act 1 uses Debug
+placement and real collisions; `--act 2`/`3` stage each monitor break instead.
+The following controller run retains character physics, companion AI, level
+placements, CD jobs and VBlank. It records the last 120 frames on failure.
+Use `--pal`, `--trials N` and `--frames N` for other run budgets. Passing this
+gameplay probe alone does not establish that every lifetime bug is fixed; pair
+it with the deterministic regressions and source review below.
 
 ## GHZ Act 2 bridges
 
@@ -381,6 +445,30 @@ reloads, translated origins, and all eight individual phases with a full pool.
 original S1 loops in both directions for 600 frames each, including full fixed
 point positions, velocities, animation and contact flags. `--core CORE` adds
 actual camera travel through GHZ/SMZ; its game cases use separate processes.
+
+The native checks also cover all queue lengths in all eight priority tiers,
+both queue-aware deletion entries, full-SST boundaries, preserved registers,
+Mosqui's terminal wait, both players shattering a wall, and independently drawn
+children deleted by their owners in either allocation order. Those teardown
+cases immediately reuse the SST with a live code pointer and null mappings,
+then run the actual renderer. The Mecha sign test exercises its full-pool spark
+recycling path. See [Objects](Objects.md#display-queues-and-object-lifetime) for
+the lifetime contract.
+
+```sh
+python build_tools/check_object_lifetimes.py --rom s2built.bin --listing md-main.lst --output test-results/lifetimes.json
+python build_tools/check_wip_lifetimes.py --rom s2built.bin --listing md-main.lst --output test-results/wip-lifetimes
+```
+
+`check_wip_lifetimes.py` separately assembles every ASM in `objects/W.I.P Objects`
+and the retained unused spike helix against the current listing. It exercises
+culling/display order, priority bounds, every button subtype and both players,
+the pressure spring's low subtype byte, all staircase modes/flips, partial
+allocation and missing/recycled roots, plus animal initialization and terminal
+states. Nearby JMP bridges preserve real ROM services for old short-range calls.
+Missing draft assets use empty fixture mappings and tile zero; this validates
+control flow and ownership, not artwork, complete behavior or an in-game port.
+The drafts remain unlinked and their generated fixture stays in the output folder.
 
 Most game runners take `--rom ROM --listing LISTING --core CORE --output OUTPUT`
 and `--system-directory BIOS`. Exceptions and useful scene selectors are below.

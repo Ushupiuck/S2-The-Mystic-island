@@ -470,7 +470,7 @@ Saw_Unload:
 		move.w	a0,d0
 		cmp.w	saw_parent(a1),d0
 		bne.s	.delete
-		jsr	(DeleteObject2).l
+		jsr	(DeleteQueuedObject2).l
 .delete:
 		jmp	(UnloadObject).l
 

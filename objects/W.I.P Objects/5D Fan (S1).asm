@@ -21,7 +21,7 @@ Fan_Main:	; Routine 0
 		move.w	#make_art_tile(ArtTile_SLZ_Fan,2,0),obGfx(a0)
 		ori.b	#4,obRender(a0)
 		move.b	#$10,obActWid(a0)
-		move.b	#4,obPriority(a0)
+		move.w	#$200,obPriority(a0)	; S1 tier 4 in the current word-priority format
 
 Fan_Delay:	; Routine 2
 		move.w	obSubtype(a0),d1
@@ -97,6 +97,5 @@ Fan_Delay:	; Routine 2
 		move.b	d0,obFrame(a0)
 
 .chkdel:
-		bsr.w	DisplaySprite
 		out_of_range.w	UnloadObject
-		rts
+		bra.w	DisplaySprite

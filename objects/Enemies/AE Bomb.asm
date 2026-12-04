@@ -367,7 +367,7 @@ Bomb_DeleteFuse:
 		move.w	a0,d0
 		cmp.w	Bomb_parent(a1),d0
 		bne.s	.return
-		jmp	(DeleteObject2).l
+		jmp	(DeleteQueuedObject2).l	; the fuse may have drawn in an earlier slot
 .return:	rts
 
 ; A failed allocation still consumes its velocity pair. No writes through a

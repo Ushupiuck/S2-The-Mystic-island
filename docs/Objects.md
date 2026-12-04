@@ -758,6 +758,51 @@ era. Enemies that use only the loaded bit can respawn on a return visit.
 Constructors must handle helper-allocation failure without leaking
 partial parents or loaded bits.
 
+## Display queues and object lifetime
+
+`DisplaySprite` queues an SST address. `Render_Sprites` reads that SST later in
+the frame; it does not retain a copy of its mappings or flags. Deleting a queued
+object and reusing its slot before rendering can therefore expose an initialized
+code pointer with uninitialized mappings. The renderer's zero-code check cannot
+make that sequence safe. A null mapping may take the ROM's initial `$FFFF` offset
+and cause an odd-address word read.
+
+Check the complete update and caller continuation against these six patterns:
+
+| Pattern | Required lifetime order |
+| --- | --- |
+| Display followed by a range/delete test | Cull first; tail-call display only on the surviving path. |
+| Display followed by a shared culling helper | Let the helper draw its surviving object; callers must not queue first. |
+| Falling fragment display followed by a visibility/delete test | Test visibility before queuing the fragment. |
+| Projectile display followed by a boundary/delete test | Test the boundary before queuing the projectile. |
+| An earlier child displays before a later owner deletes it | Remove its queued headers before clearing or reusing the SST. |
+| A called state deletes, then returns to an unconditional display tail | Make deletion terminal for the entire update, using tail dispatch or unwinding every intervening return frame. |
+
+Ordinary self-deletion should remain `UnloadObject`/`DeleteObject` after the
+range/state decision and before any display. Constructors that roll back helpers
+which have never drawn can use `DeleteObject2` directly. Do not add a queue scan
+to every ordinary delete or a new mapping check to every renderer iteration.
+
+Use `DeleteQueuedObject` (`a0`) or `DeleteQueuedObject2` (`a1`) when an owner can
+retire an SST that has already displayed. They remove every queued address inside
+the full `object_size` range from all eight priority tiers, including duplicate
+entries and embedded monitor headers, then clear the SST. They preserve
+`d2-d3/a3-a4`; `d0-d1/a1` retain ordinary deletion's scratch contract. Release
+riders and validate reciprocal ownership before calling them. Packed children
+must not release the parent's placement handle.
+
+This permits independent helpers on either side of their parent in the SST pool.
+Allocating children only after the parent is sufficient only when that ordering
+is a deliberate, maintained contract. Root-driven sprites that never independently
+queue themselves and initialization rollbacks do not require queue retirement.
+
+Retained W.I.P. objects are audited under the same rules, but remain unlinked from
+the game. The staircase keeps four reciprocal member handles at `$44-$4B` and
+requires a matching initialized root before accessing its Y-offset table. Its
+children retire themselves when the root disappears or its slot is reused.
+See [Testing](Testing.md#runtime-checks) for the separate draft assembly fixture
+and its artwork limits.
+
 ## Touch-collision candidates
 
 The touch response iterator is adapted from skdisasm
@@ -974,7 +1019,7 @@ Other packed layouts require their own audit when changing fields:
 | Separate tail | Art cache `$38`, parent word `$42-$43`; remembered code/approach fields above |
 | Shield | Parent word `$42-$43`, disjoint from bank caches |
 | Caterkiller | Trail `$30-$3B`, packed parent long `$3C-$3F`, inertia `$40-$41`, distance `$42-$43` |
-| W.I.P. staircase | Timer `$30-$31`, slot/touch `$32-$33`, origins `$34-$37`, four offset words `$38-$3F`, parent `$40-$43` |
+| W.I.P. staircase | Timer `$30-$31`, slot/touch `$32-$33`, origins `$34-$37`, four offset words `$38-$3F`, parent `$40-$43`, four reciprocal member words `$44-$4B` |
 | GHZ ship | Saved flash color `$2E-$2F`, weapon-ready byte `$30`, breakup clock `$31`, base X/Y longs `$34/$3C`, timer `$40-$41`, flash/bob bytes `$42/$43` |
 | GHZ chain root | Five word child pointers `$2E-$37`, ship long `$38`, drop/radius words `$3C/$3E`, acceleration/flicker bytes `$40/$41`, angular velocity `$42-$43`, piece index `$44` |
 | GHZ chain children | Root word `$2E`, ship long `$38`, drop/radius words `$3C/$3E`, flicker byte `$41`, piece index `$44` |

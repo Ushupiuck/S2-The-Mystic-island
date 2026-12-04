@@ -125,7 +125,7 @@ Hanging_ValidateParent:
 		rts
 Hanging_DeleteChild:
 		bsr.w	Hanging_ReleaseAll
-		jmp	(DeleteObject).l
+		jmp	(DeleteQueuedObject).l
 
 Hanging_Update:
 		move.w	obX(a0),d4

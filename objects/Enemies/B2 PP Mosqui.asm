@@ -153,6 +153,7 @@ PP_Mosqui_Dive:
 PP_Mosqui_Wait:
 	tst.b	obRender(a0)
 	bmi.s	.End
+	addq.l	#4,sp	; terminal state: bypass the dispatcher's display continuation
 	jmp	(UnloadObject).l
 
 ; -------------------------------------------------------------------------

@@ -195,7 +195,7 @@ ObjAnimal_Init:
 
 ObjAnimalRandom:
 		addq.b	#2,obRoutine(a0)
-		bsr.w	Random_Number
+		bsr.w	RandomNumber
 		move.w	#make_art_tile($580,0,0),obGfx(a0)
 		andi.w	#1,d0
 		beq.s	+
@@ -412,7 +412,7 @@ ObjAnimal_SingleBounce:
 		bsr.w	ObjectMoveAndFall
 		move.b	#1,obFrame(a0)
 		tst.w	obVelY(a0)
-		bmi.s	ObjAnimal_ChkDel
+		bmi.w	ObjAnimal_ChkDel
 		clr.b	obFrame(a0)
 		jsr	(ObjHitFloor).l
 		tst.w	d1

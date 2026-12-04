@@ -135,7 +135,7 @@ MMZ_MechaBu_Unload:
 		move.w	a0,d0
 		cmp.w	MMZ_bu_parent(a1),d0
 		bne.s	.unload
-		jsr	(DeleteObject2).l
+		jsr	(DeleteQueuedObject2).l
 .unload:
 		jmp	(UnloadObject).l
 

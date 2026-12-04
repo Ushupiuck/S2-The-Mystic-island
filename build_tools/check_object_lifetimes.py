@@ -169,6 +169,128 @@ if args.game_zone is None:
 	assert all(m.cpu.mem_read(queue + i * 0x80, 2) == b'\0\0' for i in range(8))
 	checks.append(['collapsing ledge cull leaves a completely cleared SST'])
 
+	# A nested state must finish deletion without returning to its dispatcher
+	# and queuing the now-cleared object. This is not specific to children.
+	for visible in (False, True):
+		m.start()
+		obj = pool[0]
+		m.put(obj, 'code', m.s['PP_Mosqui'], 4)
+		m.put(obj, 'obX', 0x100, 2)
+		m.put(obj, 'obY', 0x100, 2)
+		m.act('PP_Mosqui', obj)
+		m.put(obj, 'obRoutine', 8)
+		m.put(obj, 'obRender', 0x84 if visible else 4)
+		m.cpu.mem_write(queue, bytes(0x400))
+		m.act('PP_Mosqui', obj)
+		assert bool(m.get(obj, 'code')) == visible
+		assert sum(int.from_bytes(m.cpu.mem_read(queue+i*0x80, 2), 'big')
+			for i in range(8)) == (2 if visible else 0)
+	checks.append(['Mosqui wait: live display and terminal offscreen deletion'])
+
+	# Shattering enters the fragment path from TWO nested calls, whereas an
+	# existing fragment enters from one. Both must bypass the intact draw tail.
+	for who in ('v_player', 'v_player2'):
+		for direction in (-1, 1):
+			m.start()
+			obj = pool[0]
+			m.put(obj, 'code', m.s['Obj3C'], 4)
+			m.put(obj, 'obX', 0x200, 2)
+			m.put(obj, 'obY', 0x300, 2)
+			m.act('Obj3C', obj)
+			m.cpu.mem_write(queue, bytes(0x400))
+			m.put('v_player2' if who == 'v_player' else 'v_player', 'code', 0, 4)
+			for field, value, size in (('obX', 0x200-26*direction, 2),
+					('obY', 0x300, 2), ('obVelX', 0x600*direction, 2),
+					('obInertia', 0x600*direction, 2), ('obAnim', m.s['AniIDSonAni_Roll'], 1),
+					('obStatus', 4, 1), ('obHeight', 14, 1), ('obWidth', 7, 1)):
+				m.put(who, field, value, size)
+			m.put(obj, 'obRender', 0x84)
+			m.act('Obj3C', obj)
+			assert m.get(obj, 'obRoutine') == 4
+			assert sum(bool(m.get(slot, 'code')) for slot in pool) == 8
+			assert sum(int.from_bytes(m.cpu.mem_read(queue+i*0x80, 2), 'big')
+				for i in range(8)) == 2, (who, direction, 'duplicate shatter-frame display')
+			m.put(obj, 'obRender', 4)
+			m.cpu.mem_write(queue, bytes(0x400))
+			m.act('Obj3C', obj)
+			assert bytes(m.cpu.mem_read(obj & 0xFFFFFF, m.s['object_size'])) == bytes(m.s['object_size'])
+			assert all(m.cpu.mem_read(queue+i*0x80, 2) == b'\0\0' for i in range(8))
+	checks.append(['wall: both actors/directions draw each fragment once; terminal fragment deletion'])
+
+	# These owners can reclaim an independently displayed SST in either slot
+	# order. Initialization rollbacks and root-driven-only sprites do not need
+	# queue scans. Include inner addresses to exercise whole-SST retirement.
+	for owner_code, child_code, entry, owner_fields, child_fields in (
+			('Bomb', 'Bomb_Fuse', 'Bomb_DeleteFuse', [('Bomb_child', 'child', 2)], [('Bomb_parent', 'root', 2)]),
+			('MMZ_MechaBu_Walk', 'MMZ_MechaBu_Blade', 'MMZ_MechaBu_Unload',
+				[('MMZ_bu_child', 'child', 2)], [('MMZ_bu_parent', 'root', 2)]),
+			('MM_Propeller', 'MM_PropellerBlade', 'MM_Propeller_Unload',
+				[('prop_upper', 'child', 2)], [('prop_parent', 'root', 2)]),
+			('SMZ_Saws', 'Saw_Handle', 'Saw_Unload', [('saw_handle', 'child', 2)], [('saw_parent', 'root', 2)]),
+			('WheelCarrier', 'Springs', 'WheelCarrier.unload',
+				[('wheel_child', 'child', 4), ('wheel_type', 'Springs', 4)], []),
+			('PlatformGroup_Run', 'PlatformGroup_Run', 'PlatformGroup_Unload',
+				[('platgroup_count', 1, 1), ('platgroup_members', 'child', 2)],
+				[('platgroup_owner', 'root', 2), ('platgroup_link', 'platgroup_members', 2)])):
+		for reverse in (False, True):
+			m.start()
+			root, child = (pool[0], pool[10]) if reverse else (pool[10], pool[0])
+			values = dict(m.s, root=root, child=child)
+			m.put(root, 'code', m.s[owner_code], 4)
+			m.put(child, 'code', m.s[child_code], 4)
+			for obj, fields in ((root, owner_fields), (child, child_fields)):
+				for field, value, size in fields:
+					m.put(obj, field, values[value] if isinstance(value, str) else value, size)
+			for tier in range(8):
+				words = [8, m.s['v_player'] & 65535, child & 65535,
+					(child+2) & 65535, m.s['v_player2'] & 65535]
+				m.cpu.mem_write(queue+tier*0x80, b''.join(v.to_bytes(2, 'big') for v in words))
+			m.act(entry, root)
+			assert not m.get(child, 'code'), (entry, reverse)
+			for tier in range(8):
+				words = [4, m.s['v_player'] & 65535, m.s['v_player2'] & 65535]
+				assert bytes(m.cpu.mem_read(queue+tier*0x80, 6)) == b''.join(
+					v.to_bytes(2, 'big') for v in words), (entry, reverse, tier)
+			# Reuse before construction: a live code pointer alone cannot make
+			# this SST renderable. No retired queue entry may reach its null map.
+			m.put(child, 'code', m.s['Explosion'], 4)
+			assert not m.get(child, 'obMap', 4)
+			m.put('v_player', 'code', 0, 4)
+			m.put('v_player2', 'code', 0, 4)
+			m.act('Render_Sprites')
+	checks.append(['six independent-owner teardowns retire queued SSTs in both allocation orders'])
+
+	for entry, child_code in (('Hanging_DeleteChild', 'Hanging_Child'), ('MS_BreakSign', 'Signpost')):
+		m.start()
+		root, child = pool[10], pool[0]
+		for obj in pool:
+			m.put(obj, 'code', m.s['ObjNull'], 4)
+		m.put(child, 'code', m.s[child_code], 4)
+		for tier in range(8):
+			m.cpu.mem_write(queue+tier*0x80, b'\0\4'+(child & 65535).to_bytes(2, 'big')+
+				((child+2) & 65535).to_bytes(2, 'big'))
+		m.act(entry, child if entry == 'Hanging_DeleteChild' else root,
+			{m68k.UC_M68K_REG_A1: child & 0xFFFFFFFF})
+		assert not m.get(child, 'code')
+		assert all(m.cpu.mem_read(queue+i*0x80, 2) == b'\0\0' for i in range(8)), entry
+	checks.append(['hanging child and smashed Mecha sign retire every queued header'])
+
+	# Mecha's full-pool fallback immediately reuses a formerly displayed spark
+	# for a not-yet-initialized sign. A nonzero code check cannot catch this.
+	m.start()
+	root, child = pool[10], pool[0]
+	for obj in pool:
+		m.put(obj, 'code', m.s['ObjNull'], 4)
+	m.put(root, 'code', m.s['MechaSonic'], 4)
+	m.put(root, 'MS_spark', child, 2)
+	m.put(child, 'code', m.s['MS_Spark'], 4)
+	m.put(child, 'MS_parent', root, 2)
+	m.cpu.mem_write(queue, b'\0\2'+(child & 65535).to_bytes(2, 'big'))
+	m.act('MS_Reward', root)
+	assert m.get(child, 'code') == m.s['Signpost'] and not m.get(child, 'obMap', 4)
+	assert m.cpu.mem_read(queue, 2) == b'\0\0'
+	checks.append(['Mecha full-pool sign fallback cannot inherit the retired spark display'])
+
 	# One relative loop retains the positions of all six authored S1 groups.
 	bases = [(0xE80, 0x358), (0xF80, 0x2C8), (0x1080, 0x258),
 			 (0xF80, 0x558), (0x1B80, 0x658), (0x1C80, 0x5C8)]

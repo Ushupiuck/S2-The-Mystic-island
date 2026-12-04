@@ -82,10 +82,10 @@ But_Pressed:	; Routine 2
 		btst	#7,ob2ndRout(a0)			; is this a special, object-triggered button? (bit 7 set)
 		beq.s	.type00_CheckPlayer			; if not, branch
 		bsr.w	But_SBlock				; check if pushable block has landed on button
-		bne.s	.pressed				; if it has, branch
+		bne.w	.pressed				; if it has, branch
 
 .type00_CheckPlayer:
-		move.b	status(a0),d0
+		move.b	obStatus(a0),d0
 		andi.b	#standing_mask,d0			; are Sonic or Tails standing on top of button?
 		bne.w	.pressed				; if yes, branch
 		btst	#4,ob2ndRout(a0)			; persistent?
@@ -106,9 +106,9 @@ But_Pressed:	; Routine 2
 		bne.s	.type20_use				; if it has, branch
 
 .type20_CheckPlayer:
-		move.b	status(a0),d0
+		move.b	obStatus(a0),d0
 		andi.b	#standing_mask,d0			; are Sonic or Tails standing on top of button?
-		bne.s	.pressed				; if yes, branch
+		bne.w	.pressed				; if yes, branch
 		btst	#4,ob2ndRout(a0)			; persistent?
 		bne.s	+					; if yes, don't clear
 		bclr	d3,(a3)					; clear stored button pressed state
@@ -133,7 +133,7 @@ But_Pressed:	; Routine 2
 		bsr.w	But_SBlock				; check if pushable block has landed on button
 		bne.s	.pressed				; if it has, branch
 .type40_CheckPlayer:
-		move.b	status(a0),d0
+		move.b	obStatus(a0),d0
 		andi.b	#standing_mask,d0			; are Sonic or Tails standing on top of button?
 		bne.s	.pressed				; if yes, branch
 		btst	#4,ob2ndRout(a0)			; persistent?

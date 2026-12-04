@@ -174,7 +174,7 @@ WheelCarrier:
 		jsr	(Monitor_Retire).l
 		bra.s	.child_done
 .delete_child:
-		jsr	(DeleteObject).l
+		jsr	(DeleteQueuedObject).l
 .child_done:
 		movea.l	(sp)+,a0
 .delete:

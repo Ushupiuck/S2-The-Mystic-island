@@ -317,7 +317,7 @@ MS_Reward:
 		bne.w	MS_Return
 		move.l	a0,-(sp)
 		movea.l	a1,a0
-		jsr	(DeleteObject).l
+		jsr	(DeleteQueuedObject).l
 		movea.l	(sp)+,a0
 		clr.w	MS_spark(a0)
 		jsr	(FindFreeObj).l
@@ -509,7 +509,7 @@ MS_BreakSign:
 		cmpi.w	#Map_MechaSignDebris_frames,d7
 		blo.s	.loop
 .delete:
-		jsr	(DeleteObject).l
+		jsr	(DeleteQueuedObject).l
 		movem.l	(sp)+,d7/a0
 		clr.w	MS_sign(a0)
 		move.w	#SndID_Smash,d0

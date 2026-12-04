@@ -38,7 +38,7 @@ Obj13_Init:
 		move.l	#($200<<16)|make_art_tile(ArtTile_ArtNem_LeverSpring,0,0),obPriority(a0)
 		bset	#status.npc.no_balancing,obStatus(a0)
 		moveq	#3,d0
-		and.b	obSubtype(a0),d0
+		and.b	obSubtype+1(a0),d0	; settings are the low byte of the subtype word
 		add.w	d0,d0
 		move.w	Obj13_Strengths(pc,d0.w),PressureSpring_Strength(a0)
 ; ===========================================================================
