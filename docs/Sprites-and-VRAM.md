@@ -18,7 +18,8 @@ and destination alignment bits, and transfer directly from even ROM sources.
 Large raw transfers use batches of at most `MCD_PLCTilesLevel` tiles. They
 reserve two DMA slots to prevent partial 128 KiB-boundary transfers and retain
 the queue head until the actual VBlank DMA drain. No CD staging RAM is used.
-The legacy `QuickPLC`/`QuickKosPLC` paths remain codec-specific.
+The legacy `QuickPLC`/`QuickKosPLC` paths remain codec-specific; raw queued
+requests require a scene VBlank which actually drains the DMA queue.
 Use complete resident Kosinski+ module banks for both Bomb and
 Bigbom. Compression choice must follow measured data and the actual loader path.
 

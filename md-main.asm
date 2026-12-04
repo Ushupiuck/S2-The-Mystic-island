@@ -12596,7 +12596,6 @@ Kospm_Motobug:	binclude	"art/moduled kosinski/Enemy Motobug.kospm"
 		even
 Kospm_Anton:	binclude "art/moduled kosinski/Anton.kospm"
 		even
-		even
 Art_BadnikSmoke:	binclude "art/uncompressed/Badnik Smoke.unc"
 		even
 Kospm_Crabmeat:	binclude	"art/moduled kosinski/Enemy Crabmeat.kospm"

@@ -4,30 +4,41 @@ import argparse
 from pathlib import Path
 from native_test_core import Native, ROOT
 
+class RawNative(Native):
+    def hook(self, cpu, address, size, unused):
+        # Do not replace DMA registers with the ordinary fixture's sentinels.
+        if address != self.s['QueueDMATransfer']:
+            super().hook(cpu, address, size, unused)
+
+
 def check(rom, listing):
-    n = Native(rom, listing)
+    n = RawNative(rom, listing)
     s = n.s
     # Native normally stubs the DMA entry; here exercise the actual queue writer.
     addr = s['QueueDMATransfer']
     n.cpu.mem_write(addr, rom.read_bytes()[addr:addr+2])
     base, end = s['VDP_Command_Buffer'] & 0xffff, s['VDP_Command_Buffer_Slot'] & 0xffff
     stride = (end-base)//18
-    q = s['v_plc_buffer']
+    q = s['v_plc_buffer'] & 0xffffff
+    def read(addr, size):
+        return int.from_bytes(n.cpu.mem_read(addr, size), 'big')
+    def write(addr, value, size):
+        n.cpu.mem_write(addr, value.to_bytes(size, 'big'))
     def encode(src, dst, tiles):
         t = tiles-1
         return ((0x40 | (t >> 5)) << 24) | src, dst | (t & 31)
     def cue(slot, src, dst, tiles):
         a,b = encode(src,dst,tiles)
-        n.write(q+slot*6,a,4)
-        n.write(q+slot*6+4,b,2)
+        write(q+slot*6,a,4)
+        write(q+slot*6+4,b,2)
     def head():
-        return n.read(q,4), n.read(q+4,2)
+        return read(q,4), read(q+4,2)
     def slot():
         return n.read('VDP_Command_Buffer_Slot',2)
     def drain():
         n.act('ProcessDMAQueue')
         assert slot()==base
-        assert not n.read(q,4)&1
+        assert not read(q,4)&1
     cases=0
     for src,dst,tiles in [(0x1fff0,0x1000,3),(0x20000,0x2000,1),
                           (0x20000,0x1000,49),(0x20000,0,2048)]:
@@ -56,9 +67,9 @@ def check(rom, listing):
             if remaining:
                 assert head()==encode(src,dst,remaining)
             else:
-                assert n.read(q,4)>>24==s['PLCRaw_Final']
+                assert read(q,4)>>24==s['PLCRaw_Final']
         n.act('RunPLC_RAM')
-        assert not n.read(q,4)
+        assert not read(q,4)
         cases+=1
     # Two requests must remain ordered, including the final DMA drain.
     n.start()
@@ -68,10 +79,10 @@ def check(rom, listing):
     n.act('RunPLC_RAM')
     drain()
     n.act('RunPLC_RAM')
-    assert n.read(q,4)&1 and slot()==base+stride
+    assert read(q,4)&1 and slot()==base+stride
     drain()
     n.act('RunPLC_RAM')
-    assert not n.read(q,4)
+    assert not read(q,4)
     print(f'{cases} raw PLC size/boundary cases and ordered pair passed')
 
 if __name__=='__main__':
