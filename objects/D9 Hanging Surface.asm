@@ -686,7 +686,7 @@ Hanging_RemoveDisplay:
 		move.w	a0,d0
 		cmp.w	Hang_parent(a1),d0
 		bne.s	.return
-		jmp	(DeleteObject2).l
+		jmp	(DeleteQueuedObject2).l
 .return:
 		rts
 

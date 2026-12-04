@@ -93,6 +93,47 @@ if args.game_zone is None:
 	assert not m.live()
 	checks.append(['destroyed enemy stays consumed'])
 
+	# A capsule waiting on animals must still draw, but its terminal
+	# deletion must not return into the draw continuation.
+	m.start()
+	obj, animal = pool[:2]
+	queue = m.s['v_spritequeue'] & 0xFFFFFF
+	m.write('Camera_X_pos_coarse_back', 0, 2)
+	m.put(obj, 'code', m.s['PrisonCapsule'], 4)
+	m.put(obj, 'obX', 0x100, 2)
+	m.act('PrisonCapsule', obj)
+	m.put(obj, 'obRoutine', 10)
+	m.put(animal, 'code', m.s['Flicky'], 4)
+	m.cpu.mem_write(queue, bytes(0x400))
+	m.act('PrisonCapsule', obj)
+	assert m.get(obj, 'code') and any(
+		m.cpu.mem_read(queue + i * 0x80, 2) != b'\0\0' for i in range(8))
+	m.put(animal, 'code', 0, 4)
+	m.put('v_endcard', 'code', m.s['GotThrough'], 4)
+	m.cpu.mem_write(queue, bytes(0x400))
+	m.act('PrisonCapsule', obj)
+	assert bytes(m.cpu.mem_read(obj & 0xFFFFFF, m.s['object_size'])) == bytes(m.s['object_size'])
+	assert all(m.cpu.mem_read(queue + i * 0x80, 2) == b'\0\0' for i in range(8))
+	checks.append(['capsule wait draws; terminal deletion does not enqueue'])
+
+	# The collapsing ledge's nested support call must not cull the SST
+	# before its caller finishes the countdown.
+	m.start()
+	obj = pool[0]
+	m.put(obj, 'code', m.s['Obj1A'], 4)
+	m.put(obj, 'obX', 0x100, 2)
+	m.put(obj, 'obY', 0x400, 2)
+	m.act('Obj1A', obj)
+	m.put(obj, 'obRoutine', 4)
+	m.put(obj, 'ledge_collapse_flag', 1)
+	m.put(obj, 'ledge_timedelay', 2)
+	m.cpu.mem_write(queue, bytes(0x400))
+	m.write('Camera_X_pos_coarse_back', 0x1800, 2)
+	m.act('Obj1A', obj)
+	assert bytes(m.cpu.mem_read(obj & 0xFFFFFF, m.s['object_size'])) == bytes(m.s['object_size'])
+	assert all(m.cpu.mem_read(queue + i * 0x80, 2) == b'\0\0' for i in range(8))
+	checks.append(['collapsing ledge cull leaves a completely cleared SST'])
+
 	# One relative loop retains the positions of all six authored S1 groups.
 	bases = [(0xE80, 0x358), (0xF80, 0x2C8), (0x1080, 0x258),
 			 (0xF80, 0x558), (0x1B80, 0x658), (0x1C80, 0x5C8)]

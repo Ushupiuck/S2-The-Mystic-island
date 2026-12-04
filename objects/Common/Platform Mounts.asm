@@ -351,4 +351,4 @@ PlatformMount_DeleteChild:
 		jsr	(ReleaseObjectRiders).l
 		cmpi.l	#PlatformMount_Child,code(a0)
 		beq.w	Monitor_Retire
-		jmp	(DeleteObject).l
+		jmp	(DeleteQueuedObject).l

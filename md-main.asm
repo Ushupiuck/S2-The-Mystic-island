@@ -7842,6 +7842,41 @@ DeleteObject2:
 		rts
 ; End of function DeleteObject
 
+; Composite owners can retire a child after its independent or parent-driven
+; display call. Remove all queued headers inside that SST before freeing it.
+; Cold cleanup path only; normal DeleteObject and the renderer stay unchanged.
+DeleteQueuedObject:
+		movea.l	a0,a1
+DeleteQueuedObject2:
+		movem.l	d2-d4/a2-a4,-(sp)
+		move.w	a1,d2
+		lea	(v_spritequeue).w,a2
+		moveq	#7,d4
+.tier:
+		move.w	(a2),d3
+		beq.s	.next
+		lea	2(a2),a3
+		movea.l	a3,a4
+		lsr.w	#1,d3
+		subq.w	#1,d3
+.entry:
+		move.w	(a3)+,d0
+		sub.w	d2,d0
+		cmpi.w	#object_size,d0
+		blo.s	.skip
+		move.w	-2(a3),(a4)+
+.skip:
+		dbf	d3,.entry
+		move.w	a4,d0
+		sub.w	a2,d0
+		subq.w	#2,d0
+		move.w	d0,(a2)
+.next:
+		lea	$80(a2),a2
+		dbf	d4,.tier
+		movem.l	(sp)+,d2-d4/a2-a4
+		bra.w	DeleteObject2
+
 ; ---------------------------------------------------------------------------
 ; Subroutine to animate a sprite using an animation script
 ; ---------------------------------------------------------------------------
