@@ -6,8 +6,8 @@
 ; KosM source tags (plreqKosMixed) and plreqRaw. The legacy QuickKosPLC and
 ; QuickPLC entry points remain codec-specific; raw requests use LoadPLC/NewPLC.
 ;
-; The decompressor predictably moves down the list, so request 0 is processed first, etc.
-; This only matters if your addresses are bad and you overwrite art loaded in a previous request.
+; Requests are processed in list order. A later request overwrites any VRAM
+; range it shares with an earlier one.
 ;
 
 ; NOTICE: The load queue buffer can only hold $10 (16) load requests. None of the routines

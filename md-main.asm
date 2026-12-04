@@ -940,12 +940,10 @@ NewPLC:
 
 ; ||||||||||||||| S U B R O U T I N E |||||||||||||||||||||||||||||||||||||||
 
-; Clear the pattern load queue and its decompressor state.
-
-; Raw entries retain their six-byte queue slot until the actual DMA drains.
-; The source low bit is free because cartridge art is word-aligned. The DMA
-; drain clears it; the final marker then lets the foreground retire the cue.
-; Chunk large requests to the ordinary gameplay PLC tile budget.
+; Process the raw art request at the head of the PLC queue.
+; Source bit 0 marks a pending DMA batch and is cleared by ProcessDMAQueue.
+; Once the last batch has completed ($20 tag, bit 0 clear), remove the request.
+; Limit each batch to the gameplay PLC tile budget.
 RunPLC_RawArt:
 		btst	#0,(v_plc_buffer+3).w
 		bne.w	ProcessDPLC_Done
@@ -1043,6 +1041,7 @@ RunPLC_KosModule:
 		bsr.w	ProcessDPLC_Pop
 		bra.w	RunPLC_RAM
 
+; Clear the pattern load queue and its decompressor state.
 ClearPLC:
 		clr.w	(MCD_PLCPrepared).l
 		lea	(v_plc_buffer).w,a2
