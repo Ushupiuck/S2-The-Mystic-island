@@ -1515,6 +1515,9 @@ falling, traps and suspension rider triggers. A full pool retries; a spring pair
 can safely finish allocating on a later update. Reciprocal ownership and code
 checks reject reused slots. Explicit cleanup and orphan cleanup release riders
 and a button's momentary channel. Intangible falling removes payloads.
+Ordinary platforms and released suspended bodies test their own cull range
+before updating mounts or hanging children, so unloading cannot first enqueue
+a child and then free its SST for another object in the same update.
 
 Monitors have no independent placement handle. Consuming one sets local state
 bit 1 on the actual placement owner (the suspension for a swinging body), using

@@ -45,6 +45,27 @@ def check_button_channels(m, act, fixture, children):
 			assert m.cpu.mem_read(press_count, 1)[0] == remaining, cleanup
 
 
+def check_unload_display_queues(m, act, fixture, children):
+	queue = m.s['v_spritequeue'] & 0xFFFFFF
+	for label, entry in (('Obj18', 'Plat_Display'),
+			('SwingingPtfm', 'Platform_BodyInteract')):
+		for setting in (1, 18, 21, 23):
+			_, body = fixture(setting, 0x20, label)
+			group = children(body)
+			assert group, (label, setting)
+			if label == 'SwingingPtfm':
+				m.put(body, 'Plat_flags', m.get(body, 'Plat_flags') & ~16)
+				m.put(body, 'obRoutine', 10)
+				m.put(body, 'Plat_position', m.get(body, 'obX', 2), 2)
+			# Model the beginning of a fresh frame, not the constructor's draws.
+			m.cpu.mem_write(queue, bytes(0x400))
+			m.write('Camera_X_pos_coarse_back', 0x1800, 2)
+			act(entry, body)
+			assert all(not m.get(a, 'code') for a in [body] + group), (label, setting)
+			for tier in range(8):
+				assert m.cpu.mem_read(queue + tier * 0x80, 2) == b'\0\0', (label, setting, tier)
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--rom', type=Path, required=True)
@@ -153,6 +174,9 @@ def main():
         act('Plat_Unload', body)
         assert all(not m.get(a, 'code') for a in group)
     checks.append('all payload subtypes, independent spring colors, moving spike origins and group cleanup')
+
+    check_unload_display_queues(m, act, fixture, children)
+    checks.append('ordinary and released platform culls leave no queued payload sprites on the unload frame')
 
     # Either character can stand on a mounted monitor; carry and body sag/fall
     # must use that relationship rather than pretending they stand on the base.

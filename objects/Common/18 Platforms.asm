@@ -153,13 +153,14 @@ Plat_Full:
 		bsr.w	Platform_Interact
 
 Plat_Display:
-		bsr.w	PlatformMount_Update
-		bsr.w	Plat_UpdateHanging
+		; Decide lifetime before any payload can queue a sprite.
 		move.w	Plat_cullX(a0),d0
 		andi.w	#$FF80,d0
 		sub.w	(Camera_X_pos_coarse_back).w,d0
 		cmp.w	Plat_loadwidth(a0),d0
 		bhi.w	Plat_Unload
+		bsr.w	PlatformMount_Update
+		bsr.w	Plat_UpdateHanging
 		bra.w	DisplaySprite
 ; ---------------------------------------------------------------------------
 Plat_UpdateHanging:
@@ -1167,10 +1168,11 @@ Platform_BodyInteract:
 		bsr.w	Plat_ApplyY
 		move.w	Plat_position(a0),d4
 		bsr.w	Platform_Interact
+Platform_BodyDisplay:
+		; Released bodies must cull before their children draw, too.
+		out_of_range.w	Platform_DeleteBody
 		bsr.w	PlatformMount_Update
 		bsr.w	Plat_UpdateHanging
-Platform_BodyDisplay:
-		out_of_range.w	Platform_DeleteBody
 		jmp	(DisplaySprite).l
 
 ; Input d0 sign is the direction to probe. Returned d1 is signed distance.
