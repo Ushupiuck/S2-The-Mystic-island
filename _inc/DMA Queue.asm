@@ -386,8 +386,9 @@ ProcessDMAQueue:
 
 .jump0:
 	ResetDMAQueue
-; Raw PLCs are the only positive tagged source high byte. A nonempty DMA
-; drain (including DMA-only loading VBlanks) completes their pending batch.
+; Raw PLC source tags are $40-$7F, or $20 after the last batch is queued.
+; Nemesis uses $00; KosM+ uses $80-$FF. Only raw PLCs need this flag cleared.
+; Clear source bit 0 after the DMA queue has been processed.
 PLC_RawDMAComplete:
 	tst.b	(v_plc_buffer).w
 	ble.s	.return

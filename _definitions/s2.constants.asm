@@ -103,11 +103,12 @@ PLCKos_SubmittedBit:	equ 6
 PLCKos_DrainBit:		equ 5
 PLCKos_FrameMask:	equ $1F
 PLCKos_DrainFlags:	equ $E0
-; Raw PLC source high byte $40-$7F: marker and upper 6 bits of (tiles-1).
-; The destination's low 5 bits hold the rest; source bit 0 is DMA pending.
+; Raw PLC format: source bits 31-24 contain $40 | ((tile count-1)>>5).
+; The VRAM destination's low 5 bits contain the rest of (tile count-1).
+; Source bit 0 is set while a DMA batch is pending (ROM addresses are even).
 PLCRaw_Tag:		equ $40
 PLCRaw_TagBit:		equ 6
-PLCRaw_Final:		equ $20	; all tiles submitted; wait for the actual DMA drain
+PLCRaw_Final:		equ $20	; final batch queued; retire after source bit 0 clears
 ; ---------------------------------------------------------------------------
 ; Object Status Table offsets (for everything between Object_RAM and Primary_Collision)
 ; ---------------------------------------------------------------------------
