@@ -89,6 +89,7 @@ def main():
     obj=setup();act('Signpost_Init',obj);m.put('v_player','obX',0x801,2)
     act('Signpost_Main',obj);m.write('v_rings',37,2);act('Signpost_Spin',obj)
     sparkle=next(a for a in m.pool() if m.get(a,'code')==m.s['Ring_Sparkle'])
+    assert m.get(sparkle,'obGfx',2)==m.s['ArtTile_Ring']
     assert not m.get(sparkle,'obColType') and m.get(sparkle,'obFrame')==1
     for _ in range(24):act('Ring_Sparkle',sparkle)
     assert m.get(sparkle,'code')==m.s['DeleteObject'] and m.read('v_rings',2)==37
@@ -167,6 +168,7 @@ def main():
     checks.append('both spins: unconditional results, shared rightward input, Debug recovery and death-lock precedence')
     obj=setup();act('Signpost_SpawnAirSparkle',obj)
     sparkle=next(a for a in m.pool() if m.get(a,'code')==m.s['Signpost_AirSparkle'])
+    assert m.get(sparkle,'obGfx',2)==m.s['ArtTile_Ring']
     xs=[];tiers=set()
     for _ in range(32):
         act('Signpost_AirSparkle',sparkle);assert 1<=m.get(sparkle,'obFrame')<m.s['Map_Ring_frames'];xs.append(m.get(sparkle,'obX',2));tiers.add(m.get(sparkle,'obPriority',2))
