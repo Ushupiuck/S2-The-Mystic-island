@@ -387,7 +387,14 @@ ProcessDMAQueue:
 .jump0:
 ProcessDMAQueue_Done:
 	ResetDMAQueue
-	bra.w	PLC_RawDMAComplete
+	; A raw PLC keeps source bit 0 set until its queued batch has drained.
+	; Its tags are $40-$7F, or $20 for the final batch. Nemesis ($00) and
+	; KosM+ ($80-$FF) must retain their source addresses and scheduler flags.
+	tst.b	(v_plc_buffer).w
+	ble.s	.return
+	bclr	#0,(v_plc_buffer+3).w
+.return:
+	rts
 ; End of function ProcessDMAQueue
 ; ===========================================================================
 

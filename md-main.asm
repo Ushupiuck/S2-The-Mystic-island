@@ -1006,16 +1006,6 @@ RunPLC_RawArt:
 		movem.l	(sp)+,d1-d5/a1
 		rts
 
-; Raw PLC source tags are $40-$7F, or $20 after the last batch is queued.
-; Nemesis uses $00; KosM+ uses $80-$FF. Only raw PLCs need this flag cleared.
-; Clear source bit 0 after the DMA queue has been processed.
-PLC_RawDMAComplete:
-	tst.b	(v_plc_buffer).w
-	ble.s	.return
-	bclr	#0,(v_plc_buffer+3).w
-.return:
-	rts
-
 ; Tagged KosM requests retain their staging entry until the module DMA has
 ; passed a VBlank. Existing callers can still wait on v_plc_buffer. No decoder
 ; runs in an IRQ, and admission waits for the module queue to be empty, so an
