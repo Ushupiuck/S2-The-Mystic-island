@@ -347,7 +347,7 @@ def yadrin_checks(args):
 		n.cpu.mem_write(sample, struct.pack('>hh', -1, wall))
 		run(slot)
 		assert n.get(obj, 'obMap', 4) == s['Map_Yad']
-		assert n.get(obj, 'obGfx', 2) == s['ArtTile_Yadrin'] | 0x2000
+		assert n.get(obj, 'obGfx', 2) == s['ArtTile_Yadrin']
 		assert n.get(obj, 'obColType') == 0xCC
 		assert n.get(obj, 'obHeight') == 17 and n.get(obj, 'obWidth') == 8
 		assert n.get(obj, 'obActWid') == 20 and n.get(obj, 'height_pixels') == 20

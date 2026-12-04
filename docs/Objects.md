@@ -614,7 +614,7 @@ the following update for Motobug/Yadrin. Falling below the `$800` vertical
 period unloads the object instead of wrapping it to the top. Ground movement
 commits the proposed 16.16 X only if its floor distance is in `-8..8`.
 Anton reverses immediately; Motobug and Yadrin share a 60-update pause before
-reversing. Yadrin also uses a staggered wall check and has no smoke. Anton's
+reversing. Yadrin also uses a staggered wall check and has no smoke. Its red/blue art uses the shared player palette (line 0), not stage line 1. Anton's
 normal/damaged speeds remain `$100`/`$80`. There is no spawn-relative patrol
 limit: `MarkObjGone` uses current X and the placement manager's spawn-window check.
 

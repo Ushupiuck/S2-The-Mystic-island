@@ -2,7 +2,7 @@
 ; Object 40 - Wanderers
 ; subtype $00 = Anton (PP), $80 = damaged Anton (half speed)
 ; subtype $01 = Motobug (GHZ/EHZ)
-; subtype $02 = Yadrin (GHZ4 test bank; original palette line 1)
+; subtype $02 = Yadrin (GHZ4 test bank; shared player palette line 0)
 ; Yadrin retains $CC contact response and has no smoke.
 ; It pauses on a rejected floor or wall; its wall probe is staggered over
 ; four updates. Keep the animation-only exit independent of smoke.
@@ -21,7 +21,7 @@ Wanderer_StatTable:
 		dc.w $0E08,$0C00
 		dc.l Map_Yad,Ani_Yad
 		dc.w (Map_Yad_height<<8)|sprite_bound($14,Map_Yad_width)
-		dc.w make_art_tile(ArtTile_Yadrin,1,0)
+		dc.w make_art_tile(ArtTile_Yadrin,0,0)
 		dc.w $1108,$CC00
 ; ===========================================================================
 

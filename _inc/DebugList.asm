@@ -150,7 +150,7 @@ Debug_GHZ4:	dc.w (Debug_GHZ4_End-Debug_GHZ4-2)/DebugEntry_size
 	dbug	Map_Obj18_GHZ,		Obj18,			$0800,				0,			make_art_tile(ArtTile_Level,2,0)
 	dbug	Map_Obj18_GHZ,		Obj18,			$0900,				0,			make_art_tile(ArtTile_Level,2,0)
 	dbug	Map_Obj18_GHZ,		Obj18,			$1901,				0,			make_art_tile(ArtTile_Level,2,0)
-	dbug	Map_Yad,		Wanderer,		$02,				0,			make_art_tile(ArtTile_Yadrin,1,0)
+	dbug	Map_Yad,		Wanderer,		$02,				0,			make_art_tile(ArtTile_Yadrin,0,0)
 Debug_GHZ4_End:
 
 Debug_LZ:	dc.w (Debug_LZ_End-Debug_LZ-2)/DebugEntry_size
