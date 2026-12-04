@@ -12,6 +12,7 @@ import struct
 from genesis_test_core import Genesis
 from check_object_course import boot_level
 from check_sprite_assets import frames
+from import_ehz2_pp_background import nemesis
 
 ROOT=Path(__file__).resolve().parents[1]
 p=argparse.ArgumentParser(description=__doc__)
@@ -25,6 +26,7 @@ p.add_argument('--rings',type=int,default=122)
 p.add_argument('--time-seconds',type=int,choices=range(600),default=112)
 p.add_argument('--collected',action='store_true',help='Stage a successful emerald result for typography/VRAM checks')
 p.add_argument('--pal',action='store_true')
+p.add_argument('--vram-clear',type=int,choices=(0,1),default=1)
 p.add_argument('--record-transition',action='store_true',help='Record the complete all-seven heading transition as an emulator GIF')
 p.add_argument('--system-directory',type=Path)
 args=p.parse_args()
@@ -32,6 +34,7 @@ g=Genesis(args.core,args.rom,args.listing,args.output,args.pal,system_directory=
 rom=args.rom.read_bytes()
 transition_state=None
 report={'case':args.case,'player_mode':args.player,'pal':args.pal,
+		'vram_clear':args.vram_clear,
 		'natural_playthrough':False,'companion_ai_run':False}
 
 
@@ -42,6 +45,13 @@ def step(n=1):
 
 def vram(start,size):
 	return bytes(g.vram[(start+i)^1] for i in range(size))
+
+
+def assert_common_art():
+	for source,bank in (('Nem_HUD','ArtTile_HUD'),('Nem_Sparkles','ArtTile_Sparkles')):
+		expected=nemesis(rom[g.s[source]:])
+		assert vram(g.s[bank]*32,len(expected))==expected,('resident art lost',source,args.vram_clear)
+	assert g.read('f_vramclear')==args.vram_clear
 
 
 def card_data(scene):
@@ -178,6 +188,7 @@ def menu():
 			break
 	else:
 		raise AssertionError('Title did not start')
+	g.write('f_vramclear',args.vram_clear)
 	g.write('f_levselcheat',1);g.write('f_debugcheat',1)
 	g.buttons={3};step(2);g.buttons=set();step(100)
 	g.write('Player_mode',args.player,2)
@@ -220,7 +231,8 @@ if args.case == 'intro':
 			checks.append({'zone':zone,'act':act+1,'passed':True})
 	report['checks']=checks
 elif args.case == 'normal':
-	boot_level(g,zone=0,act=args.act,player=args.player)
+	boot_level(g,zone=0,act=args.act,player=args.player,vram_clear=args.vram_clear)
+	assert_common_art()
 	assert g.get('v_player2','code')==0, 'Solo fixture unexpectedly spawned a companion'
 	from build_life_art import sonic_lives
 	portrait=((ROOT/'art/uncompressed/Monitor and contents.unc').read_bytes()[56*32:60*32]
@@ -275,6 +287,7 @@ elif args.case == 'normal':
 	else:
 		raise AssertionError('Normal results did not start')
 	step(80)
+	assert_common_art()
 	scene=64+args.act*2+(args.player==2)
 	assert_card(scene);assert_bonus();assert_score()
 	expected=g.s['Map_Got_Tails'] if args.player==2 else g.s['Map_Obj3A']

@@ -257,7 +257,7 @@ def time_warp_game(a):
 		animal_id = struct.unpack_from('>H', rom, s['Card_AnimalPLC']+s['id_MMZ']*2)[0]
 		animal_list = s['ArtLoadCues'] + (struct.unpack_from('>H', rom,
 			s['ArtLoadCues']+animal_id*2)[0] & ~s['PLCKos_IndexFlag'])
-		for base in (act_list, s[f'PLC_LVF{act+1}_Extra'], s['PLC_Explode'], animal_list):
+		for base in (s['PLC_Main'], act_list, s[f'PLC_LVF{act+1}_Extra'], s['PLC_Explode'], animal_list):
 			count = struct.unpack_from('>h', rom, base)[0]+1
 			requests.extend(struct.iter_unpack('>IH', rom[base+2:base+2+count*6]))
 		result = []

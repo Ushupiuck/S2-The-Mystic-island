@@ -404,7 +404,9 @@ Art, mappings and [VRAM lifetimes](Sprites-and-VRAM.md) must agree.
 SMZ act 2's Kemusi load is an example of a differing act list.
 
 Main loads during the title card; Extra loads after terrain. Main reserves
-five of the 16 request slots for shared requests, leaving 11 for its act list.
+seven of the 16 request slots for shared requests, leaving nine for its act list.
+This includes the two title-preloaded HUD/sparkle requests restored when the
+VRAM CLEAR diagnostic is ON, plus common objects and the larger life-art list.
 Extra has 16 slots. Assembly rejects overflow; an empty list has count `-1`.
 Same-act era travel reloads Main and Extra normally, then uses the shared
 post-card tail to queue the act's module list, explosion art and animals even

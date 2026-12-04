@@ -147,10 +147,11 @@ editor pixels against the real runtime art banks. With `--core`,
 `--system-directory` and optional `--pal`, it visits every MMZ1 era plus solo
 Tails in GHZ, checks real seed/head VRAM, verifies all five heads in the linked
 hardware SAT, and activates both time-post directions without changing the
-checkpoint snapshot. The travel scenes verify all 15 Act-1 and 13 Act-2 resident
+checkpoint snapshot. The travel scenes verify all 17 Act-1 and 15 Act-2 resident
 sprite banks after eight cold era entries and twelve complete era reloads.
 Before each transition, fixture writes corrupt the outgoing banks; the actual
-loader must restore primary, Extra, per-act module, explosion and animal art.
+loader must restore shared HUD/sparkles, primary, Extra, per-act module, explosion
+and animal art with VRAM CLEAR ON.
 Those twelve cases preset the final charge update. An additional MMZ2 Present
 scene touches the authored FUTURE post at `$0011,$02E8`, drops onto the wheel at
 `$0170,$02D0`, holds Right through the full charge and verifies Bad Future art
@@ -395,7 +396,7 @@ its subtype/VRAM tables here.
 | Shields, stars and water | `check_player_effects.py`, `check_water_effects.py`, `check_shared_followup.py` | Exact RAM/VRAM sources, regular/lost-ring frames, effect transitions, splashes/countdown cleanup, water DMA sharing/retry/pause, disc, one-way spring and trapdoor contacts, plus carrier/tail alignment |
 | Late effect positions | `check_tunnel_shields.py` | Shared automatic-path math across nine speeds/all signs and both actors; `--previous-rom/--previous-listing` compares all eight full routes, staggered entry and death cancellation. Exactly one update for all 113 slots, final-owner shields/stars and live SMZ2 tunnels; `--stars`, `--player 2`, `--tunnel 2` (horizontal route; default crosses Y wrap) |
 | Lifetime and giant ring | `check_object_lifetimes.py`, `check_giant_ring_entry.py` | Unload/delete, complete conveyor groups and actual giant-ring contact through the last flash frame |
-| Debug unlock and pause | `check_debug_cheat.py` | Native title/sound sequences and optional real button entry; both players, hold/step/resume, A/Start exit and unlock persistence; selectable VRAM CLEAR with Left/Right, selection highlight, ignored playback buttons and the actual status row, level/title/menu persistence, patterned VRAM surviving EHZ2-to-EHZ1 and rotating-stage entry when off and clearing when on, plus console-reset ON defaults |
+| Debug unlock and pause | `check_debug_cheat.py` | Native title/sound sequences and optional real button entry; both players, hold/step/resume, A/Start exit and unlock persistence; selectable VRAM CLEAR with Left/Right, selection highlight, ignored playback buttons and the actual status row, level/title/menu persistence, patterned VRAM surviving EHZ2-to-EHZ1 and rotating-stage entry when off and clearing when on, resident HUD/sparkle pixels restored on level reload, plus console-reset ON defaults |
 | Debug placement and restoration | `check_debug_states.py` | Placement cursor through left- and right-facing springs, HUD and timer rules, and recovery from recoil/death with both Debug modes |
 | Input locks | `check_over_screen_input.py`, `check_drowning_input.py` | Real monitor deaths/drowning, Debug lock/unlock and rendered GAME/TIME OVER V pixels |
 | Imported enemies | `check_palmtree_enemies.py`, `check_caterkiller.py`, `check_kemusi.py` | Both-actor damage, terrain, construction/lifetime, art isolation and actual Debug spawning |
@@ -596,7 +597,7 @@ non-wrapping bottom culling. `--pal` changes region; `--probe` records old failu
 
 | Runner | Useful cases / scope |
 | --- | --- |
-| `check_card_screens.py` | `--case normal`, `--case special`, solo `--player 1`/`2`; actual glyph VRAM/rendering, heading/oval centers, CONTINUE spacing and both portrait poses |
+| `check_card_screens.py` | `--case normal`, `--case special`, solo `--player 1`/`2`; `--vram-clear 0`/`1` selects retention/clear before entry (default ON), with exact resident HUD/sparkle bytes checked on normal entry and results; actual glyph VRAM/rendering, heading/oval centers, CONTINUE spacing and both portrait poses |
 | `check_fast_clear.py` | Controller shoes-monitor to signpost/results/next-act path |
 | `check_special_stage_players.py` | Real menu entry, cloud/transition uploads before display enable, compact Sonic/Tails body/tail, live palette/SAT, four tail directions, Debug modes and goal exit |
 | `check_seventh_emerald.py` | Native seven awards/duplicates/896 selection cases and result positions/blink; `--core` adds real pickups/results with `--player 1`/`2`, `--pickup-count 1` or `--fail` |

@@ -379,6 +379,8 @@ def vram_loads(a):
 	"""Unused patterns survive ordinary/bonus entry unless clearing is enabled."""
 	from check_object_course import boot_level
 	from genesis_test_core import Genesis
+	from import_ehz2_pp_background import nemesis
+	rom = a.rom.read_bytes()
 
 	g = Genesis(a.core, a.rom, a.listing, a.output/'vram-loads', a.pal,
 		system_directory=a.system_directory)
@@ -399,6 +401,11 @@ def vram_loads(a):
 				assert actual == (bytes(len(pattern)) if enabled else pattern), (scene, enabled)
 				assert g.read('f_vramclear') == enabled
 				checks.append(dict(scene=scene, clear=enabled, retained=not enabled))
+			def common_art():
+				for source, bank in (('Nem_HUD', 'ArtTile_HUD'), ('Nem_Sparkles', 'ArtTile_Sparkles')):
+					expected = nemesis(rom[g.s[source]:])
+					actual = bytes(g.vram[(g.s[bank]*32+i)^1] for i in range(len(expected)))
+					assert actual == expected, ('Resident art lost on reload', source, enabled)
 			seed()
 			g.write('Current_ZoneAndAct', g.s['id_EHZ']<<8, 2)
 			g.write('Level_Inactive_flag', 1, 2)
@@ -415,6 +422,7 @@ def vram_loads(a):
 			g.put('v_player2', 'obControl', 0x81)
 			g.run(8)
 			verify('EHZ2 to EHZ1')
+			common_art()
 			g.video.save(g.output/f'ehz-clear-{enabled}.png')
 			seed()
 			g.write('v_gamemode', g.s['BonusStage'], 2)

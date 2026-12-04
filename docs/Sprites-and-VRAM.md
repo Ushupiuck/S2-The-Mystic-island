@@ -65,6 +65,12 @@ entry. `f_vramclear` occupies the former final Main-RAM alignment byte and
 survives scene/title changes. Console reset restores ON; no additional RAM is
 allocated.
 
+The full diagnostic clear also erases the title-preloaded HUD and ring-sparkle
+patterns. Level entry requeues `PLC_Main` when clearing is ON, including era
+reloads; OFF retains that preload. Static labels and sparkles must be resident
+before gameplay, since the HUD's number updates do not rebuild them. Normal
+results reuse these HUD labels. The primary queue budget includes this reload.
+
 ## Mapping and rendering ABI
 
 Ordinary mappings use a word piece count followed by six-byte pieces:

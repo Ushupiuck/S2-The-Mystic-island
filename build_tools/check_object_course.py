@@ -11,13 +11,15 @@ import json
 from genesis_test_core import Genesis
 
 
-def boot_level(g,item=10,player=0,zone=None,act=0,timezone=0):
+def boot_level(g,item=10,player=0,zone=None,act=0,timezone=0,vram_clear=None):
 	for _ in range(1800):
 		if g.read('v_vbla_routine',2)==g.s['Vint_Title'] and g.read('v_generictimer',2)==375:
 			break
 		g.run()
 	else:
 		raise AssertionError('Title did not start')
+	if vram_clear is not None:
+		g.write('f_vramclear',vram_clear)
 	g.write('f_levselcheat',1)
 	g.buttons={3};g.run(2);g.buttons=set();g.run(90 if 'LevelSelect_Names' in g.s else 5)
 	g.write('Player_mode',player,2)

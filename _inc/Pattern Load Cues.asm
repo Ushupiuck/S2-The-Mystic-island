@@ -258,7 +258,7 @@ ArtLoadCues_End:
 		endif
 ; ---------------------------------------------------------------------------
 ; PATTERN LOAD REQUEST LIST
-; Standard 1 - loaded for every level
+; Standard 1 - title preload; restored on level entry after a diagnostic clear
 ; ---------------------------------------------------------------------------
 PLC_Main:	dc.w ((PLC_Main_End-PLC_Main)/6)-1
 		plcm	Nem_HUD,	ArtTile_HUD
@@ -408,7 +408,7 @@ PLC_SpeStResult_End:
 ; Act lists: Main loads during the title card, Extra after terrain.
 ; Every act has its own entries; edit its plcm lines directly.
 ; ---------------------------------------------------------------------------
-ActPLC_Main_Reserve equ (PLC_Main2_End-PLC_Main2-2)/6+(PLC_LivesTails_End-PLC_LivesTails-2)/6
+ActPLC_Main_Reserve equ (PLC_Main_End-PLC_Main-2)/6+(PLC_Main2_End-PLC_Main2-2)/6+(PLC_LivesTails_End-PLC_LivesTails-2)/6
 
 ; ---------------------------------------------------------------------------
 ; PATTERN LOAD REQUEST LISTS

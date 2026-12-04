@@ -2420,11 +2420,16 @@ Level_NoMusicFade:
 		bsr.w	Pal_FadeToBlack
 		bsr.w	ResetMusicTempo
 		bsr.w	ClearPLC
+		disable_ints
 		bsr.w	Debug_ClearVRAM
+		tst.b	(f_vramclear).w
+		beq.s	.retain_common
+		moveq	#plcid_Main,d0		; HUD/sparkles normally survive from the title screen
+		bsr.w	LoadPLC
+.retain_common:
 		bset	#7,(v_gamemode).w	; GameModeFlag_TitleCard
 		tst.w	(f_demo).w	; are we on an ending demo?
 		bmi.s	Level_ClrRam	; if so, branch
-		disable_ints
 		bsr.w	LoadLevelPrimaryPLC
 
 loc_3BB0:
