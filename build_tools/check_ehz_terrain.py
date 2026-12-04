@@ -305,6 +305,7 @@ def main():
 				wall_runs.append(walls(g,act,args.rom.read_bytes(),args.output))
 	# Re-enter Act 1 directly from Act 2, without a VDP reset between them.
 	g.restore(base)
+	g.write('f_vramclear', 0)
 	lo = g.s['ArtTile_EHZ_Common_End']*32
 	hi = g.s['ArtTile_Art_Flowers1']*32
 	previous_art = bytes(g.vram[lo:hi])

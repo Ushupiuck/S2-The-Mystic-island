@@ -7,10 +7,9 @@ data and goals; they remain level-design templates.
 
 On SOUND TEST, play `01`, `03`, `05`, `07` to unlock Debug with the ring jingle.
 See [Debug controls](Objects.md#debug) for level-entry activation.
-Play `0C`, `00`, `0D`, `0E` (C0DE) to toggle diagnostic VRAM clearing. The menu
-shows `VRAM CLEAR ON/OFF`; the ring jingle confirms either change. It defaults
-off, works independently of Debug, and persists through level, era, special-stage
-and title/menu changes until toggled again or the console resets.
+Select `VRAM CLEAR` and press Left or Right to switch `ON/OFF`. It defaults
+ON for development and persists through level, era, special-stage and title/menu
+changes until changed again. Console reset restores ON.
 [Sprites and VRAM](Sprites-and-VRAM.md#scene-entry-pattern-retention) defines its scope.
 
 | ID | Name | Current content |

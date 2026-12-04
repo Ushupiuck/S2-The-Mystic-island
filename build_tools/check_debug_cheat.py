@@ -122,27 +122,30 @@ def native_pause(rom,listing):
 	return checks
 
 
-def native_vram_code(rom, listing):
+def native_vram_option(rom, listing):
 	m = Native(rom, listing)
-	# The core scenes check the actual status row; isolate recognition here.
 	m.cpu.mem_write(m.s['LevelSelect_TextLoad'], b'\x4e\x75')
-	code = (0xC, 0, 0xD, 0xE)
-	cases = ((code, 1, 0), (code*2, 0, 0), ((0xC,)+code, 1, 0),
-		((0xC, 0, 0xC, 0, 0xD, 0xE), 1, 0), ((0xC, 0, 0xD, 0xF), 0, 0),
-		((0x10C, 0, 0xD, 0xE), 0, 0), ((0xC, 0x100, 0xD, 0xE), 0, 0),
-		((0xC, 0, 0x10D, 0xE), 0, 0), ((0xC, 0, 0xD, 0x10E), 0, 0),
-		((1, 3)+code, 1, 0), ((0xC, 0, 1, 3, 5, 7), 0, 1),
-		((1, 3, 5, 7)+code, 1, 1))
-	for sequence, clear, debug in cases:
-		m.start()
-		m.write('f_levselcheat', 1)
-		for sound in sequence:
-			m.write('v_levselsound', sound, 2)
-			m.act('LevelSelect_PlaySound')
-		assert m.read('f_vramclear') == clear, sequence
-		assert m.read('f_debugcheat') == debug and m.read('f_slomocheat') == debug, sequence
-		assert m.read('f_levselcheat') == 1, sequence
-	return dict(sequences=len(cases), toggles_both_ways=True, independent_debug_code=True)
+	cases = 0
+	for page in (0, 0x100):
+		for enabled in (0, 1):
+			for button in ('L', 'R'):
+				m.start()
+				m.write('v_levselitem', page+m.s['LevelSelect_VRAMItem'], 2)
+				m.write('f_vramclear', enabled)
+				m.write('v_jpadpress1', m.s['btn'+button])
+				m.act('LevelSelect_Controls')
+				assert m.read('f_vramclear') == enabled^1
+				assert m.read('v_levselitem', 2) == page+m.s['LevelSelect_VRAMItem']
+				assert not m.read('f_debugcheat') and not m.read('f_slomocheat')
+				cases += 1
+	# C0DE is an ordinary sound sequence again.
+	m.start()
+	m.write('f_vramclear', 1)
+	for sound in (0xC, 0, 0xD, 0xE):
+		m.write('v_levselsound', sound, 2)
+		m.act('LevelSelect_PlaySound')
+	assert m.read('f_vramclear') == 1 and not m.read('f_debugcheat')
+	return dict(direction_cases=cases, independent_debug_code=True, former_code_inert=True)
 
 
 def runtime(a):
@@ -216,14 +219,13 @@ def runtime(a):
 		raise AssertionError(('Could not select sound', sound))
 
 	rom = a.rom.read_bytes()
-	for playback in (B, C, START):
-		g.restore(menu)
-		press(UP)
-		assert not g.read('f_vramclear')
-		for enabled in (1, 0):
-			for sound in (0xC, 0, 0xD, 0xE):
-				select(sound)
-				press(playback)
+	g.restore(menu)
+	assert g.read('f_vramclear') == 1
+	press(UP)
+	assert g.read('v_levselitem', 2) == g.s['LevelSelect_VRAMItem']
+	for direction in (LEFT, RIGHT):
+		for enabled in (0, 1):
+			press(direction)
 			assert g.read('f_vramclear') == enabled and not g.read('f_debugcheat')
 			label = 'LevelSelect_VRAMOn' if enabled else 'LevelSelect_VRAMOff'
 			at = g.s[label]
@@ -231,15 +233,25 @@ def runtime(a):
 			base = g.s['vram_fg']+26*128+2
 			actual = [int.from_bytes(bytes(g.vram[(base+i*2+j)^1] for j in range(2)), 'big')
 				for i in range(len(expected))]
-			assert actual == list(expected), ('VRAM status row', enabled, actual)
+			assert actual == [tile|0x6000 for tile in expected], ('VRAM option row', enabled, actual)
 			g.video.save(a.output/'runtime'/f'vram-clear-{enabled}.png')
-			if playback == B and enabled:
-				clear_menu = g.save()
-
+	for button in (A, B, C, START):
+		press(button)
+		assert g.read('f_vramclear') and not g.read('Player_mode', 2)
+		assert g.read('v_levselitem', 2) == g.s['LevelSelect_VRAMItem']
+	g.buttons = {RIGHT}
+	step(30)
+	g.buttons = set()
+	step(3)
+	assert not g.read('f_vramclear'), 'Held direction toggled repeatedly'
+	press(LEFT)
+	clear_menu = g.save()
 	g.restore(clear_menu)
+	press(UP)
 	for sound in (1, 3, 5, 7):
 		select(sound)
 		press(B)
+	press(DOWN)
 	press(DOWN)
 	press(START)
 	for _ in range(800):
@@ -261,6 +273,7 @@ def runtime(a):
 	for playback in (B, C, START):
 		g.restore(menu)
 		press(UP)
+		press(UP)
 		for i, sound in enumerate((1, 3, 5, 7)):
 			select(sound)
 			step(8)
@@ -271,6 +284,7 @@ def runtime(a):
 		assert not g.read('v_debugcheat_count')
 	# Holding playback is one request; changing page keeps the partial code.
 	g.restore(menu)
+	press(UP)
 	press(UP)
 	select(1)
 	g.buttons = {B}
@@ -297,9 +311,11 @@ def runtime(a):
 			press(C)
 		assert g.read('Player_mode', 2) == player
 		press(UP)
+		press(UP)
 		for sound in (1, 3, 5, 7):
 			select(sound)
 			press(B)
+		press(DOWN)
 		press(DOWN)
 		g.buttons = {A, START}
 		for _ in range(800):
@@ -330,7 +346,7 @@ def runtime(a):
 		players.append(player)
 	# The rotating S1 stage keeps its existing fade/results exit. Its pause
 	# controls must still unlock with the same code, without requiring A entry.
-	press(START);step(110);press(UP);press(UP)
+	press(START);step(110);press(UP);press(UP);press(UP)
 	assert (g.read('v_levselitem',2)&255)==g.s['LevelSelect_BonusItem']
 	g.buttons={START}
 	for _ in range(1000):
@@ -356,7 +372,7 @@ def runtime(a):
 	g.close()
 	return dict(controller_playback_buttons=3, held_button_single_request=True,
 		cross_page_sequence=True, direct_debug_level_entry=players,pause_controls=pause_cases,
-		vram_toggle_buttons=3, vram_status_row=True)
+		vram_toggle_directions=2, vram_status_row=True)
 
 
 def vram_loads(a):
@@ -414,8 +430,8 @@ def vram_loads(a):
 			g.video.save(g.output/f'rotating-stage-clear-{enabled}.png')
 		g.core.retro_reset()
 		boot_level(g, zone=g.s['id_EHZ'])
-		assert not g.read('f_vramclear'), 'Reset did not restore the default'
-		checks.append(dict(scene='console reset', clear=0))
+		assert g.read('f_vramclear') == 1, 'Reset did not restore the ON default'
+		checks.append(dict(scene='console reset', clear=1))
 		return checks
 	finally:
 		g.close()
@@ -431,7 +447,7 @@ def main():
 	p.add_argument('--output', type=Path, required=True)
 	a = p.parse_args()
 	a.output.mkdir(parents=True, exist_ok=True)
-	report = dict(native=native(a.rom, a.listing), vram_code=native_vram_code(a.rom, a.listing))
+	report = dict(native=native(a.rom, a.listing), vram_option=native_vram_option(a.rom, a.listing))
 	if a.core:
 		report['runtime'] = runtime(a)
 		report['vram_loads'] = vram_loads(a)

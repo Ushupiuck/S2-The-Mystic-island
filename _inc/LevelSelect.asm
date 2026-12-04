@@ -1,9 +1,9 @@
 ; S3&K option-screen art/text, two pages of eight four-act zones.
-; v_levselitem: bit 8 = page; low byte = 32 acts, NEXT/PREV, bonus, sound.
+; v_levselitem: bit 8 = page; low byte = 32 acts, NEXT/PREV, bonus, sound, VRAM clear.
 LevelSelect_PageItem = 32
 LevelSelect_BonusItem = 33
 LevelSelect_SoundItem = 34
-LevelSelect_VRAMCodeBit = 7
+LevelSelect_VRAMItem = 35
 
 LevelSelect_Init:
 		bsr.w	Pal_FadeToBlack
@@ -58,7 +58,9 @@ LevelSelect_Loop:
 		move.w	(v_levselitem).w,d0
 		andi.w	#$FF,d0
 		cmpi.w	#LevelSelect_SoundItem,d0
-		beq.s	.sound
+		beq.w	.sound
+		cmpi.w	#LevelSelect_VRAMItem,d0
+		beq.w	LevelSelect_Loop
 		cmpi.w	#LevelSelect_PageItem,d0
 		beq.s	.page
 		btst	#bitC,d1
@@ -112,8 +114,7 @@ LevelSelect_Loop:
 		move.l	#5000,(v_scorelife).w
 		rts
 
-; Play requests advance either sound code. The shared progress byte's high
-; bit selects VRAM clearing; both explicit four-word sequences restart cleanly.
+; Play requests, rather than cursor changes, advance the Debug unlock code.
 LevelSelect_PlaySound:
 		move.w	(v_levselsound).w,d0
 		jsr	(PlaySound_Special).l
@@ -121,54 +122,27 @@ LevelSelect_PlaySound:
 		move.b	(v_debugcheat_count).w,d0
 		move.w	(v_levselsound).w,d1
 		lea	LevelSelect_DebugCode(pc),a0
-		bclr	#LevelSelect_VRAMCodeBit,d0
-		beq.s	.code_ready
-		lea	LevelSelect_VRAMCode(pc),a0
-.code_ready:
 		add.w	d0,d0
 		cmp.w	(a0,d0.w),d1
 		bne.s	.restart
 		addq.b	#1,(v_debugcheat_count).w
-		addq.w	#2,d0
-		cmpi.w	#LevelSelect_DebugCode_End-LevelSelect_DebugCode,d0
+		cmpi.b	#(LevelSelect_DebugCode_End-LevelSelect_DebugCode)/2,(v_debugcheat_count).w
 		bne.s	.return
-		move.b	(v_debugcheat_count).w,d0
 		clr.b	(v_debugcheat_count).w
-		tst.b	d0
-		bmi.s	.vram
 		move.b	#1,(f_slomocheat).w	; Debug also unlocks the pause controls
 		move.b	#1,(f_debugcheat).w
-		bra.s	.confirm
-.vram:
-		eori.b	#1,(f_vramclear).w
-		move.w	sr,-(sp)
-		disable_ints
-		bsr.w	LevelSelect_TextLoad
-		move.w	(sp)+,sr
-.confirm:
 		move.w	#SndID_Ring,d0
 		jmp	(PlaySound_Special).l
 .restart:
 		clr.b	(v_debugcheat_count).w
 		cmp.w	LevelSelect_DebugCode(pc),d1	; the first sound starts another attempt
-		beq.s	.debug_start
-		cmp.w	LevelSelect_VRAMCode(pc),d1
 		bne.s	.return
-		move.b	#(1<<LevelSelect_VRAMCodeBit)|1,(v_debugcheat_count).w
-		rts
-.debug_start:
 		addq.b	#1,(v_debugcheat_count).w
 .return:
 		rts
 LevelSelect_DebugCode:
 		dc.w	1,3,5,7
 LevelSelect_DebugCode_End:
-LevelSelect_VRAMCode:
-		dc.w	$0C,$00,$0D,$0E	; C0DE: toggle scene-entry VRAM clearing
-LevelSelect_VRAMCode_End:
-	if LevelSelect_VRAMCode_End-LevelSelect_VRAMCode<>LevelSelect_DebugCode_End-LevelSelect_DebugCode
-		fatal "Sound-test codes must have the same number of words"
-	endif
 		even
 
 LevelSelect_Controls:
@@ -188,11 +162,11 @@ LevelSelect_Controls:
 		beq.s	.down
 		subq.b	#1,d0
 		bcc.s	.store
-		moveq	#LevelSelect_SoundItem,d0
+		moveq	#LevelSelect_VRAMItem,d0
 		bra.s	.store
 .down:
 		addq.b	#1,d0
-		cmpi.b	#LevelSelect_SoundItem+1,d0
+		cmpi.b	#LevelSelect_VRAMItem+1,d0
 		blo.s	.store
 		moveq	#0,d0
 .store:
@@ -206,9 +180,14 @@ LevelSelect_Controls:
 		beq.s	.sound
 		andi.b	#btnL+btnR,d1
 		beq.s	.return
+		cmpi.w	#LevelSelect_VRAMItem,d0
+		beq.s	.vram
 		cmpi.w	#LevelSelect_PageItem,d0
 		bhs.s	.return
 		eori.b	#16,(v_levselitem+1).w
+		bra.w	LevelSelect_TextLoad
+.vram:
+		eori.b	#1,(f_vramclear).w
 		bra.w	LevelSelect_TextLoad
 .sound:
 		andi.b	#btnL+btnR+btnA,d1
@@ -250,13 +229,6 @@ LevelSelect_TextLoad:
 		lea	LevelSelect_Heading(pc),a1
 		lea	(a4),a2
 		moveq	#0,d3
-		bsr.w	LevelSelect_WriteString
-		lea	LevelSelect_VRAMOff(pc),a1
-		tst.b	(f_vramclear).w
-		beq.s	.vram_status
-		lea	LevelSelect_VRAMOn(pc),a1
-.vram_status:
-		lea	26*80+2(a4),a2
 		bsr.w	LevelSelect_WriteString
 		moveq	#0,d6
 		move.b	(v_levselitem).w,d6
@@ -341,6 +313,14 @@ LevelSelect_TextLoad:
 		bsr.w	LevelSelect_Hex
 		move.w	d1,d0
 		bsr.w	LevelSelect_Hex
+		lea	LevelSelect_VRAMOff(pc),a1
+		tst.b	(f_vramclear).w
+		beq.s	.vram_status
+		lea	LevelSelect_VRAMOn(pc),a1
+.vram_status:
+		lea	26*80+2(a4),a2
+		moveq	#LevelSelect_VRAMItem,d2
+		bsr.w	.option
 		lea	LevelSelect_Characters(pc),a1
 		move.w	(Player_mode).w,d0
 		andi.w	#3,d0

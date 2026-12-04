@@ -53,16 +53,17 @@ Nemesis decoder because the runtime codec now executes on CD.
 
 ## Scene-entry pattern retention
 
-Ordinary level reloads and rotating-stage entry retain unused VRAM patterns.
-New terrain, PLCs and dynamic uploads overwrite their declared ranges. Plane
-maps, sprite-table links and scroll state still initialize for each scene;
-the hardware startup also performs its initial full VRAM clear.
+The [Level Select VRAM CLEAR option](Levels.md) defaults ON for development.
+Left/Right switches between clearing the scene's VRAM before fresh art loads
+and retaining unused patterns. New terrain, PLCs and dynamic uploads overwrite
+their declared ranges in either mode. Plane maps, sprite-table links and scroll
+state still initialize for each scene; hardware startup also performs its
+initial full VRAM clear.
 
-The [Sound Test toggle](Levels.md) enables a full development clear before
-scene art loads, including same-act era reloads. `f_vramclear` defaults to zero,
-occupies the former final Main-RAM alignment byte, and survives scene changes.
-The sound-code recognizer shares `v_debugcheat_count`: its high bit selects the
-VRAM code and its low bits hold progress. Neither change grows the RAM map.
+The option applies to ordinary levels, same-act era reloads and rotating-stage
+entry. `f_vramclear` occupies the former final Main-RAM alignment byte and
+survives scene/title changes. Console reset restores ON; no additional RAM is
+allocated.
 
 ## Mapping and rendering ABI
 

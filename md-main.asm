@@ -228,6 +228,7 @@ GameProgram:
 		move.w	#bytesToLcnt(v_end-v_start),d6
 -		move.l	d7,(a6)+
 		dbf	d6,-
+		move.b	#1,(f_vramclear).w	; development default; retained until menu toggle/reset
 		move.b	(HW_Version).l,d0
 		andi.b	#$C0,d0
 		move.b	d0,(v_megadrive).w
