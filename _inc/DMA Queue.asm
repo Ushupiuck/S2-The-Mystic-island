@@ -385,16 +385,9 @@ ProcessDMAQueue:
 	endm
 
 .jump0:
+ProcessDMAQueue_Done:
 	ResetDMAQueue
-; Raw PLC source tags are $40-$7F, or $20 after the last batch is queued.
-; Nemesis uses $00; KosM+ uses $80-$FF. Only raw PLCs need this flag cleared.
-; Clear source bit 0 after the DMA queue has been processed.
-PLC_RawDMAComplete:
-	tst.b	(v_plc_buffer).w
-	ble.s	.return
-	bclr	#0,(v_plc_buffer+3).w
-.return:
-	rts
+	bra.w	PLC_RawDMAComplete
 ; End of function ProcessDMAQueue
 ; ===========================================================================
 
@@ -484,6 +477,5 @@ ProcessDMAQueue_WordRAM:
 	move.l	d2,(a5)
 	bra.w	.next
 .done:
-	ResetDMAQueue
 	movem.l	(sp)+,d0-d3/a0/a2
-	bra.w	PLC_RawDMAComplete
+	bra.w	ProcessDMAQueue_Done

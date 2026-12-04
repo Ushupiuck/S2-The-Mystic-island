@@ -1005,70 +1005,15 @@ RunPLC_RawArt:
 		movem.l	(sp)+,d1-d5/a1
 		rts
 
-; Raw entries retain their six-byte queue slot until the actual DMA drains.
-; The source low bit is free because cartridge art is word-aligned. The DMA
-; drain clears it; the final marker then lets the foreground retire the cue.
-; Chunk large requests to the ordinary gameplay PLC tile budget.
-RunPLC_RawArt:
-		btst	#0,(v_plc_buffer+3).w
-		bne.w	ProcessDPLC_Done
-		btst	#PLCRaw_TagBit,(v_plc_buffer).w
-		bne.s	.submit
-		bsr.w	ProcessDPLC_Pop
-		bra.w	RunPLC_RAM
-.submit:
-		movem.l	d1-d5/a1,-(sp)
-		move.w	sr,-(sp)
-		disable_ints
-		; The DMA routine can truncate a boundary-split upload with one slot.
-		; Reserve both possible entries under the same IRQ mask as publication.
-		cmpi.w	#VDP_Command_Buffer_Slot-2*DMAEntry.len,(VDP_Command_Buffer_Slot).w
-		bhi.w	.restore
-		moveq	#0,d3
-		move.b	(v_plc_buffer).w,d3
-		andi.w	#$3F,d3
-		lsl.w	#5,d3
-		move.w	(v_plc_buffer+4).w,d2
-		move.w	d2,d0
-		andi.w	#$1F,d0
-		or.w	d0,d3
-		addq.w	#1,d3
-		andi.w	#$FFE0,d2
-		move.w	d3,d4
-		cmpi.w	#MCD_PLCTilesLevel,d3
-		bls.s	.count
-		moveq	#MCD_PLCTilesLevel,d3
-.count:
-		sub.w	d3,d4		; remaining tiles after this batch
-		move.w	d3,d5
-		lsl.w	#4,d3		; DMA length in words
-		move.l	(v_plc_buffer).w,d1
-		andi.l	#$FFFFFF,d1
-		bsr.w	QueueDMATransfer
-		tst.w	d4
-		beq.s	.final
-		lsl.w	#5,d5		; advance both byte addresses
-		moveq	#0,d0
-		move.w	d5,d0
-		add.l	d0,(v_plc_buffer).w
-		add.w	d5,(v_plc_buffer+4).w
-		andi.w	#$FFE0,(v_plc_buffer+4).w
-		subq.w	#1,d4
-		move.w	d4,d0
-		lsr.w	#5,d0
-		ori.b	#PLCRaw_Tag,d0
-		move.b	d0,(v_plc_buffer).w
-		andi.w	#$1F,d4
-		or.w	d4,(v_plc_buffer+4).w
-		bra.s	.pending
-.final:
-		move.b	#PLCRaw_Final,(v_plc_buffer).w
-.pending:
-		bset	#0,(v_plc_buffer+3).w
-.restore:
-		move.w	(sp)+,sr
-		movem.l	(sp)+,d1-d5/a1
-		rts
+; Raw PLC source tags are $40-$7F, or $20 after the last batch is queued.
+; Nemesis uses $00; KosM+ uses $80-$FF. Only raw PLCs need this flag cleared.
+; Clear source bit 0 after the DMA queue has been processed.
+PLC_RawDMAComplete:
+	tst.b	(v_plc_buffer).w
+	ble.s	.return
+	bclr	#0,(v_plc_buffer+3).w
+.return:
+	rts
 
 ; Tagged KosM requests retain their staging entry until the module DMA has
 ; passed a VBlank. Existing callers can still wait on v_plc_buffer. No decoder
