@@ -180,7 +180,7 @@ class Genesis:
 				('Ring', ('Ring_Animate', 'Ring_Collect', 'Ring_Sparkle')),
 				('Monitor', ('Monitor_Active', 'Monitor_Break', 'Monitor_Broken', 'Monitor_ShellAndIcon',
 					'Monitor_DrawShell', 'Monitor_Carried', 'Monitor_Retired')),
-				('CollisionSwitcher', ('CollisionSwitcher_Run', 'CollisionSwitcher_Line', 'CollisionSwitcher_Revolve')),
+				('CollisionSwitcher', ('CollisionSwitcher_Line', 'CollisionSwitcher_Revolve')),
 				('Obj79', ('Checkpoint_Main','Checkpoint_WaitBall','Checkpoint_Active','Pole_Active','TimePole_Main','TimePole_Spin')),
 				('LostRings', ('LostRing_Move', 'LostRing_Collect')),
 				('TwistingPathway', ('TwistingPathway_Main', 'TwistingPathway_Cage')),

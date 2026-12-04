@@ -9,6 +9,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using SonicRetro.SonLVL.API;
+using ByteConverter = SonicRetro.SonLVL.API.ByteConverter;
 
 class CheckSonLVLObjects
 {
@@ -138,8 +139,24 @@ class CheckSonLVLObjects
 	{
 		var entry = NewEntry(0x0A, 0xE9, true);
 		ObjectDefinition definition = LevelData.ObjTypes[0x0A];
-		int expected = definition.CustomProperties.Any(p => p.Name == "Appearance") ? 9 : 7;
+		int expected = definition.CustomProperties.Any(p => p.Name == "Appearance") ? 8 : 7;
 		if (definition.CustomProperties.Length != expected) Fail("Switcher settings did not load.");
+		if (expected == 8)
+		{
+			var appearance = definition.CustomProperties.Single(p => p.Name == "Appearance");
+			for (int low = 0; low < 256; low++)
+			{
+				var variant = NewEntry(0x0A, (ushort)low);
+				appearance.SetValue(variant, 1);
+				if (ByteConverter.ToUInt16(variant.GetBytes(), 6) != (0x8000 | low)) Fail("MMZ appearance overwrote the low byte.");
+				Sprite assembly = definition.GetSprite(variant);
+				if (assembly.Width != 80 || assembly.Height != 192) Fail("MMZ preview omitted a plate or rail.");
+				definition.CustomProperties.Single(p => p.Name == "Ground only").SetValue(variant, (low >> 7) ^ 1);
+				if (ByteConverter.ToUInt16(variant.GetBytes(), 6) != (0x8000 | (low ^ 0x80))) Fail("Low-byte edit removed the MMZ flag.");
+				appearance.SetValue(variant, 0);
+				if (ByteConverter.ToUInt16(variant.GetBytes(), 6) != (low ^ 0x80)) Fail("Invisible appearance overwrote shared settings.");
+			}
+		}
 		definition.CustomProperties.Single(p => p.Name == "Direction").SetValue(entry, 1);
 		if (entry.SubType != 0xED || !entry.XFlip) Fail("Switcher direction overwrote unrelated flags.");
 		definition.CustomProperties.Single(p => p.Name == "Ground only").SetValue(entry, 0);

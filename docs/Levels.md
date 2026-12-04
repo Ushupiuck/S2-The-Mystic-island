@@ -91,7 +91,8 @@ remain selectable for development but are outside normal progression.
 
 Zone `$0F` Acts 1 and 2 select independent Present/Past/Good Future/Bad Future art,
 blocks, chunks, layouts, palettes and collision indexes. The source is
-scddisasm's `test` revision `791253ba1922d7c4142a40975860d1b3bb37b9f7`.
+[Ushupiuck/scddisasm `test-1`](https://github.com/Ushupiuck/scddisasm/tree/test-1),
+revision `791253ba1922d7c4142a40975860d1b3bb37b9f7`.
 `python build_tools/import_metallic_madness.py --source /path/to/scddisasm`
 imports those sources; `--check` verifies regeneration without writing.
 Ordinary builds preserve the editable `.unc` assets. An explicit import regenerates them.
@@ -950,7 +951,7 @@ Act 2 still disables smoke uploads to protect Kemusi's resident art.
 | sonicretro/s1disasm | `2c51d46a0b0682133834db2093292d41da872ecf` (REV01) | SBZ geometry/art/objects and S1 arrangements |
 | sonicretro/skdisasm | `73de97c6b55055bcb8089c1d55d006b02136f163` | S3/S3&K collision and player response, effects, springs, loading and menus |
 | sonicretro/scddisasm | `f8cf3f0af7bf419d18182ba98554f09307ad3cc6` | Wheel and PP enemies |
-| sonicretro/scddisasm | `791253ba1922d7c4142a40975860d1b3bb37b9f7` (test) | MM propeller, shared collision tables and SSZ path-swap reference |
+| Ushupiuck/scddisasm | `791253ba1922d7c4142a40975860d1b3bb37b9f7` (test-1) | MM propeller, shared collision tables and SSZ path-swap reference |
 | sonicretro/s2disasm | `15e9fd52a65318bec3d5e746ce48dba6db6910db` | EHZ boss and Tails HUD-name source |
 | sonicretro/s1disasm | `15dfa3a6ee4c53aeb482233e493755c84b4f3479` | Collision-table and contact-routine reference |
 | sonicretro/s2disasm | `4ef457c18fc4902396c43ab06fabc119ac6ecb64` | Collision-table and contact-routine reference |

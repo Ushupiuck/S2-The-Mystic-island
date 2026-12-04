@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Import both Metallic Madness acts' four terrain eras and resident art banks.
 
-Read-only source: sonicretro/scddisasm 791253ba1922d7c4142a40975860d1b3bb37b9f7.
+Read-only source: Ushupiuck/scddisasm test-1, 791253ba1922d7c4142a40975860d1b3bb37b9f7.
 Every 256px source chunk retains all four 128px quadrants, including unplaced
 and duplicate pieces. Sixteen exact CD collision profiles fill unused shared
 slots. Act 2 uses the shared $69 ramp, including its standard angle.
@@ -495,7 +495,7 @@ def placements(source, act):
 		'TubeDoorObject': 0x30, 'SwitchObject': 0xAF, 'SpinDiscObject': 0xA1}
 	owned = (set(ids.values()) - {0x0A, 0x15}) | {0x12}
 	rows = [row for row in decode((ROOT/path).read_bytes()) if row[2] not in owned
-		and (row[2] != 0x0A or row[4] & 0x300 != 0x300)
+		and (row[2] != 0x0A or not row[4] & 0x8000)
 		# Own the imported stationary frame-0 spikes, including legacy layouts.
 		and (row[2] != 0x15 or row[4] not in (0, 0x1000, 0x1800, 0xE0, 0x10E0, 0x18E0))]
 	index = re.findall(r'^\s*dc\.l\s+(\w+)',
@@ -642,7 +642,7 @@ def placements(source, act):
 			elif family == 'RevolveDoorObject':
 				assert act == 2 and (y & 0xFFF) >= 88
 				y -= 88  # source anchors the bottom cap
-				sub = 0x300
+				sub = 0x8030  # shared switch: left secondary/low, right primary/high
 		rows.append((x, y, ids[family], eras & 0xE0, sub))
 		counts[family] += 1
 	outputs = {path: encode(sorted(rows, key=lambda row: row[0]))}

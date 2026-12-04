@@ -213,8 +213,12 @@ compares all authored source-quadrant pixels and both collision paths, then
 executes the real Act-2 headers, parallax providers and palette/tile animation.
 Both MMZ runners also decode the linked terrain archives, require exact equality
 with the editable sheets and reject any span crossing the object-art boundary.
-It checks the revolving door on both axes, including independent occupancy,
-opposed exits, grounded-only exits, absent actors and the complete turn.
+It checks the shared invisible/MMZ switch settings across all 256 low bytes,
+both actors and destination sides (2,048 cases). Native turns cover both axes,
+facings, collision paths and normal/miniature bodies, plus opposed riders,
+allocation/DMA backpressure and unload/recycled-helper cleanup. The composite
+maps must retain both source plates 176 pixels apart. SonLVL edits must preserve
+`$8000` independently of every low-byte setting and preview the full assembly.
 `--core CORE --system-directory BIOS` adds 24 actual era/camera scenes;
 `--pal` selects PAL. Bad Future's full 621-tile bank must remain contiguous.
 These are positioned terrain fixtures, not a complete playthrough.

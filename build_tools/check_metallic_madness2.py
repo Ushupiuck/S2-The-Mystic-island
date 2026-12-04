@@ -202,56 +202,46 @@ def vertical_doors(n):
 
 
 def revolving_doors(n):
-	actors = ('v_player', 'v_player2')
-	door = n.s['v_lvlobjspace']
-	x, y = 512, 512
-	for axis in (0, 4):
-		n.start()
-		n.write('Camera_X_pos_coarse_back', 256, 2)
-		n.put(door, 'layout_id', 0x0A)
-		n.put(door, 'obX', x, 2)
-		n.put(door, 'obY', y, 2)
-		n.put(door, 'obSubtype', n.s['PathSwitch_Door'] | 0x28 | axis)
-
-		def update(offsets):
-			for actor, offset in zip(actors, offsets):
-				n.put(actor, 'obX', x + (0 if axis else offset), 2)
-				n.put(actor, 'obY', y + (offset if axis else 0), 2)
-			n.act(n.get(door, 'code'), door)
-
-		update((-20, 20))
-		assert n.get(door, 'obMap', 4) == n.s['Map_MMZ_RevolveDoor']
-		assert n.get(door, 'obGfx', 2) == n.s['ArtTile_MMZ_Atlas']
-		update((-1, 1))
-		assert n.get(door, 'switch_inside') == 0xC0
-		assert n.get(door, 'obFrame') == (1 if axis else 2)
-		assert n.get(door, 'obRender') & 1 == (0 if axis else 1)
-		update((20, 1))
-		assert n.get(door, 'switch_inside') == 0x40
-		assert [n.get(actor, 'obTopSolidBit', 2) for actor in actors] == [0x0E0F, 0x0C0D]
-		update((20, -20))
-		assert n.get(door, 'switch_inside') == 0
-		assert [n.get(actor, 'obGfx', 2) >> 15 for actor in actors] == [1, 0]
-
-		update((0, 0))
-		n.put(door, 'obSubtype', n.get(door, 'obSubtype') | 0x80)
-		n.put(actors[0], 'obStatus', 2)
-		n.put(actors[1], 'code', 0)
-		update((-20, 20))
-		assert n.get(door, 'switch_inside') == 0
-		assert [n.get(actor, 'obTopSolidBit', 2) for actor in actors] == [0x0E0F, 0x0C0D]
-		for _ in range(16):
-			update((-20, 20))
-		assert n.get(door, 'obFrame') == (0 if axis else 2)
-		assert not n.get(door, 'obRender') & 1
+	"""All low-byte settings select the same paths/priorities in either variant."""
+	from native_test_core import UC_M68K_REG_A1, UC_M68K_REG_D0, UC_M68K_REG_D1, UC_M68K_REG_D6
+	s, root = n.s, n.s['v_lvlobjspace']
+	n.start()
+	n.put(root, 'obX', 512, 2)
+	n.put(root, 'obY', 512, 2)
+	for settings in range(256):
+		for actor, bit in (('v_player', 7), ('v_player2', 6)):
+			for positive in (False, True):
+				path_bit, priority_bit = ((3, 5) if positive else (4, 6))
+				expected_path = 0x0C0D+((settings >> path_bit) & 1)*0x202
+				expected_gfx = 0x2345 | (((settings >> priority_bit) & 1) << 15)
+				for metal in (False, True):
+					n.put(root, 'obSubtype', settings | (s['PathSwitch_Door'] if metal else 0))
+					n.put(root, 'switch_riders', 1 << bit)
+					n.put(actor, 'obTopSolidBit', 0x0E0F, 2)
+					n.put(actor, 'obGfx', 0xA345, 2)
+					n.put(actor, 'obStatus', int(positive))
+					n.put(actor, 'obY', 512+s['PathSwitch_DoorBaseY']+(16 if positive else -16), 2)
+					entry = 'CollisionSwitcher_FinishTurn' if metal else 'CollisionSwitcher_ApplySide'
+					n.act(entry, root, regs={UC_M68K_REG_A1:s[actor], UC_M68K_REG_D6:bit,
+						UC_M68K_REG_D0:settings, UC_M68K_REG_D1:255 if positive else 0,
+						UC_M68K_REG_D7:0x3579006F})
+					assert n.get(actor, 'obTopSolidBit', 2) == expected_path, (settings, actor, positive, metal)
+					assert n.get(actor, 'obGfx', 2) == expected_gfx, (settings, actor, positive, metal)
+					assert n.cpu.reg_read(UC_M68K_REG_D7) == 0x3579006F
 
 
 def revolving_turns(n):
 	"""Board the actual half-turn with either actor, path, facing and body size."""
 	from itertools import product
 	s, root = n.s, n.s['v_lvlobjspace']
+	from check_sprite_assets import frames as mapping_frames
+	door_frames = mapping_frames(bytes(n.cpu.mem_read(0, 0x300000)),
+		s['Map_MMZ_RevolveDoor'], 6)
+	for pose in range(2):
+		assert door_frames[3+pose] == [(y+offset, size, tile, x)
+			for offset in (-88, 88) for y, size, tile, x in door_frames[pose]]
 	actors = ('v_player', 'v_player2')
-	for actor, path, flip, mini in product(actors, range(2), range(2), range(2)):
+	for actor, path, flip, mini, axis in product(actors, range(2), range(2), range(2), (0, 4)):
 		n.start()
 		n.write('Camera_X_pos_coarse_back', 256, 2)
 		for who in actors:
@@ -260,7 +250,9 @@ def revolving_turns(n):
 		n.put(root, 'code', s['CollisionSwitcher'])
 		n.put(root, 'obX', 512, 2)
 		n.put(root, 'obY', 512, 2)
-		n.put(root, 'obSubtype', 0x300)
+		positive = bool(flip) and not axis
+		settings = axis | ((1-path) << (3 if positive else 4)) | (path << (5 if positive else 6))
+		n.put(root, 'obSubtype', s['PathSwitch_Door'] | settings)
 		n.act('CollisionSwitcher', root)
 		assert n.get(root, 'code') == s['CollisionSwitcher_Revolve']
 		rails = [n.get(root, 'platgroup_members', 2), n.get(root+2, 'platgroup_members', 2),
@@ -305,17 +297,42 @@ def revolving_turns(n):
 		assert not n.get(actor, 'obControl') and not n.get(root, 'code')
 		assert not any(n.get(rail, 'code') for rail in rails)
 
+	# Hurt/support loss outside the shared interval still releases a held actor.
+	for hurt in (False, True):
+		n.start()
+		n.write('Camera_X_pos_coarse_back', 256, 2)
+		n.put(root, 'code', s['CollisionSwitcher'])
+		n.put(root, 'obX', 512, 2)
+		n.put(root, 'obY', 512, 2)
+		n.put(root, 'obSubtype', s['PathSwitch_Door'] | 0xB0)
+		n.act('CollisionSwitcher', root)
+		for field, value, size in (('obX', 512, 2), ('obY', 572, 2),
+			('obStatus', 8, 1), ('standonobject', (root-s['v_objspace'])//s['object_size'], 1),
+			('obMap', s['Map_Sonic'], 4)):
+			n.put('v_player', field, value, size)
+		n.put(root, 'obStatus', 8)
+		n.act('CollisionSwitcher_Revolve', root)
+		assert n.get('v_player', 'obControl') == 0x83
+		n.put('v_player', 'obY', 300, 2)
+		n.put('v_player', 'obStatus', 2)
+		if hurt:
+			n.put('v_player', 'obRoutine', 4)
+			n.put('v_player', 'obAnim', s['AniIDSonAni_Hurt'])
+		n.act('CollisionSwitcher_Revolve', root)
+		assert not n.get('v_player', 'obControl') and not n.get(root, 'switch_riders')
+		assert n.get('v_player', 'obAnim') == s['AniIDSonAni_Hurt' if hurt else 'AniIDSonAni_Walk']
+
 	# The physical assembly advances once with two riders and waits for DMA.
 	n.start()
 	n.write('Camera_X_pos_coarse_back', 256, 2)
 	n.put(root, 'code', s['CollisionSwitcher'])
 	n.put(root, 'obX', 512, 2)
 	n.put(root, 'obY', 512, 2)
-	n.put(root, 'obSubtype', 0x300)
+	n.put(root, 'obSubtype', s['PathSwitch_Door'] | 0x30)
 	n.act('CollisionSwitcher', root)
 	for i, actor in enumerate(actors):
 		for field, value, size in (('obX', 512, 2), ('obY', 572, 2),
-				('obStatus', 8, 1), ('character_id', i, 1),
+				('obStatus', 8|i, 1), ('character_id', i, 1),
 				('standonobject', (root-s['v_objspace'])//s['object_size'], 1),
 				('obMap', s['Map_Tails' if i else 'Map_Sonic'], 4),
 				('obTopSolidBit', 0xC0D+i*0x202, 2)):
@@ -337,7 +354,7 @@ def revolving_turns(n):
 	n.put(root, 'code', s['CollisionSwitcher'])
 	n.put(root, 'obX', 512, 2)
 	n.put(root, 'obY', 512, 2)
-	n.put(root, 'obSubtype', 0x300)
+	n.put(root, 'obSubtype', s['PathSwitch_Door'] | 0x30)
 	n.act('CollisionSwitcher', root)
 	assert n.get(root, 'code') == s['CollisionSwitcher'] and not n.get(root, 'platgroup_count')
 	assert all(not n.get(slot, 'code') for slot in pool[-2:])
@@ -349,6 +366,35 @@ def revolving_turns(n):
 	n.put(foreign, 'code', s['ObjNull'])
 	n.act('CollisionSwitcher_Revolve', root)
 	assert not n.get(root, 'code') and n.get(foreign, 'code') == s['ObjNull']
+
+
+def switcher_budget(a):
+	from native_test_core import UC_HOOK_CODE
+	results = {}
+	for paired, budget in ((True, 40), (False, 37)):
+		n = Native(a.rom, a.listing)
+		s, root = n.s, n.s['v_lvlobjspace']
+		n.start()
+		n.write('Camera_X_pos', 384, 2)
+		for field, value, size in (('code', s['CollisionSwitcher'], 4), ('obX', 512, 2),
+			('obY', 512, 2), ('obSubtype', 0x48, 2)):
+			n.put(root, field, value, size)
+		for actor, x in (('v_player', 480), ('v_player2', 544)):
+			n.put(actor, 'obX', x, 2)
+			n.put(actor, 'obY', 512, 2)
+		if not paired:
+			n.put('v_player2', 'code', 0)
+		n.act('CollisionSwitcher', root)
+		trace = []
+		hook = n.cpu.hook_add(UC_HOOK_CODE, lambda cpu, at, size, unused: trace.append(at))
+		n.act('CollisionSwitcher_Line', root, regs={UC_M68K_REG_D7:0x3579006F})
+		n.cpu.hook_del(hook)
+		assert len(trace) <= budget, ('Plain switcher added steady-state work', paired, len(trace))
+		assert n.cpu.reg_read(UC_M68K_REG_D7) == 0x3579006F
+		results['paired' if paired else 'solo'] = len(trace)
+	results['code_bytes'] = s['Map_MMZ_RevolveDoor']-s['CollisionSwitcher']
+	assert results['code_bytes'] < 1654, 'Consolidation did not reduce the original handler'
+	return results
 
 
 def source_geometry(a):
@@ -945,19 +991,24 @@ def transport_game(args):
 		for x, y, oid, presence, subtype in placements:
 			if not presence & mask:
 				continue
-			if oid == 0x0A and subtype == 0x300:
+			if oid == 0x0A and subtype & 0x8000:
 				door, scene = visit(x, y, 'CollisionSwitcher_Revolve')
 				for actor in ACTORS:
 					for mini in (False, True):
 						for path in (0, 1):
 							g.restore(scene)
 							g.buttons, g.buttons2 = set(), {4}
+							camera_y = max(0, y-112)
+							for limit in ('Camera_Y_pos', 'Camera_Min_Y_pos', 'Camera_Max_Y_pos', 'Camera_Max_Y_pos_target'):
+								g.write(limit, camera_y, 2)
+							g.write('Screen_redraw_flag', 1)
 							if mini:
 								g.put(actor, 'default_y_radius', 0xA05, 2)
 								g.put(actor, 'obMap', s['Map_MiniSonic' if actor==ACTORS[0] else 'Map_MiniTails'], 4)
 								g.write('Sonic_LastLoadedDPLC' if actor==ACTORS[0] else 'Tails_LastLoadedDPLC', 0xFF)
 							place(g, actor, x-2, y+78-g.get(actor, 'default_y_radius'))
 							g.put(actor, 'obVelY', 0x100, 2)
+							g.put(actor, 'obStatus', 2|path)
 							g.put(actor, 'obTopSolidBit', 0xC0D+path*0x202, 2)
 							for _ in range(16):
 								g.run()
@@ -1353,7 +1404,7 @@ def main():
 	p.add_argument('--rom',type=Path,default=ROOT/'s2built.bin');p.add_argument('--listing',type=Path,default=ROOT/'md-main.lst');p.add_argument('--source',type=Path,required=True)
 	p.add_argument('--output',type=Path,required=True);p.add_argument('--core',type=Path);p.add_argument('--system-directory',type=Path);p.add_argument('--pal',action='store_true');a=p.parse_args()
 	a.output.mkdir(parents=True,exist_ok=True)
-	report={'native':native(a),'twin_walker':twin_allocation(a),'spike_crusher':spike_crusher_native(a),'source_geometry':source_geometry(a),'animations':animation_checks(a,2)}
+	report={'native':native(a),'switcher_budget':switcher_budget(a),'twin_walker':twin_allocation(a),'spike_crusher':spike_crusher_native(a),'source_geometry':source_geometry(a),'animations':animation_checks(a,2)}
 	report['size_laser']=size_laser_native(a)
 	if a.core:
 		report['game']=game(a)

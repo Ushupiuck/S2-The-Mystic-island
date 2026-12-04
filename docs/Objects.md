@@ -126,27 +126,32 @@ the secondary path on the right/down and left/up sides, and bits 5 and 6
 select high sprite priority on the same sides. Bit 7 requires a grounded
 actor at the crossing (on exit for a door). Placement flips do not affect the test.
 
-Bit 8 selects the revolving door appearance. Its trigger spans the mapped
-length (160 pixels upright or 80 horizontal) and has a 16-pixel
-crossing band. Either actor entering starts a
-16-update turn. Sonic and Tails have separate occupancy bits and receive
-the path and priority of their own exit side. The door uses the two
-horizontal panel poses and the upright rail's mirrored shading from the
-resident Act-2 atlas. The MMZ2 Debug list and editor expose both axes.
-With door bit 8 set, bit 9 selects the authored MMZ2 revolving assembly,
-anchored midway between its caps. Three rails orbit at the original phase
-offsets and use front/rear sprite queues. They share the resident rail art;
-the caps share one SST and alternate poses every three updates.
+The same `$0A` object uses subtype `$00xx` for the invisible line and `$80xx`
+for MMZ's revolving assembly. Bit 15 selects only the MMZ extension; the low
+byte retains the shared settings. Both variants call the same actor existence,
+axis/span and grounded-only checks, then the same per-side path/priority writer.
+The former 16-update door-band implementation and its second selector bit are
+removed. The ordinary no-crossing path adds no MMZ tests.
 
-A standing actor reaching the base's center is held for a 32-update half-turn.
-Sonic uses his existing CD front/back turning poses; Tails uses his existing
-S3&K poses. Miniature forms reuse the supplied spring-twirl art. The character's
-path, priority and facing change at the end. Both players can turn together;
-each retains separate support and occupancy. Leaving the center permits another
-turn. A full DMA queue waits for the whole player pose before advancing.
-The three rail slots allocate atomically and validate reciprocal ownership;
-unloading, recycled helpers and Debug release any still-owned players.
-Debug and SonLVL show the complete three-rail assembly.
+The MMZ extension measures the shared interval around its solid base and adds
+boarding/held-player animation. At the end of a 32-update half-turn, the actor's
+new facing selects the left/right settings (or its position selects up/down for
+a horizontal trigger). It does not unconditionally XOR the current path.
+The imported preset `$8030` selects secondary/low priority on the left and
+primary/high priority on the right. A standing actor reaching the base's center
+is held for the turn; leaving the center permits another turn. Both players can
+turn together, retaining independent support and occupancy. Hurt/control/support
+loss releases the held actor even outside the shared trigger span.
+
+The source is [Ushupiuck/scddisasm `test-1`](https://github.com/Ushupiuck/scddisasm/blob/791253ba1922d7c4142a40975860d1b3bb37b9f7/src/objects/r8/revolve_door.asm).
+Both plates are retained, separated by 176 pixels, in one composite root mapping.
+Three independently queued rails orbit between them at the source phase offsets.
+The plates alternate their source poses every three updates. Sonic uses his
+existing CD front/back turning poses; Tails uses his existing S3&K poses.
+Miniature forms reuse the supplied spring-twirl art. A full DMA queue waits for
+the whole player pose before advancing. The rail slots allocate atomically and
+validate reciprocal ownership; unloading, recycled helpers and Debug release
+any still-owned players. Debug and SonLVL show the complete assembly.
 
 ## Twisting pathway and wire cage
 
