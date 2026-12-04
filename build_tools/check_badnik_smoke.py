@@ -24,7 +24,7 @@ def attachment_checks(args):
 		(344, 112), (160, -20), (160, -19), (160, 239), (160, 240), (160, 2047))
 	cases = 0
 	for mapping, art, count in (('Map_obj40', 'ArtTile_Moto_Bug', 3),
-			('Map_PP_Anton', 'ArtTile_PP_Anton', 4)):
+			('Map_Anton', 'ArtTile_Anton', 4)):
 		body = frames(rom, s[mapping], count)
 		variants = list(product(range(count), range(4), range(4), positions, (0,)))
 		variants += list(product(range(count), (0, 3), range(4), ((160, 112),), (75, 79, 80)))
@@ -79,8 +79,10 @@ def attachment_checks(args):
 	obj = pool[0]
 	n.put(obj, 'obRender', 4)
 	n.act('BadnikSmoke_Init', obj)
+	n.put(obj, 'objoff_30', s['Ani_MotoBug'], 4)
+	n.cpu.mem_write(s['MarkObjGone'], bytes.fromhex('4E75'))
 	for phase in range(36):
-		n.act('BadnikSmoke_Update', obj)
+		n.act('Wanderer_AnimateSmoke', obj)
 		assert n.get(obj, 'attached_frame') == (phase % 12) // 4 + 1
 		assert n.get(obj, 'BadnikSmoke_phase') == (phase + 1) % 12
 	assert not any(n.get(slot, 'code') for slot in pool[1:])
@@ -162,7 +164,7 @@ def smoke_contact_checks(args):
 	obj = s['v_lvlobjspace']
 	cases = 0
 	for code, collision, mapping, count in (('Wanderer_Patrol', 0xC, 'Map_obj40', 3),
-			('Wanderer_Patrol', 0x12, 'Map_PP_Anton', 4)):
+			('Wanderer_Patrol', 0x12, 'Map_Anton', 4)):
 		n.cpu.mem_write(s[code], b'\x4e\x75')  # Isolate motion, retain real contact code.
 		body = [piece for row in frames(rom, s[mapping], count) for piece in row]
 		body_radius = rom[s['Touch_Sizes']+(collision-1)*2]

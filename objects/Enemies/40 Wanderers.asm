@@ -200,22 +200,4 @@ BadnikSmoke_Init:
 		bne.s	.ready
 		move.w	#ArtTile_PP_BadnikSmoke,attached_gfx(a0)
 .ready:		clr.w	attached_frame(a0)	; frame and private phase are adjacent
-.return:	rts
-; ===========================================================================
-; Raw resident bank, loaded only in acts that currently use either enemy.
-Load_BadnikSmokeArt:
-		move.w	#ArtTile_BadnikSmoke*32,d2
-		cmpi.b	#id_EHZ,(Current_Zone).w
-		beq.s	.load
-		tst.b	(Current_Zone).w
-		bne.s	.anton
-		cmpi.b	#3,(Current_Act).w
-		bne.s	.load
-.anton:
-		cmpi.b	#$A,(Current_Zone).w
-		bne.s	BadnikSmoke_Init.return
-		move.w	#ArtTile_PP_BadnikSmoke*32,d2
-.load:
-		move.l	#Art_BadnikSmoke,d1
-		moveq	#96/2,d3
-		jmp	(QueueDMATransfer).l
+		rts

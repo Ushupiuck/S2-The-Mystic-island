@@ -1,9 +1,10 @@
 ; ---------------------------------------------------------------------------
 ; PATTERN LOAD REQUEST LISTS
 ;
-; Pattern load request lists load Nemesis or moduled Kosinski+ sprite art.
-; A KosM-tagged index applies to the whole list. Mixed lists tag individual
-; KosM sources with PLCKos_SourceBit.
+; Indexed pattern load lists accept Nemesis, moduled Kosinski+ and raw art.
+; A KosM-tagged index applies to the whole list; mixed lists use individual
+; KosM source tags (plreqKosMixed) and plreqRaw. The legacy QuickKosPLC and
+; QuickPLC entry points remain codec-specific; raw requests use LoadPLC/NewPLC.
 ;
 ; The decompressor predictably moves down the list, so request 0 is processed first, etc.
 ; This only matters if your addresses are bad and you overwrite art loaded in a previous request.
@@ -21,6 +22,23 @@
 plcm:	macro gfx,vram
 	dc.l gfx
 	dc.w (vram<<5)
+	endm
+; Explicit KosM entry for an ordinary (untagged) mixed PLC list.
+plreqKosMixed:	macro vram,gfx
+	dc.l gfx|(1<<PLCKos_SourceBit)
+	dc.w vram<<5
+	endm
+; Raw source must be an even cartridge ROM address. No RAM staging or header.
+; Tile count 1..$800, destination and extent must fit VRAM.
+plreqRaw:	macro vram,gfx,tiles
+	if tiles<1
+		fatal "Raw PLC must transfer at least one tile"
+	endif
+	if (vram+tiles)>$800
+		fatal "Raw PLC exceeds VRAM"
+	endif
+	dc.l gfx|((PLCRaw_Tag|((tiles-1)>>5))<<24)
+	dc.w (vram<<5)|((tiles-1)&$1F)
 	endm
 ; Check a completed list against the 16-request queue. Main act lists share
 ; it with the common art and the larger character-life list.
@@ -405,6 +423,7 @@ PLC_GHZ1_Main:		dc.w (PLC_GHZ1_Main_End-PLC_GHZ1_Main-2)/6-1
 PLC_GHZ1_Main_End:	plccheck PLC_GHZ1_Main,ActPLC_Main_Reserve
 
 PLC_GHZ1_Extra:		dc.w (PLC_GHZ1_Extra_End-PLC_GHZ1_Extra-2)/6-1
+		plreqRaw	ArtTile_BadnikSmoke,Art_BadnikSmoke,3
 		plcm	Nem_Springs,	ArtTile_Springs
 		plcm	Nem_GHZ_BWall,	ArtTile_GHZ_SLZ_Smashable_Wall
 		plcm	Nem_GHZ_SWall,	ArtTile_GHZ_Edge_Wall
@@ -422,6 +441,7 @@ PLC_GHZ2_Main:		dc.w (PLC_GHZ2_Main_End-PLC_GHZ2_Main-2)/6-1
 PLC_GHZ2_Main_End:	plccheck PLC_GHZ2_Main,ActPLC_Main_Reserve
 
 PLC_GHZ2_Extra:		dc.w (PLC_GHZ2_Extra_End-PLC_GHZ2_Extra-2)/6-1
+		plreqRaw	ArtTile_BadnikSmoke,Art_BadnikSmoke,3
 		plcm	Nem_Springs,	ArtTile_Springs
 		plcm	Nem_GHZ_BWall,	ArtTile_GHZ_SLZ_Smashable_Wall
 		plcm	Nem_GHZ_SWall,	ArtTile_GHZ_Edge_Wall
@@ -439,6 +459,7 @@ PLC_GHZ3_Main:		dc.w (PLC_GHZ3_Main_End-PLC_GHZ3_Main-2)/6-1
 PLC_GHZ3_Main_End:	plccheck PLC_GHZ3_Main,ActPLC_Main_Reserve
 
 PLC_GHZ3_Extra:		dc.w (PLC_GHZ3_Extra_End-PLC_GHZ3_Extra-2)/6-1
+		plreqRaw	ArtTile_BadnikSmoke,Art_BadnikSmoke,3
 		plcm	Nem_Springs,	ArtTile_Springs
 		plcm	Nem_GHZ_BWall,	ArtTile_GHZ_SLZ_Smashable_Wall
 		plcm	Nem_GHZ_SWall,	ArtTile_GHZ_Edge_Wall
@@ -575,6 +596,7 @@ PLC_EHZ1_Main:		dc.w (PLC_EHZ1_Main_End-PLC_EHZ1_Main-2)/6-1
 PLC_EHZ1_Main_End:	plccheck PLC_EHZ1_Main,ActPLC_Main_Reserve
 
 PLC_EHZ1_Extra:		dc.w (PLC_EHZ1_Extra_End-PLC_EHZ1_Extra-2)/6-1
+		plreqRaw	ArtTile_BadnikSmoke,Art_BadnikSmoke,3
 		plcm	Nem_Buzzer,	ArtTile_Buzzer
 		plcm	Nem_Masher,	ArtTile_Masher
 PLC_EHZ1_Extra_End:	plccheck PLC_EHZ1_Extra,0
@@ -591,6 +613,7 @@ PLC_EHZ2_Main:		dc.w (PLC_EHZ2_Main_End-PLC_EHZ2_Main-2)/6-1
 PLC_EHZ2_Main_End:	plccheck PLC_EHZ2_Main,ActPLC_Main_Reserve
 
 PLC_EHZ2_Extra:		dc.w (PLC_EHZ2_Extra_End-PLC_EHZ2_Extra-2)/6-1
+		plreqRaw	ArtTile_BadnikSmoke,Art_BadnikSmoke,3
 		plcm	Nem_Buzzer,	ArtTile_Buzzer
 		plcm	Nem_Masher,	ArtTile_Masher
 PLC_EHZ2_Extra_End:	plccheck PLC_EHZ2_Extra,0
@@ -607,6 +630,7 @@ PLC_EHZ3_Main:		dc.w (PLC_EHZ3_Main_End-PLC_EHZ3_Main-2)/6-1
 PLC_EHZ3_Main_End:	plccheck PLC_EHZ3_Main,ActPLC_Main_Reserve
 
 PLC_EHZ3_Extra:		dc.w (PLC_EHZ3_Extra_End-PLC_EHZ3_Extra-2)/6-1
+		plreqRaw	ArtTile_BadnikSmoke,Art_BadnikSmoke,3
 		plcm	Nem_Buzzer,	ArtTile_Buzzer
 		plcm	Nem_Masher,	ArtTile_Masher
 PLC_EHZ3_Extra_End:	plccheck PLC_EHZ3_Extra,0
@@ -623,6 +647,7 @@ PLC_EHZ4_Main:		dc.w (PLC_EHZ4_Main_End-PLC_EHZ4_Main-2)/6-1
 PLC_EHZ4_Main_End:	plccheck PLC_EHZ4_Main,ActPLC_Main_Reserve
 
 PLC_EHZ4_Extra:		dc.w (PLC_EHZ4_Extra_End-PLC_EHZ4_Extra-2)/6-1
+		plreqRaw	ArtTile_BadnikSmoke,Art_BadnikSmoke,3
 		plcm	Nem_Buzzer,	ArtTile_Buzzer
 		plcm	Nem_Masher,	ArtTile_Masher
 PLC_EHZ4_Extra_End:	plccheck PLC_EHZ4_Extra,0
@@ -954,6 +979,7 @@ PLC_PP1_Main:		dc.w (PLC_PP1_Main_End-PLC_PP1_Main-2)/6-1
 PLC_PP1_Main_End:	plccheck PLC_PP1_Main,ActPLC_Main_Reserve
 
 PLC_PP1_Extra:		dc.w (PLC_PP1_Extra_End-PLC_PP1_Extra-2)/6-1
+		plreqRaw	ArtTile_PP_BadnikSmoke,Art_BadnikSmoke,3
 		plcm	Nem_Springs,	ArtTile_Springs
 PLC_PP1_Extra_End:	plccheck PLC_PP1_Extra,0
 
@@ -971,6 +997,7 @@ PLC_PP2_Main:		dc.w (PLC_PP2_Main_End-PLC_PP2_Main-2)/6-1
 PLC_PP2_Main_End:	plccheck PLC_PP2_Main,ActPLC_Main_Reserve
 
 PLC_PP2_Extra:		dc.w (PLC_PP2_Extra_End-PLC_PP2_Extra-2)/6-1
+		plreqRaw	ArtTile_PP_BadnikSmoke,Art_BadnikSmoke,3
 		plcm	Nem_Springs,	ArtTile_Springs
 PLC_PP2_Extra_End:	plccheck PLC_PP2_Extra,0
 
@@ -988,6 +1015,7 @@ PLC_PP3_Main:		dc.w (PLC_PP3_Main_End-PLC_PP3_Main-2)/6-1
 PLC_PP3_Main_End:	plccheck PLC_PP3_Main,ActPLC_Main_Reserve
 
 PLC_PP3_Extra:		dc.w (PLC_PP3_Extra_End-PLC_PP3_Extra-2)/6-1
+		plreqRaw	ArtTile_PP_BadnikSmoke,Art_BadnikSmoke,3
 		plcm	Nem_Springs,	ArtTile_Springs
 PLC_PP3_Extra_End:	plccheck PLC_PP3_Extra,0
 
@@ -1005,6 +1033,7 @@ PLC_PP4_Main:		dc.w (PLC_PP4_Main_End-PLC_PP4_Main-2)/6-1
 PLC_PP4_Main_End:	plccheck PLC_PP4_Main,ActPLC_Main_Reserve
 
 PLC_PP4_Extra:		dc.w (PLC_PP4_Extra_End-PLC_PP4_Extra-2)/6-1
+		plreqRaw	ArtTile_PP_BadnikSmoke,Art_BadnikSmoke,3
 		plcm	Nem_Springs,	ArtTile_Springs
 PLC_PP4_Extra_End:	plccheck PLC_PP4_Extra,0
 

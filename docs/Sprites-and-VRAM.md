@@ -10,7 +10,16 @@ Prefer Moduled Kosinski+ for ordinary object art. Retain Nemesis where it is
 convenient or necessary, notably when it provides meaningfully better compression.
 Compare actual packed sizes (including alignment) and loader requirements before
 converting existing assets; do not remove the Nemesis decoder or convert art
-indiscriminately. Use complete resident Kosinski+ module banks for both Bomb and
+indiscriminately. Player art remains uncompressed for direct DPLC DMA.
+Small resident art can use `plreqRaw VRAM_tile,source,tile_count` in ordinary
+indexed PLC lists; `plreqKosMixed` tags a KosM+ request in the same list.
+Raw entries keep the six-byte ABI, encode 1–2048 tiles using the source tag
+and destination alignment bits, and transfer directly from even ROM sources.
+Large raw transfers use batches of at most `MCD_PLCTilesLevel` tiles. They
+reserve two DMA slots to prevent partial 128 KiB-boundary transfers and retain
+the queue head until the actual VBlank DMA drain. No CD staging RAM is used.
+The legacy `QuickPLC`/`QuickKosPLC` paths remain codec-specific.
+Use complete resident Kosinski+ module banks for both Bomb and
 Bigbom. Compression choice must follow measured data and the actual loader path.
 
 `art/nemesis/S1/` is temporary staging for unused assets, not an origin-based
@@ -22,9 +31,10 @@ content on a move, and keep generators writing to the adopted destination.
 
 Motobug and Anton have independent 26- and 21-tile KosM+ body banks. The shared
 `art/uncompressed/Badnik Smoke.unc` is three tiles (96 bytes), with
-`Badnik Smoke.bin` providing an empty frame and three 8x8 frames. Level entry
-queues its raw DMA separately: after Motobug in THZ/EHZ, or after the propeller
-in PP. Existing adjacent banks do not move. The attachment mode (render bits
+`Badnik Smoke.bin` providing an empty frame and three 8x8 frames. Its raw
+request is the first secondary act PLC entry in THZ1-3, EHZ1-4 and PP1-4,
+using the existing smoke banks; THZ4 has no smoke request. The generic level
+loader starts the secondary PLC before display. Existing adjacent banks do not move. The attachment mode (render bits
 5+6) uses one independent mapping group at the parent's origin and flip, with
 its own tile base and frame in `$38-$3E`. It leaves velocity and collision data
 intact and consumes no child SST. Motobug hides smoke while stopped; Anton
