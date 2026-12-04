@@ -209,8 +209,8 @@ def smoke_contact_checks(args):
 		body_radius = rom[s['Touch_Sizes']+(collision-1)*2]
 		body_extent = max(body_radius, max(max(abs(x), abs(x+((size>>2)+1)*8))
 			for _, size, _, x in body))
-		for actor, flip, smoke_frame, mode, attack in product(('v_player', 'v_player2'),
-				range(4), (1, 2, 3), ('explicit', 'update', 'dense'), (False, True)):
+		for actor, flip, smoke_frame, mode, attack, trail in product(('v_player', 'v_player2'),
+				range(4), (1, 2, 3), ('explicit', 'update', 'dense'), (False, True), (False, True)):
 			direction = -1 if flip & 1 else 1
 			# Keep the actor one pixel beyond both the body art and its hitbox.
 			actor_x = 160 + direction*(body_extent+8+1)
@@ -238,6 +238,11 @@ def smoke_contact_checks(args):
 						('obMap', s[mapping], 4), ('attached_map', s['Map_BadnikSmoke'], 4),
 						('attached_gfx', s['ArtTile_BadnikSmoke'], 2), ('attached_frame', smoke_frame, 1)):
 					n.put(obj, field, value, size)
+				if trail:
+					n.put(obj, 'attached_frame', 0x80)
+					age = {1:22, 2:10, 3:1}[smoke_frame]
+					n.cpu.mem_write((obj+s['BadnikSmoke_puff1']) & 0xFFFFFF,
+						struct.pack('>HHBB', 160, 112, age, flip))
 				n.write('v_rings', 99, 2)
 				before = bytes(n.cpu.mem_read(s[actor] & 0xFFFFFF, s['object_size']))
 				if mode == 'dense':
@@ -247,7 +252,7 @@ def smoke_contact_checks(args):
 						obj, regs={UC_M68K_REG_D7: 0})
 					assert n.read('Collision_response_list', 2) == 2, 'Body was not registered'
 				n.act('TouchResponse', actor)
-				context = code, actor, flip, smoke_frame, mode, attack, body_contact
+				context = code, actor, flip, smoke_frame, mode, attack, body_contact, trail
 				if not body_contact:
 					assert n.get(obj, 'code') == s[code] and n.read('v_score', 4) == 0, context
 					assert n.read('v_rings', 2) == 99, context
@@ -258,7 +263,7 @@ def smoke_contact_checks(args):
 					assert n.get(actor, 'obRoutine') == 4 and n.get(obj, 'code') == s[code], context
 				cases += 1
 	return dict(smoke_only_cases=cases//2, body_contact_controls=cases//2,
-		no_player_damage=True, no_enemy_defeat_or_score=True)
+		no_player_damage=True, no_enemy_defeat_or_score=True, trail_and_same_origin=True)
 
 
 def patrol_checks(args):
@@ -507,6 +512,7 @@ def game_checks(args):
 				g.run(24)
 				assert not (g.get(obj, 'BadnikSmoke_age1') or g.get(obj, 'BadnikSmoke_age2'))
 				assert not any(bank <= tile & 2047 < bank+3 for _, _, tile, _ in hardware())
+		trails = moving_smoke_checks(g, stages, hardware)
 		# The GHZ4 bank exposes Yadrin's shared-palette body without smoke.
 		g.restore(cold)
 		boot_level(g, zone=0, act=3)
@@ -537,9 +543,150 @@ def game_checks(args):
 		assert seen == set(range(6)), ('Yadrin animation', seen)
 		g.video.save(output/'Yadrin-ghz4.png')
 		return dict(region='PAL' if args.pal else 'NTSC', act_loads=loads,
-			live_flip_poses=poses, stopped_motobug_smoke_expires=True, yadrin_live_frames=sorted(seen), yadrin_patrol_frames=patrol_frames)
+			live_flip_poses=poses, moving_trails=trails, stopped_motobug_smoke_expires=True, yadrin_live_frames=sorted(seen), yadrin_patrol_frames=patrol_frames)
 	finally:
 		g.close()
+
+
+def exhaust_checks(args):
+	"""Keep the original Motobug outlet and expose the first puff outside its body."""
+	n = Native(args.rom, args.listing)
+	s, rom = n.s, args.rom.read_bytes()
+	smoke = frames(rom, s['Map_BadnikSmoke'], 4)
+	assert smoke[0] == []
+	assert smoke[1:] == [[(-6, 0, tile, 16)] for tile in range(3)]
+	art = rom[s['Art_BadnikSmoke']:s['Art_BadnikSmoke']+32]
+	opaque_x = {x+16 for y in range(8) for x in range(8)
+		if art[y*4+x//2] >> (0 if x & 1 else 4) & 15}
+	for row in frames(rom, s['Map_obj40'], 3):
+		body_right = max(x+((size >> 2)+1)*8-1 for _, size, _, x in row)
+		assert max(opaque_x) > body_right, 'First puff is entirely inside the body'
+	return dict(original_motobug_offset=[16, -6], first_puff_outside_body=True)
+
+
+def moving_smoke_checks(g, stages, hardware):
+	"""Follow emitted puffs through motion and a disposable, real terrain ledge."""
+	from check_companion_followup import isolate, place, spawn
+	from check_rising_crushers import seek
+	from check_terrain_momentum import floor_surface
+
+	s, report = g.s, []
+	bank = s['ArtTile_BadnikSmoke']
+	def advance():
+		for _ in range(12):
+			g.run()
+			assert not g.read('v_errortype'), 'Moving smoke exception'
+			if g.read('v_vbla_counter') == 1:
+				return
+		raise AssertionError('Moving smoke object pass did not finish')
+
+	def records(obj):
+		return [tuple(g.read(obj+offset+delta, size)
+			for delta, size in ((0, 2), (2, 2), (4, 1), (5, 1)))
+			for offset in (s['BadnikSmoke_puff1'], s['BadnikSmoke_puff2'])]
+
+	for zone, name, subtype, x, radius in (
+		(0, 'Motobug', 1, 0x628, 14), (0xA, 'Anton', 0, 488, 19),
+		(0xA, 'Anton-damaged', 0x80, 488, 19)):
+		for flip in (0, 1):
+			context = name, flip
+			g.restore(stages[zone])
+			floor, _ = floor_surface(g, x, 0, 2048)
+			seek(g, x, max(176, floor-radius))
+			advance()  # Finish terrain work before clearing its owning SSTs.
+			isolate(g)
+			capacity = g.placement_capacity()
+			g.placement_write(0, int.from_bytes(b'\x80'*capacity, 'big'), capacity)
+			g.put('v_player2', 'code', 0)
+			place(g, 'v_player', x, floor-96)
+			g.put('v_player', 'obControl', 0x81)
+			g.run(32)
+			advance()
+
+			# Clone the crossed cells before removing one tile column. Include
+			# neighboring rows because GHZ's authored floor crosses a chunk seam.
+			cut = x+(16 if flip else -16)
+			for i, row in enumerate(range(max(0, floor//128-1), floor//128+2)):
+				chunk = g.layout_cell(row, cut//128)
+				clone = s['PlaneLayout_ChunkCount']-1-i
+				assert chunk < clone, ('Reserved fixture chunk already in use', chunk)
+				data = g.read(g.terrain_address('chunks')+chunk*128, 128)
+				base = g.terrain_address('chunks')+clone*128
+				g.write(base, data, 128)
+				g.layout_cell(row, cut//128, clone)
+				for tile_y in range(8):
+					g.write(base+(tile_y*8+cut//16%8)*2, 0, 2)
+
+			obj = spawn(g, 'Wanderer', x, floor-radius-8, subtype)
+			g.put(obj, 'obStatus', flip)
+			g.put(obj, 'obRender', flip)
+			for _ in range(80):
+				advance()
+				if g.get(obj, 'code') == s['Wanderer_Patrol']:
+					break
+			else:
+				raise AssertionError((*context, 'Did not settle'))
+			previous = records(obj)
+			previous_x = g.get(obj, 'obX', 4)
+			camera = g.read('Camera_X_pos_copy', 2), g.read('Camera_Y_pos_copy', 2)
+			births, seen, captured = [], set(), set()
+			moves = turns = paused = max_live = max_drawn = 0
+			last_flip, live_turn = flip, False
+			for tick in range(115):
+				advance()
+				current = records(obj)
+				current_x = g.get(obj, 'obX', 4)
+				moved = current_x != previous_x
+				if moved:
+					assert abs(current_x-previous_x) == (0x8000 if subtype == 0x80 else 0x10000)
+					moves += 1
+				facing = g.get(obj, 'obRender') & 3
+				if facing & 1 != last_flip:
+					turns += 1
+					live_turn |= any(record[2] for record in current)
+					last_flip = facing & 1
+				if g.get(obj, 'code') == s['Wanderer_Pause']:
+					paused += 1
+				assert (g.read('Camera_X_pos_copy', 2), g.read('Camera_Y_pos_copy', 2)) == camera
+				for old, puff in zip(previous, current):
+					px, py, age, puff_flip = puff
+					if age == 22:
+						assert old[2] <= 1 and moved, (*context, 'Emission without movement')
+						assert (px, py) == (g.get(obj, 'obX', 2), g.get(obj, 'obY', 2))
+						assert puff_flip == facing
+						assert moves == (births[-1][1]+16 if births else 1)
+						births.append((tick, moves))
+					elif age:
+						assert old[:2] == puff[:2] and old[3] == puff_flip, (*context, 'Dragged puff')
+						assert age == old[2]-1, (*context, 'Puff did not age')
+				max_live = max(max_live, sum(bool(puff[2]) for puff in current))
+				# VBlank may still display the preceding completed object pass.
+				origins = {(px, py, pf) for px, py, age, pf in previous+current if age}
+				positions = {((py-6-camera[1]+128) & 511,
+					(px+(-24 if pf & 1 else 16)-camera[0]+128) & 511, pf)
+					for px, py, pf in origins}
+				drawn = 0
+				for sy, size, tile, sx in hardware():
+					if bank <= tile & 2047 < bank+3:
+						drawn += 1
+						seen.add((tile & 2047)-bank)
+						assert size >> 8 == 0
+						assert (sy & 511, sx & 511, tile >> 11 & 3) in positions, (
+							*context, tick, 'Hardware puff lost its emission origin/flip')
+				max_drawn = max(max_drawn, drawn)
+				pose = 'two-puffs' if drawn == 2 else 'turn' if turns and drawn else 'emission'
+				if drawn and pose not in captured:
+					g.video.save(g.output/f'{name}-moving-flip{flip}-{pose}.png')
+					captured.add(pose)
+				previous, previous_x = current, current_x
+			assert turns == 1 and seen == {0, 1, 2}, (*context, turns, seen)
+			assert max_live == max_drawn == 2, (*context, 'Missing overlapping puffs')
+			assert paused == (60 if subtype == 1 else 0), (*context, 'Pause length', paused)
+			assert subtype == 1 or live_turn, (*context, 'Turn did not retain live smoke')
+			report.append(dict(enemy=name, flip=flip, updates=115, emissions=len(births),
+				turns=turns, paused_updates=paused, stationary_world_puffs=True,
+				preserved_emission_flips=True, two_hardware_puffs=True, tiles=sorted(seen)))
+	return report
 
 
 def main():
@@ -551,7 +698,7 @@ def main():
 	p.add_argument('--system-directory', type=Path)
 	p.add_argument('--pal', action='store_true')
 	args = p.parse_args()
-	report = dict(renderer=attachment_checks(args), collision=collision_checks(args),
+	report = dict(renderer=attachment_checks(args), exhaust=exhaust_checks(args), collision=collision_checks(args),
 		smoke_contact=smoke_contact_checks(args), patrol=patrol_checks(args), yadrin=yadrin_checks(args))
 	if args.core:
 		report['game'] = game_checks(args)

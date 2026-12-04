@@ -281,15 +281,27 @@ every body/smoke frame, all flips, screen edges and SAT exhaustion. It checks
 the shared phase and preserves ordinary SST fields. Seventy-two touch cases
 cover both actors, hurt/defeat, explicit/automatic registration and dense scans;
 legacy composite overlays remain excluded. The rolling census checks all three
-render modes too. Another 288 contacts overlap the smoke while remaining clear
+render modes too. Another 576 contacts overlap the smoke while remaining clear
 of the body art and hitbox: neither actor takes damage, the enemy stays alive
 and no score is awarded, including rolling attacks. Paired body-contact controls
 verify damage and defeat still work across all smoke frames, flips and list/dense
-registration paths. `--core CORE --system-directory BIOS` verifies the raw smoke
+registration paths, in both same-origin attachment and world-space trail modes.
+`--core CORE --system-directory BIOS` verifies the raw smoke
 bank in all eleven applicable act loads, both bodies' three smoke frames in the
 linked hardware SAT with all flips, and stopped Motobug smoke suppression.
-`--pal` repeats PAL. Positioned smoke poses hold the enemy's X velocity at zero;
-the native mapping oracle independently checks the precise piece positions.
+`--pal` repeats PAL. The positioned flip poses hold the enemy's X velocity at
+zero; separate moving cases run normal/damaged Anton and Motobug in both
+directions for 115 completed object updates. A disposable tile-column gap in
+cloned terrain forces the real ledge response: Anton turns immediately while
+old smoke retains its emission flip; Motobug pauses for 60 updates. The cases
+check a new puff every 16 successful movement steps, 22-update ageing even
+during the pause/turn, both simultaneous puffs, all three hardware tiles, and
+VDP coordinates against current/preceding world-space records. The native
+exhaust check preserves Motobug's original mapping offset (`+16,-6` before
+flipping) and requires visible pixels of its first puff outside every body
+frame's bounds. Visual QA uses the captured emission, turn and two-puff poses.
+These are positioned emulator fixtures with a disposable ledge, not a full
+controller playthrough.
 
 `check_palmtree_enemies.py --rom s2built.bin --listing md-main.lst --core CORE
 --system-directory BIOS --output test-results/palmtree` checks the imported PP
