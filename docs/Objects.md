@@ -1271,7 +1271,9 @@ The suspension validates the body and helper before moving. It reuses the body
 reference for collision and rail input, and initializes its dimensions when the
 body is created. Independent child updates and cleanup validate ownership again.
 Composite teardown removes queued addresses belonging to each deleted SST
-before freeing it, including embedded sprite headers. This preserves allocation
+before freeing it, including embedded sprite headers. The eight priority tiers
+are unrolled, with a variable-length compaction loop only for nonempty tiers.
+This preserves allocation
 in earlier or later slots and avoids an additional check in the renderer.
 
 Movement dispatch uses the cached callback. Classification uses the placement

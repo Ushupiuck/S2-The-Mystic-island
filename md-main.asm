@@ -7845,17 +7845,10 @@ DeleteObject2:
 ; Composite owners can retire a child after its independent or parent-driven
 ; display call. Remove all queued headers inside that SST before freeing it.
 ; Cold cleanup path only; normal DeleteObject and the renderer stay unchanged.
-DeleteQueuedObject:
-		movea.l	a0,a1
-DeleteQueuedObject2:
-		movem.l	d2-d4/a2-a4,-(sp)
-		move.w	a1,d2
-		lea	(v_spritequeue).w,a2
-		moveq	#7,d4
-.tier:
-		move.w	(a2),d3
-		beq.s	.next
-		lea	2(a2),a3
+DeleteQueuedTier macro tieraddr
+		move.w	(tieraddr).w,d3
+		beq.s	.empty
+		lea	(tieraddr+2).w,a3
 		movea.l	a3,a4
 		lsr.w	#1,d3
 		subq.w	#1,d3
@@ -7864,17 +7857,35 @@ DeleteQueuedObject2:
 		sub.w	d2,d0
 		cmpi.w	#object_size,d0
 		blo.s	.skip
-		move.w	-2(a3),(a4)+
+		add.w	d2,d0			; restore the original word without rereading RAM
+		move.w	d0,(a4)+
 .skip:
 		dbf	d3,.entry
 		move.w	a4,d0
-		sub.w	a2,d0
-		subq.w	#2,d0
-		move.w	d0,(a2)
-.next:
-		lea	$80(a2),a2
-		dbf	d4,.tier
-		movem.l	(sp)+,d2-d4/a2-a4
+		subi.w	#((tieraddr+2)&$FFFF),d0
+		move.w	d0,(tieraddr).w
+.empty:
+		endm
+
+DeleteQueuedObject:
+		movea.l	a0,a1
+DeleteQueuedObject2:
+		movem.l	d2-d3/a3-a4,-(sp)
+		move.w	a1,d2
+		; Eight fixed priority tiers. Empty tiers need only a load and branch.
+		; Keep the variable-length entry loop; no tier counter or pointer update.
+	if v_spritequeue_end-v_spritequeue<>$400
+		fatal "DeleteQueuedObject expects eight $80-byte priority tiers"
+	endif
+		DeleteQueuedTier v_spritequeue+$000
+		DeleteQueuedTier v_spritequeue+$080
+		DeleteQueuedTier v_spritequeue+$100
+		DeleteQueuedTier v_spritequeue+$180
+		DeleteQueuedTier v_spritequeue+$200
+		DeleteQueuedTier v_spritequeue+$280
+		DeleteQueuedTier v_spritequeue+$300
+		DeleteQueuedTier v_spritequeue+$380
+		movem.l	(sp)+,d2-d3/a3-a4
 		bra.w	DeleteObject2
 
 ; ---------------------------------------------------------------------------

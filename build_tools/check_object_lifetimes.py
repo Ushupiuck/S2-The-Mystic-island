@@ -93,6 +93,41 @@ if args.game_zone is None:
 	assert not m.live()
 	checks.append(['destroyed enemy stays consumed'])
 
+	# Exercise every queue length, all eight fixed tiers, both deletion
+	# entry points, and the exact inclusive/exclusive SST boundaries.
+	for length in range(64):
+		m.start()
+		obj = pool[1]
+		base = obj & 0xFFFF
+		size = m.s['object_size']
+		queue = m.s['v_spritequeue'] & 0xFFFFFF
+		m.put(obj, 'code', m.s['Explosion'], 4)
+		pattern = [base-2, base, base+2, base+0x28, base+size-2,
+			base+size, base+size+2, base]
+		expected = []
+		for tier in range(8):
+			entries = [pattern[(i+tier) % len(pattern)] for i in range(length)]
+			words = [2*length] + entries
+			m.cpu.mem_write(queue+tier*0x80,
+				b''.join(v.to_bytes(2, 'big') for v in words))
+			kept = [v for v in entries if not base <= v < base+size]
+			expected.append([2*len(kept)]+kept)
+		regs = {m68k.UC_M68K_REG_D4: 0x12345678, m68k.UC_M68K_REG_D7: 0x87654321,
+			m68k.UC_M68K_REG_A2: 0xFFFF1234, m68k.UC_M68K_REG_D2: 0xFEDCBA98,
+			m68k.UC_M68K_REG_D3: 0x13579BDF, m68k.UC_M68K_REG_A3: 0xFFFF2345,
+			m68k.UC_M68K_REG_A4: 0xFFFF3456}
+		if length & 1:
+			m.act('DeleteQueuedObject2', pool[0],
+				{**regs, m68k.UC_M68K_REG_A1: obj | 0xFF000000})
+		else:
+			m.act('DeleteQueuedObject', obj, regs)
+		assert all(m.cpu.reg_read(reg)==value for reg,value in regs.items()), length
+		assert bytes(m.cpu.mem_read(obj & 0xFFFFFF,size)) == bytes(size)
+		for tier, words in enumerate(expected):
+			assert bytes(m.cpu.mem_read(queue+tier*0x80,len(words)*2)) == b''.join(
+				v.to_bytes(2,'big') for v in words), (length,tier)
+	checks.append(['queued deletion: all 64 lengths, all eight tiers, both entries and preserved registers'])
+
 	# A capsule waiting on animals must still draw, but its terminal
 	# deletion must not return into the draw continuation.
 	m.start()
