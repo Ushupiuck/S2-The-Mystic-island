@@ -448,10 +448,12 @@ actual camera travel through GHZ/SMZ; its game cases use separate processes.
 
 The native checks also cover all queue lengths in all eight priority tiers,
 both queue-aware deletion entries, full-SST boundaries, preserved registers,
-Mosqui's terminal wait, both players shattering a wall, and independently drawn
-children deleted by their owners in either allocation order. Those teardown
-cases immediately reuse the SST with a live code pointer and null mappings,
-then run the actual renderer. The Mecha sign test exercises its full-pool spark
+Mosqui's terminal wait, both players shattering a wall, Aquis/Skyhorse projectile
+hits and debris expiry in empty/full pools, and independently drawn children
+deleted by their owners in either allocation order. Direct Aquis wing/cling
+deletion and live projectiles/debris must retain their normal return paths.
+The owner-teardown cases immediately reuse the SST with a live code pointer and
+null mappings, then run the actual renderer. The Mecha sign test exercises its full-pool spark
 recycling path. See [Objects](Objects.md#display-queues-and-object-lifetime) for
 the lifetime contract.
 

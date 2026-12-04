@@ -217,6 +217,42 @@ if args.game_zone is None:
 			assert all(m.cpu.mem_read(queue+i*0x80, 2) == b'\0\0' for i in range(8))
 	checks.append(['wall: both actors/directions draw each fragment once; terminal fragment deletion'])
 
+	# Aquis and Skyhorse share hit and bouncing-debris helpers. Their delete
+	# paths are one return frame deeper than direct wing/cling deletion.
+	for entry, routine in (('Obj50', 6), ('Obj51', 4), ('Obj50', 8), ('Obj51', 8)):
+		for full in (False, True):
+			for terminal in (False, True):
+				m.start()
+				obj = pool[0]
+				if full:
+					for slot in pool[1:]:
+						m.put(slot, 'code', m.s['ObjNull'], 4)
+				for field, value, size in (('code', m.s[entry], 4), ('obRoutine', routine, 1),
+						('obRender', 0x84, 1), ('obMap', m.s['Map_Obj50'], 4),
+						('obPriority', 0x180, 2), ('obX', 0x200, 2), ('obY', 0x300, 2),
+						('obColProp', 1 if terminal else 2 if routine == 8 else 0, 1)):
+					m.put(obj, field, value, size)
+				m.cpu.mem_write(queue, bytes(0x400))
+				m.act(entry, obj)
+				if terminal:
+					assert bytes(m.cpu.mem_read(obj & 0xFFFFFF, m.s['object_size'])) == bytes(m.s['object_size']), (entry, routine, full)
+				else:
+					assert m.get(obj, 'code') == m.s[entry], (entry, routine, full)
+				assert sum(int.from_bytes(m.cpu.mem_read(queue+i*0x80, 2), 'big')
+					for i in range(8)) == (0 if terminal else 2), (entry, routine, full, terminal)
+	for entry, routine in (('Obj50', 4), ('Obj50', 10), ('Obj51', 10)):
+		m.start()
+		obj = pool[0]
+		m.put(obj, 'code', m.s[entry], 4)
+		m.put(obj, 'obRoutine', routine)
+		m.put(obj, 'ob2ndRout', 1)
+		m.put(obj, 'objoff_30', 1, 2)
+		m.cpu.mem_write(queue, bytes(0x400))
+		m.act(entry, obj)
+		assert bytes(m.cpu.mem_read(obj & 0xFFFFFF, m.s['object_size'])) == bytes(m.s['object_size'])
+		assert all(m.cpu.mem_read(queue+i*0x80, 2) == b'\0\0' for i in range(8))
+	checks.append(['Aquis/Skyhorse: hit and expired debris are terminal in empty/full pools; live and direct exits balance'])
+
 	# These owners can reclaim an independently displayed SST in either slot
 	# order. Initialization rollbacks and root-driven-only sprites do not need
 	# queue scans. Include inner addresses to exercise whole-SST retirement.

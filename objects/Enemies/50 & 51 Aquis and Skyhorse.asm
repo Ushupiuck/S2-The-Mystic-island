@@ -286,7 +286,7 @@ sub_16228:
 
 loc_16242:
 		subq.b	#1,obColProp(a0)
-		beq.w	loc_1639A
+		beq.w	Aquis_DeleteFromHelper
 		rts
 ; End of function sub_16228
 
@@ -393,7 +393,7 @@ loc_16372:
 loc_16378:
 		dbf	d3,loc_16306
 		jsr	(FindFreeObj).l
-		bne.s	loc_1639A
+		bne.s	Aquis_DeleteFromHelper
 		move.l	code(a0),code(a1)
 		move.b	#$A,obRoutine(a1)
 		move.l	obMap(a0),obMap(a1)
@@ -401,6 +401,8 @@ loc_16378:
 		move.b	width_pixels(a0),width_pixels(a1)
 		move.w	#make_art_tile(ArtTile_Aquis_Child,1,0),obGfx(a1)
 
+Aquis_DeleteFromHelper:
+		addq.l	#4,sp		; hit/expired helpers must bypass movement and drawing
 loc_1639A:
 		jmp	(DeleteObject).l
 ; ---------------------------------------------------------------------------
@@ -486,7 +488,7 @@ word_164FA:	dc.w 5
 		dc.w  $805, $24, $FFF8	; 16
 		even
 ; ---------------------------------------------------------------------------
-; Object 51 - Aquis badnik from HPZ
+; Object 51 - Skyhorse badnik from HPZ (shares Aquis effects and mappings)
 ; ---------------------------------------------------------------------------
 
 Obj51:
