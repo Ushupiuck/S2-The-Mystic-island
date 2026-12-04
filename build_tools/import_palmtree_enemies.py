@@ -77,16 +77,20 @@ def main():
 	target = struct.unpack('>16H', (ROOT/'palette/SonicAndTails.bin').read_bytes()[:32])
 	lut = palette_lookup(pal, target)
 	art = {name: (source/f'Objects/{name}/Data/Art.nem').read_bytes() for name in NAMES}
-	cursor = 0x32B  # first tile after the LV0A GHZ terrain
-	# Validate every fixed bank before replacing any generated art or mappings.
-	for name, original in art.items():
+	# Follow VRAM order, not source order: the two smoke-producing badniks
+	# end at the same shared raw tile bank. Anton drops one source smoke tile.
+	start = cursor = native.s['ArtTile_PP_Mosqui']
+	assert start >= 0x32B
+	for name in (*NAMES[1:], 'Anton'):
 		label = name.replace('-', '')
-		assert native.s[f'ArtTile_PP_{label}'] == cursor, (
+		symbol = 'ArtTile_Anton' if name == 'Anton' else f'ArtTile_PP_{label}'
+		assert native.s[symbol] == cursor, (
 			'Update the PP art allocations in _definitions/s2.constants.asm and rebuild first', label, hex(cursor))
-		cursor += int.from_bytes(original[:2], 'big') & 0x7FFF
-	assert cursor <= 0x4B4, 'Keep the generic wheel and common sprite banks free'
-	assert native.s['ArtTile_PP_End'] == cursor, (
-		'Update ArtTile_PP_End in _definitions/s2.constants.asm and rebuild first', hex(cursor))
+		cursor += (int.from_bytes(art[name][:2], 'big') & 0x7FFF) - (name == 'Anton')
+	assert cursor == native.s['ArtTile_PP_End'] == native.s['ArtTile_BadnikSmoke']
+	assert cursor == native.s['ArtTile_Moto_Bug'] + 26
+	assert native.s['ArtTile_Propeller'] == cursor + 3
+	assert native.s['ArtTile_Propeller_End'] <= native.s['ArtTile_Wheel']
 	for name, original in art.items():
 		directory = source/f'Objects/{name}/Data'
 		count = int.from_bytes(original[:2], 'big') & 0x7FFF
@@ -134,7 +138,7 @@ def main():
 			for frame in frames(data):
 				for _, size, tile, _ in frame:
 					assert (tile & 0x7FF) + ((size >> 2)+1)*((size & 3)+1) <= len(raw)//32
-	print(f'PP: {cursor-0x32B} tiles at $32B-${cursor:X}; palette remap {lut}; 9 enemy mapping sets + missile')
+	print(f'PP: {cursor-start} tiles at ${start:X}-${cursor-1:X}; palette remap {lut}; 9 enemy mapping sets + missile')
 
 
 if __name__ == '__main__':

@@ -2186,15 +2186,21 @@ ArtTile_MechaSonic:	equ $400 ; 39 streamed tiles, through $426
 ArtTile_MechaEffects:	equ $427 ; 62 resident jet/spark/laser tiles, through $464
 
 ; Resident LV0A enemy art; verified by import_palmtree_enemies.py.
-ArtTile_Anton: equ $32B ; 21 body tiles; next bank retains its address
-ArtTile_PP_Mosqui: equ $341 ; 70 tiles
-ArtTile_PP_PataBata: equ $387 ; 50 tiles
-ArtTile_PP_TagaTaga: equ $3B9 ; 45 tiles
-ArtTile_PP_Tamabboh: equ $3E6 ; 59 tiles
-ArtTile_PP_End: equ $421
-ArtTile_Propeller: equ ArtTile_PP_End	; 49 tiles, after the LV0A enemies
+; Pack the PP enemies so Anton ends at the shared Motobug smoke bank.
+ArtTile_PP_Mosqui: equ ArtTile_BadnikSmoke-($46+$32+$2D+$3B+$15) ; 70 tiles
+ArtTile_PP_PataBata: equ ArtTile_PP_Mosqui+$46 ; 50 tiles
+ArtTile_PP_TagaTaga: equ ArtTile_PP_PataBata+$32 ; 45 tiles
+ArtTile_PP_Tamabboh: equ ArtTile_PP_TagaTaga+$2D ; 59 tiles
+ArtTile_Anton: equ ArtTile_PP_Tamabboh+$3B ; 21 body tiles
+ArtTile_PP_End: equ ArtTile_Anton+$15
+ArtTile_Propeller: equ ArtTile_BadnikSmoke+3 ; 49 tiles, after shared smoke
 ArtTile_Propeller_End: equ ArtTile_Propeller+49
-ArtTile_PP_BadnikSmoke: equ ArtTile_Propeller_End ; three raw tiles
-	if ArtTile_PP_BadnikSmoke+3>ArtTile_Wheel
-		fatal "PP smoke overlaps the wheel bank."
+	if ArtTile_PP_Mosqui<$32B
+		fatal "PP enemies overlap the level art reservation."
+	endif
+	if ArtTile_PP_End<>ArtTile_BadnikSmoke
+		fatal "Anton must end at the shared smoke bank."
+	endif
+	if ArtTile_Propeller_End>ArtTile_Wheel
+		fatal "PP propeller overlaps the wheel bank."
 	endif

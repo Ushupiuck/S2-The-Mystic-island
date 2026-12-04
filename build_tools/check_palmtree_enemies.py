@@ -54,7 +54,7 @@ def main():
 
 	# Confirm actual VDP uploads, including the independent carrier bank.
 	for name in ENEMIES:
-		base = g.s['ArtTile_PP_'+name]*32
+		base = g.s['ArtTile_Anton' if name == 'Anton' else 'ArtTile_PP_'+name]*32
 		filename = name.replace('PataBata', 'Pata-Bata').replace('TagaTaga', 'Taga-Taga')
 		raw = (ROOT/f'art/uncompressed/PP {filename}.unc').read_bytes()
 		assert raw == bytes(g.vram[(base+i)^1] for i in range(len(raw)))
@@ -62,7 +62,7 @@ def main():
 	raw = (ROOT/'art/uncompressed/Wheel carrier.unc').read_bytes()
 	assert raw == bytes(g.vram[(base+i)^1] for i in range(len(raw)))
 	raw = (ROOT/'art/uncompressed/Badnik Smoke.unc').read_bytes()
-	base = g.s['ArtTile_PP_BadnikSmoke']*32
+	base = g.s['ArtTile_BadnikSmoke']*32
 	assert len(raw) == 96 and raw == bytes(g.vram[(base+i)^1] for i in range(len(raw)))
 	finish('resident-PP-and-wheel-art')
 

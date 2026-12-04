@@ -296,7 +296,7 @@ def patrol_checks(args):
 		assert n.get(obj, 'obVelY', 2) == 0
 		assert n.get(obj, 'obColType') == (0x12 if subtype != 1 else 0xC)
 		assert n.get(obj, 'attached_frame') == 0x80
-		assert n.get(obj, 'attached_gfx', 2) == s['ArtTile_PP_BadnikSmoke' if subtype != 1 else 'ArtTile_BadnikSmoke']
+		assert n.get(obj, 'attached_gfx', 2) == s['ArtTile_BadnikSmoke']
 		if subtype == 1:
 			assert n.get(obj, 'code') == s['Wanderer_Start']
 			run()
@@ -445,7 +445,7 @@ def game_checks(args):
 			for act in range(count):
 				g.restore(cold)
 				boot_level(g, zone=zone, act=act)
-				bank = g.s['ArtTile_PP_BadnikSmoke' if zone == 0xA else 'ArtTile_BadnikSmoke']
+				bank = g.s['ArtTile_BadnikSmoke']
 				assert bytes(g.vram[(bank*32+i)^1] for i in range(len(raw))) == raw, (zone, act)
 				loads.append((zone, act))
 				if zone in (0, 0xA) and act == 0:

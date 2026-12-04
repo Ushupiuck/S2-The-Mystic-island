@@ -34,8 +34,8 @@ Motobug and Anton have independent 26- and 21-tile KosM+ body banks. The shared
 `art/uncompressed/Badnik Smoke.unc` is three tiles (96 bytes), with
 `Badnik Smoke.bin` providing an empty frame and three 8x8 frames. Its raw
 request is the first secondary act PLC entry in THZ1-3, EHZ1-4 and PP1-4,
-using the existing smoke banks; THZ4 has no smoke request. The generic level
-loader starts the secondary PLC before display. Existing adjacent banks do not move. The attachment mode (render bits
+using the same three VRAM tiles `$43A-$43C` in every act; THZ4 has no smoke request. The generic level
+loader starts the secondary PLC before display. Motobug and Anton body banks both end immediately before the shared smoke tiles. PP packs Mosqui, Pata-Bata, Taga-Taga, Tamabboh and Anton at `$345-$439`, followed by smoke and the propeller at `$43D-$46D`. The attachment mode (render bits
 5+6) retains ordinary same-origin attachments. Wanderers use frame bit 7
 to select two six-byte world-space puff records in `$40-$4B`, sharing the
 existing mapping and tile base. Motobug and Anton emit every 16 successful

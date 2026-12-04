@@ -979,7 +979,7 @@ PLC_PP1_Main:		dc.w (PLC_PP1_Main_End-PLC_PP1_Main-2)/6-1
 PLC_PP1_Main_End:	plccheck PLC_PP1_Main,ActPLC_Main_Reserve
 
 PLC_PP1_Extra:		dc.w (PLC_PP1_Extra_End-PLC_PP1_Extra-2)/6-1
-		plreqRaw	ArtTile_PP_BadnikSmoke,Art_BadnikSmoke,3
+		plreqRaw	ArtTile_BadnikSmoke,Art_BadnikSmoke,3
 		plcm	Nem_Springs,	ArtTile_Springs
 PLC_PP1_Extra_End:	plccheck PLC_PP1_Extra,0
 
@@ -997,7 +997,7 @@ PLC_PP2_Main:		dc.w (PLC_PP2_Main_End-PLC_PP2_Main-2)/6-1
 PLC_PP2_Main_End:	plccheck PLC_PP2_Main,ActPLC_Main_Reserve
 
 PLC_PP2_Extra:		dc.w (PLC_PP2_Extra_End-PLC_PP2_Extra-2)/6-1
-		plreqRaw	ArtTile_PP_BadnikSmoke,Art_BadnikSmoke,3
+		plreqRaw	ArtTile_BadnikSmoke,Art_BadnikSmoke,3
 		plcm	Nem_Springs,	ArtTile_Springs
 PLC_PP2_Extra_End:	plccheck PLC_PP2_Extra,0
 
@@ -1015,7 +1015,7 @@ PLC_PP3_Main:		dc.w (PLC_PP3_Main_End-PLC_PP3_Main-2)/6-1
 PLC_PP3_Main_End:	plccheck PLC_PP3_Main,ActPLC_Main_Reserve
 
 PLC_PP3_Extra:		dc.w (PLC_PP3_Extra_End-PLC_PP3_Extra-2)/6-1
-		plreqRaw	ArtTile_PP_BadnikSmoke,Art_BadnikSmoke,3
+		plreqRaw	ArtTile_BadnikSmoke,Art_BadnikSmoke,3
 		plcm	Nem_Springs,	ArtTile_Springs
 PLC_PP3_Extra_End:	plccheck PLC_PP3_Extra,0
 
@@ -1033,7 +1033,7 @@ PLC_PP4_Main:		dc.w (PLC_PP4_Main_End-PLC_PP4_Main-2)/6-1
 PLC_PP4_Main_End:	plccheck PLC_PP4_Main,ActPLC_Main_Reserve
 
 PLC_PP4_Extra:		dc.w (PLC_PP4_Extra_End-PLC_PP4_Extra-2)/6-1
-		plreqRaw	ArtTile_PP_BadnikSmoke,Art_BadnikSmoke,3
+		plreqRaw	ArtTile_BadnikSmoke,Art_BadnikSmoke,3
 		plcm	Nem_Springs,	ArtTile_Springs
 PLC_PP4_Extra_End:	plccheck PLC_PP4_Extra,0
 

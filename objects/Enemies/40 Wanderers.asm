@@ -212,10 +212,6 @@ BadnikSmoke_Init:
 		ori.b	#(1<<obRender.level_fg)|(1<<obRender.multi_sprite)|(1<<obRender.static_mappings),obRender(a0)
 		move.l	#Map_BadnikSmoke,attached_map(a0)
 		move.w	#ArtTile_BadnikSmoke,attached_gfx(a0)
-		cmpi.b	#$A,(Current_Zone).w
-		bne.s	.ready
-		move.w	#ArtTile_PP_BadnikSmoke,attached_gfx(a0)
-.ready:
 		move.w	#(BadnikSmoke_trail<<8),attached_frame(a0)
 		clr.b	BadnikSmoke_age1(a0)
 		clr.b	BadnikSmoke_age2(a0)
