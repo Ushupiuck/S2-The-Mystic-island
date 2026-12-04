@@ -10,7 +10,7 @@
                     "name": "Sonic",
                     "palettes": [
                         {
-                            "path": "palette/Sonic and Tails.bin",
+                            "path": "palette/SonicAndTails.bin",
                             "length": 1
                         }
                     ],
@@ -35,7 +35,7 @@
                     "name": "Tails",
                     "palettes": [
                         {
-                            "path": "palette/Sonic and Tails.bin",
+                            "path": "palette/SonicAndTails.bin",
                             "length": 1
                         }
                     ],

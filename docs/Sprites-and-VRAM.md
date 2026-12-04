@@ -974,8 +974,8 @@ are removed; rotating-stage rings keep their original assets and loader.
 
 ## Palette adaptation
 
-Runtime player art uses `palette/SonicAndTails.bin`, identical to the owner's
-alternate `Sonic and Tails.bin`. Slots 2–5 are orange/skin, 6–9 white through
+Runtime player art uses `palette/SonicAndTails.bin`, also used by Flex and
+SonLVL. Slots 2–5 are orange/skin, 6–9 white through
 dark gray, A–C blue, D–F red. The second level row aligns its gray and D–F yellow
 ramps; other slots are per-act enemy colors. S&K indices map to
 `0 6 A B C F D E 4 3 5 2 7 8 9 1`. `sprite_palette.py` owns offline import

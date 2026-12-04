@@ -1,7 +1,7 @@
 """Offline palette-slot contracts for shared level sprites and importers.
 
 These are source-format conversions, never runtime pixel conversion tables.
-The first line is the owner's Sonic and Tails.bin arrangement. The second
+The first line is the shared SonicAndTails.bin arrangement. The second
 keeps black/grays and the yellow ramp aligned; its other colors belong to
 each act's enemies. Existing editable art already uses the destination slots.
 """

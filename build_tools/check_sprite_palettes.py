@@ -25,10 +25,10 @@ def main():
 	p.add_argument('--output', type=Path)
 	args = p.parse_args()
 	player = (ROOT/'palette/SonicAndTails.bin').read_bytes()
-	assert player == (ROOT/'palette/Sonic and Tails.bin').read_bytes()
+	assert not (ROOT/'palette/Sonic and Tails.bin').exists(), 'Obsolete duplicate player palette'
 	assert struct.unpack('>16H', player) == (
 		0,0x222,0x06C,0x08C,0x0AC,0x4CE,0xEEE,0xECC,
-		0xCAA,0x866,0xE66,0xC42,0x822,0x00E,0x008,0x004)
+		0xCAA,0x866,0xE86,0xC42,0x820,0x00E,0x008,0x004)
 	# Level and scattered rings share the eight-frame Chaotix art. The
 	# rotating special stage retains its own compressed sheet and palette.
 	rings = (ROOT/'art/uncompressed/Ring.bin').read_bytes()
@@ -106,7 +106,10 @@ def main():
 	colors = {c for byte in raw for c in (byte >> 4, byte & 15)}
 	assert colors <= {0,1,6,7,8,9,13,14,15}, ('spring borrows per-act colors',colors)
 	results = struct.unpack('>64H',(ROOT/'palette/Special Stage Results.bin').read_bytes())
-	assert results[1:16] == struct.unpack('>16H',player)[1:]
+	# The Special Stage results retain their original blue ramp for now.
+	result_player = list(struct.unpack('>16H', player))
+	result_player[10:13] = (0xE66, 0xC42, 0x822)
+	assert results[1:16] == tuple(result_player[1:])
 	assert results[29:32] == (0x0EE,0x088,0x044)
 	gems = frames((ROOT/'mappings/sprite/SSR Emeralds.bin').read_bytes())
 	assert len(gems) == 7 and all(gems)
