@@ -10,7 +10,7 @@ import argparse
 import json
 import struct
 from native_test_core import (Native, UC_M68K_REG_A1, UC_M68K_REG_D0, UC_M68K_REG_D1,
-	UC_M68K_REG_D2, UC_M68K_REG_D3, UC_M68K_REG_D7)
+	UC_M68K_REG_D2, UC_M68K_REG_D3, UC_M68K_REG_D6, UC_M68K_REG_D7)
 
 ROOT = Path(__file__).resolve().parents[1]
 SENTINEL = 0x3579006F
@@ -132,17 +132,19 @@ def dango_native(a):
 	body = s['v_lvlobjspace']
 	# Test state timing on level ground and cross the actual touch dispatcher.
 	n.cpu.mem_write(s['PlaySound'], bytes.fromhex('4E75'))
-	for label in ('ObjHitFloor', 'ObjHitWallLeft', 'ObjHitWallRight'):
-		n.cpu.mem_write(s[label], bytes.fromhex('72004E75'))
+	n.cpu.mem_write(s['ObjHitFloor'], bytes.fromhex('72004E75'))
+	for label in ('ObjHitWallLeft', 'ObjHitWallRight'):
+		n.cpu.mem_write(s[label], struct.pack('>HHH', 0x3228, s['objoff_38'], 0x4E75))
 	cases = []
 	for subtype in (0, 1):
-		for actor, facing in (('v_player', 0), ('v_player2', 1)):
+		for actor, facing in product(('v_player', 'v_player2'), (0, 1)):
 			n.start()
-			n.write('Camera_X_pos', 440, 2)
+			n.write('Camera_X_pos', 0x1800-160, 2)
+			n.write('Camera_X_pos_coarse_back', (0x1800-160) & 0xFF80, 2)
 			n.put(body, 'code', s['MMZ_Dango'])
 			n.put(body, 'obSubtype', subtype)
 			n.put(body, 'obStatus', facing)
-			n.put(body, 'obX', 600, 2)
+			n.put(body, 'obX', 0x1800, 2)
 			n.put(body, 'obY', 500, 2)
 			n.act('MMZ_Dango', body)
 			n.put(body, 'obRoutine', 4)
@@ -151,11 +153,11 @@ def dango_native(a):
 			foot = n.get(body, 'obY', 2)+9
 			assert n.get(body, 'obVelX', 2) == (direction*(0x10 if subtype else 0x60)) & 0xFFFF
 			for rider in ('v_player', 'v_player2'):
-				n.put(rider, 'obX', 600-direction*64, 2)
+				n.put(rider, 'obX', 0x1800-direction*64, 2)
 				n.put(rider, 'obY', 500, 2)
 			n.act('MMZ_Dango_Run', body)
 			assert n.get(body, 'obRoutine') == 4, (subtype, actor, 'target behind')
-			n.put(actor, 'obX', 600+direction*64, 2)
+			n.put(actor, 'obX', 0x1800+direction*64, 2)
 			for _ in range(160):
 				n.act('MMZ_Dango_Run', body)
 				assert n.get(body, 'obY', 2)+n.get(body, 'obHeight') == foot
@@ -165,17 +167,34 @@ def dango_native(a):
 				raise AssertionError((subtype, actor, 'no roll'))
 			assert n.get(body, 'obVelX', 2) == (direction*(0x100 if subtype else 0x400)) & 0xFFFF
 			assert n.get(body, 'obColType') == 0xC0|s['Touch_Size_DangoShell_ID']
-			for _ in range(160):
+			# Beyond the former 120-pixel animation cutoff, clear ground must
+			# keep the shell moving. Follow the object to exclude ordinary culling.
+			origin = n.get(body, 'obX', 4)
+			for _ in range(180):
+				x = n.get(body, 'obX', 2)
+				n.write('Camera_X_pos', x-160, 2)
+				n.write('Camera_X_pos_coarse_back', (x-160) & 0xFF80, 2)
+				n.act('MMZ_Dango_Run', body)
+				assert n.get(body, 'code') == s['MMZ_Dango_Run']
+				assert n.get(body, 'obRoutine') == 14, (subtype, actor, 'premature uncurl')
+				assert n.get(body, 'obY', 2)+n.get(body, 'obHeight') == foot
+			distance = direction*(0x100 if subtype else 0x400)*180 << 8
+			assert n.get(body, 'obX', 4) == origin+distance
+			n.put(body, 'objoff_38', -1, 2)
+			n.act('MMZ_Dango_Run', body)
+			assert n.get(body, 'obRoutine') == 18, 'wall must start uncurl'
+			assert n.get(body, 'obX', 4) == origin+distance
+			assert n.get(body, 'obColType') == s['Touch_Size_DangoBody_ID']
+			for _ in range(20 if not subtype else 35):
 				n.act('MMZ_Dango_Run', body)
 				assert n.get(body, 'obY', 2)+n.get(body, 'obHeight') == foot
 				if n.get(body, 'obRoutine') == 4:
 					break
 			else:
-				raise AssertionError((subtype, actor, 'no unroll'))
-			assert n.get(body, 'obColType') == s['Touch_Size_DangoBody_ID']
+				raise AssertionError((subtype, actor, 'blocked shell did not uncurl'))
 
-			n.put(body, 'obRoutine', 14)
-			n.put(body, 'obColType', 0xC0|s['Touch_Size_DangoShell_ID'])
+			n.act('MMZ_Dango_Curl', body)
+			n.act('MMZ_Dango_BeginRoll', body)
 			n.put(actor, 'obX', n.get(body, 'obX', 2)+16, 2)
 			n.put(actor, 'obY', n.get(body, 'obY', 2)-8, 2)
 			n.put(actor, 'obAnim', s['AniIDSonAni_Roll'])
@@ -192,8 +211,57 @@ def dango_native(a):
 			assert n.get(body, 'MMZ_dango_roll_delay') == 30
 			assert n.cpu.reg_read(UC_M68K_REG_D0) & 0xFFFF == s['SndID_SmallBumpers']
 			assert n.get(actor, 'obRoutine') == 2
-			cases.append(dict(subtype=subtype, actor=actor, facing=facing))
+			cases.append(dict(subtype=subtype, actor=actor, facing=facing,
+				clear_roll_updates=180, clear_roll_pixels=abs(distance) >> 16, wall_uncurl=True))
 	return cases
+
+
+def dango_detection_native(a):
+	"""Measure the front/vertical envelope and actor eligibility independently."""
+	n = Native(a.rom, a.listing)
+	s, cases = n.s, 0
+	body = s['v_lvlobjspace']
+	# Resolve carry through a real branch, including Unicorn's lazy flags.
+	probe = 0x3FFE00
+	n.cpu.mem_write(probe, struct.pack('>HI', 0x4EB9, s['MMZ_Dango_Patrol.target'])
+		+ bytes.fromhex('64047C014E757C004E75'))
+	n.start()
+	mask = s['Level_YWrapMask']
+	for actor, facing, wrapped in product(('v_player', 'v_player2'), (0, 1), (False, True)):
+		n.put(body, 'obStatus', facing)
+		n.put(body, 'obX', 0x1800, 2)
+		y = 10 if wrapped else 500
+		n.put(body, 'obY', y, 2)
+		n.write('Camera_Min_Y_pos', 0xFF00 if wrapped else 0, 2)
+		for dx, dy in product((-129, -128, -127, -1, 0, 1, 127, 128, 129),
+			(-129, -128, -1, 0, 127, 128, 129)):
+			n.put(actor, 'obX', 0x1800+dx, 2)
+			n.put(actor, 'obY', (y+dy) & (mask if wrapped else 65535), 2)
+			n.act(probe, body, regs={UC_M68K_REG_A1:s[actor]})
+			hit = bool(n.cpu.reg_read(UC_M68K_REG_D6))
+			expected = 0 <= (1 if facing else -1)*dx < 128 and -128 <= dy < 128
+			assert hit == expected, (actor, facing, wrapped, dx, dy, hit)
+			cases += 1
+	# Live normal/hurt actors are targets; absent/dead/scripted actors are not.
+	for actor in ('v_player', 'v_player2'):
+		code = n.get(actor, 'code')
+		n.put(body, 'obStatus', 1)
+		n.put(body, 'obY', 500, 2)
+		n.write('Camera_Min_Y_pos', 0, 2)
+		n.put(actor, 'obX', 0x1840, 2)
+		n.put(actor, 'obY', 500, 2)
+		for present, routine, control, expected in (
+			(True, 2, 0, True), (True, 4, 0, True), (True, 2, 3, True),
+			(False, 2, 0, False), (True, 6, 0, False), (True, 8, 0, False),
+			(True, 2, 0x80, False), (True, 2, 0x81, False)):
+			n.put(actor, 'code', code if present else 0)
+			n.put(actor, 'obRoutine', routine)
+			n.put(actor, 'obControl', control)
+			n.act(probe, body, regs={UC_M68K_REG_A1:s[actor]})
+			assert bool(n.cpu.reg_read(UC_M68K_REG_D6)) == expected
+			cases += 1
+	return dict(cases=cases, forward_pixels=[0, 127], vertical_pixels=[-128, 127],
+		both_players=True, both_facings=True, vertical_wrap=True)
 
 
 def dango_step_native(a):
@@ -233,8 +301,7 @@ def dango_step_native(a):
 		n.put(body, 'objoff_3A', floor, 2)
 		n.put(body, 'objoff_3C', angle)
 		n.act('MMZ_Dango_Step', body, regs={UC_M68K_REG_D7: SENTINEL})
-		uphill = not angle & 1 and (0x10 < angle < 0x80 if velocity < 0 else 0x81 <= angle <= 0xEF)
-		blocked = wall < 0 or not -7 <= floor < 7 or uphill
+		blocked = wall < 0 or not -7 <= floor < 7
 		direction = -1 if velocity < 0 else 1
 		cosine = 256 if support & 1 else abs(sine[64 + support])
 		assert n.cpu.reg_read(UC_M68K_REG_D2) & 0xFFFFFFFF == direction & 0xFFFFFFFF
@@ -247,7 +314,7 @@ def dango_step_native(a):
 		assert n.get(body, 'obVelY', 2) == 0x180
 		cases += 1
 	return dict(cases=cases, dynamic_radius=True, projected_support_angle=True,
-		fractional_rollback=True, floor_tolerance=[-7, 6], slope_limits=True)
+		fractional_rollback=True, floor_tolerance=[-7, 6], candidate_angle_cutoff=False)
 
 
 def dango_air_native(a):
@@ -477,6 +544,7 @@ def game(a):
 			report.append(dict(act=act+1, era=era, suppressed=era == 2,
 				both_facings=True, both_actors=True))
 	report.extend(dango_game(g, initial, hardware_tiles))
+	report.extend(dango_motion_game(g, initial))
 	report.extend(poh_bee_game(g, initial, hardware_tiles))
 	g.close()
 	return report
@@ -532,6 +600,91 @@ def dango_game(g, initial, hardware_tiles):
 			g.video.save(g.output/f'dango-era{era}-{x:04x}.png')
 			seen += 1
 		report.append(dict(era=era, dango_placements=seen, suppressed=era==2))
+	return report
+
+
+def dango_motion_game(g, initial):
+	"""Trigger uphill and outlast the former roll cutoff on authored MMZ2 terrain."""
+	from check_object_course import boot_level
+	from check_rising_crushers import seek
+	from check_companion_followup import isolate, place, spawn
+
+	s, report = g.s, []
+	def advance():
+		for _ in range(12):
+			g.run()
+			assert not g.read('v_errortype'), 'Dango terrain exception'
+			if g.read('v_vbla_counter') == 1:
+				return
+		raise AssertionError('Dango object pass did not finish')
+
+	for player in (0, 2):
+		g.restore(initial)
+		boot_level(g, zone=15, act=1, timezone=0, player=player)
+		level = g.save()
+		for subtype, scene in product((0, 1), ('uphill', 'downhill')):
+			g.restore(level)
+			x, y, facing = (392, 130, 0) if scene == 'uphill' else (768, 100, 1)
+			# Keep the camera inside the stage's ordinary top boundary.
+			seek(g, x, max(y, 176))
+			# Finish any terrain wait before clearing its owning object slots.
+			advance()
+			isolate(g)
+			capacity = g.placement_capacity()
+			g.placement_write(0, int.from_bytes(b'\x80'*capacity, 'big'), capacity)
+			g.put('v_player2', 'code', 0)
+			body = spawn(g, 'MMZ_Dango', x, y, subtype)
+			g.put(body, 'obStatus', facing)
+			for _ in range(60):
+				advance()
+				if g.get(body, 'obRoutine') == 4:
+					break
+			else:
+				raise AssertionError((scene, player, subtype, 'did not settle'))
+			bx, by = g.get(body, 'obX', 2), g.get(body, 'obY', 2)
+			place(g, 'v_player', bx+(96 if facing else -96), by-64)
+			# Positive control freezes physics while retaining a valid target.
+			g.put('v_player', 'obControl', 1)
+			advance()
+			assert g.get(body, 'obRoutine') == 6, (scene, player, subtype, 'missed target')
+			assert g.get(body, 'obStatus') & 1 == facing, (scene, 'reversed before detection')
+			if scene == 'uphill':
+				g.video.save(g.output/f'dango-uphill-player{player}-shell{subtype}.png')
+				report.append(dict(dango_scene=scene, player=player, subtype=subtype,
+					uphill_target=True))
+				continue
+			# Keep the camera near the shell and actors outside its contact box.
+			def follow():
+				g.put('v_player', 'obControl', 0x81)
+				g.put('v_player', 'obX', g.get(body, 'obX', 2)+32, 2)
+				g.put('v_player', 'obY', g.get(body, 'obY', 2)-64, 2)
+				advance()
+			for _ in range(160):
+				follow()
+				if g.get(body, 'obRoutine') == 14:
+					break
+			else:
+				raise AssertionError((player, subtype, 'did not start rolling'))
+			start_x = g.get(body, 'obX', 4)
+			start_y = g.get(body, 'obY', 2)
+			captured = False
+			for tick in range(320):
+				follow()
+				distance = (g.get(body, 'obX', 4)-start_x)/65536
+				if distance > 128 and not captured:
+					assert g.get(body, 'obRoutine') == 14
+					g.video.save(g.output/f'dango-downhill-player{player}-shell{subtype}.png')
+					captured = True
+				if g.get(body, 'obRoutine') == 18:
+					break
+				assert g.get(body, 'obRoutine') == 14, (player, subtype, 'lost shell state')
+			else:
+				raise AssertionError((player, subtype, 'missed authored wall'))
+			assert captured and distance > 128, (player, subtype, 'premature terrain uncurl', distance)
+			assert g.get(body, 'obY', 2) > start_y, 'did not descend the authored slope'
+			assert g.get(body, 'obColType') == s['Touch_Size_DangoBody_ID']
+			report.append(dict(dango_scene=scene, player=player, subtype=subtype,
+				roll_updates=tick+1, roll_pixels=distance, terrain_uncurl=True))
 	return report
 
 
@@ -592,7 +745,7 @@ def main():
 	p.add_argument('--pal', action='store_true')
 	a = p.parse_args()
 	report = {'native': native(a), 'dango_native': dango_native(a),
-		'dango_step_native': dango_step_native(a), 'dango_air_native': dango_air_native(a), 'poh_bee_native': poh_bee_native(a)}
+		'dango_detection_native': dango_detection_native(a), 'dango_step_native': dango_step_native(a), 'dango_air_native': dango_air_native(a), 'poh_bee_native': poh_bee_native(a)}
 	if a.core:
 		report['game'] = game(a)
 	a.output.parent.mkdir(parents=True, exist_ok=True)

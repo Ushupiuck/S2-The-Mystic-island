@@ -248,7 +248,8 @@ MMZ_Dango_Animate:
 ; just probed that floor. Flat floors and odd markers use the full X step.
 ; Wall and floor probes preserve d4, so it holds the exact 16.16 X delta
 ; through the leading-radius and candidate-floor checks.
-; Accept floor corrections from -7 through +6 and reject steep uphill steps.
+; Accept floor corrections from -7 through +6, as in CD. Walls and floor
+; continuity decide whether a step is blocked; uphill angles alone do not.
 ; Returns d1 = 0 (clear) or -1 (blocked); callers test N.
 ; ---------------------------------------------------------------------------
 MMZ_Dango_Step:
@@ -287,22 +288,6 @@ MMZ_Dango_Step:
 		addq.w	#7,d0
 		cmpi.w	#14,d0
 		bhs.s	.blocked
-		move.b	(Primary_Angle).w,d0
-		btst	#0,d0
-		bne.s	.commit
-		tst.w	obVelX(a0)
-		bmi.s	.uphillLeft
-		cmpi.b	#$81,d0
-		blo.s	.commit
-		cmpi.b	#$EF,d0
-		bls.s	.blocked
-		bra.s	.commit
-.uphillLeft:
-		cmpi.b	#$10,d0
-		bls.s	.commit
-		cmpi.b	#$80,d0
-		blo.s	.blocked
-.commit:
 		add.w	d1,obY(a0)
 		moveq	#0,d1
 		rts
@@ -388,7 +373,8 @@ MMZ_Dango_Touch:
 		jmp	(PlaySound).l
 
 ; ---------------------------------------------------------------------------
-; Animation scripts for the normal and slow variants.
+; Animation scripts for the normal and slow variants. Moving and redirected
+; shells share a loop; terrain blockage, not animation length, starts uncurling.
 ; ---------------------------------------------------------------------------
 Ani_MMZ_Dango:
 		dc.w .walk-*,.wait-Ani_MMZ_Dango,.curl-Ani_MMZ_Dango,.roll-Ani_MMZ_Dango
@@ -396,7 +382,7 @@ Ani_MMZ_Dango:
 .walk:		dc.b 9,0,1,afEnd
 .wait:		dc.b 0,0,afRoutine
 .curl:		dc.b 3,4,4,5,afRoutine
-.roll:		dc.b 4,2,3,2,3,2,3,afRoutine
+.roll:
 .bounce:	dc.b 4,2,3,afEnd
 .uncurl:	dc.b 4,5,4,4,afRoutine
 		even
@@ -407,7 +393,7 @@ Ani_MMZ_DangoSlow:
 .walk:		dc.b 29,0,1,afEnd
 .wait:		dc.b 59,0,afRoutine
 .curl:		dc.b 9,4,4,5,afRoutine
-.roll:		dc.b 9,2,3,2,3,2,3,2,3,2,3,2,3,afRoutine
+.roll:
 .bounce:	dc.b 9,2,3,afEnd
 .uncurl:	dc.b 9,5,4,4,afRoutine
 		even

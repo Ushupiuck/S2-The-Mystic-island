@@ -508,15 +508,26 @@ placements retain their era masks. Good Future suppresses the enemy itself.
 ### Dango and Twin Walker
 
 The Act-2 Dango (`$BA`) uses low subtype bit 0 for its fast or slow shell.
-Either character can trigger its windup from the front. The body uses the
-ordinary enemy touch response. A rolling character bounces off the tucked
-shell and sends Dango in the opposite horizontal direction. On a known
-slope, the horizontal step is the nominal speed times the absolute cosine
-of the support angle. Flat floors and special angle markers use the full
-horizontal step. Floor and wall probes can roll back the exact fixed-point
-step at an edge or reject a steep uphill move. Good Future
-suppresses the enemy, as for Mecha-Bu. Both shells use the existing Dango
-atlas module and have Debug and SonLVL previews.
+Either character can trigger its windup at a facing-relative horizontal distance
+of 0–127 pixels and a vertical distance of -128–127 pixels, including vertical
+wrapping. Missing, dead and negatively controlled scripted actors are excluded;
+Debug placement and the 30-update post-uncurl cooldown also suppress detection.
+The body uses the ordinary enemy touch response. A rolling character bounces
+off the tucked shell and sends Dango in the opposite horizontal direction.
+
+Moving and redirected shells share the looping animation for their variant.
+Clear ground does not time out into uncurling: the original CD finite shell
+script belongs to its stationary spin-up, not to sustained movement. This port
+retains its existing shorter startup and starts moving directly after curling.
+On a known slope, the horizontal step is the nominal speed times the absolute
+cosine of the support angle. Flat floors and special angle markers use the
+full horizontal step. Wall penetration or a candidate floor correction outside
+-7 through +6 pixels rolls back the exact fixed-point step, then reverses a
+walking Dango or uncurls a rolling one. Uphill angle alone does not reject an
+otherwise valid step, matching CD's wall/floor acceptance rules. Losing current
+support instead preserves momentum and enters the falling state. Good Future
+suppresses the enemy, as for Mecha-Bu. Both shells use the existing Dango atlas
+module and have Debug and SonLVL previews.
 
 Twin Walker (`$BB`) uses two top-solid feet 64 pixels apart. Boarding the
 moving end triggers one of twelve steps. The far end is its pivot until the

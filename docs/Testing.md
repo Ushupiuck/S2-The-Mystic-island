@@ -253,14 +253,27 @@ acts and all eras, both facings, linked hardware SAT checks, both actors' rollin
 hits, blade damage and post-defeat cleanup. `--pal` repeats PAL. Positioned
 contact fixtures hold actor movement while the real touch handler runs; they do
 not establish a controller playthrough. Dango cases check both patrol rates,
-the approach trigger, foot position through its roll and uncurl, and shell
-rebound for each actor. Core visits find all eight authored era placements,
-including Good Future suppression, and verify both shells in the hardware SAT.
+foot position through curling and wall-triggered uncurling, and shell rebound
+for both actors and facings. Each shell must continue for 180 clear-ground
+updates (720 pixels fast, 180 slow), beyond the former 120-pixel animation
+cutoff. A 520-case detection sweep checks both actors/facings, exact horizontal
+and vertical boundaries, vertical wrapping and actor eligibility. Core visits
+find all eight authored era placements, including Good Future suppression,
+and verify both shells in the hardware SAT.
 
 The grounded-step fixture checks cosine projection from the current support
 angle, a separate candidate-floor angle, and exact fractional rollback after
-a blocked step. The Present MMZ2 slope near `$0192,$00AD` can be used to
-inspect downhill rolling with either Debug shell.
+a blocked step. Candidate angle alone cannot reject a valid wall/floor probe,
+as in Sonic CD's `src/objects/r7/dango.asm` and `r8/dango.asm`; their finite
+animation 3 precedes movement, while moving shells loop animation 4.
+Additional core cases use authored Present MMZ2 terrain for both primary
+characters and shell subtypes. Near `$0188,$00A6`, a left-facing Dango must
+notice a target uphill without first reversing. From `$0300,$0096`, the shell
+must roll over 128 pixels along the flat/downhill floor before uncurling at
+its actual obstruction. Positioned targets freeze physics with positive
+`obControl`; negative control would deliberately exclude them from detection.
+These fixtures exercise actual collision and CD scheduling, with camera/actor
+positioning rather than a controller playthrough.
 
 `check_badnik_smoke.py --output test-results/badnik-smoke.json` compares 1,400
 Motobug/Anton attachment cases against ordinary clipped mappings, including
