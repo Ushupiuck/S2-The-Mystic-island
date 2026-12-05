@@ -83,8 +83,8 @@ def import_s1(source):
 		if first<20:
 			store_rectangle(pipe,first,shade_s1(rectangle(pipe,first,w,h),
 				rim=(13,13,13,2,3),shadows=(15,14,13,2,3,4,5)))
-	# SLZ's launcher originally faces left. Keep an editable right-facing
-	# master; its green body uses the shared blue ramp, metal the gray ramp.
+	# Keep the existing left-facing editable master. The generated mappings
+	# turn its lens toward the right/up emission axes; placement flips reverse them.
 	maker = bytearray(nemesis((source/'artnem/SLZ Cannon.nem').read_bytes()))
 	assert len(maker)==8*32
 	lookup = (0,1,1,9,8,7,6,10,11,12,1,11,12,13,14,15)
@@ -111,6 +111,11 @@ def pack_maker():
 	store_rectangle(raw,11,[row[:24] for row in vertical[8:]])
 	rows = [[(-16,2,0,-8),(8,0,0x1000,-8),(-16,3,3,0)],
 		[(-8,12,7,-16),(0,8,11,-16),(0,0,11|0x800,8)]]
+	# The master lens faces left; the rotated sheet's lens faces down. Flip
+	# the complete mappings onto the runtime's right/up axes, retaining all
+	# three pieces and the same 14 VRAM tiles.
+	rows[0] = [(y,size,tile^0x800,-x-((size>>2)+1)*8) for y,size,tile,x in rows[0]]
+	rows[1] = [(-y-((size&3)+1)*8,size,tile^0x1000,x) for y,size,tile,x in rows[1]]
 	mapping = bytearray(4)
 	for i,row in enumerate(rows):
 		struct.pack_into('>H',mapping,i*2,len(mapping))

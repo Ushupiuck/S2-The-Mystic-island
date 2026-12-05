@@ -63,6 +63,54 @@ def main():
 			g.write(g.s['v_spritequeue'] + priority * 128, 0, 2)
 		f.act(entries_by_code[g.get(obj, 'code')], obj)
 
+	# Read the actual uploaded housing pixels, including mapping-piece and
+	# placement flips. A correct emission offset alone cannot detect a lens
+	# drawn on the back of the launcher.
+	from check_sprite_assets import frames
+	for horizontal in (False, True):
+		for flips in range(4):
+			g.restore(unit)
+			maker = spawn(g, 'S1FireballSpawner', 160, 600, 12 if horizontal else 4)
+			g.put(maker, 'obStatus', flips)
+			act(maker)
+			rows = frames(a.rom.read_bytes(), g.get(maker, 'obMap', 4), 2)
+			pieces = rows[g.get(maker, 'obFrame')]
+			pixels = {}
+			for y, size, tile, x in pieces:
+				width, height = ((size >> 2)+1)*8, ((size & 3)+1)*8
+				for dy in range(height):
+					for dx in range(width):
+						sx = width-1-dx if tile & 0x800 else dx
+						sy = height-1-dy if tile & 0x1000 else dy
+						pattern = g.s['ArtTile_FireballMaker']+(tile & 2047)+(sx//8)*(height//8)+sy//8
+						index = pattern*32+(sy & 7)*4+(sx & 7)//2
+						value = (g.vram[index ^ 1] >> (0 if sx & 1 else 4)) & 15
+						px, py = x+dx, y+dy
+						pixels[-px-1 if flips & 1 else px, -py-1 if flips & 2 else py] = value
+			axis = 0 if horizontal else 1
+			front = (-8 if flips & 1 else 7) if horizontal else (7 if flips & 2 else -8)
+			assert sum(value == 6 for xy, value in pixels.items() if xy[axis] == front) == 4, (horizontal, flips, 'white lens faces away from muzzle')
+			g.put(maker, 'S1Fireball_Timer', 1)
+			act(maker)
+			shot = next(obj for obj in f.pool() if is_ball(obj))
+			coordinate, origin = ('obX', 160) if horizontal else ('obY', 600)
+			direction = (-1 if flips & 1 else 1) if horizontal else (1 if flips & 2 else -1)
+			assert g.get(shot, coordinate, 2) == origin+16*direction
+			# Direct calls stop at the fixture return sentinel. Restore a real
+			# game continuation before collecting live rendering evidence.
+			g.restore(unit)
+			maker = spawn(g, 'S1FireballSpawner', 160, 600, 12 if horizontal else 4)
+			g.put(maker, 'obStatus', flips)
+			place(g, 'v_player', 160, 620)
+			g.put('v_player', 'obControl', 0x81)
+			g.put('v_player', 'obStatusSecondary', 2)
+			g.put('v_player', 'invtime', 1000, 2)
+			g.put('v_player2', 'code', 0)
+			g.write('Camera_Max_Y_pos', 0x800, 2)
+			g.run(36)
+			g.video.save(a.output/('maker-'+('horizontal' if horizontal else 'vertical')+'-'+str(flips)+'.png'))
+	finish('housing-white-lens-and-emission-agree', variants=8, resident_tiles=14)
+
 	# Independent 8.8 velocity / 16.16 position model, mirrored at the roof.
 	for kind, speed in enumerate((-0x400, -0x500, -0x600, -0x700)):
 		for roof in (False,True):

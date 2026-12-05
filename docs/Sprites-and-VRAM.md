@@ -1160,11 +1160,13 @@ and editor pickers.
 SMZ does not load this bank. [Objects](Objects.md#sonic-1-fireballs) owns the
 spawner/flight behavior; existing level layouts do not add new hazards.
 
-`art/uncompressed/Fireball maker.unc` is the right-facing SLZ launcher master,
+`art/uncompressed/Fireball maker.unc` is the left-facing SLZ launcher master,
 from s1disasm `2c51d46a`'s `SLZ Cannon.nem`. Its original greens use the shared
 blue ramp and its trim uses the gray ramp on the first player line. The packer
-rotates it for the upward version and reuses mirrored corners: 14 unique tiles,
-three mapping pieces per orientation. Placement flips supply left/down facings.
+rotates it for the vertical version and reuses mirrored corners: 14 unique tiles,
+three mapping pieces per orientation. Mapping flips put the white lens on the
+right/up emission edge; placement flips supply left/down facings. The housing's
+own lens must face the projectile's spawn offset, including arcing shots.
 The Moduled Kosinski+ bank occupies `$51B-$528`, between shared spikes and monitors,
 and loads in every EHZ/HTZ act beside the fireball bank. It is decorative;
 the emitted projectile owns harmful collision. Editing the master must preserve

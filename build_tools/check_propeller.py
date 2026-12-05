@@ -74,6 +74,18 @@ def main():
 		assert g.get(a, 'code') == g.s['MM_Propeller']
 		assert all(g.get(b, 'code') == g.s['MM_PropellerBlade'] for b in blades(a))
 
+	def update():
+		# Mode 1 can spend a video frame completing CD/loading work. The
+		# original CD phase model advances with level updates, not VBlank.
+		previous = g.read('Timer_frames', 2)
+		for _ in range(8):
+			g.run()
+			elapsed = (g.read('Timer_frames', 2)-previous) & 65535
+			if elapsed:
+				assert elapsed == 1, ('skipped level updates', elapsed)
+				return
+		raise AssertionError('level logic did not advance in eight video frames')
+
 	try:
 		g.core.retro_reset()
 		boot_level(g, zone=0xA)
@@ -114,7 +126,7 @@ def main():
 			models = [CDPhase(True), CDPhase(False)]
 			xs = []
 			for tick in range(1000):
-				g.run()
+				update()
 				alive(a)
 				assert g.get(a, 'obY', 2) == 337
 				xs.append(g.get(a, 'obX', 2))
@@ -143,7 +155,7 @@ def main():
 			for slot in free[:earlier]: g.put(slot, 'code', 0)
 			models = [CDPhase(True), CDPhase(False)]
 			for tick in range(400):
-				g.run()
+				update()
 				alive(a)
 				for b, model in zip(blades(a), models):
 					frame, active = model.step()
@@ -257,17 +269,20 @@ def main():
 		base = g.s['Debug_PP']
 		rom = args.rom.read_bytes()
 		count = struct.unpack_from('>H', rom, base)[0]
-		records = list(struct.iter_unpack('>IIBBH', rom[base+2:base+2+count*12]))
+		size = g.s['DebugEntry_size']
+		assert size == struct.calcsize('>IIHBBH')
+		records = list(struct.iter_unpack('>IIHBBH', rom[base+2:base+2+count*size]))
 		index = next(i for i, row in enumerate(records) if row[0] == g.s['MM_Propeller'])
 		g.put('v_player2', 'code', 0)
 		place(g, 'v_player', 480, 338)
 		g.write('Debug_mode_flag', 1)
-		g.buttons = {0}; g.run(); g.buttons = set(); g.run(2)
+		g.buttons = {0}; update(); g.buttons = set(); update(); update()
 		assert g.read('Debug_placement_type') == 1
 		g.write('Debug_object', (index-1) % count)
-		g.buttons = {1}; g.run(); g.buttons = set(); g.run()
+		g.buttons = {1}; update(); g.buttons = set(); update()
 		assert g.read('Debug_object') == index
-		g.buttons = {8}; g.run(); g.buttons = set(); g.run(12)
+		g.buttons = {8}; update(); g.buttons = set()
+		for _ in range(12): update()
 		owners = [a for a in f.pool() if g.get(a, 'code') == g.s['MM_Propeller']]
 		assert len(owners) == 1
 		alive(owners[0])
@@ -276,13 +291,14 @@ def main():
 
 		# GHZ's real bumps, slopes and curves; the floor probe must remain
 		# exactly on the collision surface once the mast has landed.
-		for label, x, y, facing in (
-			('bumps-right', 0x100, 920, 0), ('bumps-left', 0x200, 920, 1),
-			('slope-right', 0x620, 840, 0), ('slope-left', 0x6F0, 910, 1),
-			('curve-right', 0x700, 880, 0), ('curve-left', 0x780, 840, 1)):
+		for label, x, floor, facing in (
+			('bumps-right', 0x100, 0x5BF, 0), ('bumps-left', 0x200, 0x5BF, 1),
+			('slope-right', 0x620, 0x57F, 0), ('slope-left', 0x6F0, 0x5BF, 1),
+			('curve-right', 0x700, 0x5BF, 0), ('curve-left', 0x780, 0x581, 1)):
 			g.restore(f.initial)
 			g.write('Camera_X_pos_coarse_back', max(0, x-288) & 0xFF80, 2)
-			a = spawn(g, 'MM_Propeller', x, y-40)
+			assert f.floor(x, floor-8) == floor, (label, 'authored floor moved')
+			a = spawn(g, 'MM_Propeller', x, floor-46-40)
 			g.put(a, 'obStatus', facing)
 			landed = 0
 			for tick in range(300):
@@ -293,7 +309,7 @@ def main():
 					f.act('ObjHitFloor', a)
 					assert not g.core.m68k_get_reg(1) & 65535, (label, tick)
 					landed += 1
-			assert landed > 200
+			assert landed > 200, (label, landed, g.get(a, 'obRoutine'), g.get(a, 'obY', 2))
 			finish('native-terrain-'+label, grounded_frames=landed)
 
 		(args.output/'report.json').write_text(json.dumps(dict(

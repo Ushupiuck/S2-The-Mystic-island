@@ -506,7 +506,7 @@ its subtype/VRAM tables here.
 | Metallic Madness Act 1 terrain/scenery | `check_metallic_madness.py` | Four era headers/collision bindings, 445 chunks, 1,160 native parallax/provider cases; `--source` adds 1,200 palette/tile updates per era against CD data. `--core --system-directory` visits 24 real scenes and checks visible VDP tiles/animated VRAM; `--pal` repeats PAL. Camera/timezone writes are fixtures, not a complete controller playthrough. |
 | EHZ terrain | `check_ehz_terrain.py` | Both acts' S-tunnels on both paths, five platform landings/all flips, actual Debug wall placement and breaks, return loading, S1 seesaw tilts/landings/launches in EHZ/HTZ |
 | EHZ waterfalls | `check_ehz_waterfalls.py` | Baked PP/reflection pixels, queue deferral, independent palette clocks and SAT pressure; `--core`, `--act 0`/`1`, optional `--before-rom`/`--before-listing` |
-| S1 fireballs | `check_s1_fireballs.py` | Mirrored fixed-point arcs, independent settings/flips, maker offsets/intervals, offscreen/full/end-of-pool behavior, placement release, real CD impacts and both-player damage and all six controller-selected maker/projectile Debug presets |
+| S1 fireballs | `check_s1_fireballs.py` | Mirrored fixed-point arcs, independent settings/flips, eight housing lens/emission variants read from live VRAM, maker offsets/intervals, offscreen/full/end-of-pool behavior, placement release, real CD impacts, both-player damage and all six controller-selected maker/projectile Debug presets |
 | Flame rendering | `check_fire_art.py --core CORE` | Eight EHZ/HTZ loads, six poses/four flips, both launcher orientations/four flips with exact SAT pieces, springs/spikes/monitors intact; both emitters through all 22 SMZ frames in both acts and original harmful-frame gating |
 
 `check_running_disc_shape.py` executes the assembled controller across all 256
@@ -652,6 +652,17 @@ python build_tools/check_hanging_game.py --rom s2built.bin --listing md-main.lst
 | `check_lz_wheel_dplc.py` | One/70 wheels, exact DMA records and registers, reversal, queue pressure/retry, timestamp wrap and level-entry invalidation |
 | `check_ghz4_loops.py` | Act-3 loop recipe/pathswappers, controller traversal through all quadrants and both paths to grounded exit |
 | `check_ghz4_playtest.py` | Authored entrance route, carried button into water; positioned visits to placed springs, monitor, spikes and both-player detach; water palettes/cycle |
+
+Hanging gameplay fixtures retain the real GHZ4 terrain while consuming placement
+flags to keep unrelated hazards out of the controlled scene. Camera bounds keep
+both players visible above/below full-solid bodies, and the complete actor/camera
+setup moves together for floor/crush scenes. Native floor checks require a real
+nearby surface; an empty two-tile probe distance is not a contact target.
+
+The propeller phase/patrol model advances with `Timer_frames`, rather than video
+frames which can include Mode 1 loading/terrain waits. Its Debug path decodes the
+current `DebugEntry_size` record, holds inputs through logical updates, and checks
+the actual authored floor heights before dropping the mast onto uneven terrain.
 
 Optional upstream motion oracles use skdisasm
 `73de97c6b55055bcb8089c1d55d006b02136f163`; ordinary platforms verify source blob
