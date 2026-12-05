@@ -103,7 +103,9 @@ def main():
 	for row in frames(rom, symbols['Map_Newtron']):
 		for _, size, tile, _ in row:
 			assert (tile & 0x7FF) + ((size >> 2) + 1) * ((size & 3) + 1) <= newtron_tiles
-	assert symbols['ArtTile_Hidden_Points'] + 28 == symbols['ArtTile_SMZ_Smoke1']
+	assert symbols['ArtTile_Hidden_Points'] + 28 == symbols['ArtTile_Signpost']
+	assert symbols['ArtTile_Signpost'] + 26 == symbols['ArtTile_Giant_Ring']
+	assert symbols['ArtTile_Giant_Ring'] + 64 == symbols['ArtTile_Spring_Vertical']
 	assert symbols['ArtTile_GHZ_Edge_Wall'] + 8 <= symbols['ArtTile_Springs']
 
 	assert struct.unpack_from('>H', rom, symbols['Nem_VSpikes'])[0] & 0x7FFF == 16

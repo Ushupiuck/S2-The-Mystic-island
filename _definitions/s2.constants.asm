@@ -1966,20 +1966,20 @@ ArtTile_Eggman_Trap_Floor:	equ $518
 ArtTile_EggmanFace:		equ $42C	; 8 streamed head tiles immediately after the 60-tile pod; through $433
 ArtTile_Eggman_Exhaust:		equ $556	; 25 shared S1 flame tiles
 
-; End of Level
-ArtTile_Giant_Ring:		equ $400
-ArtTile_Giant_Ring_Flash:	equ $462
+; End of Level - one contiguous finish overlay ending before vertical springs.
+ArtTile_Hidden_Points:	equ ArtTile_Spring_Vertical-(28+26+64) ; $47D-$498
+ArtTile_Signpost:		equ ArtTile_Hidden_Points+28 ; $499-$4B2, 26 streamed tiles
+ArtTile_Giant_Ring:		equ ArtTile_Signpost+26 ; $4B3-$4F2, 64 shared ring/flash tiles
+ArtTile_Giant_Ring_Flash:	equ ArtTile_Giant_Ring
+	if ArtTile_Giant_Ring+64<>ArtTile_Spring_Vertical
+		fatal "Finish art must end immediately before vertical springs."
+	endif
 ArtTile_Prison_Capsule:		equ $501	; 85 tiles immediately before the shared exhaust
-ArtTile_Hidden_Points:	equ $4A9	; 28 finish tiles, through $4C4 in every act
 ArtTile_Warp:			equ $541
 ArtTile_Mini_Tails:		equ $535
 ArtTile_Mini_Sonic:		equ $551
 ArtTile_Bonuses:		equ ArtTile_Title_Card ; nine numeric tiles (five time, four ring), clear of both shields
 ArtTile_Results_Card:	equ ArtTile_Bonuses+9 ; scene glyphs follow the bonus digits
-ArtTile_Signpost:		equ ArtTile_Hidden_Points-26 ; $48F-$4A8; retired act-object art
-	if ArtTile_Giant_Ring+64>ArtTile_Signpost
-		fatal "Giant ring overlaps the signpost frame bank."
-	endif
 
 ; Sega Screen
 ArtTile_Sega_Tiles:		equ $000
@@ -2180,9 +2180,9 @@ ArtTile_MMZ2_BadFuture_Anim5:	equ $269
 
 ArtTile_SMZ_Atlas:	equ $2B9 ; original sprite rectangles, shared by both acts
 ArtTile_SMZ_Junction_Gap:	equ $4B0 ; twelve streamed tiles, below the wheel bank
-ArtTile_SMZ_Smoke1:	equ $4C5
-ArtTile_SMZ_Smoke2:	equ $4D1
-ArtTile_SMZ_Kemusi: equ ArtTile_SMZ_Smoke1 ; 22 tiles; Act 2 has no smoke animation
+ArtTile_SMZ_Smoke1:	equ $283 ; 12 streamed tiles immediately after SMZ1 terrain
+ArtTile_SMZ_Smoke2:	equ ArtTile_SMZ_Smoke1+12 ; $28F-$29A
+ArtTile_SMZ_Kemusi:	equ $4C5 ; 22 resident tiles; Act 2 has no smoke animation
 ; SMZ2 ambush/fight replaces the otherwise inactive atlas window here.
 ArtTile_MechaSonic:	equ $400 ; 39 streamed tiles, through $426
 ArtTile_MechaEffects:	equ $427 ; 62 resident jet/spark/laser tiles, through $464

@@ -14,6 +14,9 @@ def native_checks(args):
 	s = n.s
 	banks = (s['ArtTile_SMZ_Smoke1']*32, s['ArtTile_SMZ_Smoke2']*32)
 	art = s['Art_SMZSmoke']
+	assert s['ArtTile_SMZ_Smoke1'] == (ROOT/'art/kosinski/level/8x8 - SMZ1.unc').stat().st_size//32 == 0x283
+	assert s['ArtTile_SMZ_Smoke2'] == s['ArtTile_SMZ_Smoke1']+12
+	assert s['ArtTile_SMZ_Smoke2']+12 <= s['ArtTile_SMZ_Atlas']
 	expected = [(art+0x54*32, 192)] + [(art+i*384, 192) for i in range(7)]
 
 	def run(x, y, act=0):
@@ -61,7 +64,7 @@ def game_checks(args):
 		return [tiles(s[bank],12) for bank in ('ArtTile_SMZ_Smoke1','ArtTile_SMZ_Smoke2')]
 
 	for label, x, y, sign in (('lower-route',0x1E80,0x500,False),
-			('upper-route',0x1E08,0x34C,False), ('signpost',0x1E08,0x34C,True)):
+			('upper-route',0x1E08,0x34C,False), ('signpost',0x1E08,0x34C,True), ('finish-ring',0x1E08,0x34C,True)):
 		g.restore(base)
 		isolate(g)
 		for who in ('v_player','v_player2'):
@@ -78,11 +81,20 @@ def game_checks(args):
 		isolate(g)
 		if sign:
 			post = spawn(g,'Signpost',g.read('Camera_X_pos',2)+240,g.read('Camera_Y_pos',2)+128,4)
+		ring = label == 'finish-ring'
+		if ring:
+			g.write('v_rings', 60, 2)
+			spawn(g, 'GiantRing', g.read('Camera_X_pos',2)+208, g.read('Camera_Y_pos',2)+112)
 		g.run(12)
 		if sign:
 			assert g.get(post, 'signpost_loaded') != 255
 		overlay = tiles(s['ArtTile_Signpost'],26)
 		seen = [set(),set()]
+		ring_frames = set()
+		ring_art = (ROOT/'art/uncompressed/Giant Ring.bin').read_bytes()
+		valid_ring = {ring_art[i:i+0x800] for i in range(0,len(ring_art),0x800)}
+		guards = [(s['ArtTile_Spring_Vertical'],24), (s['ArtTile_Spikes'],16), (s['ArtTile_Monitor'],24)]
+		before = [tiles(first,count) for first,count in guards]
 		for _ in range(600):
 			g.run()
 			assert not g.read('v_errortype')
@@ -91,10 +103,18 @@ def game_checks(args):
 				seen[i].add(art.index(data))
 			if sign:
 				assert tiles(s['ArtTile_Signpost'],26) == overlay
+			if ring:
+				assert g.read('v_gfxbigring') == 1
+				ring_frame = tiles(s['ArtTile_Giant_Ring'],64)
+				assert ring_frame in valid_ring, 'Smoke or signpost overwrote giant-ring art'
+				ring_frames.add(ring_frame)
+				assert [tiles(first,count) for first,count in guards] == before
 		assert all(len(frames)==len(art) for frames in seen), (label,seen)
+		if ring:
+			assert len(ring_frames) == 8, 'Giant-ring animation did not complete all frames'
 		g.video.save(args.output/(label+'.png'))
 	g.close()
-	return ['lower and upper routes loop', 'signpost and both vents coexist']
+	return ['lower and upper routes loop', 'signpost, all eight giant-ring frames and both vents coexist; straight springs/spikes/monitors remain intact']
 
 
 def main():

@@ -771,8 +771,10 @@ results to verify the automatic walk resumes. Native checks also preserve
 drowning/Game Over input ownership over the scripted walk.
 Ordinary `$0600` running must retain the stationary spin; launch-boundary
 fixtures reject `$07FF` and accept `$0800`. Art fixtures verify the adjacent
-signpost/bonus buffers end at `$4C5`, leave both SMZ smoke strips running, and
-preserve springs, spikes, all monitor slots and the free HUD tail. Hidden-award
+bonus/signpost/ring buffers are contiguous and end at vertical springs. The
+giant ring replaces only the intended finish-phase banks, including diagonal
+springs/support, while both relocated SMZ smoke strips loop and straight
+springs, spikes, monitor bodies and the free HUD tail remain intact. Hidden-award
 cases verify no startup preload in GHZ1/2, SMZ1 and MMZ1, real CD/PLC/DMA loads
 on signpost approach, ordinary pickup timers and retreat. Native cases check
 one constructor request in all 64 acts, no repeated update/popup requests and
@@ -785,7 +787,10 @@ scenes are positioned fixtures, not full-stage controller routes.
 `check_smz_smoke.py` checks both looping vents at independent animation
 phases across route positions in assembled MD code. With `--core` and
 `--system-directory`, it visits the lower and upper routes and verifies that
-a nearby signpost's separate art buffer leaves both smoke banks intact.
+a nearby signpost and all eight giant-ring frames leave both relocated smoke
+banks intact. Native checks pin the first smoke tile to the end of SMZ1 terrain
+at `$283`. `check_smz_art.py` compares external animation source offsets across
+relocations while keeping terrain pixels, attributes and collision paths exact.
 
 ## Boss runtime checks
 

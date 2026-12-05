@@ -41,7 +41,7 @@ def main():
 	raw = (ROOT/'art/uncompressed/Enemy Kemusi.unc').read_bytes()
 	atlas = (ROOT/'art/uncompressed/SMZ Sprite Atlas.unc').read_bytes()
 	assert len(raw) == 22*32
-	assert g.s['ArtTile_SMZ_Kemusi'] + 22 <= g.s['ArtTile_SMZ_Smoke2'] + 12
+	assert g.s['ArtTile_SMZ_Kemusi'] + 22 <= g.s['ArtTile_Springs']
 	assert frames((ROOT/'mappings/sprite/Kemusi.bin').read_bytes()) == [
 		[(-12, 6, 0, -8)], [(-12, 6, 6, -8)],
 		[(-12, 6, 12, -8)], [(-8, 5, 18, -8)]]

@@ -953,8 +953,9 @@ constructor with an obsolete routine byte.
 The sign constructor queues `PLCKosM_Signpost` once on approach. It loads
 hidden finish awards at the same destination in every act. Portraits retain
 their existing frame DPLCs in the adjacent finish buffer; the giant ring keeps
-its raw frame streamer. These replace retired act-object art, leaving monitors,
-SMZ smoke and shared effects intact. There is no global sign-art ownership flag
+its raw frame streamer. The contiguous finish block ends before the vertical
+springs; the ring reuses diagonal spring/support art. Monitors, straight
+springs, SMZ smoke and shared effects remain available. There is no global sign-art ownership flag
 or renderer suppression. The next act's ordinary PLCs replace the finish art.
 See the [shared allocation](Sprites-and-VRAM.md#shared-level-allocations).
 

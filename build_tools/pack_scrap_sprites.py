@@ -88,7 +88,7 @@ gap_offset = gap_base-atlas_base
 capacity = art_tile('ArtTile_Bomb')-atlas_base
 bomb_art = dec(R/'art/nemesis/Enemy Bomb.nem')
 assert len(bomb_art) == 41*32 and gap_base-art_tile('ArtTile_Bomb') == 41
-assert max(count for first, count in gap_runs) <= m.s['ArtTile_SMZ_Smoke1']-gap_base
+assert max(count for first, count in gap_runs) <= m.s['ArtTile_Wheel']-gap_base
 patterns = []
 for name, (rs, base) in inputs.items():
 	if name == 'Bomb':

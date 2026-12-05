@@ -937,14 +937,21 @@ The junction's rotating edge streams 4-12 tiles into `$4B0-$4BB`; center/outer
 ring stay resident. Its placements have disjoint load windows. Failed queue
 reservation hides the rotating sprite and retries without displaying partial art.
 
-`$4BC-$4C4` is the wheel bank used in LV0A. SMZ act 1's two 12-tile smoke strips
-occupy `$4C5-$4D0` and `$4D1-$4DC`. Act 2 reuses that space for 22 Kemusi tiles
-at `$4C5-$4DA` and does not run smoke uploads there. Act 1 uses Caterkiller;
-act 2 adds Kemusi. These lifetimes must remain exclusive.
+`$4BC-$4C4` is the wheel bank used in LV0A. SMZ1's 643 terrain tiles end
+at `$282`; its two 12-tile smoke strips follow at `$283-$28E` and `$28F-$29A`,
+below the sprite atlas at `$2B9`. Both vents loop for the entire act,
+independently of player position, signpost loading and giant-ring animation.
+Their editable 16x16 block references and packed copies use the same bases.
+The importer keeps S1's external smoke IDs during terrain compaction and
+relocates them only when writing the final act blocks, so a new import cannot
+mistake the dynamic destination for a retained source terrain tile.
 
-Both SMZ1 vents loop for the entire act, independently of player position and
-signpost loading. The signpost and hidden awards overlay retired act-object art below the smoke banks.
-Act 2 still disables smoke uploads to protect Kemusi's resident art.
+Act 2 adds 22 Kemusi tiles at `$4C5-$4DA` and does not run smoke animation.
+That allocation is independent of Act 1's relocated vents. Its enemies and
+junction must retire before the finish ring replaces their banks. The
+[finish block](Sprites-and-VRAM.md#shared-level-allocations) also replaces the
+diagonal spring/support art, ending exactly before vertical springs; monitors
+remain resident for future buried-monitor and seamless-act behavior.
 
 ## Sources and regeneration
 

@@ -514,17 +514,31 @@ is not a source of free level VRAM.
 | `$FA80-$FC00` | `$7D4` | Life art |
 | `$FC00-$FE00`, `$FE00-$10000` | `$7E0`, `$7F0` | Primary/companion dust, splash or countdown |
 
-The signpost's 26-tile frame buffer uses `$48F-$4A8`; hidden finish awards
-follow at `$4A9-$4C4` (`$9520-$98A0`, end exclusive). These are finish-phase
-overlays of retired act-object art, not extra resident banks. The sign constructor
-queues `PLCKosM_Signpost` once in every act, loading the same 28-tile
-`Kospm_Bonus` archive at the common destination. No startup list loads it and
-no global readiness flag or popup loader is needed. The editable master remains
-`art/uncompressed/Hidden bonus.unc`. SMZ's smoke begins immediately after the
-bonus bank at `$4C5`; its junction/wheel art must be retired before the finish
-load. Earlier/custom awards need their invoking event to load the finish PLC.
-The allocation image marks these ranges as conditional overlays even when they
-still contain earlier act art.
+The finish art forms one contiguous block ending immediately before vertical
+springs. This phase replaces retired act-object art and the diagonal spring's
+18 tiles plus its four-tile support:
+
+| Finish art | Tiles, inclusive | Count |
+| --- | --- | --- |
+| Hidden end awards | `$47D-$498` | 28 |
+| Streamed signpost | `$499-$4B2` | 26 |
+| Giant ring and entry flash | `$4B3-$4F2` | 64 |
+
+Vertical springs begin at `$4F3`; horizontal springs, spikes, monitor bodies
+and content slots, shields and HUD keep their ordinary allocations. In
+particular, the finish does not suppress or replace monitor art, allowing
+later buried-monitor and seamless-act work to retain it. The sign constructor
+queues `PLCKosM_Signpost` once in every act for the common `Kospm_Bonus` bank;
+no startup list, global readiness flag or popup loader is involved. The
+editable master remains `art/uncompressed/Hidden bonus.unc`. Sign portraits
+and giant ring/flash frames retain their existing raw streamers.
+
+SMZ1's smoke is separate at `$283-$29A`, directly after its terrain. Its
+junction art and Act 2's Kemusi bank must retire before the corresponding
+finish banks replace them. Earlier/custom awards need their invoking event
+to load the finish PLC. Normal act loading restores the full spring atlas.
+The allocation image marks the finish ranges as phase overlays, including
+the diagonal/support bank's shared use.
 
 `$551-$562` and `$6E6-$6FF` reclaim 18 and 26 tiles respectively during
 ordinary play: 44 tiles / 1,408 bytes. The monitor gap is overwritten by boss,
@@ -936,16 +950,16 @@ project's existing bonus table. The counter holds 10,000 ten-point units;
 its fifth streamed digit plus the resident trailing zero display all six
 figures. The ordinary tally awards the full amount, including score lives.
 `build_signpost_art.py` owns the streamed signpost and delegates monitor
-generation to `build_monitor_art.py`. Its 26-tile buffer uses `$48F-$4A8`,
-immediately before the common hidden-award bank at `$4A9-$4C4`. The sign's
-constructor queues the ordinary finish PLC once on approach; animation frames
-still use raw DPLCs. The giant ring similarly retains its existing raw frame
-streamer at `$400-$43F`. Their full atlases are not resident PLC requests.
-All three finish banks coexist with SMZ smoke, springs, monitors and HUD art.
-There is no global sign-art ownership flag or monitor suppression in the
-renderer. The finish trigger locks the camera at the crossing. Retreat does
-not restore the retired act-object art; the next level's normal PLCs replace
-it. GHZ edge walls at `$4CE-$4D5` remain outside these finish buffers.
+generation to `build_monitor_art.py`. Its 26-tile buffer at `$499-$4B2`
+sits between the common hidden-award bank and the giant ring/flash buffer;
+see the [finish allocation](#shared-level-allocations). The constructor queues
+the finish PLC once on approach, while animation frames still use raw DPLCs.
+The giant ring similarly streams its current raw frame at `$4B3-$4F2`.
+Their full atlases are not resident PLC requests. The ring replaces diagonal
+spring/support art; vertical/horizontal springs, monitors, SMZ smoke and HUD
+remain independent. No global sign-art flag or monitor suppression exists.
+The finish trigger locks the camera at the crossing. Normal level PLCs replace
+the finish art and restore the diagonal springs on the next load.
 HUD score uses ten-point units, with maximum display 9,999,990.
 
 Signpost frame `$06` uses Mecha Sonic's original head and upper body in skdisasm

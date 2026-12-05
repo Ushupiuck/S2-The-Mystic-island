@@ -1125,7 +1125,7 @@ MCD_CompressedAssets:
 	dc.l Map16_MTZ,Map16_MTZ+$B89	; mappings/16x16/MTZ.kosp
 	endif
 	if defined(Map16_SMZ1)
-	dc.l Map16_SMZ1,Map16_SMZ1+$B14	; mappings/16x16/SMZ1.kosp
+	dc.l Map16_SMZ1,Map16_SMZ1+$B0F	; mappings/16x16/SMZ1.kosp
 	endif
 	if defined(Map16_SMZ2)
 	dc.l Map16_SMZ2,Map16_SMZ2+$ABD	; mappings/16x16/SMZ2.kosp

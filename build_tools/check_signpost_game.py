@@ -263,8 +263,9 @@ def check_object_art_overlay(g, player):
 	s = g.s
 	initial = g.save()
 	rom = bytes(g.rom)
-	assert s['ArtTile_Signpost']+26 == s['ArtTile_Hidden_Points']
-	assert s['ArtTile_Hidden_Points']+28 == s['ArtTile_SMZ_Smoke1']
+	assert s['ArtTile_Hidden_Points']+28 == s['ArtTile_Signpost']
+	assert s['ArtTile_Signpost']+26 == s['ArtTile_Giant_Ring']
+	assert s['ArtTile_Giant_Ring']+64 == s['ArtTile_Spring_Vertical']
 
 	def tiles(first, count):
 		return bytes(g.vram[(first*32+i)^1] for i in range(count*32))

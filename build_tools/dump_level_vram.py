@@ -34,14 +34,19 @@ def allocations(s, zone=0, act=1):
 			tile_start=first, tile_end=end, tiles=end-first)
 
 	t = lambda name: s['ArtTile_'+name]
-	lower = [bank('Terrain / act art', 'level', 0, t('Signpost')),
-		bank('Signpost frame; finish overlay', 'conditional', t('Signpost'), t('Hidden_Points')),
-		bank('Hidden finish awards; signpost PLC', 'conditional', t('Hidden_Points'), t('Hidden_Points')+28),
-		bank('Remaining act art / SMZ smoke', 'level', t('Hidden_Points')+28, t('Springs'))]
+	lower = [bank('Terrain / act art', 'level', 0, t('Hidden_Points')),
+		bank('Hidden finish awards; signpost PLC', 'conditional', t('Hidden_Points'), t('Signpost')),
+		bank('Signpost frame; finish overlay', 'conditional', t('Signpost'), t('Giant_Ring')),
+		bank('Act art / giant-ring finish overlay', 'conditional', t('Giant_Ring'), t('Springs'))]
+	if zone == 8 and act == 1:
+		lower[:1] = [bank('SMZ1 terrain', 'level', 0, t('SMZ_Smoke1')),
+			bank('SMZ1 smoke vent 1', 'dynamic', t('SMZ_Smoke1'), t('SMZ_Smoke2')),
+			bank('SMZ1 smoke vent 2', 'dynamic', t('SMZ_Smoke2'), t('SMZ_Smoke2')+12),
+			bank('Remaining act art', 'level', t('SMZ_Smoke2')+12, t('Hidden_Points'))]
 	return lower+[
 
-		bank('Diagonal springs', 'shared', t('Spring_Diagonal'), t('Spring_Support')),
-		bank('Shared spring support', 'shared', t('Spring_Support'), t('Spring_Vertical')),
+		bank('Diagonal springs / giant-ring finish overlay', 'shared', t('Spring_Diagonal'), t('Spring_Support')),
+		bank('Spring support / giant-ring finish overlay', 'shared', t('Spring_Support'), t('Spring_Vertical')),
 		bank('Vertical springs', 'shared', t('Spring_Vertical'), t('Spring_Horizontal')),
 		bank('Horizontal springs', 'shared', t('Spring_Horizontal'), t('Spikes')),
 		bank('Floor / side spikes', 'shared', t('Spikes'), t('FireballMaker')),
@@ -227,6 +232,8 @@ def main():
 				'Actual pattern pixels use one selected palette, so some level art appears recolored.',
 				'Dynamic banks can be empty or stale until their first upload; they remain reserved.',
 				'Tails body/tail share overlapping upload space; they are not two full independent banks.',
+				'Finish art is contiguous: hidden awards, signpost, giant ring/flash; it ends at vertical springs.',
+				'The giant ring replaces diagonal springs/support; SMZ smoke streams at $283 and monitors remain intact.',
 				'Water uses tiles $001-$010 when active, within the act-dependent lower region.'])
 		(a.output/'vram.bin').write_bytes(raw)
 		(a.output/'cram.bin').write_bytes(struct.pack('>64H', *bus_colors))

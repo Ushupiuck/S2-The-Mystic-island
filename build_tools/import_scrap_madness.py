@@ -230,6 +230,8 @@ def split_art(art, blocks, chunks, layouts, collisions, blank):
 	and water slots 1..16 stay fixed, as do external animation/sprite banks.
 	Blocks 0..5 retain their IDs for the starter floor and Mecha arena tool.
 	"""
+	constants = (ROOT/'_definitions/s2.constants.asm').read_text()
+	smoke = int(re.search(r'^ArtTile_SMZ_Smoke1:\s*equ\s+\$([0-9A-Fa-f]+)', constants, re.M)[1],16)
 	# Both acts retain all foreground authoring pieces. Only opposite-act
 	# background-only chunks are omitted; layout use is not a deletion rule.
 	foreground = set()
@@ -253,7 +255,10 @@ def split_art(art, blocks, chunks, layouts, collisions, blank):
 		tile_map = {old: new for new, old in enumerate(tile_ids)}
 		def tile(word):
 			old = word & 0x7FF
-			return (word & 0xF800) | tile_map.get(old, old)
+			# Place dynamic smoke after compaction; its destination can overlap
+			# source terrain IDs which the packed act no longer retains there.
+			new = smoke+old-0x448 if 0x448 <= old < 0x460 else tile_map.get(old, old)
+			return (word & 0xF800) | new
 		act_art = b''.join(art[old*32:(old+1)*32] for old in tile_ids)
 		act_blocks = b''.join(struct.pack('>4H', *(tile(w) for w in row)) for row in words)
 		act_chunks = b''.join(struct.pack('>64H', *(
@@ -280,10 +285,7 @@ def split_art(art, blocks, chunks, layouts, collisions, blank):
 
 def geometry(source, write_metadata=True):
 	words = enigma((source/'map16/SBZ.eni').read_bytes(), 0)
-	constants = (ROOT/'_definitions/s2.constants.asm').read_text()
-	smoke = int(re.search(r'^ArtTile_SMZ_Smoke1:\s*equ\s+\$([0-9A-Fa-f]+)', constants, re.M)[1],16)
-	words = [(word & 0xF800) | (smoke + (word & 0x7FF)-0x448)
-		if 0x448 <= word & 0x7FF < 0x460 else word for word in words]
+	# Keep the original external smoke IDs until split_art has packed terrain.
 	# Keep tile zero transparent; reserve the next sixteen tiles for water.
 	words = [(word & 0xF800) | ((word & 0x7FF) + 16)
 		if 0 < word & 0x7FF < 0x2A9 else word for word in words]
