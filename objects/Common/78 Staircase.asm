@@ -37,23 +37,8 @@ Obj78_StateIndex:	offsetTable
 		offsetTableEntry.w Obj78_Main		; 2
 		offsetTableEntry.w Obj78_Solid		; 4
 ; ===========================================================================
-		; Retain the original parent-before-children allocation order. Wait
-		; until all three following SSTs exist, rather than keeping a partial
-		; staircase permanently when the object pool is crowded.
+		; Allocate children after the root, stopping when no slot is available.
 Obj78_Init:
-		lea	object_size(a0),a1
-		moveq	#3,d0
-.preflight:
-		cmpa.w	#v_lvlobjend,a1
-		bhs.w	MarkObjGone2			; pending constructor never displays
-		tst.l	code(a1)
-		bne.s	.next
-		subq.b	#1,d0
-		beq.s	.ready
-.next:
-		lea	object_size(a1),a1
-		bra.s	.preflight
-.ready:
 		addq.b	#2,obRoutine(a0)
 		ori.b	#4,obRender(a0)
 		move.w	obSubtype(a0),d0

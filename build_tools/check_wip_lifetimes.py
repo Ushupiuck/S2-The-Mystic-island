@@ -189,20 +189,28 @@ def main():
 		assert not n.get(child, 'code') and not queued
 		assert bytes(n.cpu.mem_read(obj & 0xFFFFFF, n.s['object_size'])) == before
 
-	# The promoted staircase executes from the actual ROM. Its ordered
-	# allocation waits for all three children, then retries atomically.
-	for free_count in range(3):
+	# Keep S3&K's incremental construction, including fragmented/full pools.
+	# A failed child allocation keeps the created blocks and does not retry.
+	for free_count in range(4):
 		obj = setup('Obj78')
-		for member in pool[free_count+1:]:
+		for member in pool[1:]:
 			n.put(member, 'code', n.s['ObjNull'], 4)
-		act('Obj78', obj)
-		assert sum(n.get(member, 'code') == n.s['Obj78'] for member in pool) == 1
-		assert not n.get(obj, 'obRoutine') and not queued
-		for member in pool[1:4]:
+		available = pool[1:7:2][:free_count]
+		for member in available:
 			n.put(member, 'code', 0, 4)
 		act('Obj78', obj)
-		members = pool[:4]
-		assert all(n.get(member, 'code') == n.s['Obj78'] for member in members)
+		members = [obj]+available
+		assert sum(n.get(member, 'code') == n.s['Obj78'] for member in pool) == len(members)
+		assert n.get(obj, 'obRoutine') == 2
+		# Later room in the pool must not restart the completed constructor.
+		for member in pool[1:7]:
+			if member not in members:
+				n.put(member, 'code', 0, 4)
+		fresh_frame()
+		for member in members:
+			act('Obj78', member)
+		assert sum(n.get(member, 'code') == n.s['Obj78'] for member in pool) == len(members)
+		assert len(queued) == len(members)
 		fresh_frame()
 		n.write('Camera_X_pos_coarse_back', 0x1800, 2)
 		for member in members:

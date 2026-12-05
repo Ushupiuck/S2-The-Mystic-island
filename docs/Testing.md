@@ -491,7 +491,7 @@ complete behavior or an in-game port. These drafts remain unlinked and their
 generated fixture stays in the output folder.
 
 The same runner executes the promoted `$78` staircase from the actual ROM,
-including all modes/flips, crowded-pool constructor retry, departure cleanup
+including all modes/flips, incremental construction in crowded/fragmented pools, departure cleanup
 and missing/recycled roots. Its artwork is real; it no longer uses draft
 fixture mappings. The dedicated staircase runner below adds motion and live
 contact/rendering checks.

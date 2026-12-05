@@ -369,11 +369,11 @@ the artwork, not the activation side or movement. The editor shows waiting
 modes flat and automatic modes at their completed positions. Both characters
 can activate any of the four full-solid blocks.
 
-Construction requires three free SSTs after the root, preserving the original
-parent-before-children update order. If those slots are unavailable, the root
-remains an invisible, normally culled pending constructor and retries later.
-It never leaves a permanently incomplete staircase. All members use the root's
-original X for culling. Four reciprocal handles at `$44-$4B`, the root's code
+Construction follows S3&K's incremental allocation: initialize the root, then
+create up to three children in later SSTs. Allocation failure keeps the blocks
+already created; it does not rescan or retry when room becomes available later.
+This preserves parent-before-children update order without a preflight pass.
+All members use the root's original X for culling. Four reciprocal handles at `$44-$4B`, the root's code
 and its initialized routine validate ownership before a member reads the offset
 table. Orphans retire before display, including after reuse by another staircase.
 The private fields are listed under [composites](#composites-and-other-records).
