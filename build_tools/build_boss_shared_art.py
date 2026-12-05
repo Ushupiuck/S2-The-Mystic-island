@@ -346,12 +346,12 @@ def main():
 	assert headend<=min(allocations['ArtTile_Eggman_Weapons'],allocations['ArtTile_ArtNem_EHZBoss'])
 	expected = {'ArtTile_Eggman':0x3F0,
 		'ArtTile_EggmanFace':headbase,'ArtTile_Eggman_Weapons':0x434,
-		'ArtTile_ArtNem_EHZBoss':0x434,
-		'ArtTile_Prison_Capsule':0x501,'ArtTile_Eggman_Exhaust':0x556}
+		'ArtTile_ArtNem_EHZBoss':0x434}
 	for name,value in expected.items():
 		assert allocations[name]==value, (name,hex(allocations[name]),'needs',hex(value))
-	assert expected['ArtTile_ArtNem_EHZBoss']+128<=expected['ArtTile_Prison_Capsule']
-	assert expected['ArtTile_Eggman_Exhaust']+25<=allocations['ArtTile_Shield_2']
+	assert expected['ArtTile_ArtNem_EHZBoss']+128<=allocations['ArtTile_Prison_Capsule']
+	assert allocations['ArtTile_Prison_Capsule']+85<=allocations['ArtTile_Eggman_Exhaust']
+	assert allocations['ArtTile_Eggman_Exhaust']+25<=allocations['ArtTile_Monitor']
 	for name,raw in banks.items():
 		(ROOT/f'art/uncompressed/{name}.unc').write_bytes(raw)
 	(ROOT/'mappings/spriteDPLC/Boss heads.asm').write_bytes(dplc(cues).replace('\n','\r\n').encode())

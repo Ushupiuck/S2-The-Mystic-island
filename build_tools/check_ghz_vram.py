@@ -18,7 +18,8 @@ def check_boss(rom, symbols, cues):
 	protected = [(symbols['ArtTile_GHZ_Big_Flower_1']*32,
 				  (symbols['ArtTile_GHZ_Flower_Stalk']+4)*32),
 				 (symbols['ArtTile_Shield_2'] * 32, symbols['ArtTile_Shield_2_End'] * 32),
-				 (symbols['vram_fg'], 0x10000)]
+				 (symbols['vram_fg'], 0x10000),
+				 (symbols['ArtTile_Monitor']*32, symbols['ArtTile_Monitor_Free']*32)]
 	for i, (_, low, high) in enumerate(boss):
 		assert all(high <= a or low >= b for _, a, b in boss[:i]), (
 			'GHZ boss/capsule overlap', hex(low), hex(high))

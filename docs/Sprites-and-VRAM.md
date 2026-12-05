@@ -541,8 +541,9 @@ The allocation image marks the finish ranges as phase overlays, including
 the diagonal/support bank's shared use.
 
 `$551-$562` and `$6E6-$6FF` reclaim 18 and 26 tiles respectively during
-ordinary play: 44 tiles / 1,408 bytes. The monitor gap is overwritten by boss,
-capsule and rotating-stage results loads; these are lifetime-specific gaps,
+ordinary play: 44 tiles / 1,408 bytes. The rotating-stage results load
+overwrites the monitor gap; current boss/capsule loads leave it intact.
+These are lifetime-specific gaps,
 not permanent free memory across all screens. `$51B-$528` adds fourteen tiles
 only in acts without the EHZ/HTZ launcher bank. Blank pixels do not establish
 availability: dynamic art and optional resident banks retain ownership.
@@ -617,7 +618,8 @@ still control their order against one another.
 
 The shared editable banks are `art/uncompressed/Old Eggpod.unc` (60 tiles),
 `Eggman face.unc` (42 source tiles), `Egg Robo head.unc` (32 source tiles) and
-`Boss exhaust.unc` (25). The pod starts at `$3F0` and exhaust at `$556`.
+`Boss exhaust.unc` (25). The pod starts at `$3F0`; the exhaust uses `$510-$528`, ending
+immediately before monitor art at `$529`.
 Both pilots stream into the same **eight-tile buffer at `$42C-$433`**, directly
 after the pod. Compared with the former 40 resident Eggman tiles, this saves
 **32 VRAM tiles (1 KiB)** and closes the old 19-tile gap before the head bank.
@@ -732,20 +734,26 @@ CPZ, ARZ, CNZ, MCZ and MTZ have imported art and ordinary six-byte mappings,
 assembled into the ROM without controllers, active PLCs, placements or Debug
 entries. These are prepared assets, not playable new bosses. Their alternative
 weapon banks start at `ArtTile_BossWeapons = $434` (`$8680`), immediately after
-the shared head buffer. The capsule starts at `$501` (`$A020`).
+the shared head buffer. The capsule starts at `$4BB` (`$9760`) and ends
+at `$50F`; shared exhaust follows at `$510-$528`. Monitor bodies and all four
+content slots remain at `$529-$550` through the fight, capsule and results.
 
-| Boss | Source tiles | Prepared resident tiles | Last tile / VRAM start | Free tiles before capsule |
+| Boss | Source tiles | Prepared resident tiles | Last tile / VRAM start | Capsule clearance, tiles |
 | --- | ---: | ---: | --- | ---: |
-| EHZ, current baseline | 128 | 128 | `$4B3 / $9660` | 77 |
-| CPZ | 111 | 109 | `$4A0 / $9400` | 96 |
-| ARZ | 166 | 147 | `$4C6 / $98C0` | 58 |
-| CNZ | 133 | 119 | `$4AA / $9540` | 86 |
-| MCZ | 204 | 105 | `$49C / $9380` | 100 |
-| MTZ | 124 | 110 | `$4A1 / $9420` | 95 |
+| EHZ, current baseline | 128 | 128 | `$4B3 / $9660` | 7 |
+| CPZ | 111 | 109 | `$4A0 / $9400` | 26 |
+| ARZ | 166 | 147 | `$4C6 / $98C0` | -12 |
+| CNZ | 133 | 119 | `$4AA / $9540` | 16 |
+| MCZ | 204 | 105 | `$49C / $9380` | 30 |
+| MTZ | 124 | 110 | `$4A1 / $9420` | 25 |
 
 The last-tile column gives its starting byte, not the end-exclusive boundary.
-ARZ is closest: its bank ends at `$4C7 / $98E0`, leaving 58 tiles (1,856 bytes)
-before `$A020`. CPZ's sixteen smoke tiles and MCZ's eight falling-rock tiles
+Negative clearance means a phase overlap: ARZ extends twelve tiles into the
+default capsule destination. Its future controller must retire that weapon
+before loading the capsule, or choose its own arena allocation. All prepared
+banks fit below the shared exhaust. Large/custom bosses may select other
+layouts while retaining monitor art; these are default allocations.
+CPZ's sixteen smoke tiles and MCZ's eight falling-rock tiles
 are separate extras, excluded from these banks. Their future arenas must choose
 separate lifetimes/allocations for them.
 
@@ -1020,8 +1028,9 @@ open-port region of frame `$14` shifted down six pixels, and the original
 standing tiles for all remaining pixels. It fits the same 39-tile buffer. The original
 Main/Flash palettes retain source colors in remapped slots; hit/defeat offsets follow them. Mecha sounds retain their source data.
 
-During the SMZ2 fight, `$400-$426` is Mecha's 39-tile streamed bank;
-`$427-$464` holds the 62 resident effect tiles. This replaces an inactive
+During the SMZ2 fight, Mecha reuses the shared boss workspace at `$3F0`:
+`$3F0-$416` is its 39-tile streamed body, and `$417-$454` holds the 62 resident
+effect tiles. This replaces an inactive
 portion of the SMZ object atlas after the last hazards have left the window.
 The boss-explosion PLC uses the existing `$581` bank; player/effect, signpost,
 terrain, HUD and plane allocations are preserved. The body caches a frame

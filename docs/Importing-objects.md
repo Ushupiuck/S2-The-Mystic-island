@@ -116,12 +116,16 @@ capsule. Origin deltas at `$44/$46` also support the existing MZ placeholder.
 | `$7E00-$8580` | Shared S1 hull/cockpit, `ArtTile_Eggman`, 60 tiles |
 | `$8580-$8680` | Shared Eggman/EggRobo head buffer, `ArtTile_EggmanFace`, 8 streamed tiles |
 | `$8680-$9680` | Car/wheels/drill, `ArtTile_ArtNem_EHZBoss`, 128 tiles |
-| `$A020-$AAC0` | Capsule, `ArtTile_Prison_Capsule`, 85 tiles; loaded at defeat |
-| `$AAC0-$ADE0` | Shared S1 exhaust, `ArtTile_Eggman_Exhaust`, 25 tiles |
+| `$9760-$A200` | Capsule, `ArtTile_Prison_Capsule`, 85 tiles; loaded at defeat |
+| `$A200-$A520` | Shared S1 exhaust, `ArtTile_Eggman_Exhaust`, 25 tiles |
 | `$B020-$BCA0` | Shared S2 fiery boss explosion, `ArtTile_BossExplosion`, 100 tiles |
 
-Boss/capsule phases replace general object art. They preserve both shield
-banks; normal explosions and animals replace large-explosion art after escape.
+Boss/capsule phases replace inactive object art below `$529`. Monitor bodies
+and all content slots remain loaded, alongside both shield banks. Normal
+explosions and animals replace large-explosion art after the final boss bursts.
+Capsule release retains ordinary explosion art until the last animal leaves
+and the existing results path begins. This needs no additional runtime state.
+The common workspace is a default; larger bosses may use custom layouts.
 The capsule needs separate body/button placements. Resident water bubbles
 overlap the boss weapon region: do not assume that combination can coexist.
 See [the shared map](Sprites-and-VRAM.md#shared-level-allocations) before

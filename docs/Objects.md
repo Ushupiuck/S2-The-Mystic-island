@@ -1833,6 +1833,12 @@ parent; faces/exhaust validate the ship before following it. The common
 vehicle's own cockpit/torso and shares only the head pixels. Hit flashing saves
 and restores the actual palette word, and escape uses `GetLevelMusic`.
 
+Boss and capsule PLCs leave monitor bodies and every content slot resident.
+The capsule/exhaust banks end immediately before monitors; no ownership flag
+or delayed monitor reload is needed. Capsule release keeps ordinary explosion
+art while animals are active. Its existing `Pri_EndAct` scan waits for the last
+`Flicky` object before invoking `Load_EndOfAct`, which starts results.
+
 `objects/FC, FD & FE Explosions.asm` owns the shared boss burst controller and
 its visual object. Both GHZ and EHZ call `BossExplosion_Start` during their
 exploding phase. The helper retries a full pool and creates one controller per

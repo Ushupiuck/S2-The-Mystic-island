@@ -1964,7 +1964,7 @@ ArtTile_Eggman_Button:		equ $4A4
 ArtTile_Eggman_Spikeball:	equ $518
 ArtTile_Eggman_Trap_Floor:	equ $518
 ArtTile_EggmanFace:		equ $42C	; 8 streamed head tiles immediately after the 60-tile pod; through $433
-ArtTile_Eggman_Exhaust:		equ $556	; 25 shared S1 flame tiles
+ArtTile_Eggman_Exhaust:		equ ArtTile_Monitor-25 ; $510-$528, immediately before monitor art
 
 ; End of Level - one contiguous finish overlay ending before vertical springs.
 ArtTile_Hidden_Points:	equ ArtTile_Spring_Vertical-(28+26+64) ; $47D-$498
@@ -1974,7 +1974,13 @@ ArtTile_Giant_Ring_Flash:	equ ArtTile_Giant_Ring
 	if ArtTile_Giant_Ring+64<>ArtTile_Spring_Vertical
 		fatal "Finish art must end immediately before vertical springs."
 	endif
-ArtTile_Prison_Capsule:		equ $501	; 85 tiles immediately before the shared exhaust
+ArtTile_Prison_Capsule:		equ ArtTile_Eggman_Exhaust-85 ; $4BB-$50F
+	if ArtTile_Prison_Capsule+85<>ArtTile_Eggman_Exhaust
+		fatal "Capsule must end immediately before the shared exhaust."
+	endif
+	if ArtTile_Eggman_Exhaust+25<>ArtTile_Monitor
+		fatal "Boss/capsule art must end before monitor art."
+	endif
 ArtTile_Warp:			equ $541
 ArtTile_Mini_Tails:		equ $535
 ArtTile_Mini_Sonic:		equ $551
@@ -2184,8 +2190,8 @@ ArtTile_SMZ_Smoke1:	equ $283 ; 12 streamed tiles immediately after SMZ1 terrain
 ArtTile_SMZ_Smoke2:	equ ArtTile_SMZ_Smoke1+12 ; $28F-$29A
 ArtTile_SMZ_Kemusi:	equ $4C5 ; 22 resident tiles; Act 2 has no smoke animation
 ; SMZ2 ambush/fight replaces the otherwise inactive atlas window here.
-ArtTile_MechaSonic:	equ $400 ; 39 streamed tiles, through $426
-ArtTile_MechaEffects:	equ $427 ; 62 resident jet/spark/laser tiles, through $464
+ArtTile_MechaSonic:	equ ArtTile_Eggman ; 39 streamed tiles; same boss workspace as the shared pod
+ArtTile_MechaEffects:	equ ArtTile_MechaSonic+39 ; $417-$454, 62 resident jet/spark/laser tiles
 
 ; Resident LV0A enemy art; verified by import_palmtree_enemies.py.
 ; Pack the PP enemies so Anton ends at the shared Motobug smoke bank.

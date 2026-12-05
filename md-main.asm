@@ -11283,26 +11283,28 @@ Pal_CNZBossWeaponsCycle2:	binclude "palette/CNZ Boss Weapons Cycle 2.bin"
 Pal_CNZBossWeaponsCycle3:	binclude "palette/CNZ Boss Weapons Cycle 3.bin"
 		even
 		; Prepared attachments only; their controllers and act loads are deferred.
+		; S2 arenas may reuse attachment tiles for the capsule after retiring
+		; the weapon. Keep the shared exhaust and monitors outside that range.
 		include "mappings/sprite/CPZ Boss.asm"
 		include "mappings/sprite/ARZ Boss.asm"
 		include "mappings/sprite/CNZ Boss.asm"
 		include "mappings/sprite/MCZ Boss.asm"
 		include "mappings/sprite/MTZ Boss.asm"
 		include "mappings/spriteDPLC/MCZ boss drills.asm"
-		if (MOMPASS>1)&&(ArtTile_BossWeapons+CPZBoss_WeaponTiles>ArtTile_Prison_Capsule)
-			fatal "Prepared CPZ weapons overlap the capsule"
+		if (MOMPASS>1)&&(ArtTile_BossWeapons+CPZBoss_WeaponTiles>ArtTile_Eggman_Exhaust)
+			fatal "Prepared CPZ weapons overlap the shared exhaust"
 		endif
-		if (MOMPASS>1)&&(ArtTile_BossWeapons+ARZBoss_WeaponTiles>ArtTile_Prison_Capsule)
-			fatal "Prepared ARZ weapons overlap the capsule"
+		if (MOMPASS>1)&&(ArtTile_BossWeapons+ARZBoss_WeaponTiles>ArtTile_Eggman_Exhaust)
+			fatal "Prepared ARZ weapons overlap the shared exhaust"
 		endif
-		if (MOMPASS>1)&&(ArtTile_BossWeapons+CNZBoss_WeaponTiles>ArtTile_Prison_Capsule)
-			fatal "Prepared CNZ weapons overlap the capsule"
+		if (MOMPASS>1)&&(ArtTile_BossWeapons+CNZBoss_WeaponTiles>ArtTile_Eggman_Exhaust)
+			fatal "Prepared CNZ weapons overlap the shared exhaust"
 		endif
-		if (MOMPASS>1)&&(ArtTile_BossWeapons+MCZBoss_WeaponTiles>ArtTile_Prison_Capsule)
-			fatal "Prepared MCZ weapons overlap the capsule"
+		if (MOMPASS>1)&&(ArtTile_BossWeapons+MCZBoss_WeaponTiles>ArtTile_Eggman_Exhaust)
+			fatal "Prepared MCZ weapons overlap the shared exhaust"
 		endif
-		if (MOMPASS>1)&&(ArtTile_BossWeapons+MTZBoss_WeaponTiles>ArtTile_Prison_Capsule)
-			fatal "Prepared MTZ weapons overlap the capsule"
+		if (MOMPASS>1)&&(ArtTile_BossWeapons+MTZBoss_WeaponTiles>ArtTile_Eggman_Exhaust)
+			fatal "Prepared MTZ weapons overlap the shared exhaust"
 		endif
 
 Kospm_CPZBossWeapons:	binclude "art/moduled kosinski/CPZ boss weapons.kospm"

@@ -60,9 +60,10 @@ def main():
 	# permits independent shield phases and mixed shield/star states. Neither may be
 	# overwritten by the boss's explosions or the capsule loaded at defeat.
 	protected = [(sym['vram_fg'], 0x10000),
-				 (sym['ArtTile_Shield_2'] * 32, sym['ArtTile_Shield_2_End'] * 32)]
-	# Boss/capsule PLCs intentionally replace general sprites, including
-	# monitors, spikes and springs. Player/effect/table banks remain protected.
+				 (sym['ArtTile_Shield_2'] * 32, sym['ArtTile_Shield_2_End'] * 32),
+				 (sym['ArtTile_Monitor'] * 32, sym['ArtTile_Monitor_Free'] * 32)]
+	# Boss/capsule PLCs replace inactive springs/spikes/launcher art.
+	# All monitor bodies/content slots and player/effect/table banks stay live.
 	for label, low, high in cues:
 		assert low % 32 == 0 and low < high <= 0x10000
 		assert all(high <= a or low >= b for a, b in protected), (

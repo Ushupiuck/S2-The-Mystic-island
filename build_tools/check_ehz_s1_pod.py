@@ -104,6 +104,11 @@ def live(a,act):
 	attachment_frames=set()
 	rom=a.rom.read_bytes()
 	boot_level(g,zone=s['id_EHZ'],act=act,player=a.player)
+	def vram(first, count):
+		return bytes(g.vram[(first*32+i)^1] for i in range(count*32))
+	monitor_tiles = s['ArtTile_Monitor_Free']-s['ArtTile_Monitor']
+	monitor_art = vram(s['ArtTile_Monitor'],monitor_tiles)
+	assert monitor_art[:24*32] == unpack(rom,s['Kospm_MonitorBodies'])
 	isolate(g)
 	g.put('v_player2','code',0)
 	for name,value in (
@@ -127,6 +132,7 @@ def live(a,act):
 		g.put('v_player','obControl',0x81)
 		g.put('v_player','flashtime',6000,2)
 	def valid():
+		assert vram(s['ArtTile_Monitor'],monitor_tiles) == monitor_art, 'Boss/capsule PLC replaced monitor art'
 		if palette_monitor is not None:
 			palette_monitor.sample()
 			if g.get(body,'code')==s['EHZBoss'] and g.get(body,'obRoutine')==2:
@@ -367,8 +373,22 @@ def live(a,act):
 			first = s[bank]*32
 			assert bytes(g.vram[(first+i)^1] for i in range(len(art))) == art, source
 		g.video.save(out/'capsule.png')
+		capsule_art = unpack(rom,s['Kospm_Prison'])
+		explosion_art = unpack(rom,s['Kospm_Explosion'])
+		for _ in range(1200):
+			g.run()
+			assert not g.read('v_errortype')
+			assert vram(s['ArtTile_Monitor'],monitor_tiles) == monitor_art
+			if g.get('v_endcard','code') == s['GotThrough']:
+				assert not any(g.get(p,'code')==s['Flicky'] for p in objects(g)), 'Results started before the last animal left'
+				break
+			assert vram(s['ArtTile_Prison_Capsule'],len(capsule_art)//32) == capsule_art
+			assert vram(s['ArtTile_Explosion'],len(explosion_art)//32) == explosion_art
+		else:
+			raise AssertionError('Capsule release did not reach results')
+		g.video.save(out/'capsule-results.png')
 	g.close()
-	return {'act':act+1,'pilot':pilot,'attachment_frames':len(attachment_frames),'pilot_poses':sorted(pilot_poses),'hits':hits,'facings':sorted(facings),'hop_pixels':before_hop-ignition_y,'lift_start_screen_y':lift_start_screen_y,'ignition_screen_y':ignition_screen_y,'pod_chassis_gap':pod_gap,'flower_priority':flower_report,'entry_flame':sorted(entry_flames),'escape_flare':sorted(flare),'animated_palette_phases':len(cycles),'no_rotor':True,'capsule_tested':act==1,'environment':environment_report,'palette':palette_monitor.report()}
+	return {'act':act+1,'pilot':pilot,'attachment_frames':len(attachment_frames),'pilot_poses':sorted(pilot_poses),'hits':hits,'facings':sorted(facings),'hop_pixels':before_hop-ignition_y,'lift_start_screen_y':lift_start_screen_y,'ignition_screen_y':ignition_screen_y,'pod_chassis_gap':pod_gap,'flower_priority':flower_report,'entry_flame':sorted(entry_flames),'escape_flare':sorted(flare),'animated_palette_phases':len(cycles),'no_rotor':True,'capsule_tested':act==1,'monitor_art_preserved':True,'explosions_preserved_until_last_animal':act==1,'environment':environment_report,'palette':palette_monitor.report()}
 
 
 def main():

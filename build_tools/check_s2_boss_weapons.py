@@ -86,7 +86,10 @@ def asset_cases(a,rom,s):
 			assert adapted==rows
 			result += [(zone,family,i,label,row,raw,1 if zone=='CPZ' else 0) for i,row in enumerate(rows)]
 		count = s[f'{zone}Boss_WeaponTiles']
-		assert s['ArtTile_BossWeapons']==0x434 and 0<count<=s['ArtTile_Prison_Capsule']-0x434
+		assert s['ArtTile_BossWeapons']==s['ArtTile_EggmanFace']+s['BossFace_VRAMTiles']
+		# Imported S2 weapons may replace capsule art during the fight. Their
+		# arena must retire those pieces before loading the capsule at defeat.
+		assert 0<count<=s['ArtTile_Eggman_Exhaust']-s['ArtTile_BossWeapons']
 		if zone!='MCZ':
 			assert len(unpack(rom,s[f'Kospm_{zone}BossWeapons']))==count*32
 		else:

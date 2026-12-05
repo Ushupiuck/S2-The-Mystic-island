@@ -418,7 +418,7 @@ def main():
 		else:
 			art,mappings = optimize(source)
 			resident,metadata = len(art)//32,b''
-		assert 0<resident<=0x501-0x434
+		assert 0<resident<=0x800	# final arena destinations are validated against the built constants
 		outputs = {ROOT/f'art/uncompressed/{zone} boss weapons.unc':art,
 			ROOT/f'art/moduled kosinski/{zone} boss weapons.kospm':pack_moduled(art),
 			ROOT/f'palette/{zone} Boss Weapons.bin':prepared_palette(a.source,zone)}
@@ -442,8 +442,6 @@ def main():
 			elif a.check:
 				assert path.read_bytes()==data, f'Regenerate {path}'
 		row = dict(zone=zone,original_tiles=len(original)//32,tiles=resident,static_tiles=len(art)//32,
-			last_tile=f'{0x434+resident-1:04X}',last_tile_vram=f'{(0x434+resident-1)*32:04X}',
-			gap_tiles=0x501-0x434-resident,
 			pieces_before=sum(len(row) for rows in source.values() for row in rows),
 			pieces_after=sum(len(row) for family,rows in mappings.items() if family in source for row in rows[:len(source[family])]))
 		if dynamic:
