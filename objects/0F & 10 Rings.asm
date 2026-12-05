@@ -24,6 +24,7 @@ LostRing_Collect:
 		move.l	#Map_Ring,obMap(a0)
 		bclr	#obRender.static_mappings,obRender(a0)
 		move.w	#make_art_tile(ArtTile_Ring,0,0),obGfx(a0)
+		jsr	(Object_PathPriority).l
 Ring_Collect:
 		move.w	attracted_ring_record(a0),d0
 		beq.s	.ready
@@ -333,6 +334,7 @@ AttractedRing:
 		move.l	#AttractedRing_Move,code(a0)
 		move.l	#Map_Ring,obMap(a0)
 		move.w	#make_art_tile(ArtTile_Ring,0,0),obGfx(a0)
+		jsr	(Object_PathPriority).l
 		move.b	#4,obRender(a0)
 		move.w	#$100,obPriority(a0)
 		move.b	#8,obActWid(a0)
@@ -349,6 +351,9 @@ AttractedRing_Move:
 		andi.b	#$21,d0
 		cmpi.b	#$21,d0
 		bne.s	.fall
+		movea.l	a2,a1
+		jsr	(Object_MatchesPath).l
+		bne.w	AttractedRing_Delete		; return an unawarded ring to its original plane
 		move.w	obX(a2),d0
 		sub.w	obX(a0),d0
 		lea	obVelX(a0),a1
@@ -375,6 +380,7 @@ AttractedRing_Move:
 		move.w	(sp)+,obVelY(a0)
 		move.w	(sp)+,obVelX(a0)
 		move.w	(sp)+,attracted_ring_record(a0)
+		jsr	(Object_PathPriority).l		; falling fallback keeps the same cover priority
 		bra.w	LostRing_Move
 AttractedRing_Accelerate:
 		move.w	#$30,d1

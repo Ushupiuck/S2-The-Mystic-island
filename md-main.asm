@@ -8134,11 +8134,11 @@ loc_DA24:
 		btst	#15,d0
 		beq.s	.primary
 		cmpi.b	#$E,d0
-		bne.s	loc_DA2C
+		bne.w	loc_DA2C
 		bra.s	.collect
 .primary:
 		cmpi.b	#$C,d0
-		bne.s	loc_DA2C
+		bne.w	loc_DA2C
 .collect:
 		btst	#obStatusSecondary_hasLightningShield,obStatusSecondary(a0)
 		beq.s	.collect_now
@@ -8151,8 +8151,17 @@ loc_DA24:
 		move.l	#AttractedRing,code(a1)
 		move.w	2(a3),obX(a1)
 		move.w	4(a3),d0
+		move.w	d0,d1
 		andi.w	#(~RingPath_Mask)&$FFFF,d0
 		move.w	d0,obY(a1)
+		clr.w	obSubtype(a1)
+		andi.w	#RingPath_Mask,d1
+		beq.s	.path_ready
+		move.w	#Object_FilterPath,obSubtype(a1)
+		tst.w	d1
+		bpl.s	.path_ready
+		ori.w	#Object_SecondaryPath,obSubtype(a1)
+.path_ready:
 		move.w	a0,obParent(a1)
 		move.w	a3,attracted_ring_record(a1)
 		move.w	#RingStatus_Attracted,(a3) ; reserve before either actor checks again
@@ -8771,23 +8780,29 @@ loc_198C0:
 		beq.s	loc_198FA
 		cmpi.w	#90,flashtime(a0)
 		bhs.s	.return
-		move.b	#4,obRoutine(a1)
 		cmpi.b	#7,d0
-		bne.s	.return
-		; Only live ring states switch entry. Other item-category objects keep
-		; the generic routine-byte contract, including custom size-7 hitboxes.
+		bne.s	.other_item
+		; Preserve source-path ownership after a layout ring becomes an SST.
+		; Unknown size-7 item objects retain their generic routine contract.
+		move.l	#LostRing_Collect,d1
 		cmpi.l	#LostRing_Move,code(a1)
-		beq.s	.lost_ring
+		beq.s	.ring_path
+		move.l	#Ring_Collect,d1
 		cmpi.l	#AttractedRing_Move,code(a1)
-		beq.s	.attracted
+		beq.s	.ring_path
 		cmpi.l	#Ring_Animate,code(a1)
+		bne.s	.other_item
+.ring_path:
+		exg	a0,a1
+		jsr	(Object_MatchesPath).l
+		exg	a0,a1
 		bne.s	.return
-.attracted:
-		move.l	#Ring_Collect,code(a1)
-.return:	rts
-.lost_ring:
-		move.l	#LostRing_Collect,code(a1)
+		move.b	#4,obRoutine(a1)
+		move.l	d1,code(a1)
 		rts
+.other_item:
+		move.b	#4,obRoutine(a1)
+.return:	rts
 ; ---------------------------------------------------------------------------
 
 loc_198FA:

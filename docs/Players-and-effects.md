@@ -271,8 +271,13 @@ provide explicit water/fire/thunder authoring.
 Level lightning attraction reuses the visible ring/path scan and S3&K's per-axis
 acceleration (`$30`, four times that while reversing). Each moving ring belongs
 to its collector, reserves its source with `RingStatus_Attracted = $8000`, and
-becomes consumed only on award. Losing the shield makes it a falling ring;
-unloading/expiration restores its unawarded layout record. Full object pools
+becomes consumed only on award. The SST carries the source path filter and
+render priority: primary-path rings remain in front of MMZ2 curtains, secondary
+rings behind them. Moving/falling pickups check the touching actor's path. An
+owner switching away from a filtered ring's path releases it back to its original
+layout position; shared rings continue across either path. Losing the shield
+makes it a falling ring with the same filter/priority, including its pickup
+sparkle; unloading/expiration restores its unawarded record. Full object pools
 use S3&K's immediate-award fallback. Era snapshots skip the distinct reservation;
 checkpoint departure releases in-flight owners before capturing ring progress.
 The [rotating stage](Special-stage.md#carried-shields) implements the same passive

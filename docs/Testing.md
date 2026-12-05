@@ -307,6 +307,17 @@ and one-time layout-ring collection. Positions and some animation clocks are
 fixtures. These are focused scenes, not complete controller-only playthroughs.
 Internal captures must be inspected before reporting visual validation.
 
+`python build_tools/check_magnetic_ring_paths.py --output test-results/magnetic-paths.json`
+executes both actors' shared/primary/secondary ring scans, full pools, render
+priority, moving/falling pickup filters and plane-change source release. Native
+checks also preserve foreground priority through the falling pickup sparkle.
+Add `--core PATH --system-directory PATH [--pal]` in a separate process for
+MMZ2's authored foreground/curtain ring clusters and a real revolving-door turn,
+with Sonic and Tails in all four eras. The fixture positions actors and isolates
+unrelated enemies; a genuinely claimed ring waits until the turn's last two
+ticks to exercise the timing-dependent path handoff. It is not an uninterrupted
+controller-only playthrough. Inspect the internal curtain/foreground captures.
+
 `check_starpost_bonus.py`'s core cases carry blue/fire/lightning/bubble into the
 actual rotating stage and back, across both character selections and eras.
 They check the stage's private-palette DMA and live shield state, attract three
@@ -573,7 +584,7 @@ its subtype/VRAM tables here.
 | Top-only platforms | `check_smz_vanishing.py` | Rise/side pass-through, landing/ride height, disappearing support and adjacent-platform transfers for Sonic, primary Tails and sidekick Tails. Both slot orders/directions and rolling radii; shared flat/alternate/sloped support entries. `--core` checks actual foot and camera Y through the seam; repeat with `--pal`. |
 | Companion | `check_companion_followup.py`, `check_companion_hpz.py`, `check_companion_sbz.py` | Ledges/bridges/collapse, manual takeover, real HPZ routes, SMZ carrier transfer/captured catch-up; see fixture limits below |
 | Carrying Sonic | `check_tails_carry.py` | Real electrocuter hurt/death, carried-player release/landing, independent MMZ paths, movement locks `$01/$03/$81` and resumed gravity; `--probe` records old failures |
-| Shields, stars and water | `check_elemental_shields.py`, `check_invisible_hazards.py`, `check_player_effects.py`, `check_water_effects.py`, `check_shared_followup.py` | Exact RAM/VRAM sources, regular/lost-ring frames, effect transitions, splashes/countdown cleanup, water DMA sharing/retry/pause, disc, one-way spring and trapdoor contacts, plus carrier/tail alignment |
+| Shields, stars and water | `check_elemental_shields.py`, `check_magnetic_ring_paths.py`, `check_invisible_hazards.py`, `check_player_effects.py`, `check_water_effects.py`, `check_shared_followup.py` | Exact RAM/VRAM sources, regular/lost-ring frames, effect transitions, splashes/countdown cleanup, water DMA sharing/retry/pause, disc, one-way spring and trapdoor contacts, plus carrier/tail alignment |
 | Late effect positions | `check_tunnel_shields.py` | Shared automatic-path math across nine speeds/all signs and both actors; `--previous-rom/--previous-listing` compares all eight full routes, staggered entry and death cancellation. Exactly one update for all 113 slots, final-owner shields/stars and live SMZ2 tunnels; `--stars`, `--player 2`, `--tunnel 2` (horizontal route; default crosses Y wrap) |
 | Lifetime and giant ring | `check_object_lifetimes.py`, `check_giant_ring_entry.py` | Unload/delete, capsule terminal and collapsing-ledge cleanup, complete conveyor groups and actual giant-ring contact through the last flash frame |
 | Debug unlock and pause | `check_debug_cheat.py` | Native title/sound sequences and optional real button entry; both players, hold/step/resume, A/Start exit and unlock persistence; selectable VRAM CLEAR with Left/Right, selection highlight, ignored playback buttons and the actual status row, level/title/menu persistence, patterned VRAM surviving EHZ2-to-EHZ1 and rotating-stage entry when off and clearing when on, resident HUD/sparkle pixels restored on level reload, plus console-reset ON defaults |
