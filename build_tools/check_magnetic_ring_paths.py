@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Keep magnetic/falling rings on their authored path through MMZ2 curtains.
+"""Check ring attraction, pursuit and loose rings through MMZ2 curtains.
 
 Native fixtures exercise actual touch/movement/priority helpers. Core fixtures
 use authored MMZ2 era rings and a complete real revolving-door turn; a claimed
@@ -16,7 +16,7 @@ ROOT=Path(__file__).resolve().parents[1]
 
 
 def native(a):
-	from native_test_core import Native,UC_M68K_REG_D7
+	from native_test_core import Native,UC_M68K_REG_D7,UC_M68K_REG_A1
 	m=Native(a.rom,a.listing);s=m.s;entry=(s['Ring_Positions']+6)&0xFFFFFF
 	pool=range(s['v_lvlobjspace'],s['v_lvlobjend'],s['object_size'])
 	def setup(actor='v_player',tag=0x4000,path=0,lightning=True,full=False):
@@ -65,7 +65,23 @@ def native(a):
 			assert status()==65535 and m.read('v_rings',2)==1
 			setup(owner,tag,path);m.act('Touch_Rings',owner);obj=body();m.act('AttractedRing',obj)
 			m.put(owner,'obTopSolidBit',14-2*path);m.act('AttractedRing_Move',obj)
-			assert (not m.get(obj,'code') and status()==0) if tag else (m.get(obj,'code')==s['AttractedRing_Move'] and status()==s['RingStatus_Attracted'])
+			assert m.get(obj,'code')==s['AttractedRing_Move'] and status()==s['RingStatus_Attracted']
+			assert not tag or bool(m.get(obj,'obGfx',2)&0x8000)==bool(path)
+			touch(owner,obj);assert m.get(obj,'code')==s['Ring_Collect']
+			m.act('Ring_Collect',obj);assert status()==65535 and m.read('v_rings',2)==1
+			# Collection can happen before the ring gets its own update on a switch.
+			setup(owner,tag,path);m.act('Touch_Rings',owner);obj=body();m.act('AttractedRing',obj)
+			m.put(owner,'obTopSolidBit',14-2*path);touch(owner,obj)
+			assert m.get(obj,'code')==s['Ring_Collect']
+			m.act('Ring_Collect',obj);assert status()==65535 and m.read('v_rings',2)==1
+			# Outrunning the retained camera band drops the live body, not its source.
+			setup(owner,tag,path);m.act('Touch_Rings',owner);obj=body();m.act('AttractedRing',obj)
+			m.put(obj,'obVelX',0);m.put(obj,'obVelY',0)
+			old_x,old_y=m.get(obj,'obX',2),m.get(obj,'obY',2)
+			m.write('Camera_X_pos_coarse_back',1024,2);m.act('AttractedRing_Move',obj)
+			assert m.get(obj,'code')==s['LostRing_Move'] and status()==s['RingStatus_Attracted']
+			assert abs(m.get(obj,'obX',2)-old_x)<=1 and abs(m.get(obj,'obY',2)-old_y)<=1
+			m.put(obj,'obDelayAni',1);m.act('LostRing_Fall',obj);assert not m.get(obj,'code') and status()==0
 			if tag:
 				setup(owner,tag,path);m.act('Touch_Rings',owner);obj=body();m.act('AttractedRing',obj)
 				m.put(owner,'obStatusSecondary',0);m.act('AttractedRing_Move',obj)
@@ -79,15 +95,98 @@ def native(a):
 				assert status()==65535 and m.read('v_rings',2)==1
 				assert bool(m.get(obj,'obGfx',2)&0x8000)==(tag==0x4000)
 			transitions+=1
+	# Loose rings claim the existing body, even when every other slot is full.
+	loose_cases=0
+	for owner in ('v_player','v_player2'):
+		for path in (0,1):
+			for full in (False,True):
+				setup(owner,0,path,full=full);m.cpu.mem_write(entry,b'\xff\xff');obj=pool[0]
+				m.act('LostRing_Init',regs={UC_M68K_REG_A1:obj&0xFFFFFFFF})
+				m.put(obj,'obX',650,2);m.put(obj,'obY',400,2);m.put(obj,'obDelayAni',117)
+				m.put(obj,'obVelX',0x100,2);m.put(obj,'obVelY',0xFF00,2)
+				m.act('LostRing_Move',obj,{UC_M68K_REG_D7:0x12345678})
+				assert m.cpu.reg_read(UC_M68K_REG_D7)==0x12345678
+				assert m.get(obj,'code')==s['AttractedRing_Move'] and m.get(obj,'obParent',2)==s[owner]&65535
+				assert m.get(obj,'obDelayAni')==117 and not m.get(obj,'attracted_ring_record',2)
+				assert bool(m.get(obj,'obGfx',2)&0x8000)==(path==0)
+				assert not m.read('v_rings',2)
+				m.put(owner,'obStatusSecondary',0);m.act('AttractedRing_Move',obj)
+				assert m.get(obj,'code')==s['LostRing_Move'] and m.get(obj,'obDelayAni')==116
+				m.put(owner,'obStatusSecondary',0x21);m.act('LostRing_Move',obj)
+				assert m.get(obj,'code')==s['AttractedRing_Move'] and m.get(obj,'obDelayAni')==116
+				touch(owner,obj);assert m.get(obj,'code')==s['Ring_Collect']
+				m.act('Ring_Collect',obj);assert m.read('v_rings',2)==1
+				loose_cases+=1
+		for dx,dy in ((70,0),(-70,0),(71,0),(-71,0),(0,70),(0,-70),(0,71),(0,-71)):
+			setup(owner,0);obj=pool[0];m.act('LostRing_Init',regs={UC_M68K_REG_A1:obj&0xFFFFFFFF})
+			m.put(obj,'obX',600+dx,2);m.put(obj,'obY',400+dy,2)
+			m.act('LostRing_Move',obj)
+			assert (m.get(obj,'code')==s['AttractedRing_Move'])==(abs(dx)<=70 and abs(dy)<=70)
+			loose_cases+=1
+		for guard in ('no_code','dead','shield_missing','lightning_missing','wrong_path','debug'):
+			if guard=='debug' and owner=='v_player2':continue
+			setup(owner,0);obj=pool[0];m.act('LostRing_Init',regs={UC_M68K_REG_A1:obj&0xFFFFFFFF})
+			m.put(obj,'obX',650,2);m.put(obj,'obY',400,2)
+			if guard=='no_code':m.put(owner,'code',0)
+			elif guard=='dead':m.put(owner,'obRoutine',6)
+			elif guard=='shield_missing':m.put(owner,'obStatusSecondary',0x20)
+			elif guard=='lightning_missing':m.put(owner,'obStatusSecondary',1)
+			elif guard=='wrong_path':m.put(obj,'obSubtype',0x1800,2)
+			elif guard=='debug':m.write('Debug_placement_mode',1,2)
+			m.act('LostRing_Move',obj);assert m.get(obj,'code')==s['LostRing_Move'],(owner,guard)
+			loose_cases+=1
+	# Door-locked contact must agree with the ordinary shared touch bounds.
+	locked_bounds=0
+	for owner in ('v_player','v_player2'):
+		for pose in ('normal','roll','duck','mini'):
+			for dx,dy in ((0,0),(15,0),(-15,0),(0,25),(0,-25),(14,0),(0,15),(-5,-12)):
+				for flash in (0,90):
+					answers=[]
+					for locked in (False,True):
+						setup(owner,0);m.act('Touch_Rings',owner);obj=body();m.act('AttractedRing',obj)
+						height=19 if owner=='v_player' else 15
+						if pose=='roll':height=14
+						if pose=='mini':m.put(owner,'default_y_radius',s['Player_MiniHeight']);height=s['Player_MiniHeight'];m.put(owner,'obWidth',5)
+						m.put(owner,'obHeight',height)
+						if pose=='duck':m.put(owner,'obAnim',s['AniIDSonAni_Duck'])
+						m.put(owner,'flashtime',flash,2);m.put(owner,'obControl',0x83 if locked else 0)
+						m.put(obj,'obX',((600+dx)<<16)|0x8000,4);m.put(obj,'obY',((400+dy)<<16)|0x8000,4)
+						# Aim toward the owner so acceleration leaves the integer pixel
+						# unchanged; compare both touch paths at identical coordinates.
+						m.put(obj,'obVelX',(-1 if dx>0 else 1 if dx<0 else 0)&65535,2)
+						m.put(obj,'obVelY',(-1 if dy>0 else 1 if dy<0 else 0)&65535,2)
+						if locked:m.act('AttractedRing_Move',obj)
+						else:
+							m.write('Collision_response_list',2,2);m.cpu.mem_write((s['Collision_response_list']+2)&0xFFFFFF,(obj&65535).to_bytes(2,'big'))
+							m.act('TouchResponse',owner)
+						answers.append(m.get(obj,'code') in (s['Ring_Collect'],s['Ring_Sparkle']))
+					assert answers[0]==answers[1],(owner,pose,dx,dy,flash,answers)
+					locked_bounds+=1
+	# The real statue emits fifty magnetizable rings; every award is one ring.
+	statue_awards=0
+	for owner in ('v_player','v_player2'):
+		setup(owner,0);m.cpu.mem_write(entry,b'\xff\xff');statue=pool[0]
+		m.put(statue,'code',s['GoddessRings']);m.put(statue,'obX',600,2);m.put(statue,'obY',400,2)
+		m.put('v_player','obX',600,2);m.put('v_player','obY',400,2);m.act('GoddessRings',statue);m.act('GoddessRings_Emit',statue)
+		if owner=='v_player2':m.put('v_player','obX',900,2)
+		for emitted in range(50):
+			candidates=[obj for obj in pool if m.get(obj,'code')==s['LostRing_Move']]
+			assert candidates,(owner,emitted,m.get(statue,'code'),m.get(statue,'goddess_remaining'),m.get(statue,'goddess_timer'),m.read('Camera_X_pos_coarse_back',2))
+			obj=candidates[0]
+			m.act('LostRing_Move',obj);assert m.get(obj,'code')==s['AttractedRing_Move']
+			touch(owner,obj);m.act('Ring_Collect',obj);assert m.read('v_rings',2)==emitted+1
+			if emitted<49:
+				for _ in range(11):m.act('GoddessRings_Emit',statue)
+			statue_awards+=1
 	return dict(scan_matrix=matrix,owner_partner_transitions=transitions,
-		initial_path_filter=True,source_priority=True,plane_change_releases_unawarded=True,
-		moving_and_falling_pickups_filtered=True,shared_rings_cross_paths=True)
+		initial_path_filter=True,source_priority=True,plane_change_keeps_pursuit_and_collection=True,
+		moving_and_falling_pickups_filtered=True,shared_rings_cross_paths=True,outrun_falls_in_place=True,loose_ring_cases=loose_cases,statue_awards=statue_awards,locked_owner_bounds=locked_bounds)
 
 
 def game(a):
 	from genesis_test_core import Genesis
 	from check_object_course import boot_level
-	from check_companion_followup import place
+	from check_companion_followup import place,spawn
 	from ring_layout import decode,expand
 	g=Genesis(a.core,a.rom,a.listing,a.output.with_suffix(''),a.pal,system_directory=a.system_directory)
 	s=g.s;cold=g.save();pool=range(s['v_lvlobjspace']&65535,s['v_lvlobjend']&65535,s['object_size']);report=[]
@@ -140,6 +239,7 @@ def game(a):
 				g.put(body,'code',s['MS_Return'])
 				door=next(obj for obj in pool if g.get(obj,'code')==s['CollisionSwitcher_Revolve'] and g.get(obj,'obX',2)==0x848)
 				x,y=g.get(door,'obX',2),g.get(door,'obY',2)
+				place(g,partner,x,y-100);g.put(partner,'obControl',0x81)
 				place(g,actor,x-2,y+78-g.get(actor,'default_y_radius'))
 				g.put(actor,'obVelY',0x100,2);g.put(actor,'obStatus',3);g.put(actor,'obTopSolidBit',0xE0F,2)
 				g.buttons=set();g.buttons2={4}
@@ -147,6 +247,7 @@ def game(a):
 					run()
 					if g.get(actor,'obControl')==0x83:break
 				else:raise AssertionError(('door entry',era,actor))
+				turning=g.save()
 				poses=set()
 				for _ in range(90):
 					poses.add(g.get(actor,'obFrame'))
@@ -154,11 +255,31 @@ def game(a):
 					run()
 				else:raise AssertionError(('turn timing',era,actor))
 				assert len(poses)>=3 and g.get(actor,'obTopSolidBit')==14
-				g.put(body,'code',s['AttractedRing_Move']);run(4)
+				before=g.read('v_rings',2);g.put(body,'code',s['AttractedRing_Move']);run(4)
 				assert g.get(actor,'obTopSolidBit')==12 and not g.get(actor,'obControl')
-				assert not g.read(record,2),('reserved source not released',era,actor,g.read(record,2))
-				assert g.get(body,'code')!=s['AttractedRing_Move']
+				assert g.read(record,2) in (s['RingStatus_Attracted'],65535),(era,actor,g.read(record,2))
+				assert g.get(body,'code') in (s['AttractedRing_Move'],s['Ring_Sparkle'])
+				assert g.get(body,'obGfx',2)&0x8000
 				g.video.save(g.output/f'era{era}-{actor}-after-revolving-door.png')
+				# Let the ring finish its journey after the actual door's path flip.
+				place(g,actor,x,y);g.put(actor,'obControl',1)
+				for _ in range(100):
+					run()
+					if g.read(record,2)==65535:break
+				else:raise AssertionError(('ring failed to arrive after switch',era,actor))
+				assert g.read('v_rings',2)==before+1
+				g.video.save(g.output/f'era{era}-{actor}-collected-after-turn.png')
+				# Repeat with uninterrupted pursuit from boarding: collect while
+				# the real door still owns the player's controls.
+				g.restore(turning);g.put(body,'code',s['AttractedRing_Move'])
+				before=g.read('v_rings',2)
+				for _ in range(40):
+					run()
+					if g.read(record,2)==65535:break
+				else:raise AssertionError(('ring failed to arrive during turn',era,actor))
+				assert g.get(actor,'obControl')==0x83 and g.get(door,'switch_turn')>0,(era,actor,g.get(door,'switch_turn'))
+				assert g.read('v_rings',2)==before+1
+				g.video.save(g.output/f'era{era}-{actor}-collected-during-turn.png')
 				# A real primary-path cluster on the far side must remain above
 				# the curtain while the same secondary-path cluster stays behind it.
 				px,py=min((x,y) for x,y in positions if y&0xC000==0x4000 and 0x900<x<0xA00 and y&4095<0x100)
@@ -167,8 +288,33 @@ def game(a):
 				g.video.save(g.output/f'era{era}-{actor}-foreground-ring.png')
 				report.append(dict(era=era,actor=actor,authored_secondary_ring=[rx,ry&4095],
 					authored_primary_ring=[px,py&4095],primary_priority=True,door=[x,y],
-					turn_poses=len(poses),wrong_plane_scan_and_partner_blocked=True,unawarded_source_restored=True))
+					turn_poses=len(poses),wrong_plane_scan_and_partner_blocked=True,claimed_ring_collected_after_turn=True,collected_during_turn=True))
 				print(report[-1],flush=True)
+				if era==0:
+					g.restore(level);scene(px+56,py&4095,actor)
+					# Isolate emitted rings from authored layout-ring awards.
+					for i in range(len(positions)):g.write(s['Ring_Positions']+(i+1)*6,65535,2)
+					g.put(actor,'obStatusSecondary',0x21);g.put(actor,'obTopSolidBit',0xC0D,2);g.put(actor,'obControl',1)
+					slot='v_shieldobj' if actor=='v_player' else 'v_shieldobj2'
+					g.put(slot,'code',s['Obj38']);g.put(slot,'obParent',s[actor]&65535,2);g.put(slot,'obPrevAni',255)
+					statue=spawn(g,'GoddessRings',px+56,py&4095)
+					place(g,'v_player',px+56,py&4095);g.put('v_player','obControl',1)
+					run();assert g.get(statue,'code')==s['GoddessRings_Emit']
+					if actor=='v_player2':
+						place(g,'v_player',px+56,(py&4095)-100);g.put('v_player','obControl',0x81)
+					start=g.read('v_rings',2);attracted=set()
+					for tick in range(650):
+						run()
+						for obj in pool:
+							if g.get(obj,'code')==s['AttractedRing_Move'] and not g.get(obj,'attracted_ring_record',2):attracted.add(obj)
+						if tick==12:g.video.save(g.output/f'{actor}-statue-magnet.png')
+						if g.read('v_rings',2)==start+50:break
+					else:raise AssertionError(('statue rings not all attracted/collected',actor,g.read('v_rings',2)-start))
+					assert attracted and g.get(statue,'code')==s['MarkObjGone2']
+					report[-1]['statue_rings']=50;run(2)
+					assert g.read('v_rings',2)==start+50
+					g.video.save(g.output/f'{actor}-statue-complete.png')
+
 		return report
 	finally:g.close()
 

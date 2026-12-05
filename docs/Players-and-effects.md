@@ -271,15 +271,27 @@ provide explicit water/fire/thunder authoring.
 Level lightning attraction reuses the visible ring/path scan and S3&K's per-axis
 acceleration (`$30`, four times that while reversing). Each moving ring belongs
 to its collector, reserves its source with `RingStatus_Attracted = $8000`, and
-becomes consumed only on award. The SST carries the source path filter and
-render priority: primary-path rings remain in front of MMZ2 curtains, secondary
-rings behind them. Moving/falling pickups check the touching actor's path. An
-owner switching away from a filtered ring's path releases it back to its original
-layout position; shared rings continue across either path. Losing the shield
-makes it a falling ring with the same filter/priority, including its pickup
-sparkle; unloading/expiration restores its unawarded record. Full object pools
-use S3&K's immediate-award fallback. Era snapshots skip the distinct reservation;
-checkpoint departure releases in-flight owners before capturing ring progress.
+becomes consumed only on award. The initial scan respects authored paths. A
+claimed ring follows its owner's path through a switcher, including curtain
+priority; its owner can collect on the exact path-switch update before the ring
+moves. Claimed rings use the shared player bounds to collect from a door-locked
+owner even while the ordinary touch pass is suppressed; this never enables
+enemy/hazard contact. Other characters' touches still require the ring's current
+path. Shared layout rings remain shared. Losing the shield or outrunning the retained camera
+X band changes the live body into a falling ring at its current position and
+velocity, with its current path/priority. Only final unloading/expiration or stage
+suspension releases an unawarded source record; switching planes never does.
+
+Loose rings, including the goddess/statue's emissions and damage spills, check
+both live lightning-shield owners within the same capture bounds as layout
+rings (64 pixels plus the six-pixel ring edge per axis). Acquisition reuses the
+same SST and velocity, needs no free slot and awards nothing until contact. A
+loose ring retains its remaining lifetime during pursuit and resumes it on a
+fall; the lost-ring art clock restarts to cover the resumed body. The primary
+character wins a simultaneous claim. No shield means neither candidate is tested.
+Full pools retain S3&K's immediate-award fallback for layout rings. Era snapshots
+skip magnetic reservations; checkpoint departure releases in-flight source
+records before capturing ring progress.
 The [rotating stage](Special-stage.md#carried-shields) implements the same passive
 attraction against its separate grid format. It also adapts Sonic's aerial
 shield actions and bubble contact normals to the rotating board; ordinary stage

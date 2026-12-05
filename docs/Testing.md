@@ -309,14 +309,23 @@ Internal captures must be inspected before reporting visual validation.
 
 `python build_tools/check_magnetic_ring_paths.py --output test-results/magnetic-paths.json`
 executes both actors' shared/primary/secondary ring scans, full pools, render
-priority, moving/falling pickup filters and plane-change source release. Native
-checks also preserve foreground priority through the falling pickup sparkle.
+priority, moving/falling pickup filters and collection across a plane change,
+including a touch before the ring's own update. Native cases cover pursuit loss
+without source teleportation, loose-ring capture edges/guards/full pools,
+remaining lifetimes and all fifty real statue emissions for both owners. Locked
+pickup bounds match ordinary touches for normal, rolling, ducking and miniature
+actors, including the flashing cutoff. Falling pickup sparkles retain foreground
+priority.
 Add `--core PATH --system-directory PATH [--pal]` in a separate process for
 MMZ2's authored foreground/curtain ring clusters and a real revolving-door turn,
 with Sonic and Tails in all four eras. The fixture positions actors and isolates
 unrelated enemies; a genuinely claimed ring waits until the turn's last two
-ticks to exercise the timing-dependent path handoff. It is not an uninterrupted
-controller-only playthrough. Inspect the internal curtain/foreground captures.
+ticks to exercise the timing-dependent path handoff, then finishes its journey
+and awards once. A second run lets it arrive while the real door still locks
+the owner's controls. Both actors also attract and collect all fifty statue
+emissions in real game updates. These are positioned fixtures, not uninterrupted
+controller-only playthroughs. Inspect the internal curtain/foreground and statue
+captures.
 
 `check_starpost_bonus.py`'s core cases carry blue/fire/lightning/bubble into the
 actual rotating stage and back, across both character selections and eras.

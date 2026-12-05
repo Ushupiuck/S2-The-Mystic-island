@@ -140,6 +140,27 @@ LostRing_Init:
 		rts
 
 LostRing_Move:
+		; Most spills have no magnet: avoid both owner/range queries then.
+		move.b	(v_player+obStatusSecondary).w,d0
+		or.b	(v_player2+obStatusSecondary).w,d0
+		btst	#obStatusSecondary_hasLightningShield,d0
+		beq.s	LostRing_Fall
+		lea	(v_player).w,a2
+		bsr.w	LostRing_TestMagnet
+		beq.s	.attract
+		lea	(v_player2).w,a2
+		bsr.w	LostRing_TestMagnet
+		bne.s	LostRing_Fall
+.attract:
+		move.w	a2,obParent(a0)
+		; Free rings are shared until claimed; then follow the owner's plane.
+		move.b	obTopSolidBit(a2),d0
+		lsl.b	#2,d0
+		andi.b	#8,d0
+		ori.b	#$10,d0
+		move.b	d0,obSubtype(a0)
+		bra.w	AttractedRing
+LostRing_Fall:
 		movem.w	obVelX(a0),d0/d2
 		lsl.l	#8,d0
 		lsl.l	#8,d2
@@ -185,6 +206,39 @@ LostRing_Move:
 		rts
 .display:
 		jmp	(DisplaySprite).l
+
+; a0 = loose ring, a2 = candidate. Z accepts; d0/d1/a1 are scratch.
+; Same capture bounds as layout attraction, including its six-pixel ring edge.
+LostRing_TestMagnet:
+		tst.l	code(a2)
+		beq.s	.reject
+		cmpi.b	#4,obRoutine(a2)
+		bhs.s	.reject
+		move.b	obStatusSecondary(a2),d0
+		andi.b	#$21,d0
+		cmpi.b	#$21,d0
+		bne.s	.reject
+		cmpa.w	#v_player,a2
+		bne.s	.bounds
+		tst.w	(Debug_placement_mode).w
+		bne.s	.reject
+.bounds:
+		move.w	obX(a2),d0
+		sub.w	obX(a0),d0
+		addi.w	#$46,d0
+		cmpi.w	#$8C,d0
+		bhi.s	.reject
+		move.w	obY(a2),d0
+		sub.w	obY(a0),d0
+		addi.w	#$46,d0
+		andi.w	#Level_YWrapMask,d0
+		cmpi.w	#$8C,d0
+		bhi.s	.reject
+		movea.l	a2,a1
+		jmp	(Object_MatchesPath).l
+.reject:
+		moveq	#1,d0
+		rts
 
 ; The next same-phase slots are four records apart. Prefetch up to two
 ; falling, visible rings whose inputs cannot change before their object turn.
@@ -344,16 +398,19 @@ AttractedRing:
 AttractedRing_Move:
 		movea.w	obParent(a0),a2
 		tst.l	code(a2)
-		beq.s	.fall
+		beq.w	.fall
 		cmpi.b	#4,obRoutine(a2)
-		bhs.s	.fall
+		bhs.w	.fall
 		move.b	obStatusSecondary(a2),d0
 		andi.b	#$21,d0
 		cmpi.b	#$21,d0
-		bne.s	.fall
+		bne.w	.fall
 		movea.l	a2,a1
 		jsr	(Object_MatchesPath).l
-		bne.w	AttractedRing_Delete		; return an unawarded ring to its original plane
+		beq.s	.pursue
+		bchg	#3,obSubtype(a0)			; a claimed ring follows its owner through a switcher
+		bchg	#7,obGfx(a0)
+.pursue:
 		move.w	obX(a2),d0
 		sub.w	obX(a0),d0
 		lea	obVelX(a0),a1
@@ -367,11 +424,39 @@ AttractedRing_Move:
 .y:
 		lea	obVelY(a0),a1
 		bsr.w	AttractedRing_Accelerate
+		out_of_range2	.fall
 		jsr	(ObjectMove).l
 		andi.w	#Level_YWrapMask,obY(a0)
-		out_of_range2	AttractedRing_Delete
+		; Doors skip the owner's normal touch pass. Only this claimed ring may
+		; collect here; ordinary enemy/hazard contact remains suppressed.
+		btst	#1,obControl(a2)
+		beq.s	.display
+		cmpi.w	#90,flashtime(a2)
+		bhs.s	.display
+		movea.l	a0,a1
+		movea.l	a2,a0
+		jsr	(Player_TouchBounds).l
+		movea.l	a1,a0
+		move.w	obX(a0),d0
+		addq.w	#6,d0
+		sub.w	d2,d0
+		bmi.s	.display
+		addi.w	#12,d4
+		cmp.w	d4,d0
+		bhi.s	.display
+		move.w	obY(a0),d0
+		addq.w	#6,d0
+		sub.w	d3,d0
+		bmi.s	.display
+		addi.w	#12,d5
+		cmp.w	d5,d0
+		bhi.s	.display
+		move.b	#4,obRoutine(a0)
+		bra.w	Ring_Collect
+.display:
 		jmp	(DisplaySprite).l
 .fall:
+		move.w	obDelayAni(a0),-(sp)		; keep a loose ring's remaining lifetime
 		move.w	attracted_ring_record(a0),-(sp)
 		move.w	obVelX(a0),-(sp)
 		move.w	obVelY(a0),-(sp)
@@ -380,8 +465,14 @@ AttractedRing_Move:
 		move.w	(sp)+,obVelY(a0)
 		move.w	(sp)+,obVelX(a0)
 		move.w	(sp)+,attracted_ring_record(a0)
-		jsr	(Object_PathPriority).l		; falling fallback keeps the same cover priority
-		bra.w	LostRing_Move
+		move.w	(sp)+,d0
+		lsr.w	#8,d0
+		beq.s	.fall_ready
+		move.b	d0,obDelayAni(a0)
+.fall_ready:
+		st.b	(v_ani3_time).w			; restart lost-ring art even after a long pursuit
+		jsr	(Object_PathPriority).l		; falling fallback keeps the current cover priority
+		bra.w	LostRing_Fall			; don't immediately recapture after losing pursuit
 AttractedRing_Accelerate:
 		move.w	#$30,d1
 		tst.w	d0

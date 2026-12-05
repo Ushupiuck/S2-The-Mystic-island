@@ -82,7 +82,11 @@ sprite. Entering X `[-16,16)` and Y `[-32,32)` starts fifty successful emissions
 eleven updates apart, at `(X+24,Y-16)`. Y velocity is `-$200`; the eight original
 random X velocities are retained. Full-pool attempts retry without consuming
 rings. Timer/count use private `$2E/$2F`, not the shared status byte. Spawned
-rings use `LostRing_Init` and keep independent lifetimes.
+rings use `LostRing_Init` and keep independent lifetimes. Loose rings from either
+source can be attracted in place by either live lightning-shield owner; see
+[Players and effects](Players-and-effects.md#shields) for capture,
+plane switching and pursuit/falling ownership. Ordinary falling/floor batching
+remains unchanged when neither character has a lightning shield.
 
 ## Solid-object and platform collision
 

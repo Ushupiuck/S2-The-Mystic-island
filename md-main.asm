@@ -8782,7 +8782,7 @@ loc_198C0:
 		bhs.s	.return
 		cmpi.b	#7,d0
 		bne.s	.other_item
-		; Preserve source-path ownership after a layout ring becomes an SST.
+		; Keep flying/falling ring pickups on their current collision path.
 		; Unknown size-7 item objects retain their generic routine contract.
 		move.l	#LostRing_Collect,d1
 		cmpi.l	#LostRing_Move,code(a1)
@@ -8796,7 +8796,15 @@ loc_198C0:
 		exg	a0,a1
 		jsr	(Object_MatchesPath).l
 		exg	a0,a1
+		beq.s	.collect_ring
+		; The owner can touch on the exact switch tick, before this SST moves.
+		cmpi.l	#AttractedRing_Move,code(a1)
 		bne.s	.return
+		cmpa.w	obParent(a1),a0
+		bne.s	.return
+		bchg	#3,obSubtype(a1)
+		bchg	#7,obGfx(a1)
+.collect_ring:
 		move.b	#4,obRoutine(a1)
 		move.l	d1,code(a1)
 		rts
