@@ -60,11 +60,6 @@ MCD_ObjectFront_Sub:	ds.l	1
 MCD_ObjectBack_Sub:	ds.l	1
 MCD_ObjectRespawnFront_Sub:	ds.l	1
 MCD_ObjectRespawnBack_Sub:	ds.l	1
-MCD_ObjectCoarseX_Sub:	ds.w	1
-MCD_ObjectCoarseY_Sub:	ds.w	1
-MCD_ObjectXBehind_Sub:	ds.w	1
-MCD_ObjectYAbove_Sub:	ds.w	1
-MCD_ObjectMinY_Sub:	ds.w	1
 MCD_ObjectFreeCount_Sub:	ds.w	1
 MCD_ObjectSpawnCount_Sub:	ds.w	1
 MCD_ObjectStreamBytes_Sub:	ds.w	1
@@ -72,8 +67,6 @@ MCD_ObjectRoutine_Sub:	ds.b	1
 MCD_ObjectRetry_Sub:	ds.b	1
 MCD_ObjectKeep_Sub:	ds.b	1
 MCD_ObjectTimeZone_Sub:	ds.b	1	; cached Current_Timezone, $FF forces selection
-MCD_ObjectTimeMask_Sub:	ds.b	1
-			ds.b	1
 MCD_ObjectFreeSlots_Sub:	ds.w	MCD_ObjectSlotCount
 MCD_Objects_SubEnd:
 MCD_DecompCodeTable_Sub:	ds.b	$200

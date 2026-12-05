@@ -933,6 +933,26 @@ stubs destroying all registers except SP/result. Optional `--core CORE
 `--baseline-rom`/`--baseline-listing` compare a prior dispatcher. Frozen MD/fixed
 jobs do not measure full RPC or game performance.
 
+The object-loading executor has a separate hardware-core comparison:
+
+```sh
+python build_tools/check_cd_objects.py --core /path/to/genesis_plus_gx_libretro.so --system-directory /path/to/mode1-fixture --before-rom /path/to/old.bin --before-listing /path/to/old.lst --output test-results/cd-objects
+```
+
+It stages mixed-era placements, free-slot snapshots and subroutine return
+boundaries, then executes the real sub-68000 instructions in Genesis Plus GX.
+Cases cover both X directions, vertical strips/jumps, Y seams, all four eras,
+Good/Bad Future's shared state bank, pool exhaustion/retry, preserved-table
+reloads, disabled jobs and changing wrap permission. It asserts the actual
+self-modified opcode/operand bytes and compares complete spawn replies plus
+all three persistent-state banks against the old ROM. Omit both `--before-*`
+arguments for a current-build smoke run; add `--pal` for that region. Costs
+include the executor's slot scan and setup, but exclude main-CPU transport,
+terrain drawing, frame scheduling and real hardware bus contention. Camera-read
+counts come from the executed instructions, not static source occurrences.
+Use `check_object_manager.py` for the broader native manager/Debug suite and
+`check_ghz_loading.py` for full-frame fast-movement loading probes.
+
 For old/new terrain execution, run `check_cd_terrain.py --baseline --rom OLD
 --listing OLD_LISTING`, then pass its `report.json` as `--reference` to the new
 run. Keep collision assets equal; shape-remap comparison belongs to the terrain

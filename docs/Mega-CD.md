@@ -71,8 +71,8 @@ aliases translate physical addresses; they do not allocate another copy.
 | Scene overlay / legacy chunk window | `$426000-$42DFFF`, bank 0 | `$006000-$00DFFF`, 32 KiB |
 | Ring job storage | `$426000-$427093`, bank 1 | `$026000-$027093` |
 | Resident terrain and work state | No normal-frame PRG access | `$027094-$033119` |
-| Resident object placements and loader state | No normal-frame PRG access | `$03311A-$035307` |
-| Decoder tables, resident PLC input and resumable state | No normal-frame PRG access | `$035308-$03D72F` |
+| Resident object placements and loader state | No normal-frame PRG access | `$03311A-$0352FB` |
+| Decoder tables, resident PLC input and resumable state | No normal-frame PRG access | `$0352FC-$03D723` |
 | 256 KiB Word RAM, 2M mode | `$600000-$63FFFF` while owned | `$080000-$0BFFFF` while owned |
 | Communication registers | `$A12010-$A1202F` | `$FF8010-$FF802F` |
 
@@ -260,6 +260,28 @@ MD masks flips before writing render/status and applies mount metadata only to
 platform constructors. The reply remains twelve bytes.
 MD resolves its own routine
 pointers and writes the SSTs after the reply. Idle frames do not scan/copy SSTs.
+
+The CD executor specializes its writable PRG-RAM instructions. Era selection
+patches the immediate bytes of the normal/wrapped timezone filters once;
+each placement then uses `andi.b #mask,d1` (8 cycles) instead of an absolute-long
+RAM `and.b` (16 cycles). The previous X and Y bands live in `cmpi.w` / `subi.w`
+operands rather than duplicate RAM fields. Initialization invalidates X and
+seeds Y before the starting scan; walks store the new X only after its direction
+comparison, and the Y pass stores its completed band. Reloads and era changes
+run that initialization again. All patch sites are below `$6000`, owned and
+written by the serialized sub-CPU executor before their next use. No MD code
+or cartridge bytes are modified.
+
+During an active job the main walk reads each current camera coordinate once.
+Register `d7` retains coarse Y in its low word and the current minimum-Y sign
+in bit 31 through the X walk and placement helpers; this keeps dynamic wrap
+permissions current without rereading the camera during the Y pass. The MD
+request cache already rejects unchanged frames, so the CD's duplicate idle
+check is removed. Two derived bounds that were written but never read are
+removed too. These changes shrink the resident loader state by twelve bytes.
+`check_cd_objects.py` compares real CD instruction execution against a previous
+build, including spawn records, all era banks and patched operands. Its cycle
+counts isolate the executor; they do not measure full frame or RPC performance.
 
 `respawn_addr` now holds placement index + 1; zero still denotes a dynamic or
 Debug object. Rare state changes and original-X lifetime queries use the

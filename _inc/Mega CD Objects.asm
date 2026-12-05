@@ -4,6 +4,9 @@
 ; Resident placements, cursors and persistent state belong to CD. MD supplies
 ; free-slot bits and applies compact spawn records to its SSTs. Ordinary object
 ; behavior remains on MD. No SST or MD code pointer is dereferenced here.
+; The sub-CPU owns this writable PRG-RAM program. Era changes patch the two
+; timezone immediates; initialization resets the previous-band operands.
+; Walks patch their cached bands only after comparing, before the next call.
 ; ===========================================================================
 
 MCD_SubObjectsLoad:
@@ -36,7 +39,6 @@ MCD_SubObjectsLoad:
 MCD_SubObjectsFrame:
 		tst.b	(MCD_ObjectFrameEnabled_Sub).l
 		beq.w	.return
-		move.w	(MCD_ObjectFrameMinY_Sub).l,(MCD_ObjectMinY_Sub).l
 		moveq	#0,d0
 		move.b	(MCD_ObjectFrameTimeZone_Sub).l,d0
 		cmp.b	(MCD_ObjectTimeZone_Sub).l,d0
@@ -45,7 +47,10 @@ MCD_SubObjectsFrame:
 		bhs.w	MCD_SubError
 		move.b	d0,(MCD_ObjectTimeZone_Sub).l
 		lea	.time_masks(pc),a0
-		move.b	(a0,d0.w),(MCD_ObjectTimeMask_Sub).l
+		move.b	(a0,d0.w),d1
+		; Sub-CPU-owned PRG RAM: specialize the two per-placement filters.
+		move.b	d1,(MCD_SubObjects_LoadInRange.time_mask+3).w
+		move.b	d1,(MCD_SubObjects_LoadWrapped.time_mask+3).w
 		cmpi.w	#3,d0
 		bne.s	.time_bank
 		moveq	#2,d0			; good/bad Future share Sonic CD's Future state
@@ -183,40 +188,29 @@ MCD_SubObjects_Init:
 .back_ready:
 		move.l	a0,(MCD_ObjectBack_Sub).l
 		move.l	a3,(MCD_ObjectRespawnBack_Sub).l
-		move.w	#-1,(MCD_ObjectCoarseX_Sub).l
+		move.w	#-1,(MCD_SubObjects_Main.compare_x+2).w
 		move.w	(MCD_TerrainCamera_Sub+4).l,d0
 		andi.w	#Object_Load_CoarseMask,d0
-		move.w	d0,(MCD_ObjectCoarseY_Sub).l
+		move.w	d0,(MCD_SubObjects_CheckY.previous_y+2).w
 		; Fall through to load the starting window.
 
 MCD_SubObjects_Main:
-		move.w	(MCD_TerrainCamera_Sub).l,d6
-		subi.w	#Object_Load_XBehind,d6
-		andi.w	#Object_Load_CoarseMask,d6
-		move.w	d6,(MCD_ObjectXBehind_Sub).l
-		move.w	(MCD_TerrainCamera_Sub+4).l,d1
-		subi.w	#Object_Load_YAbove,d1
-		andi.w	#Object_Load_CoarseMask,d1
-		move.w	d1,(MCD_ObjectYAbove_Sub).l
+		; MD submits only changed bands, era changes or a pending retry. Read
+		; each camera coordinate once; d7 retains coarse Y and the wrap sign
+		; through both X walks and every placement helper.
 		move.w	(MCD_TerrainCamera_Sub).l,d6
 		andi.w	#Object_Load_CoarseMask,d6
-		cmp.w	(MCD_ObjectCoarseX_Sub).l,d6
-		bne.s	.active
-		move.w	(MCD_TerrainCamera_Sub+4).l,d1
-		andi.w	#Object_Load_CoarseMask,d1
-		cmp.w	(MCD_ObjectCoarseY_Sub).l,d1
-		bne.s	.active
-		tst.b	(MCD_ObjectRetry_Sub).l
-		beq.w	MCD_SubObjects_CheckY.return
-.active:
-		move.w	(MCD_TerrainCamera_Sub+4).l,d3
-		andi.w	#Object_Load_CoarseMask,d3
+		move.w	(MCD_ObjectFrameMinY_Sub).l,d7
+		swap	d7
+		move.w	(MCD_TerrainCamera_Sub+4).l,d7
+		andi.w	#Object_Load_CoarseMask,d7
+		move.w	d7,d3
 		move.w	d3,d4
 		addi.w	#Object_Load_YBelow,d4
 		subi.w	#Object_Load_YAbove,d3
 		lea	MCD_SubObjects_LoadInRange(pc),a6
-		tst.w	(MCD_ObjectMinY_Sub).l
-		bpl.s	.no_wrap
+		btst	#31,d7
+		beq.s	.no_wrap
 		; The existing level camera wraps Y at $800 pixels.
 		tst.w	d3
 		bpl.s	.wrap_bottom
@@ -238,11 +232,15 @@ MCD_SubObjects_Main:
 		move.w	(MCD_ObjectFreeCount_Sub).l,d0
 		subq.w	#1,d0
 		lea	(MCD_ObjectFreeSlots_Sub).l,a1
-		cmp.w	(MCD_ObjectCoarseX_Sub).l,d6
+; The immediate is the authoritative previous X band, patched after this
+; comparison and invalidated by initialization before the starting-window scan.
+.compare_x:
+		cmpi.w	#-1,d6
 		beq.w	MCD_SubObjects_CheckY
 		bge.s	MCD_SubObjects_Forward
 
 MCD_SubObjects_Backward:
+		move.w	d6,(MCD_SubObjects_Main.compare_x+2).w
 		; First discard the right side. This also bounds large Debug jumps.
 		movea.l	(MCD_ObjectFront_Sub).l,a0
 		movea.l	(MCD_ObjectRespawnFront_Sub).l,a3
@@ -281,9 +279,10 @@ MCD_SubObjects_Backward:
 .done:
 		move.l	a0,(MCD_ObjectBack_Sub).l
 		move.l	a3,(MCD_ObjectRespawnBack_Sub).l
-		bra.s	MCD_SubObjects_XReady
+		bra.s	MCD_SubObjects_CheckY
 
 MCD_SubObjects_Forward:
+		move.w	d6,(MCD_SubObjects_Main.compare_x+2).w
 		; Advance the left side before spawning, so a teleport does not fill
 		; the pool with objects from the skipped part of the level.
 		movea.l	(MCD_ObjectBack_Sub).l,a0
@@ -318,20 +317,15 @@ MCD_SubObjects_Forward:
 		move.l	a0,(MCD_ObjectFront_Sub).l
 		move.l	a3,(MCD_ObjectRespawnFront_Sub).l
 
-MCD_SubObjects_XReady:
-		move.w	(MCD_TerrainCamera_Sub).l,d6
-		andi.w	#Object_Load_CoarseMask,d6
-		move.w	d6,(MCD_ObjectCoarseX_Sub).l
-
 MCD_SubObjects_CheckY:
 		; S3&K scans the retained X band when Y changes. Use the whole Y
 		; interval for retries and large jumps; a single step needs one strip.
-		move.w	(MCD_TerrainCamera_Sub+4).l,d6
-		andi.w	#Object_Load_CoarseMask,d6
+		move.w	d7,d6
 		tst.b	(MCD_ObjectRetry_Sub).l
 		bne.s	.scan
 		move.w	d6,d1
-		sub.w	(MCD_ObjectCoarseY_Sub).l,d1
+.previous_y:
+		subi.w	#0,d1			; authoritative previous Y band
 		beq.s	.done
 		cmpi.w	#Object_Load_BandSize,d1
 		beq.s	.down
@@ -340,15 +334,15 @@ MCD_SubObjects_CheckY:
 		move.w	d6,d3
 		subi.w	#Object_Load_YAbove,d3
 		bpl.s	.strip
-		tst.w	(MCD_ObjectMinY_Sub).l
-		bpl.s	.done
+		btst	#31,d7
+		beq.s	.done
 		andi.w	#Level_YWrapMask,d3
 		bra.s	.strip
 .down:
 		move.w	d6,d3
 		addi.w	#Object_Load_YBelow-Object_Load_BandSize,d3
-		tst.w	(MCD_ObjectMinY_Sub).l
-		bpl.s	.strip
+		btst	#31,d7
+		beq.s	.strip
 		andi.w	#Level_YWrapMask,d3
 .strip:
 		move.w	d3,d4
@@ -366,7 +360,7 @@ MCD_SubObjects_CheckY:
 		addq.w	#1,a3
 		bra.s	.loop
 .done:
-		move.w	d6,(MCD_ObjectCoarseY_Sub).l
+		move.w	d6,(MCD_SubObjects_CheckY.previous_y+2).w
 .return:
 		rts
 
@@ -377,7 +371,8 @@ MCD_SubObjects_CheckY:
 ; ---------------------------------------------------------------------------
 MCD_SubObjects_LoadWrapped:
 		move.b	omTimeZones(a0),d1
-		and.b	(MCD_ObjectTimeMask_Sub).l,d1
+.time_mask:
+		andi.b	#ObjectTime_Present,d1
 		beq.w	MCD_SubObjects_Skip
 		tst.b	(a3)
 		bmi.w	MCD_SubObjects_Skip
@@ -394,7 +389,8 @@ MCD_SubObjects_LoadWrapped:
 
 MCD_SubObjects_LoadInRange:
 		move.b	omTimeZones(a0),d1
-		and.b	(MCD_ObjectTimeMask_Sub).l,d1
+.time_mask:
+		andi.b	#ObjectTime_Present,d1
 		beq.s	MCD_SubObjects_Skip
 		tst.b	(a3)
 		bmi.s	MCD_SubObjects_Skip
