@@ -1557,10 +1557,11 @@ Music_ServiceReady:	ds.b	1
 Music_BusSignal:		ds.b	1	; Z80 posts page and song requests here
 			even
 Music_RAM_End:
+; Cold art-cache state; the bonus flag occupies the former boss-head padding.
+BossFace_ArtReady:	ds.b	1
+HiddenBonus_ArtState:	ds.b	1	; 0 cold, 1 PLC pending, -1 resident; reset on level entry
 ; Immutable DMA sources for the shared boss-head DPLCs. Each character's
 ; bank is decoded at first use, retained through the arena and reset on entry.
-BossFace_ArtReady:	ds.b	1
-			ds.b	1
 Art_EggmanFace:		ds.b	42*tile_size
 Art_EggmanFace_End:
 Art_EggRoboHead:		ds.b	32*tile_size
@@ -1969,8 +1970,8 @@ ArtTile_Eggman_Exhaust:		equ $556	; 25 shared S1 flame tiles
 ArtTile_Giant_Ring:		equ $400
 ArtTile_Giant_Ring_Flash:	equ $462
 ArtTile_Prison_Capsule:		equ $501	; 85 tiles immediately before the shared exhaust
-ArtTile_GHZ_Hidden_Points:	equ ArtTile_Chopper+$20 ; 28 resident tiles in GHZ1/2
-ArtTile_SMZ_Hidden_Points:	equ $29D	; 28 resident tiles below the SMZ1 atlas
+ArtTile_GHZ_Hidden_Points:	equ ArtTile_Chopper+$20 ; 28 on-demand tiles in GHZ1/2
+ArtTile_SMZ_Hidden_Points:	equ $29D	; 28 on-demand tiles below the SMZ1 atlas
 ArtTile_Warp:			equ $541
 ArtTile_Mini_Tails:		equ $535
 ArtTile_Mini_Sonic:		equ $551

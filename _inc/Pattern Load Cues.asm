@@ -80,6 +80,8 @@ ptr_PLC_LivesSonic:	dc.w PLC_LivesSonic-ArtLoadCues
 ptr_PLC_LivesTails:	dc.w PLC_LivesTails-ArtLoadCues
 ptr_PLC_ExplosionWall:	dc.w PLCKosM_ExplosionWall-ArtLoadCues+PLCKos_IndexFlag
 ptr_PLC_MechaSonic:	dc.w PLCKosM_MechaSonic-ArtLoadCues+PLCKos_IndexFlag
+ptr_PLC_HiddenBonusGHZ:	dc.w PLC_HiddenBonusGHZ-ArtLoadCues
+ptr_PLC_HiddenBonusSMZ:	dc.w PLC_HiddenBonusSMZ-ArtLoadCues
 ; ---------------------------------------------------------------------------
 ; Level slot $00: Twilight Hill
 ActLoadCues:
@@ -303,6 +305,13 @@ PLC_GameOver_End:
 ; NewPLC still clears pending level PLCs; the results object queues its DPLC.
 PLC_S1TitleCard:dc.w -1
 PLC_S1TitleCard_End:
+; Hidden finish awards load on signpost approach, rather than at level entry.
+PLC_HiddenBonusGHZ:	dc.w (PLC_HiddenBonusGHZ_End-PLC_HiddenBonusGHZ-2)/6-1
+		plreqKosMixed ArtTile_GHZ_Hidden_Points,Kospm_Bonus
+PLC_HiddenBonusGHZ_End:	plccheck PLC_HiddenBonusGHZ,0
+PLC_HiddenBonusSMZ:	dc.w (PLC_HiddenBonusSMZ_End-PLC_HiddenBonusSMZ-2)/6-1
+		plreqKosMixed ArtTile_SMZ_Hidden_Points,Kospm_Bonus
+PLC_HiddenBonusSMZ_End:	plccheck PLC_HiddenBonusSMZ,0
 ; ---------------------------------------------------------------------------
 ; PATTERN LOAD REQUEST LIST
 ; End of zone bosses
@@ -1269,6 +1278,8 @@ plcid_Main2:		equ (ptr_PLC_Main2-ArtLoadCues)/2
 plcid_Explode:		equ (ptr_PLC_Explode-ArtLoadCues)/2
 plcid_GameOver:		equ (ptr_PLC_GameOver-ArtLoadCues)/2
 plcid_TitleCard:	equ (ptr_PLC_TitleCard-ArtLoadCues)/2
+plcid_HiddenBonusGHZ:	equ (ptr_PLC_HiddenBonusGHZ-ArtLoadCues)/2
+plcid_HiddenBonusSMZ:	equ (ptr_PLC_HiddenBonusSMZ-ArtLoadCues)/2
 plcid_Boss:		equ (ptr_PLC_Boss-ArtLoadCues)/2
 plcid_Warp:		equ (ptr_PLC_Warp-ArtLoadCues)/2
 plcid_SpecialStage:	equ (ptr_PLC_SpecialStage-ArtLoadCues)/2
@@ -1649,7 +1660,6 @@ PLCKosM_THZ1:	plrKosMlistheader
 ;	plreqKosM	ArtTile_Ball_HogV, Kospm_BallhogV ; retired test load
 ;	plreqKosM	ArtTile_Ball_HogH, Kospm_BallhogH ; retired test load
 	plreqKosM	ArtTile_Newtron, Kospm_Newtron
-	plreqKosM	ArtTile_GHZ_Hidden_Points, Kospm_Bonus
 PLCKosM_THZ1_End
 ; ---------------------------------------------------------------------------
 ; Act 2
@@ -1659,7 +1669,6 @@ PLCKosM_THZ2:	plrKosMlistheader
 	plreqKosM	ArtTile_Chopper, Kospm_Chopper
 	plreqKosM	ArtTile_Moto_Bug, Kospm_Motobug
 	plreqKosM	ArtTile_Newtron, Kospm_Newtron
-	plreqKosM	ArtTile_GHZ_Hidden_Points, Kospm_Bonus
 PLCKosM_THZ2_End
 ; ---------------------------------------------------------------------------
 ; Act 3
@@ -1884,7 +1893,6 @@ PLCKosM_LV74: dc.w -1
 ; Act 1
 PLCKosM_SMZ1:	plrKosMlistheader
 		plreqKosM ArtTile_Bomb,Kospm_Bomb
-	plreqKosM	ArtTile_SMZ_Hidden_Points, Kospm_Bonus
 PLCKosM_SMZ1_End:
 
 ; ---------------------------------------------------------------------------

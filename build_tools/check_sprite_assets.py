@@ -142,7 +142,7 @@ def main():
 	assert 'Art_SSResultsRing' not in symbols
 	assert points_banks[-1][1] == symbols['VRAM_Sprite_Attribute_Table']
 
-	# Hidden awards remain resident; the end sign overlays the monitor bank.
+	# Hidden awards have separate approach PLCs; no act-entry list preloads them.
 	bonus_tiles = struct.unpack_from('>H', rom, symbols['Kospm_Bonus'])[0] // 32
 	for plc, bank, end in (('THZ1', 'GHZ', 'ArtTile_GHZ_Edge_Wall'),
 			('THZ2', 'GHZ', 'ArtTile_GHZ_Edge_Wall'), ('SMZ1', 'SMZ', 'ArtTile_SMZ_Atlas')):
@@ -151,7 +151,11 @@ def main():
 		list_start = symbols[f'PLCKosM_{plc}']
 		count = struct.unpack_from('>h', rom, list_start)[0] + 1
 		entries = struct.iter_unpack('>IH', rom[list_start+2:list_start+2+count*6])
-		assert (symbols['Kospm_Bonus'], first*32) in entries, plc
+		assert (symbols['Kospm_Bonus'], first*32) not in entries, plc
+		base = symbols[f'PLC_HiddenBonus{bank}']
+		assert struct.unpack_from('>h', rom, base)[0] == 0
+		source, low, high = plc_span(rom, base+2, {symbols['Kospm_Bonus']})
+		assert (source, low, high) == (symbols['Kospm_Bonus'], first*32, (first+bonus_tiles)*32)
 	signpost_table = symbols['DPLC_Signpost']
 	for frame in range(symbols['Map_Signpost_frames']):
 		start = signpost_table + struct.unpack_from('>h', rom, signpost_table + frame * 2)[0]

@@ -770,10 +770,14 @@ controllers hold left/jump. Both Debug modes are entered and exited during
 results to verify the automatic walk resumes. Native checks also preserve
 drowning/Game Over input ownership over the scripted walk.
 Ordinary `$0600` running must retain the stationary spin; launch-boundary
-fixtures reject `$07FF` and accept `$0800`. Art fixtures verify the end-sign
-overlay ends at the first spring tile, waits for SMZ1's final blank uploads
-before claiming the bank, and leaves springs, spikes, monitor bodies and the free HUD
-tail unchanged. Real next-act transitions must release overlay ownership.
+fixtures reject `$07FF` and accept `$0800`. Art fixtures verify the end sign
+fits its monitor-body/content overlay, waits for SMZ1's final blank uploads
+before claiming it, and leaves springs, spikes, the remaining icon slots and
+the free HUD tail unchanged. Hidden-award cases check blank entry banks in
+GHZ1/2 and SMZ1, real CD/PLC/DMA completion on approach, neighbor guards and
+retreat. A cold collection without a nearby sign checks the shared fallback
+loader, single award and retained visible lifetime. Native cases cover all 64
+act selectors, a busy PLC queue, cancellation/retry and both collectors. Real next-act transitions must release overlay ownership.
 The runner's separate short fast-crossing fixture stops the clock to disable
 unrelated end-art approach work. Stage goal/direction states and most pickup
 scenes are positioned fixtures, not full-stage controller routes.

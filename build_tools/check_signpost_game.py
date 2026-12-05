@@ -24,13 +24,16 @@ def check_approach(g, player):
 
 	baseline = g.save()
 	slots = range(g.s['v_lvlobjspace'] & 0xFFFF, g.s['v_lvlobjend'] & 0xFFFF, g.s['object_size'])
-	for zone, act, x, y in ((0, 1, 0x1F60, 0x5A2), (15, 0, 0x1F40, 0x540)):
+	for zone, act, x, y in ((0, 0, 0x2560, 0x6A2), (0, 1, 0x1F60, 0x5A2), (8, 0, 0x2260, 0x300), (15, 0, 0x1F40, 0x540)):
 		g.restore(baseline)
-		boot_level(g, zone=zone, act=act, player=player)
-		if zone == 0:
+		boot_level(g, zone=zone, act=act, player=player, vram_clear=1)
+		if zone in (0, 8):
+			bank = 'ArtTile_'+('GHZ' if zone == 0 else 'SMZ')+'_Hidden_Points'
+			neighbor = 'ArtTile_GHZ_Edge_Wall' if zone == 0 else 'ArtTile_SMZ_Atlas'
 			bonus = unpack(bytes(g.rom), g.s['Kospm_Bonus'])
-			assert tiles('ArtTile_GHZ_Hidden_Points', len(bonus)//32) == bonus
-			edge = tiles('ArtTile_GHZ_Edge_Wall', 8)
+			assert tiles(bank, len(bonus)//32) == bytes(len(bonus)), (zone, act, 'early bonus preload')
+			assert not g.read('HiddenBonus_ArtState')
+			edge = tiles(neighbor, 8)
 		camera_min = g.read('Camera_Min_X_pos', 2)
 		monitor = tiles('ArtTile_Monitor', 24)
 		seek(g, x-340, y)
@@ -38,18 +41,71 @@ def check_approach(g, player):
 		assert g.get(sign, 'signpost_loaded') == 255
 		seek(g, x-125, y)
 		assert g.get(sign, 'signpost_loaded') != 255
+		if zone in (0, 8):
+			for _ in range(120):
+				if g.read('HiddenBonus_ArtState') == 255:
+					break
+				g.run()
+			assert g.read('HiddenBonus_ArtState') == 255, (zone, act, 'bonus PLC did not finish')
+			g.video.save(g.output/f'bonus-approach-{zone}-{act}.png')
 		assert g.read('f_timecount') and g.read('Camera_Min_X_pos', 2) == camera_min
 		near_x = g.read('Camera_X_pos', 2)
 		assert tiles('ArtTile_Monitor', 24) != monitor
-		if zone == 0:
-			assert tiles('ArtTile_GHZ_Hidden_Points', len(bonus)//32) == bonus
-			assert tiles('ArtTile_GHZ_Edge_Wall', 8) == edge
+		if zone in (0, 8):
+			assert tiles(bank, len(bonus)//32) == bonus
+			assert tiles(neighbor, 8) == edge
 		seek(g, x-340, y)
 		assert g.read('Camera_X_pos', 2) < near_x-125
-		if zone == 0:
-			assert tiles('ArtTile_GHZ_Hidden_Points', len(bonus)//32) == bonus
-			assert tiles('ArtTile_GHZ_Edge_Wall', 8) == edge
+		if zone in (0, 8):
+			assert tiles(bank, len(bonus)//32) == bonus
+			assert tiles(neighbor, 8) == edge
 		assert not g.read('v_errortype')
+
+	# Collect a cold award without a sign anywhere nearby. Normal ROM/CD/DMA
+	# processing must load its bank before the first rendered popup.
+	g.restore(baseline)
+	boot_level(g, zone=0, act=0, player=player, vram_clear=1)
+	isolate(g)
+	g.write('f_timecount', 0)
+	park_fixture_camera(g)
+	for who in ('v_player', 'v_player2'):
+		if g.get(who, 'code'):
+			place(g, who, 48, 0x5A0)
+			g.put(who, 'obControl', 0x81)
+	who = 'v_player2' if player == 0 else 'v_player'
+	place(g, who, 160, 0x5A0)
+	g.put(who, 'obControl', 0x81)
+	bonus_obj = spawn(g, 'Obj7D', 160, 0x5A0, 3)
+	score = g.read('v_score', 4)
+	assert not g.read('HiddenBonus_ArtState')
+	for _ in range(120):
+		g.run()
+		if g.read('HiddenBonus_ArtState') == 255:
+			break
+	assert g.read('HiddenBonus_ArtState') == 255, 'cold collected award never loaded'
+	assert g.get(bonus_obj, 'obRoutine') == 4 and g.get(bonus_obj, 'objoff_34', 2) >= 117
+	assert g.read('v_score', 4) == score+10
+	assert tiles('ArtTile_GHZ_Hidden_Points', len(bonus)//32) == bonus
+	# Mode 1 may yield a video frame after the object update but before its
+	# sprite-table upload. Wait for a linked hardware sprite using this bank.
+	first_tile = g.s['ArtTile_GHZ_Hidden_Points']
+	for _ in range(8):
+		g.run()
+		index, seen = 0, set()
+		visible = False
+		while index not in seen and index < 80:
+			seen.add(index)
+			base = g.s['vram_sprites']+index*8
+			word = (g.vram[(base+4)^1] << 8) | g.vram[(base+5)^1]
+			visible |= first_tile <= word & 2047 < first_tile+len(bonus)//32
+			index = g.vram[(base+3)^1] & 127
+			if not index:
+				break
+		if visible:
+			break
+	assert visible, 'loaded hidden-award art never appeared in the linked hardware SAT'
+	assert g.read('v_score', 4) == score+10
+	g.video.save(g.output/'bonus-cold-collection.png')
 	g.restore(baseline)
 
 
@@ -331,7 +387,7 @@ def main():
     boot_level(g,zone=0,act=0,player=args.player)
     isolate(g);base=g.save();rom=args.rom.read_bytes()
     checks=transitions+['end overlay at monitors: springs, spikes, remaining icon slots and reclaimed HUD tail stay intact',
-        'GHZ2 and MMZ1: monitor overlay, camera approach and retreat, intact hidden bonuses']
+        'GHZ1/2 and SMZ1: cold-entry hidden-bonus banks, approach-only upload and retreat; MMZ1 skips the bonus load']
     actors=['v_player','v_player2'] if args.player==0 else ['v_player']
     def run(n=1):
         for _ in range(n):

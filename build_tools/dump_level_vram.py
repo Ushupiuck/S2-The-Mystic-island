@@ -16,7 +16,7 @@ import struct
 import subprocess
 import zipfile
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 from check_object_course import boot_level
 from check_sprite_assets import plc_span
@@ -28,14 +28,21 @@ COLORS = dict(shared='#3AD4C3', dynamic='#79ACFF', hardware='#8C99B0',
 	free='#A3E26B', conditional='#FFBD69', level='#59647D')
 
 
-def allocations(s):
+def allocations(s, zone=0, act=1):
 	def bank(label, kind, first, end):
 		return dict(label=label, kind=kind, start=first*32, end=end*32,
 			tile_start=first, tile_end=end, tiles=end-first)
 
 	t = lambda name: s['ArtTile_'+name]
-	return [
-		bank('Terrain / act art / phase overlays', 'level', 0, t('Springs')),
+	lower = [bank('Terrain / act art / phase overlays', 'level', 0, t('Springs'))]
+	if (zone == 0 and act in (1, 2)) or (zone == 8 and act == 1):
+		first = t(('GHZ' if zone == 0 else 'SMZ')+'_Hidden_Points')
+		end = first+t('GHZ_Edge_Wall')-t('GHZ_Hidden_Points')
+		lower = [bank('Terrain / act art', 'level', 0, first),
+			bank('Hidden finish awards; on-demand art', 'conditional', first, end),
+			bank('Remaining act-specific art', 'level', end, t('Springs'))]
+	return lower+[
+
 		bank('Vertical springs', 'shared', t('Spring_Vertical'), t('Spring_Horizontal')),
 		bank('Horizontal springs', 'shared', t('Spring_Horizontal'), t('Spring_Diagonal')),
 		bank('Diagonal springs', 'shared', t('Spring_Diagonal'), t('Spring_Support')),
@@ -104,7 +111,7 @@ def atlas(raw, palette, banks, metadata, output):
 	draw.text((36, 28), 'MYSTIC ISLAND  /  SHARED LEVEL VRAM', font=font(34), fill=white)
 	draw.text((36, 81), metadata['scene']+'  |  actual 64 KiB capture  |  palette line '+str(metadata['palette']),
 		font=font(20), fill=muted)
-	draw.text((36, 115), 'Allocation colors mark ownership. Blank or stale pixels do not mean free space.', font=font(20), fill=white)
+	draw.text((36, 115), 'Translucent fills mark allocations. Blank or stale pixels do not mean free space.', font=font(20), fill=white)
 	labels = dict(shared='Common object art', dynamic='Dynamic / shared effects', hardware='VDP tables',
 		free='Reusable in ordinary play', conditional='Act / phase dependent', level='Terrain / act-specific')
 	for i, (kind, label) in enumerate(labels.items()):
@@ -121,7 +128,7 @@ def atlas(raw, palette, banks, metadata, output):
 	for bank in banks:
 		for tile in range(bank['tile_start'], bank['tile_end']):
 			x, y = x0+(tile % 32)*pitch, y0+(tile//32)*pitch
-			draw.rectangle((x, y, x+25, y+25), fill=COLORS[bank['kind']])
+			draw.rectangle((x, y, x+25, y+25), fill='#242E40')
 			if bank['kind'] == 'hardware':
 				draw.rectangle((x+1, y+1, x+24, y+23), fill='#263043')
 				continue
@@ -133,6 +140,24 @@ def atlas(raw, palette, banks, metadata, output):
 					index = (value >> 4) if px % 2 == 0 else (value & 15)
 					pixels[px, py] = palette[index] if index else (7, 11, 18)
 			image.paste(pattern.resize((24, 24), Image.Resampling.NEAREST), (x+1, y+1))
+
+	# Tint each complete address range, with one exterior outline rather than
+	# a colored square around every tile. Keep the original pixels readable.
+	image = image.convert('RGBA')
+	for bank in banks:
+		mask = Image.new('L', (32*pitch+2, 64*pitch+2))
+		shape = ImageDraw.Draw(mask)
+		for row in range(bank['tile_start']//32, (bank['tile_end']-1)//32+1):
+			first = max(bank['tile_start'], row*32)-row*32
+			end = min(bank['tile_end'], (row+1)*32)-row*32
+			shape.rectangle((first*pitch+1, row*pitch+1, end*pitch, (row+1)*pitch), fill=255)
+		opacity = 20 if bank['kind'] == 'level' else 72
+		layer = Image.new('RGBA', mask.size, COLORS[bank['kind']])
+		layer.putalpha(mask.point(lambda value: value*opacity//255))
+		image.alpha_composite(layer, (x0-1, y0-1))
+		layer.putalpha(ImageChops.subtract(mask, mask.filter(ImageFilter.MinFilter(3))))
+		image.alpha_composite(layer, (x0-1, y0-1))
+	draw = ImageDraw.Draw(image)
 
 	x, y = 990, 253
 	draw.text((x, y), 'BANKS  /  END-EXCLUSIVE BYTE RANGES', font=font(22), fill=white)
@@ -156,7 +181,7 @@ def atlas(raw, palette, banks, metadata, output):
 	]
 	for i, note in enumerate(notes):
 		draw.text((36, 1980+i*19), note, font=font(15), fill=muted)
-	image.save(output/'shared-vram.png')
+	image.convert('RGB').save(output/'shared-vram.png')
 
 
 def main():
@@ -184,7 +209,7 @@ def main():
 		bus_colors = [((c & 7) << 1) | (((c >> 3) & 7) << 5) | (((c >> 6) & 7) << 9) for c in cram]
 		palette = [tuple(((c >> shift) & 7)*255//7 for shift in (0, 3, 6))
 			for c in cram[a.palette*16:a.palette*16+16]]
-		banks = allocations(g.s)
+		banks = allocations(g.s, a.zone, a.act)
 		assert banks[0]['start'] == 0 and banks[-1]['end'] == len(raw)
 		assert all(left['end'] == right['start'] for left, right in zip(banks, banks[1:]))
 		rom = a.rom.read_bytes()

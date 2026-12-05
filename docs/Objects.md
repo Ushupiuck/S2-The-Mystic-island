@@ -950,8 +950,10 @@ The stationary spin emits
 non-collectible ring sparkles through `Ring_Sparkle` directly, with the first
 sparkle frame and six-update timer initialized; it never calls the ring pickup
 constructor with an obsolete routine byte.
-The 26-tile frame replaces object art at `$4C3-$4DC`, immediately before the
-springs. Successful streaming claims that space until the next level load.
+The 26-tile frame overlays the monitor body bank and the first two content
+cache tiles. Successful streaming claims that space until the next level load;
+monitor drawing/uploads are suppressed while the sign owns it. See the
+[shared allocation](Sprites-and-VRAM.md#shared-level-allocations).
 SMZ1 first waits for [both smoke vents to retire](Levels.md#scrap-madness),
 including when a placed sign is visible before the route trigger. `Signpost_ArtActive`
 reuses the former unused P2 scroll-lock byte, so no RAM or SST sizes grow.
@@ -1035,6 +1037,26 @@ here. Its signpost-triggered reveal and cleanup still need a separate port.
 SOZ sand coordinates and
 DEZ's disappearing-floor aftermath are also level-specific source code,
 rather than generic signpost behavior.
+
+### Hidden finish awards
+
+`$7D` awards 100, 1,000 or 10,000 points to either live character. GHZ1/2 and
+SMZ1 no longer load their 28-tile number bank at level entry. The sign requests
+it when entering the same approach window as its first portrait upload. Other
+acts' signposts skip this request. A collected award also requests the art,
+covering early pickups, Debug placements and custom positions without a sign.
+
+`HiddenBonus_LoadArt` retains the existing 444-byte KosM+ archive and queues one
+request only after the ordinary PLC queue is empty. `HiddenBonus_ArtState`
+occupies the former boss-head cache padding byte: 0 is cold, 1 pending, `$FF`
+resident after the final DMA/VBlank. Level entry resets it, including VRAM CLEAR
+OFF. Clearing a pending PLC invalidates that request so it retries. Multiple
+awards share the upload; collecting still grants points once immediately, while
+the popup's visible timer waits for art readiness. The completed upload switches
+the popup to its normal timer/draw state, without polling the loader thereafter.
+Original culling and terminal deletion remain ahead of drawing. These tiles remain an end-of-act reservation,
+not permanently free memory. [Sprites and VRAM](Sprites-and-VRAM.md#shared-level-allocations)
+owns their physical ranges.
 
 ## Composites and other records
 

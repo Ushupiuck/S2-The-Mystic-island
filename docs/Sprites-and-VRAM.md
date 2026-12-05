@@ -486,14 +486,13 @@ is not a source of free level VRAM.
 | Bytes, end exclusive | Tile base | Use |
 | --- | --- | --- |
 | `$0020-$0220` | `$001` | Streamed water surface: 16 tiles immediately after transparent tile zero |
-| `$9860-$9BA0` | `$4C3` | End-sign frame overlay: replaces the last 26 object-art tiles on approach |
 | `$9BA0-$9D20` | `$4DD` | Vertical springs, 12 tiles |
 | `$9D20-$9EA0` | `$4E9` | Horizontal springs, 12 tiles |
 | `$9EA0-$A0E0` | `$4F5` | Diagonal springs, 18 tiles |
 | `$A0E0-$A160` | `$507` | Shared static spring support, four tiles |
 | `$A160-$A360` | `$50B` | Floor/side spikes, 16 tiles |
 | `$A360-$A520` | `$51B` | EHZ/HTZ launcher housing, 14 tiles; reusable in acts without that PLC |
-| `$A520-$A820` | `$529` | Resident intact/broken monitor bodies, 24 tiles |
+| `$A520-$A820` | `$529` | Resident intact/broken monitor bodies, 24 tiles; end sign overlays these plus the first two content tiles |
 | `$A820-$AA20` | `$541` | Four shared monitor-content DPLC slots, 16 tiles |
 | `$AA20-$AC60` | `$551` | Remaining reclaimed monitor space, 18 tiles |
 | `$AC60-$ADE0` | `$563` | Checkpoint stem and three orbs, 12 tiles |
@@ -515,6 +514,16 @@ is not a source of free level VRAM.
 | `$FA80-$FC00` | `$7D4` | Life art |
 | `$FC00-$FE00`, `$FE00-$10000` | `$7E0`, `$7F0` | Primary/companion dust, splash or countdown |
 
+Hidden finish awards use `$4B2-$4CD` (`$9640-$99C0`) in GHZ1/2 and
+`$29D-$2B8` (`$53A0-$5720`) in SMZ1. These 28 tiles are empty after a diagnostic
+entry clear and are requested on signpost approach or an early award collection,
+not by the act's startup module list. `PLC_HiddenBonusGHZ` and
+`PLC_HiddenBonusSMZ` load the same `Kospm_Bonus` source into those two destinations;
+its editable master remains `art/uncompressed/Hidden bonus.unc`. Runtime
+[readiness and retry](Objects.md#hidden-finish-awards) protect the first popup.
+The allocation image marks the selected act's bank as conditional even while it
+is empty; reusing it earlier requires retiring that use before the approach load.
+
 `$551-$562` and `$6E6-$6FF` reclaim 18 and 26 tiles respectively during
 ordinary play: 44 tiles / 1,408 bytes. The monitor gap is overwritten by boss,
 capsule and rotating-stage results loads; these are lifetime-specific gaps,
@@ -523,7 +532,9 @@ only in acts without the EHZ/HTZ launcher bank. Blank pixels do not establish
 availability: dynamic art and optional resident banks retain ownership.
 
 `build_tools/dump_level_vram.py` captures actual Genesis Plus GX VRAM, its CRAM,
-the scene and a labelled atlas using the current listing's allocations. Its
+the scene and a labelled atlas using the current listing's allocations.
+Translucent filled regions and one exterior outline identify each bank, keeping
+the tiles visible without a colored square around every individual tile. Its
 manifest inventories phase PLCs which enter reclaimed banks, and it rejects
 ordinary act PLCs entering either green gap. Plane/scroll/sprite table bytes
 are reserved data and are masked in the atlas. Every other tile uses the selected
