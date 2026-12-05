@@ -492,7 +492,7 @@ is not a source of free level VRAM.
 | `$9EA0-$A0E0` | `$4F5` | Diagonal springs, 18 tiles |
 | `$A0E0-$A160` | `$507` | Shared static spring support, four tiles |
 | `$A160-$A360` | `$50B` | Floor/side spikes, 16 tiles |
-| `$A360-$A520` | `$51B` | Free after packing springs and adding the support, 14 tiles |
+| `$A360-$A520` | `$51B` | EHZ/HTZ launcher housing, 14 tiles; reusable in acts without that PLC |
 | `$A520-$A820` | `$529` | Resident intact/broken monitor bodies, 24 tiles |
 | `$A820-$AA20` | `$541` | Four shared monitor-content DPLC slots, 16 tiles |
 | `$AA20-$AC60` | `$551` | Remaining reclaimed monitor space, 18 tiles |
@@ -514,6 +514,21 @@ is not a source of free level VRAM.
 | `$F800-$FA80` | `$7C0` | Hardware sprite table |
 | `$FA80-$FC00` | `$7D4` | Life art |
 | `$FC00-$FE00`, `$FE00-$10000` | `$7E0`, `$7F0` | Primary/companion dust, splash or countdown |
+
+`$551-$562` and `$6E6-$6FF` reclaim 18 and 26 tiles respectively during
+ordinary play: 44 tiles / 1,408 bytes. The monitor gap is overwritten by boss,
+capsule and rotating-stage results loads; these are lifetime-specific gaps,
+not permanent free memory across all screens. `$51B-$528` adds fourteen tiles
+only in acts without the EHZ/HTZ launcher bank. Blank pixels do not establish
+availability: dynamic art and optional resident banks retain ownership.
+
+`build_tools/dump_level_vram.py` captures actual Genesis Plus GX VRAM, its CRAM,
+the scene and a labelled atlas using the current listing's allocations. Its
+manifest inventories phase PLCs which enter reclaimed banks, and it rejects
+ordinary act PLCs entering either green gap. Plane/scroll/sprite table bytes
+are reserved data and are masked in the atlas. Every other tile uses the selected
+snapshot palette line, so terrain or enemy art may appear recolored. See
+[Testing](Testing.md#source-and-asset-checks) for the capture command.
 
 Tails body/tail bases are intentionally shared as in S3&K: a body upload can
 extend into the tail area. The largest body/tail uploads are 24/nine tiles,

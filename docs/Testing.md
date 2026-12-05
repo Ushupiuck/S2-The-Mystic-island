@@ -244,6 +244,24 @@ reclaimed four tiles remain untouched. It defaults to Scrap Madness 1; `--zone N
 selects another zero-based act. Add `--pal` for PAL. These are staged rendering and
 interaction fixtures, not a level playthrough.
 
+A labelled shared-bank reference and raw dump can be captured from a real
+ordinary level without editing its art or ROM:
+
+```sh
+python build_tools/dump_level_vram.py --core /path/to/genesis_plus_gx_libretro.so --system-directory /path/to/mode1-fixture --output test-results/shared-vram
+```
+
+This tool requires Genesis Plus GX's exported VRAM/packed-CRAM arrays. It defaults
+to GHZ Act 1, Sonic + Tails and VRAM CLEAR ON; `--zone`, one-based `--act` (1–4),
+`--timezone`, `--pal`, `--frames` and `--palette` select another snapshot. Outputs
+are `shared-vram.png`, `scene.png`, VDP-address-order `vram.bin` (65,536 bytes),
+MD-word-order `cram.bin` (128 bytes), allocation CSV/JSON and a ZIP containing all
+six. The manifest records the ROM hash, source commit, level clock and all phase
+PLCs entering reclaimed banks; common spring pixels are compared to their source
+to ensure the snapshot finished loading. This is an allocation reference, not a
+proof that a visually empty bank is unused. [Sprites and VRAM](Sprites-and-VRAM.md#shared-level-allocations)
+owns the shared bank lifetimes and overlay limits.
+
 ## Terrain and independent planes
 
 ```sh
