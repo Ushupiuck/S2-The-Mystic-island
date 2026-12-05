@@ -19,7 +19,7 @@ def check_boss(rom, symbols, cues):
 				  (symbols['ArtTile_GHZ_Flower_Stalk']+4)*32),
 				 (symbols['ArtTile_Shield_2'] * 32, symbols['ArtTile_Shield_2_End'] * 32),
 				 (symbols['vram_fg'], 0x10000),
-				 (symbols['ArtTile_Monitor']*32, symbols['ArtTile_Monitor_Free']*32)]
+				 (symbols['ArtTile_Monitor']*32, symbols['ArtTile_Monitor_End']*32)]
 	for i, (_, low, high) in enumerate(boss):
 		assert all(high <= a or low >= b for _, a, b in boss[:i]), (
 			'GHZ boss/capsule overlap', hex(low), hex(high))
@@ -81,7 +81,7 @@ def main():
 		'ArtTile_Springs_End': 0x50B,
 		'ArtTile_Spikes': 0x50B,
 		'ArtTile_Monitor': 0x529,
-		'ArtTile_Lamppost': 0x563,
+		'ArtTile_Lamppost': 0x551,
 	}
 	for name, tile in expected.items():
 		assert symbols[name] == tile, (name, hex(symbols[name]))
@@ -178,7 +178,7 @@ def main():
 		if act == 4:
 			# The act's curated Debug entries must use art its own PLCs load.
 			available += [(symbols['ArtTile_Ring']*32, symbols['ArtTile_HUD']*32),
-				(symbols['ArtTile_Monitor_Icons']*32, symbols['ArtTile_Monitor_Free']*32)]
+				(symbols['ArtTile_Monitor_Icons']*32, symbols['ArtTile_Monitor_End']*32)]
 			# Monitor previews stream into these declared slots; the monitor
 			# checker executes the actual atomic DPLCs and compares their pixels.
 			assert struct.unpack_from('>h',rom,symbols['DebugList']+6)[0]+symbols['DebugList']==symbols['Debug_GHZ4']

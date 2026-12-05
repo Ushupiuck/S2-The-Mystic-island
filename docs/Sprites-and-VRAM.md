@@ -234,8 +234,9 @@ Offscreen loaded boxes do not occupy visible slots. Misses use the common atomic
 DPLC loader; a full queue keeps the old tag and retries. Four tag bytes and four
 timestamp words use twelve bytes of MD RAM; no object-pool scan or per-monitor
 tile buffer is needed. The dedicated monitor footprint is 40 tiles: 24 body and
-16 content tiles, down from the original 60. The eighteen tiles free before the
-packed checkpoint occupy `$551-$562` (`$AA20-$AC60`, end exclusive).
+16 content tiles, down from the original 60. `ArtTile_Monitor_End` is `$551`;
+the packed checkpoint now begins there. Its former gap supplies the four-tile
+checkpoint-star DPLC slot and expands the auxiliary shield to 32 tiles.
 
 Visible authored scenes must fit four distinct cached kinds, including their
 moving payloads and the opposite life portrait. The demand check evaluates both
@@ -250,9 +251,8 @@ shared frame records cover the body, broken base, HUD portrait and repeated
 content mappings. The 262-byte block retains one mapping file and the ordinary
 renderer lookup. The single actual DPLC table is
 `mappings/spriteDPLC/Monitor.bin` (60 bytes, ten cues). The usual frame convention
-remains type+1, with zero for the bare box and 11 for its broken base. The end
-sign overlays the monitor bodies and the first two tiles of the content cache.
-While it owns the bank, monitor cache uploads and rendering are suppressed.
+remains type+1, with zero for the bare box and 11 for its broken base. Finish
+art ends before the vertical springs and preserves the complete monitor bank.
 
 ### Checkpoint and time-pole art
 
@@ -269,9 +269,24 @@ uses the red orb's indices on the second palette line. Its inner ring uses
 light gray at index 7 in place of index 5.
 
 `build_checkpoint_art.py` packs all twelve tiles into `Lamppost.nem` for a
-single PLC. The stem starts at `$563`. The blue, red and yellow orb halves
-follow at `$569-$56A`, `$56B-$56C` and `$56D-$56E` respectively. The shield
-bank starts at `$56F`.
+single PLC. The stem starts at `$551`; the blue, red and yellow orb halves
+follow at `$557-$558`, `$559-$55A` and `$55B-$55C`. The four-tile star slot
+occupies `$55D-$560`; the auxiliary shield follows at `$561-$580`.
+
+`art/uncompressed/Starpost Stars 1.unc` is the editable six-tile first entrance
+set, imported from the owner's KosM+ upload. Original S3&K palette indices
+`6/7/8/9` become shared `D/E/4/3` through `PLAYER_FROM_SK`, retaining the original
+red/orange shades. The checkpoint generator rebuilds `Starpost Stars 1.kospm`,
+the three-pose mapping family and its DPLC table. Level entry decompresses the
+single `$C0`-byte module to `Art_StarpostStars`; no decompression runs in the
+entrance's object update. The second and third sets are not linked.
+
+The large star streams four tiles; either small twinkle streams one tile to
+the same start. All active entrances select their pose from `Timer_frames` and
+share `StarpostStars_ArtFrame`. A whole-frame DMA refusal retains the old cache
+and skips drawing until admission. Neighboring entrances cannot select different
+pixels for the shared bank in one object pass. Four orbiting stars use the same
+pose in a single composite SST, with no extra renderer dispatch.
 
 The per-act MMZ atlas supplies only CD's PAST (8 tiles), FUTURE (8), thin-spin
 (4) and edge-spin (2) heads at `$41D-$432`. All 22 tiles are distinct; the 28
@@ -435,6 +450,8 @@ Shield, invincibility and normal/lost-ring art is
 Nemesis-compressed in ROM. The CD CPU decodes it into Word RAM, then MD copies
 the results into its packed work area; see [the decoder boundary](Mega-CD.md#asset-decompression-and-plcs).
 `Art_Shield`, `Art_Invincibility` and `Art_Ring` name RAM source addresses.
+The first checkpoint-star set uses KosM+ and a separate six-tile
+`Art_StarpostStars` RAM source rebuilt by the same level-entry helper.
 The editable source art remains available for regeneration. The existing shield
 DPLCs, resident-star upload and eight-frame ring uploader use those
 addresses without changing frame selection or VRAM banks.
@@ -492,11 +509,11 @@ is not a source of free level VRAM.
 | `$9FE0-$A160` | `$4FF` | Horizontal springs, 12 tiles |
 | `$A160-$A360` | `$50B` | Floor/side spikes, 16 tiles |
 | `$A360-$A520` | `$51B` | EHZ/HTZ launcher housing, 14 tiles; reusable in acts without that PLC |
-| `$A520-$A820` | `$529` | Resident intact/broken monitor bodies, 24 tiles; end sign overlays these plus the first two content tiles |
+| `$A520-$A820` | `$529` | Resident intact/broken monitor bodies, 24 tiles |
 | `$A820-$AA20` | `$541` | Four shared monitor-content DPLC slots, 16 tiles |
-| `$AA20-$AC60` | `$551` | Remaining reclaimed monitor space, 18 tiles |
-| `$AC60-$ADE0` | `$563` | Checkpoint stem and three orbs, 12 tiles |
-| `$ADE0-$B020` | `$56F` | Auxiliary shield, 18 tiles |
+| `$AA20-$ABA0` | `$551` | Checkpoint stem and three orbs, 12 tiles |
+| `$ABA0-$AC20` | `$55D` | Shared checkpoint-star DPLC slot, four tiles |
+| `$AC20-$B020` | `$561` | Auxiliary shield, 32 tiles |
 | `$B040-$BC00` | `$582` | Normal/shared fiery explosion art, 94 tiles |
 | `$BC00-$BE40` | `$5E0` | Animal bank 1, 18 tiles |
 | `$BE40-$C000` | `$5F2` | Animal bank 2, 14 tiles |
@@ -540,11 +557,10 @@ to load the finish PLC. Normal act loading restores the full spring atlas.
 The allocation image marks the finish ranges as phase overlays, including
 the diagonal/support bank's shared use.
 
-`$551-$562` and `$6E6-$6FF` reclaim 18 and 26 tiles respectively during
-ordinary play: 44 tiles / 1,408 bytes. The rotating-stage results load
-overwrites the monitor gap; current boss/capsule loads leave it intact.
-These are lifetime-specific gaps,
-not permanent free memory across all screens. `$51B-$528` adds fourteen tiles
+`$6E6-$6FF` remains a 26-tile / 832-byte gap during ordinary play. The former
+18-tile monitor gap is allocated to checkpoint stars and the larger auxiliary
+shield. The rotating stage has its own allocation; its return reloads the common
+level banks. Free space remains specific to each scene's art lifetimes. `$51B-$528` adds fourteen tiles
 only in acts without the EHZ/HTZ launcher bank. Blank pixels do not establish
 availability: dynamic art and optional resident banks retain ownership.
 
@@ -875,7 +891,10 @@ retry while needed. [Objects](Objects.md#composites-and-other-records) defines
 packed records and all physical-bank cache offsets.
 
 Classic shields stream nine or eighteen tiles per visible frame. With two shields,
-the primary uses `$F380`, companion `$ADE0`. While either player is invincible,
+the primary uses `$F380`, companion `$AC20`. Both physical banks reserve
+32 tiles (`$79C-$7BB` and `$561-$580`), ready for future elemental-shield DPLCs;
+classic shield poses still upload only their actual nine/eighteen tiles.
+While either player is invincible,
 a visible shield uses the auxiliary bank; the primary restores its current frame
 when both invincibility timers end. Frame zero is invisible. The DPLC's extra
 empty entry reserves cache value zero; `PlayerEffects_ShieldFrameBias` selects it.

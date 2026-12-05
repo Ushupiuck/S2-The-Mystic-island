@@ -294,7 +294,7 @@ def check_object_art_overlay(g, player):
 		if zone == 8 and act == 0:
 			assert len(smoke) > 1, 'Outdoor smoke must animate before the end overlay'
 		guards = [(s['ArtTile_Springs'], s['ArtTile_Spikes']+16-s['ArtTile_Springs']),
-			(s['ArtTile_Monitor'], s['ArtTile_Monitor_Free']-s['ArtTile_Monitor']),
+			(s['ArtTile_Monitor'], s['ArtTile_Monitor_End']-s['ArtTile_Monitor']),
 			(s['ArtTile_HUD_End'], s['vram_bg']//32-s['ArtTile_HUD_End'])]
 		before = [tiles(first, count) for first, count in guards]
 		if zone == 8 and act == 0:

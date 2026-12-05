@@ -812,6 +812,9 @@ MCD_CompressedAssets:
 	if defined(Kospm_Staircase)
 	dc.l Kospm_Staircase,Kospm_Staircase+$144	; art/moduled kosinski/Staircase.kospm
 	endif
+	if defined(Kospm_StarpostStars)
+	dc.l Kospm_StarpostStars,Kospm_StarpostStars+$56	; art/moduled kosinski/Starpost Stars 1.kospm
+	endif
 	if defined(Kospm_TryAgain)
 	dc.l Kospm_TryAgain,Kospm_TryAgain+$7FE	; art/moduled kosinski/Ending - Try Again.kospm
 	endif

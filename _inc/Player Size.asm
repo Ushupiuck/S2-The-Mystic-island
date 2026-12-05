@@ -78,6 +78,11 @@ Player_RestoreSize:
 		move.b	(TimeWarp_SizeFlags).l,d0
 		bra.s	.actor
 .checkpoint:
+		tst.b	(Starpost_BonusActive).l
+		beq.s	.saved_checkpoint
+		move.b	(Starpost_BonusSizeFlags).l,d0
+		bra.s	.actor
+.saved_checkpoint:
 		tst.b	(v_lastlamp).w
 		beq.s	.return
 		move.b	(v_lamp_size_flags).w,d0

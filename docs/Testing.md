@@ -227,6 +227,19 @@ after arrival. Coordinates and damage flashing establish that approach; wheel,
 terrain, charge and reload execute normally. This remains a focused route fixture.
 `python build_tools/build_checkpoint_art.py --check` checks generated outputs.
 
+`python build_tools/check_starpost_bonus.py --output test-results/starpost-native.json`
+checks the 20-ring threshold, full pools, all 2,048 star positions against S3&K
+source arithmetic, main/companion touch gating, lifetime, shared-bank cache and
+DMA refusal. Add `--core`, `--system-directory` and optionally `--pal` in a
+**separate process** for real stage round trips. Those fixtures break an authored
+GHZ1 monitor and collect a real layout ring, activate the authored checkpoint,
+verify all three star poses in VRAM and four linked SAT entries, enter the S1
+stage, then exercise its actual exit/results/reload path. They verify both player
+selections, Present/Bad Future, retained consumed states, timer/rings/switches and
+player effects, then a death/restart which restores that monitor and ring.
+Fixture writes arrange contacts, monitor break, and the stage's exit state;
+these are targeted loader/ownership checks, not full stage playthroughs.
+
 `python build_tools/check_monitor_art.py --output test-results/monitor-art.json`
 checks every four-kind combination in both allocation orders for each loaded
 HUD portrait (4,032 cache cases), hits/reuse, queue refusal, prior-pass pins,
@@ -505,6 +518,7 @@ its subtype/VRAM tables here.
 | --- | --- | --- |
 | Menus and act data | `check_level_pages.py`, `check_act_music.py` | All 64 launches, 90 live frames without death per act, uploaded menu font/blank tile, act music selection and restoration priorities |
 | HUD, portraits, smoke and flash | `check_debug_states.py`, `check_visual_followup.py`, `check_smz_smoke.py` | Debug HUD/clock restoration; both smoke banks through eight looping frames, route positions and a nearby signpost with neighboring-bank guards; lives/monitor colors and EHZ flash restoration |
+| Checkpoint bonus entry | `check_starpost_bonus.py` | Four-tile DPLCs, S3&K motion/touch, actual stage round trip, consumption retained until death |
 | Shared poles | `check_checkpoint.py` | Both actors, checkpoint snapshot and red/yellow cadence, time-post consumption/spin, pool/reuse safety, path filtering, editor/runtime pixels and real NTSC/PAL SAT/VRAM |
 | Monitors | `check_monitor_state.py`, `check_monitor_edges.py`, `check_monitor_art.py` | Rider/collector ownership, held charge, contact boundaries, exact blink/break timing, in-slot rewards with a full or fragmented pool, 4,032 four-slot cache cases, queue deferral, timestamp wrap, selected HUD/opposite cached portraits and real SAT/VRAM checks |
 | Player interactions | `check_player_interactions.py` | All ground angles/held-frame delays for pushing, character tumble ranges and independent wall speeds/contacts; `--core` adds EHZ corkscrews and controller-2 Tails wall breaks in both acts |

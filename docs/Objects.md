@@ -330,6 +330,23 @@ immediately. Consumed and earlier checkpoints also flash when they reload.
 Scripted and Debug posts have no handle and never touch a real placement's
 persistent state.
 
+A newly activated checkpoint with at least 20 rings creates the S3&K bonus-entry
+star ring. Four stars share one composite SST and copy the post's center at
+Y minus `$30`; no parent reference survives. Their source motion is the S3&K
+`sub_2D3C8` / `loc_2D47E` sequence at skdisasm commit
+`5ce792968973cdf6a5b4858a01d28af9d9f151b7`: angle advances ten per update,
+expansion lasts 128 updates, full size lasts through update 384, and contraction
+ends at 512; leaving the normal object retention band retires the group early.
+Touch becomes active at 128. Only the living main actor enters,
+including solo Tails. Companion contact, Debug, input locks and act completion
+cannot force entry. Allocation failure leaves the checkpoint functional; loaded
+or consumed checkpoints do not reopen a used entrance.
+
+The first star set enters the existing rotating S1 stage. The other two sets
+and S3&K bonus rooms remain unimplemented. [Special stage](Special-stage.md#checkpoint-round-trip)
+owns the entry/return snapshot and consumption lifetime; [Sprites and VRAM](Sprites-and-VRAM.md#checkpoint-and-time-pole-art)
+owns the shared four-tile DPLC slot.
+
 Time poles consume their own bit 0, arm `TimeWarp_Direction` (`-1` PAST, `+1`
 FUTURE), spin through the original eight-pose sequence at two updates per pose
 for 60 updates, then retain the reversed head. Reloading a consumed post never

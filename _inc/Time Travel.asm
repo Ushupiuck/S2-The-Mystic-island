@@ -107,6 +107,8 @@ TimeWarp_Destination:
 ; The caller has drained outgoing CD terrain/ring jobs. Change the era only
 ; after storing the outgoing ring status. Old checkpoints do not span eras.
 TimeWarp_PrepareLoad:
+		tst.b	(Starpost_BonusActive).l
+		bne.s	.return
 		tst.b	(TimeWarp_Target).l
 		bne.s	.travel
 		clearRAM TimeWarp_RingFlags,TimeWarp_RingFlags_End
@@ -118,7 +120,7 @@ TimeWarp_PrepareLoad:
 		move.b	d0,(Current_Timezone).w
 		move.b	#1,(Respawn_table_keep).w
 		clr.w	(v_lastlamp).w
-		rts
+.return:	rts
 
 ; The ring manager sorts the same layout identically when an era is revisited.
 ; A ring still sparkling at departure is already collected. Each era uses its
@@ -142,7 +144,10 @@ TimeWarp_SaveRings:
 
 TimeWarp_RestoreRings:
 		tst.b	(TimeWarp_Target).l
+		bne.s	.restore
+		tst.b	(Starpost_BonusActive).l
 		beq.s	.return
+.restore:
 		bsr.s	TimeWarp_RingBank
 .loop:
 		cmpi.w	#-1,2(a1)

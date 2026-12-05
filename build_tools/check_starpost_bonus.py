@@ -1,0 +1,348 @@
+#!/usr/bin/env python3
+"""Check starpost DPLCs, S3&K orbit/touch timing and real S1-stage round trips.
+
+Native and Genesis Plus GX modes run in separate processes. Fixture writes
+arrange contacts and stage exit; the actual constructors/loaders/results run.
+"""
+from pathlib import Path
+import argparse
+import json
+import struct
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def native(a):
+	from native_test_core import Native, UC_M68K_REG_D7
+	from check_sprite_assets import frames
+	from convert_s1_ss_background import moduled_art
+	m = Native(a.rom, a.listing)
+	s, rom = m.s, a.rom.read_bytes()
+	pool = list(range(s['v_lvlobjspace'], s['v_lvlobjend'], s['object_size']))
+	assert s['ArtTile_Monitor_End'] == s['ArtTile_Lamppost'] == 0x551
+	assert s['ArtTile_CheckpointStars'] == 0x55D
+	assert s['ArtTile_Shield_2'] == 0x561
+	assert s['ArtTile_Shield_2_End'] == 0x581
+	assert s['ArtTile_Shield_End']-s['ArtTile_Shield'] == 32
+	raw = (ROOT/'art/uncompressed/Starpost Stars 1.unc').read_bytes()
+	assert len(raw) == 192 and moduled_art(ROOT/'art/moduled kosinski/Starpost Stars 1.kospm') == raw
+	rows = frames(rom, s['Map_CheckpointStars'], 4)
+	assert rows == [[], [(-8, 5, 0, -8)], [(-4, 0, 0, -4)], [(-4, 0, 0, -4)]]
+	cues = []
+	for frame in range(4):
+		p = s['DPLC_CheckpointStars']+struct.unpack_from('>H', rom, s['DPLC_CheckpointStars']+frame*2)[0]
+		count = struct.unpack_from('>H', rom, p)[0]
+		cues.append(list(struct.unpack_from('>'+str(count)+'H', rom, p+2)))
+	assert cues == [[], [0x3000], [4], [5]]
+
+	def reset(rings=20, full=False):
+		m.start()
+		m.write('v_rings', rings, 2)
+		m.write('f_timecount', 1)
+		m.write('StarpostStars_ArtFrame', 255)
+		for who in ('v_player', 'v_player2'):
+			m.put(who, 'obX', 900, 2)
+			m.put(who, 'obY', 600, 2)
+		for f, v, n in (('code', s['Obj79'], 4), ('obX', 240, 2), ('obY', 240, 2), ('obSubtype', 1, 2)):
+			m.put(pool[0], f, v, n)
+		if full:
+			for q in pool[1:]: m.put(q, 'code', s['ObjNull'])
+		m.act('Obj79', pool[0])
+		return pool[0]
+
+	def activate(r, actor='v_player'):
+		m.put(actor, 'obX', 240, 2)
+		m.put(actor, 'obY', 224, 2)
+		m.act('Checkpoint_Main', r)
+		m.put(actor, 'obX', 900, 2)
+		m.put(actor, 'obY', 600, 2)
+		return [q for q in pool if m.get(q, 'code') == s['Checkpoint_Stars']]
+
+	thresholds = 0
+	for rings in (0, 19, 20, 35, 50, 999):
+		for actor in ('v_player', 'v_player2'):
+			for full in (False, True):
+				r = reset(rings, full)
+				groups = activate(r, actor)
+				assert len(groups) == int(rings >= 20 and not full), (rings, actor, full)
+				assert m.read('v_lastlamp') == 1
+				thresholds += 1
+	# Compare every star in the complete lifetime with S3&K's source arithmetic.
+	r = reset()
+	group, = activate(r)
+	sines = struct.unpack_from('>256h', rom, s['Sine_Data'])
+	def source_position(phase, age):
+		y = sines[phase&255] >> 5
+		x = sines[(phase+64)&255] >> 3
+		v, bend, part = x, 0, (phase&0x3E0)>>5
+		if part > 16: v = -v
+		part &= 15
+		if part > 8: part = (-part)&7
+		for _ in range(3):
+			part >>= 1
+			if part: bend += v
+			v *= 2
+		y += bend >> 4
+		if age <= 128 or age > 384:
+			scale = age if age <= 128 else 512-age
+			x = (x*scale) >> 7
+			y = (y*scale) >> 7
+		return 240+x, 192+y
+	poses = set()
+	for age in range(1, 513):
+		m.write('Timer_frames', age, 2)
+		m.write('VDP_Command_Buffer_Slot', s['VDP_Command_Buffer']&65535, 2)
+		m.act('Checkpoint_Stars', group, {UC_M68K_REG_D7: 0x12345678})
+		assert m.cpu.reg_read(UC_M68K_REG_D7) == 0x12345678
+		assert m.get(group, 'code') == s['Checkpoint_Stars']
+		assert m.get(group, 'mainspr_childsprites') == 4
+		for i in range(4):
+			p = group+s['subspr_data']+i*6
+			actual = struct.unpack('>HH', m.cpu.mem_read(p&0xFFFFFF, 4))
+			assert actual == source_position(age*10+i*64, age), (age, i, actual, source_position(age*10+i*64, age))
+		poses.add(m.read('StarpostStars_ArtFrame'))
+	assert poses == {1, 2, 3}
+	m.act('Checkpoint_Stars', group)
+	assert not m.get(group, 'code')
+
+	# No touch before expansion; only the primary may enter, including solo Tails.
+	contacts = 0
+	for actor in ('v_player', 'v_player2'):
+		for age in (127, 128, 384, 500):
+			for blocked in ('', 'debug', 'dead', 'missing', 'lock', 'control', 'finish'):
+				r = reset()
+				group, = activate(r)
+				m.put(group, 'StarpostStars_age', age-1, 2)
+				m.write('VDP_Command_Buffer_Slot', s['VDP_Command_Buffer']&65535, 2)
+				m.act('Checkpoint_Stars', group)
+				x = int.from_bytes(m.cpu.mem_read((group+s['subspr_data'])&0xFFFFFF, 2), 'big')
+				y = int.from_bytes(m.cpu.mem_read((group+s['subspr_data']+2)&0xFFFFFF, 2), 'big')
+				m.put(actor, 'obX', x, 2)
+				m.put(actor, 'obY', y, 2)
+				if blocked == 'debug': m.write('Debug_placement_mode', 1, 2)
+				elif blocked == 'dead': m.put(actor, 'obRoutine', 6)
+				elif blocked == 'missing': m.put(actor, 'code', 0)
+				elif blocked == 'lock': m.write('f_lockctrl', 1)
+				elif blocked == 'control': m.put(actor, 'obControl', 0x80)
+				elif blocked == 'finish': m.write('f_timecount', 0)
+				# Directly exercise the shared hit rectangle; the update gates age.
+				if age >= 128:
+					m.act('StarpostStars_CheckEntry', group)
+				assert bool(m.read('Starpost_BonusActive')) == (actor == 'v_player' and age >= 128 and not blocked)
+				contacts += 1
+
+	# One global art cache serves differently-aged neighboring entrances. Queue
+	# refusal may not publish a tag for art which never reached the queue.
+	r = reset()
+	group, = activate(r)
+	m.write('VDP_Command_Buffer_Slot', s['VDP_Command_Buffer_Slot']&65535, 2)
+	m.act('Checkpoint_Stars', group)
+	assert m.read('StarpostStars_ArtFrame') == 255
+	m.write('VDP_Command_Buffer_Slot', s['VDP_Command_Buffer']&65535, 2)
+	m.act('Checkpoint_Stars', group)
+	assert m.read('StarpostStars_ArtFrame') == 1
+	other = pool[-1]
+	m.cpu.mem_write(other&0xFFFFFF, bytes(m.cpu.mem_read(group&0xFFFFFF, s['object_size'])))
+	m.put(other, 'StarpostStars_age', 180, 2)
+	m.write('StarpostStars_ArtFrame', 255)
+	m.uploads.clear()
+	m.act('Checkpoint_Stars', group)
+	m.act('Checkpoint_Stars', other)
+	assert len(m.uploads) == 1, m.uploads
+	m.uploads.clear()
+	m.write('Camera_X_pos_coarse_back', 0x1000, 2)
+	m.act('Checkpoint_Stars', group)
+	assert not m.get(group, 'code') and not m.uploads, 'Offscreen groups must retire before uploading/drawing'
+	return dict(threshold_and_pool_cases=thresholds, orbit_positions=512*4,
+		contact_cases=contacts, shared_four_tile_slot=True, dma_backpressure=True,
+		matching_32_tile_shield_banks=True, departure_cleanup=True)
+
+
+def game(a):
+	from genesis_test_core import Genesis
+	from check_object_course import boot_level
+	from check_companion_followup import place
+	from check_rising_crushers import seek
+	from object_layout import decode
+	g = Genesis(a.core, a.rom, a.listing, a.output.with_suffix(''), a.pal,
+		system_directory=a.system_directory)
+	s, rom, report = g.s, a.rom.read_bytes(), []
+	cold = g.save()
+	pool = list(range(s['v_lvlobjspace']&65535, s['v_lvlobjend']&65535, s['object_size']))
+	rows = decode((ROOT/'level/objects/GHZ_1.bin').read_bytes())
+	monitor_index, monitor = next((i, r) for i, r in enumerate(rows) if r[2] == 0x12)
+	post_index, post = next((i, r) for i, r in enumerate(rows) if r[2] == 0x79)
+	master = (ROOT/'art/uncompressed/Starpost Stars 1.unc').read_bytes()
+	checkpoint = (ROOT/'art/uncompressed/Checkpoint.unc').read_bytes()
+	def run(n=1):
+		for _ in range(n):
+			g.run()
+			assert not g.read('v_errortype'), ('exception', g.frame)
+	def owner(index):
+		return next(q for q in pool if g.get(q, 'code') and not g.get(q, 'obRender')&0x40
+			and g.get(q, 'respawn_addr', 2) == index+1)
+	def bank(tile, count):
+		return bytes(g.vram[(tile*32+i)^1] for i in range(count*32))
+	def consumed():
+		memory = g.memory_domains['PRGRAM']
+		return bytes(memory[(s['MCD_ObjectRespawn_Sub']+i)^1]&127
+			for i in range(s['MCD_ObjectRespawn_SubEnd']-s['MCD_ObjectRespawn_Sub']))
+	def ring_status(index): return g.read(s['Ring_Positions']+(index+1)*6, 2)
+	def park(x, y):
+		for actor in ('v_player', 'v_player2'):
+			place(g, actor, x+100, y-100)
+			g.put(actor, 'obControl', 0x81)
+	def sat():
+		entries, link = [], 0
+		for _ in range(80):
+			p = s['vram_sprites']+link*8
+			words = [int.from_bytes(bytes(g.vram[(p+i+j)^1] for j in range(2)), 'big') for i in (0,2,4,6)]
+			entries.append(words)
+			link = words[1]&127
+			if not link: break
+		return entries
+	try:
+		for player, era in ((0, 0), (2, 0), (0, 3)):
+			g.restore(cold)
+			boot_level(g, zone=0, act=0, timezone=era, player=player, vram_clear=1)
+			assert bank(s['ArtTile_Lamppost'], 12) == checkpoint
+			assert bytes(g.read(s['Art_StarpostStars']+i) for i in range(192)) == master
+			# Break the actual first placed monitor, through its ordinary break state.
+			seek(g, monitor[0], monitor[1]&0xFFF)
+			box = owner(monitor_index)
+			g.put(box, 'code', s['Monitor_Break'])
+			g.put(box, 'obRoutine', 4)
+			g.put(box, 'obParent', s['v_player']&65535, 2)
+			run(40)
+			assert g.placement_read(monitor_index)&1
+			# Collect an actual layout ring using the ordinary player/CD touch path.
+			ring_index = next(i for i in range(1000) if not ring_status(i)
+				and g.read(s['Ring_Positions']+(i+1)*6+2, 2) not in (0, 65535))
+			ring = s['Ring_Positions']+(ring_index+1)*6
+			rx, ry = g.read(ring+2, 2), g.read(ring+4, 2)&0xFFF
+			seek(g, rx, ry+16)
+			place(g, 'v_player', rx, ry)
+			g.put('v_player', 'obControl', 1)
+			run(8)
+			assert ring_status(ring_index), ('ring was not collected', rx, ry)
+			seek(g, post[0], post[1]&0xFFF)
+			pole = owner(post_index)
+			g.write('v_rings', 45, 2)
+			place(g, 'v_player', post[0], (post[1]&0xFFF)-16)
+			g.put('v_player', 'obControl', 1)
+			run(3)
+			park(post[0], post[1]&0xFFF)
+			group = next(q for q in pool if g.get(q, 'code') == s['Checkpoint_Stars'])
+			assert g.read('v_lastlamp') == 1 and g.placement_read(post_index)&1
+			# Trace all poses into real VRAM/SAT. Both neighboring banks stay owned.
+			seen, sat_counts = set(), set()
+			for _ in range(155):
+				before = g.read('StarpostStars_ArtFrame')
+				run()
+				frame = g.read('StarpostStars_ArtFrame')
+				if frame not in (1,2,3) or frame != before: continue
+				expected = master[:128] if frame == 1 else master[(frame+2)*32:(frame+3)*32]
+				assert bank(s['ArtTile_CheckpointStars'], len(expected)//32) == expected, frame
+				assert bank(s['ArtTile_Lamppost'], 12) == checkpoint
+				seen.add(frame)
+				stars = [entry for entry in sat() if entry[2]&2047 == s['ArtTile_CheckpointStars']]
+				sat_counts.add(len(stars))
+				if frame == 1 and g.get(group, 'StarpostStars_age', 2) > 128:
+					g.video.save(g.output/f'stars-player{player}-era{era}.png')
+			assert seen == {1,2,3} and 4 in sat_counts, (seen, sat_counts)
+			# Persistent channels and independently timed effects must survive too.
+			g.write(s['f_switch']+7, 3)
+			g.write(s['f_switch_count']+7, 2)
+			for actor in ('v_player', 'v_player2'):
+				g.put(actor, 'obStatusSecondary', 7)
+				g.put(actor, 'invtime', 900, 2)
+				g.put(actor, 'shoetime', 1100, 2)
+			g.write('v_time', 0x00020304, 4)
+			expected_consumed = consumed()
+			x, y = g.read(group+s['subspr_data'], 2), g.read(group+s['subspr_data']+2, 2)
+			place(g, 'v_player', x, y)
+			g.put('v_player', 'obControl', 1)
+			for _ in range(900):
+				run()
+				if g.read('v_gamemode', 2) == s['BonusStage'] and g.read('v_vbla_routine', 2) == s['Vint_S1SS']:
+					break
+			else: raise AssertionError('Starpost contact did not enter the rotating stage')
+			assert g.read('Starpost_BonusActive') == 1
+			saved_rings, saved_time = g.read('Starpost_BonusRings', 2), g.read('Starpost_BonusTime', 4)
+			run(20)
+			g.video.save(g.output/f'stage-player{player}-era{era}.png')
+			# Arrange the real goal-exit state; rotation, fade, results and reload run.
+			g.put('v_player', 'obRoutine', 4)
+			g.write('v_ssrotate', 0x17C0, 2)
+			return_seen = False
+			for _ in range(3500):
+				run()
+				if g.read('v_gamemode', 2)&0x8000: return_seen = True
+				if (return_seen and g.read('v_gamemode', 2) == s['Level']
+					and not g.read('Starpost_BonusActive') and g.read('f_timecount')
+					and g.read('v_vbla_routine', 2) == s['Vint_Level']): break
+			else: raise AssertionError(('Stage did not return', g.read('v_gamemode', 2), g.read('Starpost_BonusActive')))
+			run(2) # complete the VBlank which consumes the one-shot HUD refresh
+			assert g.read('Current_ZoneAndAct', 2) == 0 and g.read('Current_Timezone') == era
+			assert g.read('v_rings', 2) == saved_rings
+			assert 0 <= g.read('v_time', 4)-saved_time <= 2, (saved_time, g.read('v_time',4), g.read('v_lamp_time',4))
+			minutes, seconds = (saved_time>>16)&255, (saved_time>>8)&255
+			for tile, digit in ((s['ArtTile_HUD_Time'], minutes), (s['ArtTile_HUD_Time']+2, seconds//10), (s['ArtTile_HUD_Time']+3, seconds%10)):
+				assert bank(tile, 1) == rom[s['Art_HUD']+digit*32:s['Art_HUD']+(digit+1)*32], ('stale time digit', tile, digit)
+			assert consumed() == expected_consumed, 'Placement consumption changed across the round trip'
+			assert ring_status(ring_index) == 65535
+			assert g.read(s['f_switch']+7) == 3 and g.read(s['f_switch_count']+7) == 2
+			for actor in ('v_player',) if player else ('v_player', 'v_player2'):
+				assert g.get(actor, 'obStatusSecondary')&7 == 7
+				assert 850 < g.get(actor, 'invtime', 2) <= 900
+				assert 1050 < g.get(actor, 'shoetime', 2) <= 1100
+			assert not any(g.get(q, 'code') == s['Checkpoint_Stars'] for q in pool)
+			g.video.save(g.output/f'return-player{player}-era{era}.png')
+			# Reload that genuine monitor's placement: it must construct broken.
+			seek(g, monitor[0], monitor[1]&0xFFF)
+			box = owner(monitor_index)
+			assert g.get(box, 'code') == s['Monitor_DrawShell']
+			assert g.get(box, 'obFrame') == s['Monitor_BrokenFrame']
+			assert not g.get(box, 'obColType')
+			g.video.save(g.output/f'broken-after-return-player{player}-era{era}.png')
+			# A subsequent real death/restart resets consumption as usual.
+			g.put('v_player', 'obRoutine', 6)
+			g.put('v_player', 'obControl', 0)
+			g.put('v_player', 'obY', g.read('Camera_Y_pos',2)+512, 2)
+			g.put('v_player', 'obVelY', 0, 2)
+			g.put('v_player', 'obStatusSecondary', 0)
+			g.put('v_player', 'invtime', 0, 4)
+			reloaded = False
+			for _ in range(1800):
+				run()
+				if g.read('v_gamemode', 2)&0x8000: reloaded = True
+				if reloaded and g.read('v_gamemode', 2) == s['Level'] and g.read('f_timecount'): break
+			else: raise AssertionError('Death did not restart the level')
+			assert not g.placement_read(monitor_index)&1
+			assert not ring_status(ring_index)
+			seek(g, monitor[0], monitor[1]&0xFFF)
+			assert g.get(owner(monitor_index), 'code') == s['Monitor_Active']
+			report.append(dict(player=player, era=era, star_poses=sorted(seen), actual_four_star_sat=True,
+				consumed_monitor_survived=True, collected_ring_survived=True,
+				death_reset=True, rings_timer_switches_and_effects_restored=True))
+			print(report[-1], flush=True)
+		return report
+	finally: g.close()
+
+
+def main():
+	p = argparse.ArgumentParser(description=__doc__)
+	p.add_argument('--rom', type=Path, default=ROOT/'s2built.bin')
+	p.add_argument('--listing', type=Path, default=ROOT/'md-main.lst')
+	p.add_argument('--core', type=Path)
+	p.add_argument('--system-directory', type=Path)
+	p.add_argument('--pal', action='store_true')
+	p.add_argument('--output', type=Path, required=True)
+	a = p.parse_args()
+	report = game(a) if a.core else native(a)
+	a.output.parent.mkdir(parents=True, exist_ok=True)
+	a.output.write_text(json.dumps(report, indent=2)+'\n')
+	print(json.dumps(report, indent=2), flush=True)
+
+
+if __name__ == '__main__': main()

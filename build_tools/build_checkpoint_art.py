@@ -1,14 +1,18 @@
 #!/usr/bin/env python3
-"""Build the shared Sonic 1 checkpoint/time-pole body and its head variants.
+"""Build the shared checkpoint/time-pole art and first bonus-entry star set.
 
 Editable art: Checkpoint.unc (pole 6, blue 2, red 2, yellow 2) and
 the MMZ atlas/mappings (CD PAST 8, FUTURE 8, thin 4, edge 2). S1 source revision
 2c51d46a0b0682133834db2093292d41da872ecf; CD revision is pinned in the MMZ
 importer. The post origin retains its old foot at +24; S1 geometry shifts +4.
+Starpost Stars 1.unc is the six-tile owner-supplied set after PLAYER_FROM_SK
+palette conversion; its three poses share one four-tile runtime DPLC slot.
 """
 from pathlib import Path
 import argparse
 import re
+import struct
+from convert_s1_ss_background import kosinski_plus
 from build_seesaw_art import encode
 from check_sprite_assets import frames
 from import_scrap_madness import nemesis_compress
@@ -46,6 +50,13 @@ def generate():
 			word=(12+tile) if editor else (sign+tile)&65535
 			rows.append([(-8,13,word,-16)])
 		outputs['mappings/sprite/Checkpoint'+(' editor' if editor else '')+'.bin']=encode(rows)
+	stars=(ROOT/'art/uncompressed/Starpost Stars 1.unc').read_bytes()
+	assert len(stars)==6*32
+	outputs['art/moduled kosinski/Starpost Stars 1.kospm']=struct.pack('>H',len(stars))+kosinski_plus(stars)
+	# Empty main mapping, then the 16x16 star and two 8x8 twinkles. All cues
+	# upload at slot zero; every active group uses the same animation clock.
+	outputs['mappings/sprite/Checkpoint Stars.bin']=encode([[],[(-8,5,0,-8)],[(-4,0,0,-4)],[(-4,0,0,-4)]])
+	outputs['mappings/spriteDPLC/Checkpoint Stars.bin']=struct.pack('>11H',8,10,14,18,0,1,0x3000,1,4,1,5)
 	return outputs
 
 
@@ -55,7 +66,7 @@ def main():
 		path=ROOT/name
 		if args.check:assert path.read_bytes()==data,('Regenerate checkpoint art',name)
 		else:path.write_bytes(data)
-	print('Shared poles: 12 contiguous resident tiles and 22 per-act sign tiles.')
+	print('Shared poles: 12 resident tiles, four shared star DPLC tiles and 22 per-act sign tiles.')
 
 
 if __name__=='__main__':main()

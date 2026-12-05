@@ -1,10 +1,14 @@
 ; ---------------------------------------------------------------------------
 ; Mode 1 keeps compressed ROM art and streams from the former MD chunk RAM.
 ; Decompress outside VBlank, after scene clears/PLCs and before the first DMA.
-; Level entry reloads all three sources; S1 stage entry needs only the ring.
+; Level entry reloads all four sources; S1 stage entry needs only the ring.
 ; Other special-stage overlays may reclaim this RAM until the next level load.
 ; ---------------------------------------------------------------------------
 LoadPlayerEffectArt:
+		lea	(Kospm_StarpostStars+2).l,a0 ; one six-tile module, skip its size word
+		lea	(Art_StarpostStars).l,a1
+		jsr	(KosPlusDec).l
+		st	(StarpostStars_ArtFrame).w
 		lea	(Nem_Shield_Dynamic).l,a0
 		lea	(Art_Shield).l,a4
 		jsr	(NemDecToRAM).l

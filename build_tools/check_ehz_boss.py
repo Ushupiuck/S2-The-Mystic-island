@@ -61,7 +61,7 @@ def main():
 	# overwritten by the boss's explosions or the capsule loaded at defeat.
 	protected = [(sym['vram_fg'], 0x10000),
 				 (sym['ArtTile_Shield_2'] * 32, sym['ArtTile_Shield_2_End'] * 32),
-				 (sym['ArtTile_Monitor'] * 32, sym['ArtTile_Monitor_Free'] * 32)]
+				 (sym['ArtTile_Monitor'] * 32, sym['ArtTile_Monitor_End'] * 32)]
 	# Boss/capsule PLCs replace inactive springs/spikes/launcher art.
 	# All monitor bodies/content slots and player/effect/table banks stay live.
 	for label, low, high in cues:

@@ -281,7 +281,7 @@ def native(args):
 	for label,expected in (('Art_SonicLifeText',sonic_lives()[128:]),
 			('Art_TailsLifeText',(ROOT/'art/uncompressed/Tails Life Text Source.unc').read_bytes())):
 		assert rom[m.s[label]:m.s[label+'_End']]==expected
-	assert m.s['ArtTile_Monitor_FreeEnd']-m.s['ArtTile_Monitor_Free']==18
+	assert m.s['ArtTile_Monitor_End']==m.s['ArtTile_Lamppost']==0x551
 	assert m.s['HUD_LifeType']==m.s['v_lives']+1,'Use the persistent former padding byte'
 	return dict(cache_cases=checks,animation_checks=animation_checks,break_pool_cases=4,
 		content_callback_cases=content_checks,retired_carrier_cases=2,invincibility_music_cases=3,
@@ -346,8 +346,8 @@ def game(args):
 		g.write('Camera_X_pos',440,2);g.write('Camera_X_pos_coarse_back',256,2);g.write('Camera_Y_pos',424,2)
 		kinds=(0,1,2,opposite,resident)
 		objects=[spawn(g,'Monitor',504+i*48,600,kind) for i,kind in enumerate(kinds)]
-		# Protect the exact four tiles released by dropping the second resident icon.
-		freed=g.s['ArtTile_Monitor_FreeEnd']-4
+		# Monitor DMAs must leave the new four-tile star bank intact.
+		freed=g.s['ArtTile_CheckpointStars']
 		marker=bytes((i*37+11)&255 for i in range(128))
 		for i,value in enumerate(marker):g.vram[(freed*32+i)^1]=value
 		g.run(30)

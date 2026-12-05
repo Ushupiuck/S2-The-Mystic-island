@@ -112,6 +112,40 @@ ordinary breakable crystals. A queued `SS_AniGlassBlock` update cycles them,
 then restores the next `$2D-$30` crystal state or removes the final one. Direct
 layout placements have no queued update and stay solid and indestructible.
 
+## Checkpoint round trip
+
+A fresh checkpoint touched with at least 20 rings opens the first star entrance,
+using [S3&K's star motion/touch timing](Objects.md#shared-checkpoint-and-time-poles).
+It enters this existing rotating stage without completing or advancing the act.
+Giant-ring entry retains its existing end-of-act route. Only the first star set
+is implemented; the two other sets and additional bonus rooms are future work.
+
+`_inc/Starpost Bonus Stage.asm` owns the MD entry/return contract.
+`Starpost_BonusActive` identifies this route until its cardless level reload has
+finished. Entry first drains CD terrain/ring jobs, then stores the current act,
+era, rings, ring-life flags, timer, miniature flags, both players' shield/status
+and remaining invincibility/shoes timers, and switch channels/counts outside the
+scene-cleared RAM. The existing checkpoint record remains untouched, so a later
+death still restores that checkpoint's original time and clears rings normally.
+Score, lives, continues, emerald ownership and generator/future progress already
+live outside the cleared scene state and retain any rewards earned in the stage.
+
+The CD object's three era-specific consumption banks stay resident. Return uses
+`Respawn_table_keep`: the loader releases stale loaded bits and retains consumed
+bits, so broken monitors and defeated consumed objects stay consumed. Collected
+rings use the existing four per-era `TimeWarp_RingFlags` bitsets; the outgoing
+ring job is completed before capture. Stage overlays do not replace these banks.
+Return reloads the same act/era and art, restores both players' effects through
+the ordinary helpers, and resumes at the checkpoint. Loading/fades spend no
+level timer. The flag clears when playable level execution resumes; abandoning
+the stage through the title screen clears it too.
+
+Subsequent death uses the normal non-keep object load and clears the ring
+bitsets. Monitor and ring consumption therefore persists through a stage visit,
+but resets on death. Objects' transient motion and SSTs rebuild through the
+ordinary constructors; this contract preserves level progress rather than a
+whole-emulator memory snapshot.
+
 ## RAM and regeneration
 
 The rotating-stage overlay begins at `Chunk_Table+$A00`, keeping item updates,

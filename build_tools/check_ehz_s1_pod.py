@@ -106,7 +106,7 @@ def live(a,act):
 	boot_level(g,zone=s['id_EHZ'],act=act,player=a.player)
 	def vram(first, count):
 		return bytes(g.vram[(first*32+i)^1] for i in range(count*32))
-	monitor_tiles = s['ArtTile_Monitor_Free']-s['ArtTile_Monitor']
+	monitor_tiles = s['ArtTile_Monitor_End']-s['ArtTile_Monitor']
 	monitor_art = vram(s['ArtTile_Monitor'],monitor_tiles)
 	assert monitor_art[:24*32] == unpack(rom,s['Kospm_MonitorBodies'])
 	isolate(g)

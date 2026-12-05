@@ -968,6 +968,8 @@ Art_Invincibility:	ds.b	$400
 Art_Invincibility_End:	ds.b	$40	; retain the rest of the effect scratch allocation
 Art_Ring:		ds.b	$400
 Art_Ring_End:
+Art_StarpostStars:	ds.b	6*tile_size ; first star set, rebuilt on ordinary level entry
+Art_StarpostStars_End:
 Player_Art_Buffer_End:
 	dephase
 	phase	-(Main_RAM_End-Main_RAM_Start)
@@ -1490,6 +1492,8 @@ v_lcon_wheel_artframe:	ds.b	1			; cached DPLC frame; $FF invalid
 v_lcon_wheel_updateframe:	ds.w	1			; last object-pass frame processed
 v_lcon_wheel_updated:	ds.b	1			; updateframe is valid
 TwinWalker_ArtFrame:	ds.b	1			; -1 cold, 0 queued
+StarpostStars_ArtFrame:	ds.b	1	; one physical bank shared by all star groups
+			ds.b	1	; keep subsequent word fields aligned
 v_ani1_prev:		ds.b	1			; synchronised sprite animation 1 - previous frame
 v_ani2_prev:		ds.b	1			; synchronised sprite animation 2 - previous frame
 v_ani3_prev:		ds.b	1			; synchronised sprite animation 3 - previous frame
@@ -1580,13 +1584,24 @@ TimeWarp_Status:		ds.b	1	; facing and airborne state
 TimeWarp_SizeFlags:	ds.b	1	; primary/companion miniature flags
 TimeWarp_RingFlags:	ds.b	4*TimeWarp_RingBankBytes
 TimeWarp_RingFlags_End:
-Free_RAM_Start:		ds.b	MCD_MainWorkStart-TimeWarp_RingFlags_End
+Starpost_BonusActive:	ds.b	1	; stage entered through a checkpoint; clear after returning
+Starpost_BonusEra:	ds.b	1
+Starpost_BonusZoneAct:	ds.w	1
+Starpost_BonusRings:	ds.w	1
+Starpost_BonusLifeFlags:	ds.b	1
+Starpost_BonusSizeFlags:	ds.b	1
+Starpost_BonusTime:	ds.l	1
+Starpost_BonusSwitches:	ds.b	$10
+Starpost_BonusSwitchCounts: ds.b	$10
+Starpost_BonusPlayers:	ds.b	2*6	; each: status byte, padding, invincibility/shoes words
+Starpost_BonusState_End:
+Free_RAM_Start:		ds.b	MCD_MainWorkStart-Starpost_BonusState_End
 Free_RAM_End:
 	if (MOMPASS>1)&&((Music_BusSignal&$FF8000)<>$FF0000)
 		fatal "The music mailbox must be in the lower half of MD RAM."
 	endif
-	if (MOMPASS>1)&&(TimeWarp_RingFlags_End>MCD_MainWorkStart)
-		fatal "Player, sound and time-warp storage overlaps CD work storage."
+	if (MOMPASS>1)&&(Starpost_BonusState_End>MCD_MainWorkStart)
+		fatal "Player, sound, time-warp and bonus storage overlaps CD work storage."
 	endif
 	if Free_RAM_End<>MCD_MainWorkStart
 		fatal "Free RAM must end at the first live allocation."
@@ -1751,12 +1766,13 @@ ArtTile_FireballMaker:	equ ArtTile_Spikes+$10 ; 14 SLZ launcher tiles, EHZ/HTZ o
 ArtTile_FireballMaker_Count: equ 14
 ArtTile_Monitor:		equ $529 ; 24 body tiles, four shared 4-tile content slots
 ArtTile_Monitor_Icons:	equ ArtTile_Monitor+24
-ArtTile_Monitor_Free:	equ ArtTile_Monitor_Icons+MonitorArt_SlotCount*MonitorArt_IconTiles
-ArtTile_Lamppost:	equ $563 ; six pole tiles, then the blue, red and yellow halves
-ArtTile_Monitor_FreeEnd:	equ ArtTile_Lamppost ; 18 reclaimed tiles before the packed checkpoint
-	if ArtTile_Monitor_FreeEnd-ArtTile_Monitor_Free<>18
-		fatal "Review the four-slot monitor allocation."
+ArtTile_Monitor_End:	equ ArtTile_Monitor_Icons+MonitorArt_SlotCount*MonitorArt_IconTiles
+ArtTile_Lamppost:	equ $551 ; six pole tiles, then the blue, red and yellow halves
+	if ArtTile_Monitor_End<>ArtTile_Lamppost
+		fatal "The checkpoint must follow the four monitor-content slots."
 	endif
+ArtTile_CheckpointStars:	equ ArtTile_Lamppost+12 ; four shared DPLC tiles
+ArtTile_CheckpointStars_End: equ ArtTile_CheckpointStars+4
 	if ArtTile_FireballMaker+ArtTile_FireballMaker_Count>ArtTile_Monitor
 		fatal "Fireball maker overlaps monitors."
 	endif
@@ -1894,11 +1910,12 @@ ArtTile_Burrobot:		equ $4A6
 ArtTile_Basaran:		equ $385
 ArtTile_Button:			equ $50F	; TO BE CHANGED
 ArtTile_Shield:			equ $79C	; $F380; shared with primary invincibility
-ArtTile_Shield_2:			equ $56F ; 18 tiles; follows the enlarged horizontal-spring/common banks
-	if ArtTile_Lamppost+12>ArtTile_Shield_2
-		fatal "Checkpoint tiles overlap the shield bank."
+ArtTile_Shield_End:		equ ArtTile_Shield+$20 ; 32 tiles, exclusive end
+ArtTile_Shield_2:			equ ArtTile_CheckpointStars_End ; $561 / $AC20
+ArtTile_Shield_2_End:		equ ArtTile_Shield_2+$20 ; matching 32-tile bank, ends at $581
+	if (ArtTile_Shield_End-ArtTile_Shield<>ArtTile_Shield_2_End-ArtTile_Shield_2)||(ArtTile_Shield_2_End<>$581)
+		fatal "Both shield banks must reserve 32 tiles before the UI banks."
 	endif
-ArtTile_Shield_2_End:		equ ArtTile_Shield_2+$12 ; $B020; exclusive end of this bank
 ArtTile_Invincibility:		equ ArtTile_Shield
 ArtTile_Game_Over:		equ ArtTile_Shield ; replaces the dead primary player's effects, as in S3&K
 ArtTile_Title_Card:	equ $581 ; per-card DPLCs; at most 84 tiles, preserving both shield banks

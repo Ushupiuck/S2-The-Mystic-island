@@ -118,7 +118,9 @@ def native(a):
 	atlas=(ROOT/'art/uncompressed/MMZ1 Sprite Atlas.unc').read_bytes()
 	assert nemesis(rom[s['Nem_Lamppost']:])==raw
 	assert s['ArtTile_CheckpointYellow']==s['ArtTile_Lamppost']+10
-	assert s['ArtTile_Lamppost']+12==s['ArtTile_Shield_2']
+	assert s['ArtTile_Lamppost']+12==s['ArtTile_CheckpointStars']
+	assert s['ArtTile_CheckpointStars']+4==s['ArtTile_Shield_2']
+	assert s['ArtTile_Shield_2_End']-s['ArtTile_Shield_2']==s['ArtTile_Shield_End']-s['ArtTile_Shield']==32
 	assert raw[320:]==remap_pixels(raw[256:320], tuple(7 if i==5 else i for i in range(16)))
 	editor=nemesis((ROOT/'art/nemesis/Checkpoint editor.nem').read_bytes())
 	rows=frames(rom,s['Map_Obj79'],14)

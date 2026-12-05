@@ -2101,6 +2101,7 @@ Sega_GoToTitleScreen:
 ; ===========================================================================
 
 TitleScreen:
+		clr.b	(Starpost_BonusActive).l ; abandoning a stage starts a new run
 		bsr.w	ResetMusicTempo
 		move.w	#CmdID_Stop,d0
 		bsr.w	PlaySound_Special ; stop music
@@ -2406,6 +2407,7 @@ Demo:		tst.w	(f_demo).w		; are we on an ending demo?
 
 Level_NoMusicFade:
 		jsr	(MCD_StopTerrain).l
+		bsr.w	Starpost_BonusPrepareReturn
 		bsr.w	TimeWarp_PrepareLoad
 		bsr.w	Pal_FadeToBlack
 		bsr.w	ResetMusicTempo
@@ -2440,6 +2442,7 @@ Level_ClrRam:
 		move.b	d2,(Current_Timezone).w	; clearRAM only changes d0-d1/a1
 		jsr	(LCon_ResetWheels).l
 		jsr	(MonitorArt_Reset).l
+		bsr.w	Starpost_BonusRestoreSwitches
 		st	(TwinWalker_ArtFrame).w
 		clr.b	(BossFace_ArtReady).l
 		clr.w	(TimeWarp_Direction).w
@@ -2466,11 +2469,13 @@ Level_WaterFlagInit_End:
 		bsr.w	PalLoad2
 		bsr.w	CheckLevelForWater
 		tst.w	(f_demo).w	; are we on an ending demo?
-		bmi.s	Level_SkipTtlCard	; if so, branch
+		bmi.w	Level_SkipTtlCard	; if so, branch
 
 Level_PlayBgm:
 		bsr.w	GetLevelMusic
 		bsr.w	PlaySound		; play music
+		tst.b	(Starpost_BonusActive).l
+		bne.s	Level_WarpArtLoop
 		tst.b	(TimeWarp_Target).l
 		bne.s	Level_WarpArtLoop
 		move.l	#TitleCards,(v_titlecard).w	; load title card object
@@ -2559,6 +2564,7 @@ Level_LoadObj:
 		jsr	(RingsManager).l
 		jsr	(ExecuteObjects).l
 		bsr.w	TimeWarp_RestoreMotion
+		bsr.w	Starpost_BonusRestorePlayers
 		jsr	(Render_Sprites).l
 		jsr	(Animate_Tiles).l
 		moveq	#0,d0
@@ -2623,8 +2629,11 @@ Level_DelayLoop:
 		bsr.w	WaitForVint
 		move.w	#Vint_Level,(v_vbla_routine).w
 		dbf	d1,Level_DelayLoop
+		tst.b	(Starpost_BonusActive).l
+		bne.s	.return_palette
 		tst.b	(TimeWarp_Target).l
 		beq.s	.title_palette
+.return_palette:
 		bsr.w	Pal_FadeFromBlack
 		bra.s	Level_ClrTitleCard	; cardless travel still queues the act/effect art
 .title_palette:
@@ -2651,6 +2660,12 @@ Level_ClrTitleCard:
 		bsr.w	LoadKosPLC
 
 Level_StartGame:
+		tst.b	(Starpost_BonusActive).l
+		beq.s	.normal_start
+		move.l	(Starpost_BonusTime).l,(v_time).w ; loading/fades do not spend level time
+		st	(f_timecount).w		; existing one-shot HUD refresh, without ticking
+		clr.b	(Starpost_BonusActive).l
+.normal_start:
 		clr.b	(TimeWarp_Target).l
 		bclr	#7,(v_gamemode).w	; GameModeFlag_TitleCard
 
@@ -2755,6 +2770,7 @@ loc_400E:
 		rts
 
 		include	"_inc/Time Travel.asm"
+		include	"_inc/Starpost Bonus Stage.asm"
 		include	"_inc/WaterFeatures.asm"
 		include "_inc/MoveSonicInDemo.asm"
 
@@ -3491,6 +3507,8 @@ PlaySound:	disable_ints
 ; Sonic 1 Special Stage
 ; GameMode10:
 BonusStage:
+		jsr	(MCD_StopTerrain).l
+		bsr.w	Starpost_BonusSave
 		bsr.w	ResetMusicTempo
 		move.w	#SndID_SpecStageEntry,d0
 		bsr.w	PlaySound_Special
@@ -5201,6 +5219,7 @@ loc_6026:
 ; ---------------------------------------------------------------------------
 
 Deform_TitleScreen:
+		clr.b	(Starpost_BonusActive).l ; abandoning a stage starts a new run
 		move.w	(Camera_BG_Y_pos).w,(v_bgscrposy_vdp).w
 		move.w	(Camera_RAM).w,d0
 		cmpi.w	#$1C00,d0
@@ -11152,6 +11171,8 @@ Nem_Sparkles:	binclude	"art/nemesis/Ring Sparkles.nem"
 		even
 Kospm_MonitorBodies:	binclude "art/moduled kosinski/Monitor bodies.kospm"
 		even
+Kospm_StarpostStars:	binclude "art/moduled kosinski/Starpost Stars 1.kospm"
+		even
 Nem_Lamppost:	binclude	"art/nemesis/Lamppost.nem"
 		even
 Nem_Wheel:	binclude	"art/nemesis/Wheel carrier.nem"
@@ -13094,6 +13115,8 @@ Map_Cat:	binclude	"mappings/sprite/Caterkiller.bin"		; $78
 		even
 Map_Kemusi:	binclude	"mappings/sprite/Kemusi.bin"
 		even
+Map_CheckpointStars: binclude "mappings/sprite/Checkpoint Stars.bin"
+DPLC_CheckpointStars: binclude "mappings/spriteDPLC/Checkpoint Stars.bin"
 Map_Obj79:	binclude	"mappings/sprite/Checkpoint.bin"
 		even
 Map_SpecialWarp:binclude	"mappings/sprite/Special Stage Warp.bin"

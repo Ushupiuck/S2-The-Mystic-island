@@ -57,6 +57,7 @@ Checkpoint_Main:
 		move.w	#SndID_Checkpoint,d0
 		jsr	(PlaySound_Special).l
 		move.b	#4,obRoutine(a0)
+		bsr.w	Checkpoint_SpawnStars
 		bsr.w	Checkpoint_SpawnBall
 		bra.w	Pole_Draw
 .already:
@@ -227,6 +228,179 @@ TimePole_Frames:
 		dc.b 6,10,11,10,7,10,11,10
 		dc.b 8,10,11,10,9,10,11,10
 
+; ---------------------------------------------------------------------------
+; S3&K starpost entrance, skdisasm 5ce792968973cdf6a5b4858a01d28af9d9f151b7,
+; sub_2D3C8 / loc_2D47E. Four orbiting stars share one composite SST and one
+; synchronized four-tile DPLC slot. The six source tiles are three poses.
+; No parent pointer: the temporary ring owns its copied world-space center.
+StarpostStars_age:	equ objoff_30 ; word, 1..512; touch starts at 128
+StarpostStars_phase:	equ objoff_32 ; word, advances ten per update
+StarpostStars_frame:	equ objoff_34 ; byte, mapping/DPLC pose 1..3
+StarpostStars_Count = 4
+
+Checkpoint_SpawnStars:
+		cmpi.w	#20,(v_rings).w
+		blo.s	.return
+		tst.w	(f_demo).w
+		bne.s	.return
+		jsr	(FindFreeObj).l
+		bne.s	.return
+		move.l	#Checkpoint_Stars,code(a1)
+		move.l	#Map_CheckpointStars,obMap(a1)
+		move.w	#make_art_tile(ArtTile_CheckpointStars,0,0),obGfx(a1)
+		move.b	#$44,obRender(a1)
+		move.b	#40,mainspr_width(a1)
+		move.b	#40,mainspr_height(a1)
+		move.b	#StarpostStars_Count,mainspr_childsprites(a1)
+		move.w	obX(a0),obX(a1)
+		move.w	obY(a0),d0
+		subi.w	#$30,d0
+		move.w	d0,obY(a1)
+.return:	rts
+
+Checkpoint_Stars:
+		out_of_range2	DeleteObject	; retire the whole temporary group on departure
+		addq.w	#1,StarpostStars_age(a0)
+		cmpi.w	#$200,StarpostStars_age(a0)
+		bhi.w	.delete
+		addi.w	#10,StarpostStars_phase(a0)
+		; Every group shares this clock and physical cache, including two
+		; neighboring checkpoints. A refused complete upload leaves it unchanged.
+		move.w	(Timer_frames).w,d0
+		lsr.w	#1,d0
+		andi.w	#3,d0
+		cmpi.w	#3,d0
+		bne.s	.pose
+		moveq	#1,d0
+.pose:
+		addq.w	#1,d0
+		move.b	d0,StarpostStars_frame(a0)
+		lea	(DPLC_CheckpointStars).l,a2
+		lea	(StarpostStars_ArtFrame).w,a3
+		move.w	#ArtTile_CheckpointStars*tile_size,d4
+		move.l	#Art_StarpostStars,d6
+		jsr	(Load_DynamicPLC).l
+		bcs.w	.return
+		move.l	d7,-(sp)
+		moveq	#StarpostStars_Count-1,d7
+		move.w	StarpostStars_phase(a0),d6
+		lea	subspr_data(a0),a2
+.star:
+		move.w	d6,d0
+		jsr	(CalcSine).l
+		asr.w	#5,d0
+		asr.w	#3,d1
+		move.w	d1,d3
+		move.w	d6,d2
+		andi.w	#$3E0,d2
+		lsr.w	#5,d2
+		moveq	#2,d5
+		moveq	#0,d4
+		cmpi.w	#$10,d2
+		ble.s	.fold
+		neg.w	d1
+.fold:
+		andi.w	#$F,d2
+		cmpi.w	#8,d2
+		ble.s	.wave
+		neg.w	d2
+		andi.w	#7,d2
+.wave:
+		lsr.w	#1,d2
+		beq.s	.double
+		add.w	d1,d4
+.double:
+		asl.w	#1,d1
+		dbf	d5,.wave
+		asr.w	#4,d4
+		add.w	d4,d0
+		move.w	StarpostStars_age(a0),d1
+		cmpi.w	#$80,d1
+		ble.s	.scale
+		cmpi.w	#$180,d1
+		ble.s	.position
+		neg.w	d1
+		addi.w	#$200,d1
+.scale:
+		muls.w	d1,d0
+		muls.w	d1,d3
+		asr.w	#7,d0
+		asr.w	#7,d3
+.position:
+		add.w	obX(a0),d3
+		add.w	obY(a0),d0
+		move.w	d3,(a2)+
+		move.w	d0,(a2)+
+		clr.b	(a2)+
+		move.b	StarpostStars_frame(a0),(a2)+
+		addi.w	#$40,d6
+		dbf	d7,.star
+		move.l	(sp)+,d7
+		cmpi.w	#$80,StarpostStars_age(a0)
+		blo.s	.draw
+		bsr.s	StarpostStars_CheckEntry
+		tst.b	d0
+		bne.s	.delete
+.draw:
+		move.w	#$200,d0
+		jmp	(DisplaySprite3).l
+.delete:
+		jmp	(DeleteObject).l
+.return:	rts
+
+; Like S3&K, only the main actor enters (including solo Tails). Touching the
+; visible stars is sufficient; the companion never pulls Sonic into a stage.
+StarpostStars_CheckEntry:
+		moveq	#0,d0
+		cmpi.w	#Level,(v_gamemode).w
+		bne.s	.return
+		tst.b	(f_timecount).w
+		beq.s	.return
+		tst.w	(Debug_placement_mode).w
+		bne.s	.return
+		tst.b	(f_lockctrl).w
+		bne.s	.return
+		tst.b	(f_playerctrl).w
+		bmi.s	.return
+		lea	(v_player).w,a1
+		tst.l	code(a1)
+		beq.s	.return
+		cmpi.b	#6,obRoutine(a1)
+		bhs.s	.return
+		tst.b	obControl(a1)
+		bmi.s	.return
+		move.l	a0,-(sp)
+		movea.l	a1,a0
+		jsr	(Player_TouchBounds).l
+		movea.l	(sp)+,a0
+		addi.w	#16,d4
+		addi.w	#16,d5
+		lea	subspr_data(a0),a1
+		moveq	#StarpostStars_Count-1,d1
+.star:
+		move.w	(a1),d0
+		sub.w	d2,d0
+		addq.w	#8,d0
+		cmp.w	d4,d0
+		bhs.s	.next
+		move.w	2(a1),d0
+		sub.w	d3,d0
+		addq.w	#8,d0
+		andi.w	#Level_YWrapMask,d0
+		cmp.w	d5,d0
+		blo.s	.enter
+.next:
+		addq.w	#next_subspr,a1
+		dbf	d1,.star
+		moveq	#0,d0
+.return:	rts
+.enter:
+		move.b	#1,(Starpost_BonusActive).l
+		move.w	#BonusStage,(v_gamemode).w
+		clr.b	(f_timecount).w
+		moveq	#1,d0
+		rts
+
 ; d4 = trigger half-width; carry set and a1 = the actual live contacting actor.
 ; Preserve d7, the object executor's DBF counter. Filter by each actor's own
 ; collision path when requested; one actor cannot lend the other its layer.
@@ -304,6 +478,13 @@ Lamppost_LoadInfo:
 		move.b	(v_lastlamp+1).w,(v_lastlamp).w
 		move.w	(v_lamp_xpos).w,(v_player+obX).w
 		move.w	(v_lamp_ypos).w,(v_player+obY).w
+		tst.b	(Starpost_BonusActive).l
+		beq.s	.death
+		move.w	(Starpost_BonusRings).l,(v_rings).w
+		move.b	(Starpost_BonusLifeFlags).l,(v_lifecount).w
+		move.l	(Starpost_BonusTime).l,(v_time).w
+		bra.s	.graphics
+.death:
 		move.w	(v_lamp_rings).w,(v_rings).w
 		move.b	(v_lamp_lives).w,(v_lifecount).w
 		clr.w	(v_rings).w
@@ -311,6 +492,7 @@ Lamppost_LoadInfo:
 		move.l	(v_lamp_time).w,(v_time).w
 		move.b	#60-1,(v_timecent).w
 		subq.b	#1,(v_timesec).w
+.graphics:
 		move.w	(v_lamp_mainchar).w,(v_player+obGfx).w
 		move.w	(v_lamp_solid).w,(v_player+obTopSolidBit).w
 	;	move.b	(v_lamp_dle).w,(Dynamic_Resize_Routine).w
