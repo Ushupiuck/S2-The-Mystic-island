@@ -122,6 +122,7 @@ the complete serialized word, including when calculating movement overlays.
 | `$52` | Piranha | Low nibble: patrol interval; high nibble: jump interval. |
 | `$5E` | Seesaw | Zero: spawn ball; any nonzero subtype: omit ball. |
 | `$60` | Caterkiller / Kemusi | `$00`: Caterkiller; `$01`: intact Kemusi; `$02`: damaged Kemusi, with a vulnerable body and half speed. SMZ Act 1 loads Caterkiller; Act 2 keeps Caterkiller and adds Kemusi in the unused smoke banks. All three have four-piece previews; Act 2's picker defaults to Kemusi. |
+| `$78` | Staircase (SLZ / CPZ / DEZ) | Bits 0–2: top/underside/automatic activation and down/up travel. X flip reverses the four-step progression; Y flip affects artwork only. The anchor remains the leftmost block. Waiting presets preview flat; automatic presets preview completed steps. GHZ4 loads the DEZ art and supplies all eight Debug entries. See [runtime settings](../docs/Objects.md#staircase-blocks). |
 | `$79` | Checkpoint | Full byte: checkpoint number. |
 | `$7E` | Signpost | Bit 0: placed / sky drop. A placed sign launches into the falling mode on a grounded rightward crossing at 8px/update or faster. Bit 1 selects the SMZ2 Mecha trap; its true falling sign appears after the fight. Higher bits remain reserved. |
 | `$7D` | Hidden bonus | `$01`: 10000; `$02`: 1000; `$03`: 100 points. |

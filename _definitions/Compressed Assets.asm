@@ -809,6 +809,9 @@ MCD_CompressedAssets:
 	if defined(Kospm_Splats)
 	dc.l Kospm_Splats,Kospm_Splats+$197	; art/moduled kosinski/Enemy Splats.kospm
 	endif
+	if defined(Kospm_Staircase)
+	dc.l Kospm_Staircase,Kospm_Staircase+$144	; art/moduled kosinski/Staircase.kospm
+	endif
 	if defined(Kospm_TryAgain)
 	dc.l Kospm_TryAgain,Kospm_TryAgain+$7FE	; art/moduled kosinski/Ending - Try Again.kospm
 	endif

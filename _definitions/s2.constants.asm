@@ -1929,6 +1929,7 @@ ArtTile_Sonic_Dust:		equ $7E0
 ArtTile_Tails_Dust:		equ $7F0
 ArtTile_Water_Surface:		equ $001	; 16 DPLC tiles immediately after transparent terrain tile zero
 ArtTile_PlatformButton:		equ $419	; optional act bank; GHZ4 reserves the absent Crabmeat area
+ArtTile_Staircase:		equ ArtTile_PlatformButton+8 ; GHZ4: 16 DEZ block tiles, $421-$430
 ArtTile_HangingSurface:		equ $40D	; 12 tiles: handhold + chain; LZ free space / GHZ4's absent Crabmeat
 
 ; Eggman

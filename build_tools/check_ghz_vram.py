@@ -160,11 +160,11 @@ def main():
 		else:
 			assert cues('PLCKosM_THZ4') == [(symbols['Kospm_Yadrin'], symbols['ArtTile_Yadrin']*32,
 				symbols['ArtTile_Yadrin']*32+61*32)]
-			assert [src for src, _, _ in cues('PLC_GHZ4_Main')] == [symbols[n] for n in ('Nem_Swing','Nem_GHZ_Ball','Nem_PlatformButton')]
+			assert [src for src, _, _ in cues('PLC_GHZ4_Main')] == [symbols[n] for n in ('Nem_Swing','Nem_GHZ_Ball','Nem_PlatformButton','Kospm_Staircase')]
 			assert [src for src, _, _ in cues('PLC_GHZ4_Extra')] == [symbols[n] for n in ('Nem_Springs','Nem_HangingSurface')]
 			mappings += [('Map_Yad','ArtTile_Yadrin'), ('Map_PullChain','ArtTile_HangingSurface'),
 						 ('Map_HangingSurface','ArtTile_HangingSurface'),
-						 ('Map_PlatformButton','ArtTile_PlatformButton')]
+						 ('Map_PlatformButton','ArtTile_PlatformButton'),('Map_Staircase','ArtTile_Staircase')]
 		for mapping, base in mappings:
 			for row in frames(rom, symbols[mapping]):
 				for _, size, tile, _ in row:

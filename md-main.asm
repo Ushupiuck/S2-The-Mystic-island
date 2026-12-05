@@ -7067,6 +7067,7 @@ DynResize_SLZ4:
 		include	"objects/Common/18 Platforms.asm"
 		include	"objects/D9 Hanging Surface.asm"
 		include	"objects/Common/1A Collapsing Platforms.asm"
+		include	"objects/Common/78 Staircase.asm"
 		include	"objects/1C Scenery.asm"
 		include	"objects/1D Bridge.asm"
 		include	"objects/1E HPZ Waterfall.asm"
@@ -7356,7 +7357,7 @@ Obj_Index:
 		dc.l ObjNull		; $75
 		dc.l ObjNull		; $76
 		dc.l ObjNull		; $77
-		dc.l ObjNull		; $78
+		dc.l Obj78		; $78 - SLZ/CPZ/DEZ staircase
 		dc.l Obj79		; $79 - Checkpoint
 		dc.l SpecialStageEntry		; $7A
 		dc.l GiantRing		; $7B - Bonus stage entry

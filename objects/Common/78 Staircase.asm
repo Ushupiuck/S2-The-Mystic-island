@@ -1,11 +1,12 @@
 ; ===========================================================================
 ; ----------------------------------------------------------------------------
-; Object 78 - CPZ staircase blocks
+; MD main CPU. Object 78 - SLZ/CPZ/DEZ staircase blocks.
+; DEZ block art/mapping: sonicretro/skdisasm 5ce79296, DEZ tilting bridge.
 ; ----------------------------------------------------------------------------
 ;
 ; Layout:
 ; - Parent object controls the staircase state and per-step Y offsets
-; - 4 child blocks read their assigned Y-offset entry from the parent
+; - The root and 3 child blocks read their assigned Y-offset entry
 ; - Child blocks report collision/touch info back to the parent
 ; ----------------------------------------------------------------------------
 
@@ -42,6 +43,22 @@ Obj78_StateIndex:	offsetTable
 		offsetTableEntry.w Obj78_Solid		; 4
 ; ===========================================================================
 Obj78_Init:
+		; Retain the original parent-before-children allocation order. Wait
+		; until all three following SSTs exist, rather than keeping a partial
+		; staircase permanently when the object pool is crowded.
+		lea	object_size(a0),a1
+		moveq	#3,d0
+.preflight:
+		cmpa.w	#v_lvlobjend,a1
+		bhs.w	MarkObjGone2			; pending constructor never displays
+		tst.l	code(a1)
+		bne.s	.next
+		subq.b	#1,d0
+		beq.s	.ready
+.next:
+		lea	object_size(a1),a1
+		bra.s	.preflight
+.ready:
 		addq.b	#2,obRoutine(a0)
 		ori.b	#4,obRender(a0)
 		move.w	obSubtype(a0),d0
@@ -74,11 +91,13 @@ Obj78_SpawnLoop:
 
 Obj78_LoadBlock:
 		move.l	code(a0),code(a1)			; load Obj78
-		move.l	#Obj6B_MapUnc_2800E,mappings(a1)
-		move.w	#make_art_tile(ArtTile_ArtNem_CPZStairBlock,3,0),obGfx(a1)
+		move.l	#Map_Staircase,mappings(a1)
+		move.w	#make_art_tile(ArtTile_Staircase,0,0),obGfx(a1)
 		move.b	obRender(a0),obRender(a1)
 		move.w	#$180,obPriority(a1)
-		move.b	#$10,obActWid(a1)
+		move.b	#Map_Staircase_width,obActWid(a1)
+		move.b	#Map_Staircase_height,height_pixels(a1)
+		move.b	#$10,obHeight(a1)
 		move.w	obSubtype(a0),obSubtype(a1)
 		move.w	d2,obX(a1)
 		move.w	obY(a0),obY(a1)
@@ -171,7 +190,7 @@ Obj78_WaitBottomTrigger:
 		lea	stair_yoff_table(a0),a1
 		move.w	stair_wait_time(a0),d0
 		lsr.b	#2,d0
-		andi.b	#1,d0					; toggle every 8 frames
+		andi.b	#1,d0					; toggle every 4 updates
 		move.w	d0,(a1)+
 		eori.b	#1,d0
 		move.w	d0,(a1)+
@@ -228,3 +247,7 @@ Obj78_AdvanceNegative:
 .return:
 		rts
 ; ===========================================================================
+
+		include	"mappings/sprite/Staircase.asm"
+Kospm_Staircase:	binclude "art/moduled kosinski/Staircase.kospm"
+		even

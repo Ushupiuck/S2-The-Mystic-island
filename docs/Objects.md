@@ -347,6 +347,37 @@ collection flags survive visits back to an era and reset on a normal restart.
 [Sprites and VRAM](Sprites-and-VRAM.md#checkpoint-and-time-pole-art) owns the
 body/head allocations. The act must load the sign-head bank.
 
+## Staircase blocks
+
+`$78`, `objects/Common/78 Staircase.asm`, combines the retained SLZ/CPZ/DEZ
+staircase draft with DEZ's 32×32 metal block. GHZ Act 4 loads its artwork and
+provides all eight Debug presets. Other acts need the staircase PLC added
+before using a placement; SonLVL previews alone do not load game art.
+
+Only subtype bits 0–2 select behavior; the rest of the word is preserved.
+
+| Subtype | Activation | Motion |
+| --- | --- | --- |
+| `$0` / `$4` | Top contact, then 30 updates | Down / up |
+| `$2` / `$6` | Underside contact, then 60 updates with a four-update jiggle | Down / up |
+| `$1`, `$3` / `$5`, `$7` | Automatic | Down / up |
+
+The origin is the leftmost block center. Four centers are spaced 32 pixels
+apart; their completed displacements are 128, 96, 64 and 32 pixels. X flip
+reverses that progression without moving the placement anchor. Y flip changes
+the artwork, not the activation side or movement. The editor shows waiting
+modes flat and automatic modes at their completed positions. Both characters
+can activate any of the four full-solid blocks.
+
+Construction requires three free SSTs after the root, preserving the original
+parent-before-children update order. If those slots are unavailable, the root
+remains an invisible, normally culled pending constructor and retries later.
+It never leaves a permanently incomplete staircase. All members use the root's
+original X for culling. Four reciprocal handles at `$44-$4B`, the root's code
+and its initialized routine validate ownership before a member reads the offset
+table. Orphans retire before display, including after reuse by another staircase.
+The private fields are listed under [composites](#composites-and-other-records).
+
 ## MMZ object variants (experimental)
 
 Six original families retain their placement IDs and add a CD variant in
@@ -809,11 +840,9 @@ is a deliberate, maintained contract. Root-driven sprites that never independent
 queue themselves and initialization rollbacks do not require queue retirement.
 
 Retained W.I.P. objects are audited under the same rules, but remain unlinked from
-the game. The staircase keeps four reciprocal member handles at `$44-$4B` and
-requires a matching initialized root before accessing its Y-offset table. Its
-children retire themselves when the root disappears or its slot is reused.
-See [Testing](Testing.md#runtime-checks) for the separate draft assembly fixture
-and its artwork limits.
+the game. The former staircase draft is now the active [$78 staircase](#staircase-blocks),
+with real art and a GHZ4 Debug entry. See [Testing](Testing.md#runtime-checks) for
+the separate assembly fixture used by the remaining drafts and its artwork limits.
 
 ## Touch-collision candidates
 
@@ -1031,7 +1060,7 @@ Other packed layouts require their own audit when changing fields:
 | Separate tail | Art cache `$38`, parent word `$42-$43`; remembered code/approach fields above |
 | Shield | Parent word `$42-$43`, disjoint from bank caches |
 | Caterkiller | Trail `$30-$3B`, packed parent long `$3C-$3F`, inertia `$40-$41`, distance `$42-$43` |
-| W.I.P. staircase | Timer `$30-$31`, slot/touch `$32-$33`, origins `$34-$37`, four offset words `$38-$3F`, parent `$40-$43`, four reciprocal member words `$44-$4B` |
+| `$78` staircase | Timer `$30-$31`, slot/touch `$32-$33`, origins `$34-$37`, four offset words `$38-$3F`, parent `$40-$43`, four reciprocal member words `$44-$4B` |
 | GHZ ship | Saved flash color `$2E-$2F`, weapon-ready byte `$30`, breakup clock `$31`, base X/Y longs `$34/$3C`, timer `$40-$41`, flash/bob bytes `$42/$43` |
 | GHZ chain root | Five word child pointers `$2E-$37`, ship long `$38`, drop/radius words `$3C/$3E`, acceleration/flicker bytes `$40/$41`, angular velocity `$42-$43`, piece index `$44` |
 | GHZ chain children | Root word `$2E`, ship long `$38`, drop/radius words `$3C/$3E`, flicker byte `$41`, piece index `$44` |

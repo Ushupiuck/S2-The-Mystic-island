@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Assemble retained object drafts separately and exercise their lifetime paths.
 
-The sources stay unlinked from the game. Missing art uses empty fixture mappings
+Draft sources stay unlinked from the game. Missing art uses empty fixture mappings
 and tile zero; this checks control flow, SST ownership and queue ABI, not artwork
 or complete gameplay. Nearby JMP bridges retain real ROM services for old BSRs.
 """
@@ -35,9 +35,9 @@ def assemble(n, out):
 		'\tinclude "_definitions/s2.macros.asm"']
 	for name in sorted((tokens & n.s.keys())-definitions-set(external)-{'MOMCPU', 'MOMPASS'}):
 		source.append(f'{name}: equ ${n.s[name]:X}')
-	for name in ('Map_Fan', 'Obj13_MapUnc_265F4', 'Obj6B_MapUnc_2800E'):
+	for name in ('Map_Fan', 'Obj13_MapUnc_265F4'):
 		source.append(name+': equ TestMapping')
-	for name in ('ArtTile_ArtNem_LeverSpring', 'ArtTile_ArtNem_CPZStairBlock',
+	for name in ('ArtTile_ArtNem_LeverSpring',
 			'ArtTile_ArtNem_S1EndFlicky', 'ArtTile_ArtNem_S1EndRabbit', 'ArtTile_ArtNem_S1EndPenguin',
 			'ArtTile_ArtNem_S1EndSeal', 'ArtTile_ArtNem_S1EndPig', 'ArtTile_ArtNem_S1EndChicken',
 			'ArtTile_ArtNem_S1EndSquirrel'):
@@ -189,15 +189,20 @@ def main():
 		assert not n.get(child, 'code') and not queued
 		assert bytes(n.cpu.mem_read(obj & 0xFFFFFF, n.s['object_size'])) == before
 
-	# FindNextFreeObj can fail partway through a staircase. Only successful
-	# members acquire handles, and all of them must retire with their root.
+	# The promoted staircase executes from the actual ROM. Its ordered
+	# allocation waits for all three children, then retries atomically.
 	for free_count in range(3):
 		obj = setup('Obj78')
 		for member in pool[free_count+1:]:
 			n.put(member, 'code', n.s['ObjNull'], 4)
 		act('Obj78', obj)
-		members = pool[:free_count+1]
-		assert sum(n.get(member, 'code') == n.s['Obj78'] for member in pool) == len(members)
+		assert sum(n.get(member, 'code') == n.s['Obj78'] for member in pool) == 1
+		assert not n.get(obj, 'obRoutine') and not queued
+		for member in pool[1:4]:
+			n.put(member, 'code', 0, 4)
+		act('Obj78', obj)
+		members = pool[:4]
+		assert all(n.get(member, 'code') == n.s['Obj78'] for member in members)
 		fresh_frame()
 		n.write('Camera_X_pos_coarse_back', 0x1800, 2)
 		for member in members:
@@ -214,7 +219,8 @@ def main():
 		n.put(obj, 'obRender', 4)
 		act('ObjAnimal', obj)
 
-	report = dict(files=files, updates=count, artwork='fixture-only; drafts remain unlinked')
+	report = dict(files=files, updates=count, active_staircase='real ROM and DEZ artwork',
+		artwork='draft mappings are fixture-only; remaining drafts stay unlinked')
 	(a.output/'report.json').write_text(json.dumps(report, indent=2)+'\n')
 	print(json.dumps(report))
 

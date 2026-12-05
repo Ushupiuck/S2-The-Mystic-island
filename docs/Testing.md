@@ -462,15 +462,21 @@ python build_tools/check_object_lifetimes.py --rom s2built.bin --listing md-main
 python build_tools/check_wip_lifetimes.py --rom s2built.bin --listing md-main.lst --output test-results/wip-lifetimes
 ```
 
-`check_wip_lifetimes.py` separately assembles every ASM in `objects/W.I.P Objects`
-and the retained unused spike helix against the current listing. It exercises
-culling/display order, priority bounds, every button subtype and both players,
-the pressure spring's low subtype byte, all staircase modes/flips, partial
-allocation and missing/recycled roots, plus animal initialization and terminal
-states. Nearby JMP bridges preserve real ROM services for old short-range calls.
-Missing draft assets use empty fixture mappings and tile zero; this validates
-control flow and ownership, not artwork, complete behavior or an in-game port.
-The drafts remain unlinked and their generated fixture stays in the output folder.
+`check_wip_lifetimes.py` separately assembles the four remaining ASM drafts in
+`objects/W.I.P Objects` and the retained unused spike helix against the current
+listing. It exercises culling/display order, priority bounds, every button
+subtype and both players, the pressure spring's low subtype byte, plus animal
+initialization and terminal states. Nearby JMP bridges preserve real ROM
+services for old short-range calls. Missing draft assets use empty fixture
+mappings and tile zero; this validates control flow and ownership, not artwork,
+complete behavior or an in-game port. These drafts remain unlinked and their
+generated fixture stays in the output folder.
+
+The same runner executes the promoted `$78` staircase from the actual ROM,
+including all modes/flips, crowded-pool constructor retry, departure cleanup
+and missing/recycled roots. Its artwork is real; it no longer uses draft
+fixture mappings. The dedicated staircase runner below adds motion and live
+contact/rendering checks.
 
 Most game runners take `--rom ROM --listing LISTING --core CORE --output OUTPUT`
 and `--system-directory BIOS`. Exceptions and useful scene selectors are below.
@@ -636,6 +642,8 @@ python build_tools/check_floating_platforms.py --rom s2built.bin --listing md-ma
 python build_tools/check_floating_platforms_game.py --rom s2built.bin --listing md-main.lst --core /path/to/core.so --system-directory /path/to/mode1-fixture --output test-results/platforms/game
 python build_tools/check_swing_motion.py --output test-results/swings/native --s3-source /path/to/skdisasm/sonic3k.asm
 python build_tools/check_swing_motion.py --output test-results/swings/game --core /path/to/core.so --system-directory /path/to/mode1-fixture
+python build_tools/check_staircase.py --output test-results/staircase/native
+python build_tools/check_staircase.py --core /path/to/core.so --system-directory /path/to/mode1-fixture --output test-results/staircase/game
 python build_tools/check_hanging.py --output test-results/hanging/native
 python build_tools/check_hanging_game.py --rom s2built.bin --listing md-main.lst --core /path/to/core.so --system-directory /path/to/mode1-fixture --output test-results/hanging/game
 ```
@@ -646,6 +654,7 @@ python build_tools/check_hanging_game.py --rom s2built.bin --listing md-main.lst
 | `check_floating_platforms_game.py` | Normal executor, all movement families, sag/riders and rendered output; `--placements --zone Z --act A` sweeps real converted placements |
 | `check_swing_motion.py` | Twelve interaction profiles, exact SOZ/DEZ/rotator motion, ICZ input/return, full-pool/retry, same-SST release, relay, orphan/reused-slot protection and terrain/water behavior |
 | `check_swing_families.py` | Both-actor top/side/underside hazards, flashing/stars, switches and harmless Debug entry/exit; choose the explicit artwork constructor for ICZ rails |
+| `check_staircase.py` | All eight modes, full-word setting preservation, exact fractional motion/delays/endpoints and every block's top/underside contacts for both players; `--core` adds 48 GHZ4 mode/flip/player scenes, resident art, real Debug placement and departure cleanup. `--pal` repeats the game cases at 50 Hz. Native and core modes run in separate processes. |
 | `check_hanging.py`, `check_hanging_game.py` | D9 grips and DA chain/lift: both players, grab/release, clipped mapping coordinates, pool/ownership/retry, standing/hanging combinations, terrain and moving support, live art/DMA |
 | `check_platform_mounts.py`, `check_platform_mounts_game.py` | Six platform constructors, 64 mount values, eras/flags, both allocation orders, partial/full pools, rider/payload rewards, persistent broken monitors, button state across unload, mount cleanup and detach, empty display queues on ordinary/released-body cull frames, suspension queue retirement in both SST orders |
 | `check_lz_conveyor.py`, `check_lz_conveyor_game.py` | All eight routes, reversal, construction/unload/reload, fragmented pools, both riders and live wheels/platforms; `--spiked` uses an output-only ROM fixture |

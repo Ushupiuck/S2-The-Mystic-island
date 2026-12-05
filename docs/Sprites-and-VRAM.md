@@ -361,6 +361,24 @@ Separating the cap, neck and base gives the same pixels with six tiles,
 four pieces pressed and six at rest. The resident switch keeps the
 two-piece mapping for the 64-byte tradeoff.
 
+### Staircase blocks
+
+`$78` uses the original DEZ tilting-bridge block from `sonicretro/skdisasm`
+revision `5ce792968973cdf6a5b4858a01d28af9d9f151b7`: sixteen tiles at source
+indices `$133-$142` of `Levels/DEZ/Nemesis Art/Misc Art.nem`, and the unchanged
+32×32 piece geometry from `Map_DEZTiltingBridge`. The mapping uses the ordinary
+word-count/six-byte ABI. Source palette indices `0-F` map to primary-line
+`0,6,D,D,E,5,1,A,B,C,7,8,9,9,1,1`, retaining gray metal, blue trim and red lights
+without replacing a zone palette.
+
+The editable master is `art/uncompressed/Staircase.unc` (512 bytes).
+`python build_tools/build_staircase_art.py` packs its 324-byte KosM+ archive;
+`--source /path/to/skdisasm` reimports and recolors the original source first.
+GHZ4's main PLC loads `ArtTile_Staircase = $421`, sixteen tiles occupying
+`$8420-$8620`, after the mounted-button bank. GHZ4 has no Crabmeat load at
+that address. This is an act-specific test allocation, not a universal free bank.
+Add an appropriate PLC when using the object elsewhere.
+
 ### Hanging animation
 
 D9's traversable row reuses the original FBZ handhold: sixteen by forty pixels,

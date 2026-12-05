@@ -107,6 +107,11 @@ namespace MysticIsland.ObjectDefinitions
 					Bits("Entry", 0, 3, "Placed signs can launch on a fast crossing. Falling signs start above the camera. The SMZ2 Mecha trap spins to Mecha, is destroyed, and gives the real sign only after the fight.", "Placed", "Falling from sky", "SMZ2 Mecha trap");
 					Bits("Finish height", 2, 1, "Restrict the finish to the sign's vertical corridor.", "Any height", "Within 128 pixels");
 					break;
+				case "Staircase":
+					Bits("Activation", 0, 1, "Four blocks start flat. Automatic variants immediately travel to their stepped positions.", "Wait for contact", "Automatic");
+					Bits("Trigger side", 1, 1, "Used when waiting for contact; both players can trigger any step.", "Top", "Bottom");
+					Bits("Direction", 2, 1, "First offset reaches 128 pixels, with the other offsets at 96, 64 and 32. X flip reverses the step order.", "Down", "Up");
+					break;
 				case "Bridge": Bits("Length", 0, 255, "Number of 16-pixel bridge logs. Existing layouts use 8 to 16."); break;
 				case "Hanging":
 					Bits("Grip count / span", 0, 63, "Traversable: 1-63 metal handholds, 32 pixels apart; zero means one. Classic: span in 32-pixel units, zero means 56 pixels.");
@@ -658,6 +663,18 @@ namespace MysticIsland.ObjectDefinitions
 					Sprite fire = new Sprite(At(frames, fireHorizontal ? 3 : 0));
 					fire.Flip(xflip, fireHorizontal ? yflip : !yflip);
 					return fire;
+				case "Staircase":
+					pieces = new List<Sprite>();
+					bool stairUp = (subtype & 4) != 0;
+					for (int i = 0; i < 4; i++)
+					{
+						int stairSlot = xflip ? 3-i : i;
+						int stairY = (subtype & 1) != 0 ? (4-stairSlot)*32*(stairUp ? -1 : 1) : 0;
+						Sprite stairPiece = new Sprite(frames[0]);
+						stairPiece.Flip(xflip ^ stairUp ^ yflip, yflip);
+						pieces.Add(new Sprite(stairPiece, i*32, stairY));
+					}
+					return new Sprite(pieces);
 				case "Bridge":
 					pieces = new List<Sprite>();
 					int count = Math.Max(1, (int)subtype);
@@ -865,7 +882,7 @@ namespace MysticIsland.ObjectDefinitions
 				int movement = SawMovement(Subtype(obj));
 				if (alternate != null || (movement >= 0 && movement <= 2)) sprite.Flip(obj.XFlip, obj.YFlip);
 			}
-			else if (behavior != "MMZSpin" && behavior != "MMZSpikeCrusher" && behavior != "FireballSpawner" && behavior != "Fireball" && behavior != "Platform" && behavior != "Swing" && behavior != "SpinGroup" && behavior != "LabyrinthConveyor" && behavior != "InvisibleSolid" && behavior != "Conveyor" && behavior != "PathSwapper" && behavior != "AutoSpin" && behavior != "Hanging" && behavior != "PullChain") sprite.Flip(obj.XFlip, obj.YFlip);
+			else if (behavior != "Staircase" && behavior != "MMZSpin" && behavior != "MMZSpikeCrusher" && behavior != "FireballSpawner" && behavior != "Fireball" && behavior != "Platform" && behavior != "Swing" && behavior != "SpinGroup" && behavior != "LabyrinthConveyor" && behavior != "InvisibleSolid" && behavior != "Conveyor" && behavior != "PathSwapper" && behavior != "AutoSpin" && behavior != "Hanging" && behavior != "PullChain") sprite.Flip(obj.XFlip, obj.YFlip);
 			return sprite;
 		}
 		public override Sprite GetDebugOverlay(ObjectEntry obj)
@@ -994,6 +1011,7 @@ namespace MysticIsland.ObjectDefinitions
 	public sealed class SwingRail : RuntimeObject { }
 	public sealed class SwingBall : RuntimeObject { }
 	public sealed class Platform : RuntimeObject { }
+	public sealed class Staircase : RuntimeObject { }
 	public sealed class HangingSurface : RuntimeObject { }
 	public sealed class PullChain : RuntimeObject { }
 	public sealed class ChemicalPlantPlatform : RuntimeObject { }
