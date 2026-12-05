@@ -22,6 +22,8 @@ MCD_SubObjectsLoad:
 		dbf	d1,.copy
 		move.b	(MCD_SubMainCommand).w,(MCD_ObjectKeep_Sub).l
 		beq.s	.reload
+		cmpi.b	#MCD_ObjectKeep_Suspended,(MCD_ObjectKeep_Sub).l
+		beq.s	.reload		; keep destroyed placements whose retained bit 7 has no live owner
 		; The old SSTs are gone. Keep local state and release stale loaded bits.
 		lea	(MCD_ObjectRespawn_Sub).l,a0
 		move.w	#bytesToLcnt(MCD_ObjectRespawn_SubEnd-MCD_ObjectRespawn_Sub),d1

@@ -344,7 +344,7 @@ or consumed checkpoints do not reopen a used entrance.
 
 The first star set enters the existing rotating S1 stage. The other two sets
 and S3&K bonus rooms remain unimplemented. [Special stage](Special-stage.md#checkpoint-round-trip)
-owns the entry/return snapshot and consumption lifetime; [Sprites and VRAM](Sprites-and-VRAM.md#checkpoint-and-time-pole-art)
+owns the entry/return snapshot, live-placement suspension and consumption lifetime; [Sprites and VRAM](Sprites-and-VRAM.md#checkpoint-and-time-pole-art)
 owns the shared four-tile DPLC slot.
 
 Time poles consume their own bit 0, arm `TimeWarp_Direction` (`-1` PAST, `+1`

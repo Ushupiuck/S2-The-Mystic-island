@@ -94,6 +94,8 @@ MCD_SubWordRAM:			equ	$80000
 
 ; Object placements and shared frame transport.
 MCD_CommandObjectsLoad:		equ	12
+MCD_ObjectKeep_State:		equ	1 ; era reload: retain low state, release all loaded bits
+MCD_ObjectKeep_Suspended:	equ	2 ; bonus return: live placement handles were released before entry
 MCD_CommandObjectState:		equ	13
 MCD_ObjectPlacementCount:	equ	$300
 MCD_ObjectTimeCount:		equ	3	; Present, Past, Future (good/bad share state)

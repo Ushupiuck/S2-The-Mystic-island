@@ -118,7 +118,7 @@ TimeWarp_PrepareLoad:
 		move.b	(TimeWarp_Target).l,d0
 		subq.b	#1,d0
 		move.b	d0,(Current_Timezone).w
-		move.b	#1,(Respawn_table_keep).w
+		move.b	#MCD_ObjectKeep_State,(Respawn_table_keep).w
 		clr.w	(v_lastlamp).w
 .return:	rts
 

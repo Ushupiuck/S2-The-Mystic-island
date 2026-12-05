@@ -61,6 +61,39 @@ MCD_LoadObjectPlacements:
 		clr.b	(Object_load_retry).w
 		rts
 
+; S3&K Clear_SpriteRingMem semantics before a bonus/special-stage overlay.
+; Release only live placement owners. A destroyed placement without an SST
+; retains bit 7 until death; normal era reload mode still releases all bits.
+; Full composites overlay respawn_addr with child data. Attachments retain the
+; ordinary owner fields. Shared explosions have retired their original body,
+; even while its temporary visual still carries the old placement handle.
+Object_SuspendPlacements:
+		move.l	d7,-(sp)
+		lea	(v_lvlobjspace).w,a0
+		moveq	#MCD_ObjectSlotCount-1,d7
+.loop:
+		tst.l	code(a0)
+		beq.s	.next
+		move.b	obRender(a0),d0
+		andi.b	#$60,d0
+		cmpi.b	#$40,d0
+		beq.s	.next
+		move.l	code(a0),d0
+		cmpi.l	#Explosion,d0
+		beq.s	.next
+		cmpi.l	#FieryExplosion,d0
+		beq.s	.next
+		cmpi.l	#GroundExplosion,d0
+		beq.s	.next
+		move.w	respawn_addr(a0),d0
+		beq.s	.next
+		bsr.w	Object_RespawnRelease
+.next:
+		lea	object_size(a0),a0
+		dbf	d7,.loop
+		move.l	(sp)+,d7
+		rts
+
 ; Cheap request cache only: the authoritative cursors and loading bands are CD
 ; state. Return nonzero when CD must consider new placements or retry a full pool.
 MCD_ObjectsNeedJob:

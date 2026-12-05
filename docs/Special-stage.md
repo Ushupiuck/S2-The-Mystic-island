@@ -131,8 +131,14 @@ Score, lives, continues, emerald ownership and generator/future progress already
 live outside the cleared scene state and retain any rewards earned in the stage.
 
 The CD object's three era-specific consumption banks stay resident. Return uses
-`Respawn_table_keep`: the loader releases stale loaded bits and retains consumed
-bits, so broken monitors and defeated consumed objects stay consumed. Collected
+`Respawn_table_keep = MCD_ObjectKeep_Suspended`. Entry first scans live placement
+owners once and releases only their loaded bits, like S3&K's
+`Clear_SpriteRingMem`. It skips full composites (their child records overlap the
+handle field) and retired bodies displaying shared explosions. The suspended
+load retains every remaining state bit, including bit 7 on destroyed Badniks
+which no longer have an SST. Broken monitors, defeated enemies and other spent
+placements therefore stay consumed. Ordinary era reloads retain their existing
+`MCD_ObjectKeep_State` behavior. Collected
 rings use the existing four per-era `TimeWarp_RingFlags` bitsets; the outgoing
 ring job is completed before capture. Stage overlays do not replace these banks.
 Return reloads the same act/era and art, restores both players' effects through

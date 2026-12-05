@@ -1499,7 +1499,7 @@ v_ani2_prev:		ds.b	1			; synchronised sprite animation 2 - previous frame
 v_ani3_prev:		ds.b	1			; synchronised sprite animation 3 - previous frame
 
 ; S3&K object-manager state.
-Respawn_table_keep:	ds.b	1	; preserve placement state when reinitializing the same live layout
+Respawn_table_keep:	ds.b	1	; 0 reset; MCD_ObjectKeep_State/Suspended preserve the live layout
 Camera_Y_pos_coarse:	ds.w	1	; last processed camera Y, rounded down to $80
 Camera_Y_pos_coarse_back:	ds.w	1	; (Camera_Y_pos - $80) & $FF80
 Object_load_retry:	ds.b	1	; an eligible placement could not get an SST this frame

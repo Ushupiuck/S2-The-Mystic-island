@@ -9,6 +9,7 @@
 Starpost_BonusSave:
 		tst.b	(Starpost_BonusActive).l
 		beq.w	Starpost_BonusRestorePlayers.return
+		jsr	(Object_SuspendPlacements).l
 		bsr.w	TimeWarp_SaveRings
 		move.b	(Current_Timezone).w,(Starpost_BonusEra).l
 		move.w	(Current_ZoneAndAct).w,(Starpost_BonusZoneAct).l
@@ -41,13 +42,13 @@ Starpost_BonusSave:
 		rts
 
 ; Before selecting destination art, restore the act and era and request the
-; CD loader's existing keep-state mode. It releases only stale loaded bits.
+; CD loader's suspended mode. Entry already released all live placement owners.
 Starpost_BonusPrepareReturn:
 		tst.b	(Starpost_BonusActive).l
 		beq.s	.return
 		move.w	(Starpost_BonusZoneAct).l,(Current_ZoneAndAct).w
 		move.b	(Starpost_BonusEra).l,(Current_Timezone).w
-		move.b	#1,(Respawn_table_keep).w
+		move.b	#MCD_ObjectKeep_Suspended,(Respawn_table_keep).w
 .return:	rts
 
 ; Scene clears erase these channels and reuse the counts as S1 sine scratch.

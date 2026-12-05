@@ -232,11 +232,14 @@ checks the 20-ring threshold, full pools, all 2,048 star positions against S3&K
 source arithmetic, main/companion touch gating, lifetime, shared-bank cache and
 DMA refusal. Add `--core`, `--system-directory` and optionally `--pal` in a
 **separate process** for real stage round trips. Those fixtures break an authored
-GHZ1 monitor and collect a real layout ring, activate the authored checkpoint,
+GHZ1 monitor, defeat an authored Buzz Bomber through player touch, collect a
+real layout ring, and activate the authored checkpoint,
 verify all three star poses in VRAM and four linked SAT entries, enter the S1
 stage, then exercise its actual exit/results/reload path. They verify both player
 selections, Present/Bad Future, retained consumed states, timer/rings/switches and
-player effects, then a death/restart which restores that monitor and ring.
+player effects, then a death/restart which restores that monitor, enemy and ring. Native cases
+also distinguish live owner handles, retired loaded bits, lingering explosions
+and composite child data before the suspended CD load.
 Fixture writes arrange contacts, monitor break, and the stage's exit state;
 these are targeted loader/ownership checks, not full stage playthroughs.
 

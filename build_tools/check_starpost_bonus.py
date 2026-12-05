@@ -153,9 +153,29 @@ def native(a):
 	m.write('Camera_X_pos_coarse_back', 0x1000, 2)
 	m.act('Checkpoint_Stars', group)
 	assert not m.get(group, 'code') and not m.uploads, 'Offscreen groups must retire before uploading/drawing'
+	# Suspend only real live placement owners. Retired bit-7 state must survive,
+	# including an enemy still displaying its explosion and aliases in composites.
+	m.start()
+	for i, (code, render) in enumerate((('Pole_Active',4),('',0),('Explosion',4),
+			('Checkpoint_Stars',0x44),('Pole_Active',0x64))):
+		q = pool[i]
+		m.put(q, 'code', s[code] if code else 0)
+		m.put(q, 'obRender', render)
+		m.put(q, 'respawn_addr', i+1, 2)
+		m.placement_write(i, 0x81 if i in (0,4) else 0x80)
+	m.act('Object_SuspendPlacements', regs={UC_M68K_REG_D7:0x12345678})
+	assert m.cpu.reg_read(UC_M68K_REG_D7) == 0x12345678
+	assert [m.placement_read(i) for i in range(5)] == [1,0x80,0x80,0x80,1]
+	m.write('Respawn_table_keep', s['MCD_ObjectKeep_Suspended'])
+	m.act('MCD_LoadObjectPlacements')
+	assert [m.placement_read(i) for i in range(5)] == [1,0x80,0x80,0x80,1]
+	m.write('Respawn_table_keep', s['MCD_ObjectKeep_State'])
+	m.act('MCD_LoadObjectPlacements')
+	assert [m.placement_read(i) for i in range(5)] == [1,0,0,0,1]
 	return dict(threshold_and_pool_cases=thresholds, orbit_positions=512*4,
 		contact_cases=contacts, shared_four_tile_slot=True, dma_backpressure=True,
-		matching_32_tile_shield_banks=True, departure_cleanup=True)
+		matching_32_tile_shield_banks=True, departure_cleanup=True,
+		live_owner_suspension_and_retired_bits=True)
 
 
 def game(a):
@@ -172,6 +192,7 @@ def game(a):
 	rows = decode((ROOT/'level/objects/GHZ_1.bin').read_bytes())
 	monitor_index, monitor = next((i, r) for i, r in enumerate(rows) if r[2] == 0x12)
 	post_index, post = next((i, r) for i, r in enumerate(rows) if r[2] == 0x79)
+	badnik_index, badnik = next((i, r) for i, r in enumerate(rows) if r[2] == 0x22)
 	master = (ROOT/'art/uncompressed/Starpost Stars 1.unc').read_bytes()
 	checkpoint = (ROOT/'art/uncompressed/Checkpoint.unc').read_bytes()
 	def run(n=1):
@@ -225,6 +246,18 @@ def game(a):
 			g.put('v_player', 'obControl', 1)
 			run(8)
 			assert ring_status(ring_index), ('ring was not collected', rx, ry)
+			# Defeat the authored Buzz Bomber with ordinary invincible player touch.
+			seek(g, badnik[0], badnik[1]&0xFFF)
+			enemy = owner(badnik_index)
+			place(g, 'v_player', g.get(enemy,'obX',2), g.get(enemy,'obY',2))
+			g.put('v_player', 'obControl', 1)
+			g.put('v_player', 'obStatusSecondary', 2)
+			g.put('v_player', 'invtime', 900, 2)
+			run(8)
+			assert g.get(enemy,'code') == s['Explosion']
+			park(badnik[0], badnik[1]&0xFFF)
+			run(50)
+			assert g.placement_read(badnik_index)&0x80 and not g.placement_read(badnik_index)&1
 			seek(g, post[0], post[1]&0xFFF)
 			pole = owner(post_index)
 			g.write('v_rings', 45, 2)
@@ -291,6 +324,7 @@ def game(a):
 				assert bank(tile, 1) == rom[s['Art_HUD']+digit*32:s['Art_HUD']+(digit+1)*32], ('stale time digit', tile, digit)
 			assert consumed() == expected_consumed, 'Placement consumption changed across the round trip'
 			assert ring_status(ring_index) == 65535
+			assert g.placement_read(badnik_index)&0x80, 'Defeated Badnik lost its retained loaded bit'
 			assert g.read(s['f_switch']+7) == 3 and g.read(s['f_switch_count']+7) == 2
 			for actor in ('v_player',) if player else ('v_player', 'v_player2'):
 				assert g.get(actor, 'obStatusSecondary')&7 == 7
@@ -305,6 +339,9 @@ def game(a):
 			assert g.get(box, 'obFrame') == s['Monitor_BrokenFrame']
 			assert not g.get(box, 'obColType')
 			g.video.save(g.output/f'broken-after-return-player{player}-era{era}.png')
+			seek(g, badnik[0], badnik[1]&0xFFF)
+			assert not any(g.get(q,'code') and not g.get(q,'obRender')&0x40
+				and g.get(q,'respawn_addr',2) == badnik_index+1 for q in pool), 'Defeated Badnik respawned after the bonus stage'
 			# A subsequent real death/restart resets consumption as usual.
 			g.put('v_player', 'obRoutine', 6)
 			g.put('v_player', 'obControl', 0)
@@ -319,11 +356,14 @@ def game(a):
 				if reloaded and g.read('v_gamemode', 2) == s['Level'] and g.read('f_timecount'): break
 			else: raise AssertionError('Death did not restart the level')
 			assert not g.placement_read(monitor_index)&1
+			assert not g.placement_read(badnik_index)&0x80
 			assert not ring_status(ring_index)
 			seek(g, monitor[0], monitor[1]&0xFFF)
 			assert g.get(owner(monitor_index), 'code') == s['Monitor_Active']
+			seek(g, badnik[0], badnik[1]&0xFFF)
+			assert g.get(owner(badnik_index), 'obColType'), 'Death must restore the defeated Badnik'
 			report.append(dict(player=player, era=era, star_poses=sorted(seen), actual_four_star_sat=True,
-				consumed_monitor_survived=True, collected_ring_survived=True,
+				consumed_monitor_survived=True, collected_ring_survived=True, defeated_badnik_survived=True,
 				death_reset=True, rings_timer_switches_and_effects_restored=True))
 			print(report[-1], flush=True)
 		return report
