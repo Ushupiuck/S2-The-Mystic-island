@@ -31,21 +31,16 @@ Obj78:
 		move.b	obRoutine(a0),d0
 		move.w	Obj78_StateIndex(pc,d0.w),d1
 		jmp	Obj78_StateIndex(pc,d1.w)
-
-Obj78_Draw:
-		move.w	stair_origX(a0),d0
-		jmp	(MarkObjGone3).l
-
 ; ===========================================================================
 Obj78_StateIndex:	offsetTable
 		offsetTableEntry.w Obj78_Init		; 0
 		offsetTableEntry.w Obj78_Main		; 2
 		offsetTableEntry.w Obj78_Solid		; 4
 ; ===========================================================================
-Obj78_Init:
 		; Retain the original parent-before-children allocation order. Wait
 		; until all three following SSTs exist, rather than keeping a partial
 		; staircase permanently when the object pool is crowded.
+Obj78_Init:
 		lea	object_size(a0),a1
 		moveq	#3,d0
 .preflight:
@@ -139,9 +134,10 @@ Obj78_Solid:
 		jsr	(SolidObject).l
 		swap	d6
 		or.b	d6,stair_touch_flags(a2)			; merge touch info into parent
-		bra.w	Obj78_Draw
-.unload:
-		jmp	(UnloadObject).l			; terminal: no dispatcher draw after deletion
+		move.w	stair_origX(a0),d0
+		jmp	(MarkObjGone3).l
+
+.unload:	jmp	(UnloadObject).l			; terminal: no dispatcher draw after deletion
 ; ===========================================================================
 Obj78_ModeIndex:	offsetTable
 		offsetTableEntry.w Obj78_WaitTopTrigger		; 0
@@ -204,7 +200,6 @@ Obj78_AdvancePositive:
 		lea	stair_yoff_table(a0),a1
 		cmpi.w	#$80,(a1)
 		beq.s	.return
-
 		addq.w	#1,(a1)					; step 0 moves fastest
 		moveq	#0,d1
 		move.w	(a1)+,d1
@@ -227,7 +222,6 @@ Obj78_AdvanceNegative:
 		lea	stair_yoff_table(a0),a1
 		cmpi.w	#-$80,(a1)
 		beq.s	.return
-
 		subq.w	#1,(a1)					; step 0 moves fastest
 		moveq	#0,d1
 		move.w	(a1)+,d1
@@ -243,11 +237,9 @@ Obj78_AdvanceNegative:
 		move.w	d3,(a1)+				; propagate smaller motion to other steps
 		move.w	d2,(a1)+
 		move.w	d1,(a1)+
-
-.return:
-		rts
+.return:	rts
 ; ===========================================================================
-
-		include	"mappings/sprite/Staircase.asm"
-Kospm_Staircase:	binclude "art/moduled kosinski/Staircase.kospm"
+		include		"mappings/sprite/Staircase.asm"
+Kospm_Staircase:
+		binclude	"art/moduled kosinski/Staircase.kospm"
 		even
