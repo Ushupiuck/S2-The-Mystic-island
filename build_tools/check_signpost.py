@@ -65,37 +65,13 @@ def check_bonus_loading(m, setup, act):
 		for current_act in range(4):
 			obj = setup()
 			m.write('Current_ZoneAndAct', zone*256+current_act, 2)
-			act('Signpost_LoadBonusArt', obj)
-			wanted = zone == 0 and current_act < 2 or zone == 8 and current_act == 0
-			assert m.read('HiddenBonus_ArtState') == int(wanted), (zone, current_act)
-			if wanted:
-				bank = 'ArtTile_'+('SMZ' if zone == 8 else 'GHZ')+'_Hidden_Points'
-				assert m.read('v_plc_buffer', 4) == m.s['Kospm_Bonus'] | 0x80000000
-				assert m.read('v_plc_buffer', 6) & 65535 == m.s[bank]*32
-
-	obj = setup()
-	queue, size = m.s['v_plc_buffer'] & 0xFFFFFF, m.s['v_plc_buffer_end']-m.s['v_plc_buffer']
-	full = b'\x12'*size
-	m.cpu.mem_write(queue, full)
-	act('HiddenBonus_LoadArt', obj)
-	assert not m.read('HiddenBonus_ArtState') and m.cpu.reg_read(c.UC_M68K_REG_SR) & 1
-	assert bytes(m.cpu.mem_read(queue, size)) == full, 'cold request overflowed the busy PLC queue'
-	m.cpu.mem_write(queue, bytes(size))
-	act('HiddenBonus_LoadArt', obj)
-	pending = bytes(m.cpu.mem_read(queue, size))
-	assert m.read('HiddenBonus_ArtState') == 1 and m.cpu.reg_read(c.UC_M68K_REG_SR) & 1
-	act('HiddenBonus_LoadArt', obj)
-	assert bytes(m.cpu.mem_read(queue, size)) == pending, 'duplicate bonus PLC'
-	act('ClearPLC', obj)
-	assert not m.read('HiddenBonus_ArtState'), 'cancelled load became resident'
-	act('HiddenBonus_LoadArt', obj)
-	assert bytes(m.cpu.mem_read(queue, size)) == pending, 'cancelled load did not retry'
-	# Only this fixture substitutes the completed PLC/VBlank boundary.
-	m.cpu.mem_write(queue, bytes(size))
-	act('HiddenBonus_LoadArt', obj)
-	assert m.read('HiddenBonus_ArtState') == 255 and not m.cpu.reg_read(c.UC_M68K_REG_SR) & 1
-	act('ClearPLC', obj)
-	assert m.read('HiddenBonus_ArtState') == 255
+			act('Signpost_Init', obj)
+			assert m.read('v_plc_buffer', 4) == m.s['Kospm_Bonus'] | 0x80000000
+			assert m.read('v_plc_buffer', 6) & 65535 == m.s['ArtTile_Hidden_Points']*32
+			assert not int.from_bytes(m.cpu.mem_read((m.s['v_plc_buffer']+6)&0xFFFFFF, 4), 'big'), (zone, current_act, 'duplicate finish request')
+			for _ in range(12):
+				act('Signpost_Main', obj)
+			assert not int.from_bytes(m.cpu.mem_read((m.s['v_plc_buffer']+6)&0xFFFFFF, 4), 'big'), 'updates requeued the constructor PLC'
 
 	for who in ('v_player', 'v_player2'):
 		obj = setup(px=0x600)
@@ -103,17 +79,13 @@ def check_bonus_loading(m, setup, act):
 		m.put(who, 'obX', 0x800, 2)
 		act('Obj7D', obj)
 		assert m.read('v_score', 4) == 10 and m.get(obj, 'obRoutine') == 2
+		assert m.get(obj, 'obGfx', 2) == m.s['ArtTile_Hidden_Points'] | 0x8000
 		initial = m.get(obj, 'objoff_34', 2)
-		for _ in range(12):
+		for update in range(1, 13):
 			act('Obj7D', obj)
-			assert m.get(obj, 'objoff_34', 2) == initial
+			assert m.get(obj, 'objoff_34', 2) == initial-update
 			assert m.read('v_score', 4) == 10
-		assert m.read('HiddenBonus_ArtState') == 1
-		m.cpu.mem_write(queue, bytes(size))
-		act('Obj7D', obj)
-		assert m.get(obj, 'objoff_34', 2) == initial-1
-		assert m.get(obj, 'obRoutine') == 4
-		assert m.read('HiddenBonus_ArtState') == 255
+		assert not m.read('v_plc_buffer', 4), 'popup duplicated the signpost PLC'
 
 
 def main():
@@ -136,7 +108,7 @@ def main():
 			for f,v,n in [('code',m.s['Obj01'],4),('obX',px,2),('obY',0x300,2),('obRoutine',2,1),('obAnim',2,1),('obVelY',0xFF00,2)]:m.put(who,f,v,n)
 		return obj
 	check_bonus_loading(m, setup, act)
-	checks.append('hidden bonuses: all 64 act selectors, PLC pressure/cancellation/retry and either collector with full visible lifetime')
+	checks.append('hidden bonuses: one constructor PLC in all 64 acts, no update/popup reload, either collector and ordinary visible lifetime')
 	for word in (0,0xFFFC):
 		obj=setup(word);act('Signpost_Init',obj)
 		assert m.get(obj,'obRoutine')==2 and m.get(obj,'obY',2)==0x300 and m.read('f_timecount')

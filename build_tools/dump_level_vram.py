@@ -34,19 +34,16 @@ def allocations(s, zone=0, act=1):
 			tile_start=first, tile_end=end, tiles=end-first)
 
 	t = lambda name: s['ArtTile_'+name]
-	lower = [bank('Terrain / act art / phase overlays', 'level', 0, t('Springs'))]
-	if (zone == 0 and act in (1, 2)) or (zone == 8 and act == 1):
-		first = t(('GHZ' if zone == 0 else 'SMZ')+'_Hidden_Points')
-		end = first+t('GHZ_Edge_Wall')-t('GHZ_Hidden_Points')
-		lower = [bank('Terrain / act art', 'level', 0, first),
-			bank('Hidden finish awards; on-demand art', 'conditional', first, end),
-			bank('Remaining act-specific art', 'level', end, t('Springs'))]
+	lower = [bank('Terrain / act art', 'level', 0, t('Signpost')),
+		bank('Signpost frame; finish overlay', 'conditional', t('Signpost'), t('Hidden_Points')),
+		bank('Hidden finish awards; signpost PLC', 'conditional', t('Hidden_Points'), t('Hidden_Points')+28),
+		bank('Remaining act art / SMZ smoke', 'level', t('Hidden_Points')+28, t('Springs'))]
 	return lower+[
 
-		bank('Vertical springs', 'shared', t('Spring_Vertical'), t('Spring_Horizontal')),
-		bank('Horizontal springs', 'shared', t('Spring_Horizontal'), t('Spring_Diagonal')),
 		bank('Diagonal springs', 'shared', t('Spring_Diagonal'), t('Spring_Support')),
-		bank('Shared spring support', 'shared', t('Spring_Support'), t('Spikes')),
+		bank('Shared spring support', 'shared', t('Spring_Support'), t('Spring_Vertical')),
+		bank('Vertical springs', 'shared', t('Spring_Vertical'), t('Spring_Horizontal')),
+		bank('Horizontal springs', 'shared', t('Spring_Horizontal'), t('Spikes')),
 		bank('Floor / side spikes', 'shared', t('Spikes'), t('FireballMaker')),
 		bank('EHZ / HTZ launcher; otherwise reusable', 'conditional', t('FireballMaker'), t('Monitor')),
 		bank('Monitor bodies', 'shared', t('Monitor'), t('Monitor_Icons')),

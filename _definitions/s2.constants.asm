@@ -1154,7 +1154,7 @@ Camera_Difference_P2_End:
 Screen_Shaking_Flag_HTZ:	ds.b	1	; activates screen shaking code in HTZ's layer deformation routine
 Screen_Shaking_Flag:		ds.b	1	; activates screen shaking code (if existent) in layer deformation routine
 Scroll_lock:			ds.b	1	; set to 1 to stop all scrolling for P1 -- for now, unused
-Signpost_ArtActive:		ds.b	1	; end sign owns the monitor body/icon bank
+				even
 Camera_Min_X_pos_target:	ds.w	1	; unused, except on write in LevelSizeLoad...
 Camera_Max_X_pos_target:	ds.w	1	; unused
 Camera_Min_Y_pos_target:	ds.w	1	; same as above. The write being a long also overwrites the address below
@@ -1557,9 +1557,9 @@ Music_ServiceReady:	ds.b	1
 Music_BusSignal:		ds.b	1	; Z80 posts page and song requests here
 			even
 Music_RAM_End:
-; Cold art-cache state; the bonus flag occupies the former boss-head padding.
+; Cold boss-head art-cache state.
 BossFace_ArtReady:	ds.b	1
-HiddenBonus_ArtState:	ds.b	1	; 0 cold, 1 PLC pending, -1 resident; reset on level entry
+			even
 ; Immutable DMA sources for the shared boss-head DPLCs. Each character's
 ; bank is decoded at first use, retained through the arena and reset on entry.
 Art_EggmanFace:		ds.b	42*tile_size
@@ -1741,12 +1741,12 @@ ArtTile_Springs:		equ $4DD
 	if ArtTile_Fireball+$2C>ArtTile_Springs
 		fatal "Fireballs overlap the common springs."
 	endif
-ArtTile_Spring_Vertical:	equ ArtTile_Springs	; 12 tiles
-ArtTile_Spring_Horizontal:	equ ArtTile_Spring_Vertical+12 ; 12 tiles
-ArtTile_Spring_Diagonal:	equ ArtTile_Spring_Horizontal+12 ; 18 tiles
+ArtTile_Spring_Diagonal:	equ ArtTile_Springs	; 18 tiles
 ArtTile_Spring_Support:	equ ArtTile_Spring_Diagonal+18 ; 4 shared static tiles
-ArtTile_Springs_End:	equ ArtTile_Spring_Support+4
-ArtTile_Spikes:		equ ArtTile_Springs_End ; 16 tiles, immediately after support
+ArtTile_Spring_Vertical:	equ ArtTile_Spring_Support+4 ; 12 tiles
+ArtTile_Spring_Horizontal:	equ ArtTile_Spring_Vertical+12 ; 12 tiles
+ArtTile_Springs_End:	equ ArtTile_Spring_Horizontal+12
+ArtTile_Spikes:		equ ArtTile_Springs_End ; 16 tiles, immediately after horizontal springs
 ArtTile_FireballMaker:	equ ArtTile_Spikes+$10 ; 14 SLZ launcher tiles, EHZ/HTZ only
 ArtTile_FireballMaker_Count: equ 14
 ArtTile_Monitor:		equ $529 ; 24 body tiles, four shared 4-tile content slots
@@ -1970,16 +1970,15 @@ ArtTile_Eggman_Exhaust:		equ $556	; 25 shared S1 flame tiles
 ArtTile_Giant_Ring:		equ $400
 ArtTile_Giant_Ring_Flash:	equ $462
 ArtTile_Prison_Capsule:		equ $501	; 85 tiles immediately before the shared exhaust
-ArtTile_GHZ_Hidden_Points:	equ ArtTile_Chopper+$20 ; 28 on-demand tiles in GHZ1/2
-ArtTile_SMZ_Hidden_Points:	equ $29D	; 28 on-demand tiles below the SMZ1 atlas
+ArtTile_Hidden_Points:	equ $4A9	; 28 finish tiles, through $4C4 in every act
 ArtTile_Warp:			equ $541
 ArtTile_Mini_Tails:		equ $535
 ArtTile_Mini_Sonic:		equ $551
 ArtTile_Bonuses:		equ ArtTile_Title_Card ; nine numeric tiles (five time, four ring), clear of both shields
 ArtTile_Results_Card:	equ ArtTile_Bonuses+9 ; scene glyphs follow the bonus digits
-ArtTile_Signpost:		equ ArtTile_Monitor ; $529-$542; end-of-act monitor overlay
-	if ArtTile_Signpost+26>ArtTile_Monitor_Free
-		fatal "Signpost exceeds monitor body/icon bank."
+ArtTile_Signpost:		equ ArtTile_Hidden_Points-26 ; $48F-$4A8; retired act-object art
+	if ArtTile_Giant_Ring+64>ArtTile_Signpost
+		fatal "Giant ring overlaps the signpost frame bank."
 	endif
 
 ; Sega Screen

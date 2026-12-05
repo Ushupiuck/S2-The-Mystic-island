@@ -90,8 +90,6 @@ MonitorArt_Reset:
 ; d0 = content kind -> a1 = corresponding slot mapping; carry = defer.
 ; Preserve d0.w on success and a0/d7 throughout. Only misses load the DPLC.
 MonitorArt_Select:
-		tst.b	(Signpost_ArtActive).w
-		bne.w	.blocked	; the sign owns these tiles until the next act
 		cmp.b	(HUD_LifeType).w,d0
 		beq.w	.life
 		lea	(MonitorArt_Tags).w,a3

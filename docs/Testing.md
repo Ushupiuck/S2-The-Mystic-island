@@ -504,7 +504,7 @@ its subtype/VRAM tables here.
 | Area | Runners in `build_tools/` | Distinct coverage / options |
 | --- | --- | --- |
 | Menus and act data | `check_level_pages.py`, `check_act_music.py` | All 64 launches, 90 live frames without death per act, uploaded menu font/blank tile, act music selection and restoration priorities |
-| HUD, portraits, smoke and flash | `check_debug_states.py`, `check_visual_followup.py`, `check_smz_smoke.py` | Debug HUD/clock restoration; both smoke banks through eight frames with neighboring-bank guards; independent final puffs, X/Y retirement boundaries, blank-frame DMA retry and an early/authored signpost handoff; lives/monitor colors and EHZ flash restoration |
+| HUD, portraits, smoke and flash | `check_debug_states.py`, `check_visual_followup.py`, `check_smz_smoke.py` | Debug HUD/clock restoration; both smoke banks through eight looping frames, route positions and a nearby signpost with neighboring-bank guards; lives/monitor colors and EHZ flash restoration |
 | Shared poles | `check_checkpoint.py` | Both actors, checkpoint snapshot and red/yellow cadence, time-post consumption/spin, pool/reuse safety, path filtering, editor/runtime pixels and real NTSC/PAL SAT/VRAM |
 | Monitors | `check_monitor_state.py`, `check_monitor_edges.py`, `check_monitor_art.py` | Rider/collector ownership, held charge, contact boundaries, exact blink/break timing, in-slot rewards with a full or fragmented pool, 4,032 four-slot cache cases, queue deferral, timestamp wrap, selected HUD/opposite cached portraits and real SAT/VRAM checks |
 | Player interactions | `check_player_interactions.py` | All ground angles/held-frame delays for pushing, character tumble ranges and independent wall speeds/contacts; `--core` adds EHZ corkscrews and controller-2 Tails wall breaks in both acts |
@@ -770,23 +770,22 @@ controllers hold left/jump. Both Debug modes are entered and exited during
 results to verify the automatic walk resumes. Native checks also preserve
 drowning/Game Over input ownership over the scripted walk.
 Ordinary `$0600` running must retain the stationary spin; launch-boundary
-fixtures reject `$07FF` and accept `$0800`. Art fixtures verify the end sign
-fits its monitor-body/content overlay, waits for SMZ1's final blank uploads
-before claiming it, and leaves springs, spikes, the remaining icon slots and
-the free HUD tail unchanged. Hidden-award cases check blank entry banks in
-GHZ1/2 and SMZ1, real CD/PLC/DMA completion on approach, neighbor guards and
-retreat. A cold collection without a nearby sign checks the shared fallback
-loader, single award and retained visible lifetime. Native cases cover all 64
-act selectors, a busy PLC queue, cancellation/retry and both collectors. Real next-act transitions must release overlay ownership.
+fixtures reject `$07FF` and accept `$0800`. Art fixtures verify the adjacent
+signpost/bonus buffers end at `$4C5`, leave both SMZ smoke strips running, and
+preserve springs, spikes, all monitor slots and the free HUD tail. Hidden-award
+cases verify no startup preload in GHZ1/2, SMZ1 and MMZ1, real CD/PLC/DMA loads
+on signpost approach, ordinary pickup timers and retreat. Native cases check
+one constructor request in all 64 acts, no repeated update/popup requests and
+either collector. Both finish modes still reach their normal next act or
+special stage without recreating the removed primary actor.
 The runner's separate short fast-crossing fixture stops the clock to disable
 unrelated end-art approach work. Stage goal/direction states and most pickup
 scenes are positioned fixtures, not full-stage controller routes.
 
-`check_smz_smoke.py` checks both vents at independent animation phases, idle
-timers, route boundaries and full/one-slot DMA queues in assembled MD code.
-With `--core` and `--system-directory`, it visits the lower and upper routes,
-verifies that both banks stay blank after retirement, and checks the authored
-sign and an early placed sign. `--pal` repeats the live checks in PAL.
+`check_smz_smoke.py` checks both looping vents at independent animation
+phases across route positions in assembled MD code. With `--core` and
+`--system-directory`, it visits the lower and upper routes and verifies that
+a nearby signpost's separate art buffer leaves both smoke banks intact.
 
 ## Boss runtime checks
 

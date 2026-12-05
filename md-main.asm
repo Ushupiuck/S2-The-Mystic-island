@@ -1044,11 +1044,6 @@ RunPLC_KosModule:
 
 ; Clear the pattern load queue and its decompressor state.
 ClearPLC:
-		; A cancelled cold bonus request must retry, never become "resident".
-		tst.b	(HiddenBonus_ArtState).l
-		bmi.s	.keep_bonus
-		clr.b	(HiddenBonus_ArtState).l
-.keep_bonus:
 		clr.w	(MCD_PLCPrepared).l
 		lea	(v_plc_buffer).w,a2
 		moveq	#bytesToLcnt(v_plc_buffer_end-v_plc_buffer),d0
@@ -2435,8 +2430,6 @@ loc_3BB0:
 Level_ClrRam:
 		move.b	(Current_Timezone).w,d2	; level selection survives clearing transient RAM
 		clr.w	(Debug_placement_mode).w	; retire the old cursor before creating the new player
-		clr.b	(Signpost_ArtActive).w	; the new act owns its object art again
-		clr.b	(HiddenBonus_ArtState).l	; an old level's tiles are not a completed load
 		clr.w	(Collision_response_list).l
 		clearRAM v_spritequeue,v_spritequeue_end
 		clearRAM v_objspace,v_objend

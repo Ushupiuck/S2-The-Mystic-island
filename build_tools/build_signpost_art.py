@@ -9,7 +9,7 @@ omit transparent tiles. Mecha's board shares his palette; only the post
 retains the primary palette.
 
 Monitor generation is delegated to build_monitor_art.py; the selected portrait
-reuses the HUD. The 26-tile signpost frame overlays end-of-act object art.
+reuses the HUD. The 26-tile signpost frame precedes the shared finish-award bank.
 The original Signpost.bin is the editable source for the first six frames.
 """
 from pathlib import Path

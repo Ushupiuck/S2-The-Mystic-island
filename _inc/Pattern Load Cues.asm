@@ -80,8 +80,7 @@ ptr_PLC_LivesSonic:	dc.w PLC_LivesSonic-ArtLoadCues
 ptr_PLC_LivesTails:	dc.w PLC_LivesTails-ArtLoadCues
 ptr_PLC_ExplosionWall:	dc.w PLCKosM_ExplosionWall-ArtLoadCues+PLCKos_IndexFlag
 ptr_PLC_MechaSonic:	dc.w PLCKosM_MechaSonic-ArtLoadCues+PLCKos_IndexFlag
-ptr_PLC_HiddenBonusGHZ:	dc.w PLC_HiddenBonusGHZ-ArtLoadCues
-ptr_PLC_HiddenBonusSMZ:	dc.w PLC_HiddenBonusSMZ-ArtLoadCues
+ptr_PLC_Signpost:	dc.w PLCKosM_Signpost-ArtLoadCues+PLCKos_IndexFlag
 ; ---------------------------------------------------------------------------
 ; Level slot $00: Twilight Hill
 ActLoadCues:
@@ -305,13 +304,6 @@ PLC_GameOver_End:
 ; NewPLC still clears pending level PLCs; the results object queues its DPLC.
 PLC_S1TitleCard:dc.w -1
 PLC_S1TitleCard_End:
-; Hidden finish awards load on signpost approach, rather than at level entry.
-PLC_HiddenBonusGHZ:	dc.w (PLC_HiddenBonusGHZ_End-PLC_HiddenBonusGHZ-2)/6-1
-		plreqKosMixed ArtTile_GHZ_Hidden_Points,Kospm_Bonus
-PLC_HiddenBonusGHZ_End:	plccheck PLC_HiddenBonusGHZ,0
-PLC_HiddenBonusSMZ:	dc.w (PLC_HiddenBonusSMZ_End-PLC_HiddenBonusSMZ-2)/6-1
-		plreqKosMixed ArtTile_SMZ_Hidden_Points,Kospm_Bonus
-PLC_HiddenBonusSMZ_End:	plccheck PLC_HiddenBonusSMZ,0
 ; ---------------------------------------------------------------------------
 ; PATTERN LOAD REQUEST LIST
 ; End of zone bosses
@@ -336,7 +328,8 @@ PLC_HiddenBonusSMZ_End:	plccheck PLC_HiddenBonusSMZ,0
 ; PATTERN LOAD REQUEST LIST
 ; End of level signpost
 ; ---------------------------------------------------------------------------
-; Signpost frame DPLCs overlay the last object-art tiles before the springs.
+; The finish module list is PLCKosM_Signpost below. Sign/ring animation
+; frames retain their existing raw DPLCs; do not preload their full atlases.
 
 ; ---------------------------------------------------------------------------
 ; Pattern load cues - special stage
@@ -1278,8 +1271,7 @@ plcid_Main2:		equ (ptr_PLC_Main2-ArtLoadCues)/2
 plcid_Explode:		equ (ptr_PLC_Explode-ArtLoadCues)/2
 plcid_GameOver:		equ (ptr_PLC_GameOver-ArtLoadCues)/2
 plcid_TitleCard:	equ (ptr_PLC_TitleCard-ArtLoadCues)/2
-plcid_HiddenBonusGHZ:	equ (ptr_PLC_HiddenBonusGHZ-ArtLoadCues)/2
-plcid_HiddenBonusSMZ:	equ (ptr_PLC_HiddenBonusSMZ-ArtLoadCues)/2
+plcid_Signpost:	equ (ptr_PLC_Signpost-ArtLoadCues)/2
 plcid_Boss:		equ (ptr_PLC_Boss-ArtLoadCues)/2
 plcid_Warp:		equ (ptr_PLC_Warp-ArtLoadCues)/2
 plcid_SpecialStage:	equ (ptr_PLC_SpecialStage-ArtLoadCues)/2
@@ -1576,7 +1568,7 @@ ptr_KPLC_ExplosionWall:	dc.w PLCKosM_ExplosionWall-KosMLoadCues
 ; Misc. PLC's [May change. Names here are potential entries]
 ; Note: the ptr names here are temporary.
 ptr_KPLC_1:	dc.w PLCKosM_Null-KosMLoadCues ; Cutscene assets
-ptr_KPLC_2:	dc.w PLCKosM_Null-KosMLoadCues ; Giant Ring
+ptr_KPLC_Signpost:	dc.w PLCKosM_Signpost-KosMLoadCues ; finish awards
 ptr_KPLC_3:	dc.w PLCKosM_Null-KosMLoadCues ; Boss 1
 ptr_KPLC_4:	dc.w PLCKosM_Null-KosMLoadCues ; Boss 2
 ptr_KPLC_5:	dc.w PLCKosM_Null-KosMLoadCues ; Boss 3
@@ -1612,6 +1604,12 @@ PLC_Explode:	; legacy label for the same module list
 PLCKosM_Explode:	plrKosMlistheader
 	plreqKosM	ArtTile_Explosion, Kospm_Explosion
 PLCKosM_Explode_End:
+
+; The sign constructor queues this once on approach, in every act.
+; Its portrait and the giant ring already stream their raw animation frames.
+PLCKosM_Signpost:	plrKosMlistheader
+	plreqKosM	ArtTile_Hidden_Points, Kospm_Bonus
+PLCKosM_Signpost_End:	plccheck PLCKosM_Signpost,0
 
 PLC_Boss:	; legacy label for the same module list
 PLCKosM_Boss:	plrKosMlistheader
@@ -2238,7 +2236,7 @@ mkplcid_L0FZ4:		equ (ptr_KPLC_L0FZ4-KosMLoadCues)/2		; $3F
 
 ; end of unused level slots
 mkplcid_Misc1:		equ (ptr_KPLC_1-KosMLoadCues)/2			; $40
-mkplcid_Misc2:		equ (ptr_KPLC_2-KosMLoadCues)/2			; $41
+mkplcid_Signpost:	equ (ptr_KPLC_Signpost-KosMLoadCues)/2		; finish awards
 mkplcid_Misc3:		equ (ptr_KPLC_3-KosMLoadCues)/2			; $42
 mkplcid_Misc4:		equ (ptr_KPLC_4-KosMLoadCues)/2			; $43
 mkplcid_Misc5:		equ (ptr_KPLC_5-KosMLoadCues)/2			; $44

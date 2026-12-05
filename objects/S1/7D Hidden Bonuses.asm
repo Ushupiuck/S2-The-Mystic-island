@@ -9,7 +9,6 @@ Obj7D:
 		jmp	Obj7D_Index(pc,d1.w)
 ; ---------------------------------------------------------------------------
 Obj7D_Index:	dc.w Obj7D_Main-Obj7D_Index
-		dc.w Obj7D_WaitArt-Obj7D_Index
 		dc.w Obj7D_DelayDelete-Obj7D_Index
 ; ---------------------------------------------------------------------------
 
@@ -46,12 +45,7 @@ Obj7D_Main:
 		addq.b	#2,obRoutine(a0)
 		move.l	#Map_Obj7D,obMap(a0)
 		move.b	#Map_Obj7D_height,height_pixels(a0)
-		move.w	#make_art_tile(ArtTile_GHZ_Hidden_Points,0,1),d0
-		cmpi.b	#id_SMZ,(Current_Zone).w
-		bne.s	.art_ready
-		move.w	#make_art_tile(ArtTile_SMZ_Hidden_Points,0,1),d0
-.art_ready:
-		move.w	d0,obGfx(a0)
+		move.w	#make_art_tile(ArtTile_Hidden_Points,0,1),obGfx(a0)
 		ori.b	#4,obRender(a0)
 		move.b	#sprite_bound($10,Map_Obj7D_width),obActWid(a0)
 		move.w	obSubtype(a0),d0
@@ -75,46 +69,10 @@ Obj7D_Points:	dc.w 0
 		dc.w 10
 ; ---------------------------------------------------------------------------
 
-Obj7D_WaitArt:
-		out_of_range2	UnloadObject
-		bsr.s	HiddenBonus_LoadArt
-		bcs.s	.return			; keep the complete visible lifetime while loading
-		addq.b	#2,obRoutine(a0)		; normal popup updates no longer poll the loader
-		bra.s	Obj7D_PopupTimer
-.return:
-		rts
 Obj7D_DelayDelete:
 		out_of_range2	UnloadObject
-Obj7D_PopupTimer:
 		subq.w	#1,objoff_34(a0)
 		bmi.s	Obj7D_Delete
 		jmp	(DisplaySprite).l
 Obj7D_Delete:
 		jmp	(DeleteObject).l
-
-; Shared cold loader, used by the approaching sign and collected awards.
-; Keep KosM+ compression; wait for an empty PLC queue before the one request.
-; v_plc_buffer remains occupied until the module's DMA has passed VBlank.
-; Preserve a0/d7. Carry set = art pending; clear = safe to display.
-HiddenBonus_LoadArt:
-		tst.b	(HiddenBonus_ArtState).l
-		bmi.s	.ready
-		tst.l	(v_plc_buffer).w
-		bne.s	.wait			; neither overflow a full queue nor publish early
-		tst.b	(HiddenBonus_ArtState).l
-		bne.s	.resident
-		moveq	#plcid_HiddenBonusGHZ,d0
-		cmpi.b	#id_SMZ,(Current_Zone).w
-		bne.s	.request
-		moveq	#plcid_HiddenBonusSMZ,d0
-.request:
-		move.b	#1,(HiddenBonus_ArtState).l
-		jsr	(LoadPLC).l
-.wait:
-		ori.b	#1,ccr
-		rts
-.resident:
-		st	(HiddenBonus_ArtState).l
-.ready:
-		andi.b	#$FE,ccr
-		rts

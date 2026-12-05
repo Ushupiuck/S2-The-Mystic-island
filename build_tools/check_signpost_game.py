@@ -23,89 +23,49 @@ def check_approach(g, player):
 		return bytes(g.vram[(base+i)^1] for i in range(count*32))
 
 	baseline = g.save()
+	bank = 'ArtTile_Hidden_Points'
+	bonus = unpack(bytes(g.rom), g.s['Kospm_Bonus'])
 	slots = range(g.s['v_lvlobjspace'] & 0xFFFF, g.s['v_lvlobjend'] & 0xFFFF, g.s['object_size'])
 	for zone, act, x, y in ((0, 0, 0x2560, 0x6A2), (0, 1, 0x1F60, 0x5A2), (8, 0, 0x2260, 0x300), (15, 0, 0x1F40, 0x540)):
 		g.restore(baseline)
 		boot_level(g, zone=zone, act=act, player=player, vram_clear=1)
-		if zone in (0, 8):
-			bank = 'ArtTile_'+('GHZ' if zone == 0 else 'SMZ')+'_Hidden_Points'
-			neighbor = 'ArtTile_GHZ_Edge_Wall' if zone == 0 else 'ArtTile_SMZ_Atlas'
-			bonus = unpack(bytes(g.rom), g.s['Kospm_Bonus'])
-			assert tiles(bank, len(bonus)//32) == bytes(len(bonus)), (zone, act, 'early bonus preload')
-			assert not g.read('HiddenBonus_ArtState')
-			edge = tiles(neighbor, 8)
+		assert tiles(bank, len(bonus)//32) != bonus, (zone, act, 'early bonus preload')
 		camera_min = g.read('Camera_Min_X_pos', 2)
 		monitor = tiles('ArtTile_Monitor', 24)
 		seek(g, x-340, y)
 		sign = next(slot for slot in slots if g.get(slot, 'code') == g.s['Signpost'])
 		assert g.get(sign, 'signpost_loaded') == 255
 		seek(g, x-125, y)
+		for _ in range(120):
+			if tiles(bank, len(bonus)//32) == bonus:
+				break
+			g.run()
+		assert tiles(bank, len(bonus)//32) == bonus, (zone, act, 'finish PLC did not load')
 		assert g.get(sign, 'signpost_loaded') != 255
-		if zone in (0, 8):
-			for _ in range(120):
-				if g.read('HiddenBonus_ArtState') == 255:
-					break
-				g.run()
-			assert g.read('HiddenBonus_ArtState') == 255, (zone, act, 'bonus PLC did not finish')
-			g.video.save(g.output/f'bonus-approach-{zone}-{act}.png')
 		assert g.read('f_timecount') and g.read('Camera_Min_X_pos', 2) == camera_min
+		assert tiles('ArtTile_Monitor', 24) == monitor
 		near_x = g.read('Camera_X_pos', 2)
-		assert tiles('ArtTile_Monitor', 24) != monitor
+		g.video.save(g.output/f'bonus-approach-{zone}-{act}.png')
 		if zone in (0, 8):
+			# The finish PLC owns the art; popups only award and draw it.
+			collector = 'v_player2' if player == 0 else 'v_player'
+			for who in ('v_player', 'v_player2'):
+				if g.get(who, 'code'):
+					place(g, who, x-80, y)
+					g.put(who, 'obControl', 0x81)
+			place(g, collector, x-70, y-50)
+			popup = spawn(g, 'Obj7D', x-70, y-50, 3)
+			score = g.read('v_score', 4)
+			g.run(8)
+			assert g.get(popup, 'obRoutine') == 2 and g.get(popup, 'objoff_34', 2) >= 110
+			assert g.read('v_score', 4) == score+10
 			assert tiles(bank, len(bonus)//32) == bonus
-			assert tiles(neighbor, 8) == edge
+			g.video.save(g.output/f'bonus-popup-{zone}-{act}.png')
 		seek(g, x-340, y)
 		assert g.read('Camera_X_pos', 2) < near_x-125
-		if zone in (0, 8):
-			assert tiles(bank, len(bonus)//32) == bonus
-			assert tiles(neighbor, 8) == edge
+		assert tiles(bank, len(bonus)//32) == bonus
+		assert tiles('ArtTile_Monitor', 24) == monitor
 		assert not g.read('v_errortype')
-
-	# Collect a cold award without a sign anywhere nearby. Normal ROM/CD/DMA
-	# processing must load its bank before the first rendered popup.
-	g.restore(baseline)
-	boot_level(g, zone=0, act=0, player=player, vram_clear=1)
-	isolate(g)
-	g.write('f_timecount', 0)
-	park_fixture_camera(g)
-	for who in ('v_player', 'v_player2'):
-		if g.get(who, 'code'):
-			place(g, who, 48, 0x5A0)
-			g.put(who, 'obControl', 0x81)
-	who = 'v_player2' if player == 0 else 'v_player'
-	place(g, who, 160, 0x5A0)
-	g.put(who, 'obControl', 0x81)
-	bonus_obj = spawn(g, 'Obj7D', 160, 0x5A0, 3)
-	score = g.read('v_score', 4)
-	assert not g.read('HiddenBonus_ArtState')
-	for _ in range(120):
-		g.run()
-		if g.read('HiddenBonus_ArtState') == 255:
-			break
-	assert g.read('HiddenBonus_ArtState') == 255, 'cold collected award never loaded'
-	assert g.get(bonus_obj, 'obRoutine') == 4 and g.get(bonus_obj, 'objoff_34', 2) >= 117
-	assert g.read('v_score', 4) == score+10
-	assert tiles('ArtTile_GHZ_Hidden_Points', len(bonus)//32) == bonus
-	# Mode 1 may yield a video frame after the object update but before its
-	# sprite-table upload. Wait for a linked hardware sprite using this bank.
-	first_tile = g.s['ArtTile_GHZ_Hidden_Points']
-	for _ in range(8):
-		g.run()
-		index, seen = 0, set()
-		visible = False
-		while index not in seen and index < 80:
-			seen.add(index)
-			base = g.s['vram_sprites']+index*8
-			word = (g.vram[(base+4)^1] << 8) | g.vram[(base+5)^1]
-			visible |= first_tile <= word & 2047 < first_tile+len(bonus)//32
-			index = g.vram[(base+3)^1] & 127
-			if not index:
-				break
-		if visible:
-			break
-	assert visible, 'loaded hidden-award art never appeared in the linked hardware SAT'
-	assert g.read('v_score', 4) == score+10
-	g.video.save(g.output/'bonus-cold-collection.png')
 	g.restore(baseline)
 
 
@@ -211,8 +171,6 @@ def check_finish_transitions(g, player):
 		else:
 			raise AssertionError((case, 'finish did not reach its destination'))
 		assert not g.read('Debug_placement_mode', 2) and not g.read('f_pause', 2)
-		if not ring_entry:
-			assert not g.read('Signpost_ArtActive'), (case, 'new act retained the end overlay')
 		run(30)
 		g.video.save(g.output / f'{case}-destination.png')
 		print(f'MMZ1 {case}: results and destination passed for player mode {player}.', flush=True)
@@ -305,8 +263,8 @@ def check_object_art_overlay(g, player):
 	s = g.s
 	initial = g.save()
 	rom = bytes(g.rom)
-	assert s['ArtTile_Signpost'] == s['ArtTile_Monitor']
-	assert s['ArtTile_Signpost']+26 <= s['ArtTile_Monitor_Free']
+	assert s['ArtTile_Signpost']+26 == s['ArtTile_Hidden_Points']
+	assert s['ArtTile_Hidden_Points']+28 == s['ArtTile_SMZ_Smoke1']
 
 	def tiles(first, count):
 		return bytes(g.vram[(first*32+i)^1] for i in range(count*32))
@@ -324,7 +282,6 @@ def check_object_art_overlay(g, player):
 	for zone, act in ((8, 0), (8, 1), (15, 0)):
 		g.restore(initial)
 		boot_level(g, zone=zone, act=act, player=player)
-		assert not g.read('Signpost_ArtActive')
 		isolate(g)
 		for who in ('v_player', 'v_player2'):
 			g.put(who, 'obControl', 1)  # hold the art fixture's actors while uploads run
@@ -336,7 +293,7 @@ def check_object_art_overlay(g, player):
 		if zone == 8 and act == 0:
 			assert len(smoke) > 1, 'Outdoor smoke must animate before the end overlay'
 		guards = [(s['ArtTile_Springs'], s['ArtTile_Spikes']+16-s['ArtTile_Springs']),
-			(s['ArtTile_Monitor']+26, s['ArtTile_Monitor_Free']-s['ArtTile_Monitor']-26),
+			(s['ArtTile_Monitor'], s['ArtTile_Monitor_Free']-s['ArtTile_Monitor']),
 			(s['ArtTile_HUD_End'], s['vram_bg']//32-s['ArtTile_HUD_End'])]
 		before = [tiles(first, count) for first, count in guards]
 		if zone == 8 and act == 0:
@@ -348,10 +305,10 @@ def check_object_art_overlay(g, player):
 			g.put('v_player', 'obX', 0x1E08, 2)
 			g.put('v_player', 'obY', 0x34C, 2)
 		sign = spawn(g, 'Signpost', g.read('Camera_X_pos', 2)+240, g.read('Camera_Y_pos', 2)+128)
-		# The sign now claims monitor art independently of the smoke vents.
+		# Sign and finish awards replace retired act-object art, clear of smoke and monitors.
 		for _ in range(80 if zone == 8 and act == 0 else 10):
 			g.run()
-			if g.read('Signpost_ArtActive'):
+			if g.get(sign, 'signpost_loaded') != 255:
 				break
 		else:
 			raise AssertionError((zone, act, 'sign did not claim object art'))
@@ -374,132 +331,132 @@ def check_object_art_overlay(g, player):
 
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__)
-    for name in ('rom','listing','core','output'):p.add_argument('--'+name,type=Path,required=True)
-    p.add_argument('--system-directory',type=Path)
-    p.add_argument('--player',type=int,choices=(0,2),default=0)
-    p.add_argument('--pal',action='store_true')
-    args=p.parse_args()
-    g=Genesis(args.core,args.rom,args.listing,args.output,args.pal,system_directory=args.system_directory)
-    check_object_art_overlay(g,args.player)
-    transitions=check_finish_transitions(g,args.player)
-    check_approach(g,args.player)
-    boot_level(g,zone=0,act=0,player=args.player)
-    isolate(g);base=g.save();rom=args.rom.read_bytes()
-    checks=transitions+['end overlay at monitors: springs, spikes, remaining icon slots and reclaimed HUD tail stay intact',
-        'GHZ1/2 and SMZ1: cold-entry hidden-bonus banks, approach-only upload and retreat; MMZ1 skips the bonus load']
-    actors=['v_player','v_player2'] if args.player==0 else ['v_player']
-    def run(n=1):
-        for _ in range(n):
-            g.run();assert not g.read('v_errortype'),('CPU exception',g.frame)
-    def fixture(sub=1):
-        g.restore(base)
-        park_fixture_camera(g)
-        for who in actors:
-            place(g,who,80 if who=='v_player' else 48,1452)
-        g.write('Tails_CPU_idle_timer',6000,2);g.buttons2={4}
-        return spawn(g,'Signpost',248,1440,sub)
-    def verify_dplc(sign):
-        frame=g.get(sign,'obFrame');root=g.s['DPLC_Signpost']
-        ptr=root+struct.unpack_from('>h',rom,root+frame*2)[0];data=bytearray()
-        for i in range(struct.unpack_from('>H',rom,ptr)[0]):
-            word=struct.unpack_from('>H',rom,ptr+2+i*2)[0]
-            start=g.s['Art_Signpost']+(word&4095)*32
-            data+=rom[start:start+((word>>12)+1)*32]
-        actual=bytes(g.vram[(g.s['ArtTile_Signpost']*32+i)^1] for i in range(len(data)))
-        assert actual==data,('signpost DPLC',frame)
-    def finish(sign,label):
-        states=set()
-        for t in range(900):
-            run();states.add(g.get(sign,'obRoutine'));check_ground_contact(g,sign,label)
-            if t in (4,40,80):g.video.save(args.output/f'{label}-{t}.png')
-            if g.get('v_endcard','code')==g.s['GotThrough'] and g.get('v_endcard','obRoutine'):
-                run(80);verify_dplc(sign)
-                assert g.get(sign,'obFrame')==(1 if args.player==2 else 0)
-                g.video.save(args.output/f'{label}-results.png')
-                return states
-        raise AssertionError((label,'no results',g.get(sign,'obRoutine'),g.get(sign,'obX',2),g.get(sign,'obY',2),g.get('v_player','obStatus'),g.get('v_player','obY',2)))
+	p=argparse.ArgumentParser(description=__doc__)
+	for name in ('rom','listing','core','output'):p.add_argument('--'+name,type=Path,required=True)
+	p.add_argument('--system-directory',type=Path)
+	p.add_argument('--player',type=int,choices=(0,2),default=0)
+	p.add_argument('--pal',action='store_true')
+	args=p.parse_args()
+	g=Genesis(args.core,args.rom,args.listing,args.output,args.pal,system_directory=args.system_directory)
+	check_object_art_overlay(g,args.player)
+	transitions=check_finish_transitions(g,args.player)
+	check_approach(g,args.player)
+	boot_level(g,zone=0,act=0,player=args.player)
+	isolate(g);base=g.save();rom=args.rom.read_bytes()
+	checks=transitions+['finish buffers: springs, spikes, all monitor slots and reclaimed HUD tail stay intact',
+		'GHZ1/2, SMZ1 and MMZ1: no entry preload, one common finish PLC, pickups and retreat']
+	actors=['v_player','v_player2'] if args.player==0 else ['v_player']
+	def run(n=1):
+		for _ in range(n):
+			g.run();assert not g.read('v_errortype'),('CPU exception',g.frame)
+	def fixture(sub=1):
+		g.restore(base)
+		park_fixture_camera(g)
+		for who in actors:
+			place(g,who,80 if who=='v_player' else 48,1452)
+		g.write('Tails_CPU_idle_timer',6000,2);g.buttons2={4}
+		return spawn(g,'Signpost',248,1440,sub)
+	def verify_dplc(sign):
+		frame=g.get(sign,'obFrame');root=g.s['DPLC_Signpost']
+		ptr=root+struct.unpack_from('>h',rom,root+frame*2)[0];data=bytearray()
+		for i in range(struct.unpack_from('>H',rom,ptr)[0]):
+			word=struct.unpack_from('>H',rom,ptr+2+i*2)[0]
+			start=g.s['Art_Signpost']+(word&4095)*32
+			data+=rom[start:start+((word>>12)+1)*32]
+		actual=bytes(g.vram[(g.s['ArtTile_Signpost']*32+i)^1] for i in range(len(data)))
+		assert actual==data,('signpost DPLC',frame)
+	def finish(sign,label):
+		states=set()
+		for t in range(900):
+			run();states.add(g.get(sign,'obRoutine'));check_ground_contact(g,sign,label)
+			if t in (4,40,80):g.video.save(args.output/f'{label}-{t}.png')
+			if g.get('v_endcard','code')==g.s['GotThrough'] and g.get('v_endcard','obRoutine'):
+				run(80);verify_dplc(sign)
+				assert g.get(sign,'obFrame')==(1 if args.player==2 else 0)
+				g.video.save(args.output/f'{label}-results.png')
+				return states
+		raise AssertionError((label,'no results',g.get(sign,'obRoutine'),g.get(sign,'obX',2),g.get(sign,'obY',2),g.get('v_player','obStatus'),g.get('v_player','obY',2)))
 
-    check_input_policy(g,args.player,fixture,run)
-    checks.append('stationary, fast and sky signs: free movement/jumps until results, shared rightward walk and both Debug exits')
+	check_input_policy(g,args.player,fixture,run)
+	checks.append('stationary, fast and sky signs: free movement/jumps until results, shared rightward walk and both Debug exits')
 
-    # Event-selected portrait: scene setup owns palette line two; the actual
-    # signpost animation, DPLC service, renderer and VBlank run normally.
-    sign=fixture(0);g.write('f_timecount',0);run(2)
-    g.put(sign,'obRoutine',8)
-    mecha=rom[g.s['Pal_MechaSonic']:g.s['Pal_MechaSonic']+32]
-    for i,colour in enumerate(mecha):g.write(g.s['v_palette']+32+i,colour)
-    g.put(sign,'obAnim',5);run(6)
-    assert g.get(sign,'obFrame')==6 and g.get(sign,'signpost_loaded')==6
-    assert bytes(g.read(g.s['v_palette']+32+i) for i in range(32))==mecha
-    verify_dplc(sign)
-    attributes=[]
-    for i in range(80):
-        offset=0xF800+i*8+4
-        word=int.from_bytes(bytes(g.vram[(offset+j)^1] for j in range(2)),'big')
-        tile=(word & 0x7FF)-g.s['ArtTile_Signpost']
-        if 0<=tile<26:attributes.append((tile,word & 0x6000))
-    expected={(tile&0x7FF,tile&0x6000) for _,_,tile,_ in frames(rom,g.s['Map_Signpost'],7)[6]}
-    assert expected<=set(attributes),(expected,attributes)
-    g.video.save(args.output/'mecha-portrait.png')
-    for animation,frame in [(3,0),(5,6),(4,1),(0,2)]:
-        g.put(sign,'obAnim',animation);run(6)
-        assert g.get(sign,'obFrame')==frame and g.get(sign,'signpost_loaded')==frame
-        verify_dplc(sign)
-    checks.append('Mecha head: line-two palette/SAT attributes, DPLC DMA, and portrait cache transitions')
+	# Event-selected portrait: scene setup owns palette line two; the actual
+	# signpost animation, DPLC service, renderer and VBlank run normally.
+	sign=fixture(0);g.write('f_timecount',0);run(2)
+	g.put(sign,'obRoutine',8)
+	mecha=rom[g.s['Pal_MechaSonic']:g.s['Pal_MechaSonic']+32]
+	for i,colour in enumerate(mecha):g.write(g.s['v_palette']+32+i,colour)
+	g.put(sign,'obAnim',5);run(6)
+	assert g.get(sign,'obFrame')==6 and g.get(sign,'signpost_loaded')==6
+	assert bytes(g.read(g.s['v_palette']+32+i) for i in range(32))==mecha
+	verify_dplc(sign)
+	attributes=[]
+	for i in range(80):
+		offset=0xF800+i*8+4
+		word=int.from_bytes(bytes(g.vram[(offset+j)^1] for j in range(2)),'big')
+		tile=(word & 0x7FF)-g.s['ArtTile_Signpost']
+		if 0<=tile<26:attributes.append((tile,word & 0x6000))
+	expected={(tile&0x7FF,tile&0x6000) for _,_,tile,_ in frames(rom,g.s['Map_Signpost'],7)[6]}
+	assert expected<=set(attributes),(expected,attributes)
+	g.video.save(args.output/'mecha-portrait.png')
+	for animation,frame in [(3,0),(5,6),(4,1),(0,2)]:
+		g.put(sign,'obAnim',animation);run(6)
+		assert g.get(sign,'obFrame')==frame and g.get(sign,'signpost_loaded')==frame
+		verify_dplc(sign)
+	checks.append('Mecha head: line-two palette/SAT attributes, DPLC DMA, and portrait cache transitions')
 
-    sign=fixture()
-    for _ in range(4):
-        run()
-        if g.get(sign,'obRoutine'):break
-    assert g.get(sign,'obRoutine')==10 and g.get(sign,'obY',2)==g.read('Camera_Y_pos',2)-32, ('sky init',g.get(sign,'obRoutine'),g.get(sign,'obY',2),g.read('Camera_Y_pos',2))
-    assert not g.read('f_timecount')
-    states=finish(sign,'sky')
-    assert {10,12,14,8}<=states,states
-    checks.append('sky drop: real terrain landing, landing spin, final portrait/DMA and results')
+	sign=fixture()
+	for _ in range(4):
+		run()
+		if g.get(sign,'obRoutine'):break
+	assert g.get(sign,'obRoutine')==10 and g.get(sign,'obY',2)==g.read('Camera_Y_pos',2)-32, ('sky init',g.get(sign,'obRoutine'),g.get(sign,'obY',2),g.read('Camera_Y_pos',2))
+	assert not g.read('f_timecount')
+	states=finish(sign,'sky')
+	assert {10,12,14,8}<=states,states
+	checks.append('sky drop: real terrain landing, landing spin, final portrait/DMA and results')
 
-    # Use real horizontal movement for the threshold crossing. The initial
-    # position/speed establishes the focused scene, then only hold right.
-    sign=fixture(0)
-    place(g,'v_player',228,1451,False)
-    g.put('v_player','obAngle',0)
-    g.put('v_player','obVelX',g.s['Signpost_LaunchSpeed'],2);g.put('v_player','obInertia',g.s['Signpost_LaunchSpeed'],2)
-    g.buttons={7};run(12);g.buttons=set()
-    assert g.get(sign,'obRoutine')==10 and g.get(sign,'obSubtype')&1
-    assert g.get(sign,'obVelY',2)&0x8000 and g.get(sign,'obX',2)==248
-    # Brake after crossing so the actor stays in the scene while it lands.
-    g.buttons={6};run(10);g.buttons=set()
-    states=finish(sign,'fast-launch')
-    assert 12 in states
-    checks.append('normal placed sign launches vertically on a real fast crossing, then reaches results')
+	# Use real horizontal movement for the threshold crossing. The initial
+	# position/speed establishes the focused scene, then only hold right.
+	sign=fixture(0)
+	place(g,'v_player',228,1451,False)
+	g.put('v_player','obAngle',0)
+	g.put('v_player','obVelX',g.s['Signpost_LaunchSpeed'],2);g.put('v_player','obInertia',g.s['Signpost_LaunchSpeed'],2)
+	g.buttons={7};run(12);g.buttons=set()
+	assert g.get(sign,'obRoutine')==10 and g.get(sign,'obSubtype')&1
+	assert g.get(sign,'obVelY',2)&0x8000 and g.get(sign,'obX',2)==248
+	# Brake after crossing so the actor stays in the scene while it lands.
+	g.buttons={6};run(10);g.buttons=set()
+	states=finish(sign,'fast-launch')
+	assert 12 in states
+	checks.append('normal placed sign launches vertically on a real fast crossing, then reaches results')
 
-    # Actual upward player motion into a descending sign, once for each actor.
-    for who in actors:
-        sign=fixture();run(48)
-        assert g.get(sign,'obRoutine')==10
-        x=g.get(sign,'obX',2);y=g.get(sign,'obY',2)
-        for actor in actors:
-            place(g,actor,48,1452)
-        place(g,who,x-8,y+20)
-        for f,v,n in [('obVelY',0xFC00,2),('obStatus',6,1),('obAnim',2,1),('obHeight',14,1),('obWidth',7,1),('jumping',1,1)]:g.put(who,f,v,n)
-        score=g.read('v_score',4);run()
-        assert g.read('v_score',4)==score+10,(who,'hit score')
-        assert g.get(sign,'obVelY',2)==0xFE0C and g.get(sign,'obVelX',2)>0
-        pops=[a for a in range(g.s['v_lvlobjspace']&65535,g.s['v_lvlobjend']&65535,g.s['object_size']) if g.get(a,'code')==g.s['Points']]
-        assert any(g.get(a,'points_parent',2)==g.s[who]&65535 for a in pops)
-        run(4);g.video.save(args.output/f'hit-{who}.png')
-        # Cooldown is real game time; keep the actor safely away afterward.
-        place(g,who,80,1412)
-        run(30);assert g.read('v_score',4)==score+10
-        # Exercise the screen-edge reflection with an actual moving sign.
-        g.put(sign,'obX',297,2);g.put(sign,'obVelX',0x100,2)
-        run();assert g.get(sign,'obVelX',2)==0xFF00
-        g.put(sign,'obX',23,2);g.put(sign,'obVelX',0xFF00,2)
-        run();assert g.get(sign,'obVelX',2)==0x100
-        finish(sign,'hit-'+who)
-        checks.append(who+': upward roll bounce, owned 100-point popup, cooldown, both screen edges and results')
+	# Actual upward player motion into a descending sign, once for each actor.
+	for who in actors:
+		sign=fixture();run(48)
+		assert g.get(sign,'obRoutine')==10
+		x=g.get(sign,'obX',2);y=g.get(sign,'obY',2)
+		for actor in actors:
+			place(g,actor,48,1452)
+		place(g,who,x-8,y+20)
+		for f,v,n in [('obVelY',0xFC00,2),('obStatus',6,1),('obAnim',2,1),('obHeight',14,1),('obWidth',7,1),('jumping',1,1)]:g.put(who,f,v,n)
+		score=g.read('v_score',4);run()
+		assert g.read('v_score',4)==score+10,(who,'hit score')
+		assert g.get(sign,'obVelY',2)==0xFE0C and g.get(sign,'obVelX',2)>0
+		pops=[a for a in range(g.s['v_lvlobjspace']&65535,g.s['v_lvlobjend']&65535,g.s['object_size']) if g.get(a,'code')==g.s['Points']]
+		assert any(g.get(a,'points_parent',2)==g.s[who]&65535 for a in pops)
+		run(4);g.video.save(args.output/f'hit-{who}.png')
+		# Cooldown is real game time; keep the actor safely away afterward.
+		place(g,who,80,1412)
+		run(30);assert g.read('v_score',4)==score+10
+		# Exercise the screen-edge reflection with an actual moving sign.
+		g.put(sign,'obX',297,2);g.put(sign,'obVelX',0x100,2)
+		run();assert g.get(sign,'obVelX',2)==0xFF00
+		g.put(sign,'obX',23,2);g.put(sign,'obVelX',0xFF00,2)
+		run();assert g.get(sign,'obVelX',2)==0x100
+		finish(sign,'hit-'+who)
+		checks.append(who+': upward roll bounce, owned 100-point popup, cooldown, both screen edges and results')
 
-    args.output.joinpath('report.json').write_text(json.dumps({'passed':True,'player':args.player,'pal':args.pal,'checks':checks,'controller_only_playthrough':False},indent=2)+'\n')
-    print(f'{len(checks)} full-frame signpost groups passed')
+	args.output.joinpath('report.json').write_text(json.dumps({'passed':True,'player':args.player,'pal':args.pal,'checks':checks,'controller_only_playthrough':False},indent=2)+'\n')
+	print(f'{len(checks)} full-frame signpost groups passed')
 
 if __name__=='__main__':main()

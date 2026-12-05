@@ -943,7 +943,7 @@ at `$4C5-$4DA` and does not run smoke uploads there. Act 1 uses Caterkiller;
 act 2 adds Kemusi. These lifetimes must remain exclusive.
 
 Both SMZ1 vents loop for the entire act, independently of player position and
-signpost loading. The signpost now overlays monitor art, not the smoke banks.
+signpost loading. The signpost and hidden awards overlay retired act-object art below the smoke banks.
 Act 2 still disables smoke uploads to protect Kemusi's resident art.
 
 ## Sources and regeneration

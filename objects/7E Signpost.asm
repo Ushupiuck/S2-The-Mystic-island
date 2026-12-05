@@ -43,12 +43,6 @@ Signpost:
 		cmpi.w	#224+(Map_Signpost_height+16)*2,d0
 		bhs.s	.return
 .stream:
-		tst.b	signpost_bonus_loaded(a0)
-		bne.s	.portrait
-		bsr.w	Signpost_LoadBonusArt
-		bcs.s	.portrait
-		st	signpost_bonus_loaded(a0)
-.portrait:
 		moveq	#0,d0
 		move.b	obFrame(a0),d0
 		lea	(DPLC_Signpost).l,a2
@@ -57,13 +51,11 @@ Signpost:
 		move.l	#Art_Signpost,d6
 		jsr	(Load_DynamicPLC).l
 		bcs.s	.return
-		st	(Signpost_ArtActive).w	; claim the monitor bank for this finish
 		jmp	(DisplaySprite).l
 .return:
 		rts
 
 signpost_loaded = objoff_3A	; byte: DPLC cache
-signpost_bonus_loaded = objoff_3B	; byte: finish-award preload acknowledged
 signpost_hit_delay = objoff_30	; byte: shared 32-update hit cooldown
 signpost_previous_x = objoff_3C	; word: detect a crossing that skips the 32px window
 Signpost_LaunchSpeed = $800	; 8px/update, above ordinary running speed
@@ -74,19 +66,10 @@ Signpost_Ani_TailsSpin1 = 7
 Signpost_Ani_TailsSpin2 = 8
 ; ===========================================================================
 
-; Only these authored acts have hidden finish awards. Obj7D also requests
-; its art when collected, so an early/custom award never depends on a sign.
-Signpost_LoadBonusArt:
-		move.w	(Current_ZoneAndAct).w,d0
-		cmpi.w	#(id_GHZ<<8)+1,d0
-		bls.w	HiddenBonus_LoadArt
-		cmpi.w	#id_SMZ<<8,d0
-		beq.w	HiddenBonus_LoadArt
-		andi.b	#$FE,ccr
-		rts
-
 ; loc_EFD6:
 Signpost_Init:
+		moveq	#plcid_Signpost,d0
+		jsr	(LoadPLC).l		; one finish PLC; the next act replaces its art
 		st	signpost_loaded(a0)
 		addq.b	#2,obRoutine(a0)
 		move.l	#Map_Signpost,obMap(a0)

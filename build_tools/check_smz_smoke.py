@@ -16,11 +16,10 @@ def native_checks(args):
 	art = s['Art_SMZSmoke']
 	expected = [(art+0x54*32, 192)] + [(art+i*384, 192) for i in range(7)]
 
-	def run(x, y, claimed, act=0):
+	def run(x, y, act=0):
 		n.write('Current_ZoneAndAct', 0x800+act, 2)
 		n.put('v_player', 'obX', x, 2)
 		n.put('v_player', 'obY', y, 2)
-		n.write('Signpost_ArtActive', claimed)
 		n.write('Anim_Counters', 0, 4)
 		n.cpu.mem_write((s['Anim_Counters']+4)&0xFFFFFF, bytes([0xA5])*12)
 		n.uploads.clear()
@@ -30,7 +29,7 @@ def native_checks(args):
 		assert bytes(n.cpu.mem_read((s['Anim_Counters']+4)&0xFFFFFF, 12)) == bytes([0xA5])*12
 		return list(n.uploads), n.read('Anim_Counters', 4)
 
-	baseline = run(0x100, 0x500, 0)
+	baseline = run(0x100, 0x500)
 	for bank in banks:
 		uploads = [(src, size) for src, dst, size in baseline[0] if dst&65535 == bank]
 		assert len(uploads) >= 16
@@ -38,11 +37,9 @@ def native_checks(args):
 	cases = ((0x1E07,0x34C), (0x1E08,0x34D), (0x1E08,0x34C),
 		(0x2200,0x100), (0x2200,0x500), (0x2200,0xFFFF))
 	for x, y in cases:
-		for claimed in (0,255):
-			assert run(x,y,claimed) == baseline, (x,y,claimed)
-	for claimed in (0,255):
-		assert run(0x2200,0x100,claimed,1) == ([],0), 'Act 2 must not upload smoke'
-	return dict(position_and_ownership_cases=len(cases)*2, act2_cases=2)
+		assert run(x,y) == baseline, (x,y)
+	assert run(0x2200,0x100,1) == ([],0), 'Act 2 must not upload smoke'
+	return dict(position_cases=len(cases), act2_cases=1)
 
 
 def game_checks(args):
@@ -79,11 +76,11 @@ def game_checks(args):
 		# its placement marked loaded. The three cases choose their own post.
 		g.run(16)
 		isolate(g)
-		g.write('Signpost_ArtActive', 0)
 		if sign:
-			spawn(g,'Signpost',g.read('Camera_X_pos',2)+240,g.read('Camera_Y_pos',2)+128,4)
+			post = spawn(g,'Signpost',g.read('Camera_X_pos',2)+240,g.read('Camera_Y_pos',2)+128,4)
 		g.run(12)
-		assert bool(g.read('Signpost_ArtActive')) == sign
+		if sign:
+			assert g.get(post, 'signpost_loaded') != 255
 		overlay = tiles(s['ArtTile_Signpost'],26)
 		seen = [set(),set()]
 		for _ in range(600):

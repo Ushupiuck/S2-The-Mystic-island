@@ -129,8 +129,8 @@ def main():
 					(symbols['ArtTile_Points_2'] * 32, (symbols['ArtTile_Points_2'] + 2) * 32)]
 	assert points_banks == [(0xF780, 0xF7C0), (0xF7C0, 0xF800)]
 	assert symbols['ArtTile_HUD_Numbers'] + 14 == symbols['ArtTile_HUD_End']
-	assert symbols['ArtTile_Signpost'] == symbols['ArtTile_Monitor']
-	assert symbols['ArtTile_Signpost'] + 26 <= symbols['ArtTile_Monitor_Free']
+	assert symbols['ArtTile_Signpost'] == symbols['ArtTile_Hidden_Points']-26
+	assert symbols['ArtTile_Signpost'] + 26 <= symbols['ArtTile_Hidden_Points']
 	assert symbols['ArtTile_HUD_Debug_Numbers'] + 16 == symbols['ArtTile_HUD_Time']
 	assert struct.unpack_from('>H', rom, symbols['Nem_HUD'])[0] & 0x7FFF == 10, 'HUD must load only its ten label letters'
 	assert (ROOT/'art/uncompressed/HUD Numbers.bin').stat().st_size == 11*32
@@ -142,27 +142,26 @@ def main():
 	assert 'Art_SSResultsRing' not in symbols
 	assert points_banks[-1][1] == symbols['VRAM_Sprite_Attribute_Table']
 
-	# Hidden awards have separate approach PLCs; no act-entry list preloads them.
+	# One finish PLC and one destination in every act; startup never loads it.
 	bonus_tiles = struct.unpack_from('>H', rom, symbols['Kospm_Bonus'])[0] // 32
-	for plc, bank, end in (('THZ1', 'GHZ', 'ArtTile_GHZ_Edge_Wall'),
-			('THZ2', 'GHZ', 'ArtTile_GHZ_Edge_Wall'), ('SMZ1', 'SMZ', 'ArtTile_SMZ_Atlas')):
-		first = symbols[f'ArtTile_{bank}_Hidden_Points']
-		assert first + bonus_tiles <= symbols[end]
+	first = symbols['ArtTile_Hidden_Points']
+	assert first == 0x4A9 and first+bonus_tiles == 0x4C5
+	for plc in ('THZ1', 'THZ2', 'SMZ1'):
 		list_start = symbols[f'PLCKosM_{plc}']
-		count = struct.unpack_from('>h', rom, list_start)[0] + 1
+		count = struct.unpack_from('>h', rom, list_start)[0]+1
 		entries = struct.iter_unpack('>IH', rom[list_start+2:list_start+2+count*6])
-		assert (symbols['Kospm_Bonus'], first*32) not in entries, plc
-		base = symbols[f'PLC_HiddenBonus{bank}']
-		assert struct.unpack_from('>h', rom, base)[0] == 0
-		source, low, high = plc_span(rom, base+2, {symbols['Kospm_Bonus']})
-		assert (source, low, high) == (symbols['Kospm_Bonus'], first*32, (first+bonus_tiles)*32)
+		assert all(source != symbols['Kospm_Bonus'] for source, _ in entries), plc
+	base = symbols['PLCKosM_Signpost']
+	assert struct.unpack_from('>h', rom, base)[0] == 0
+	source, low, high = plc_span(rom, base+2, {symbols['Kospm_Bonus']})
+	assert (source, low, high) == (symbols['Kospm_Bonus'], first*32, (first+bonus_tiles)*32)
 	signpost_table = symbols['DPLC_Signpost']
 	for frame in range(symbols['Map_Signpost_frames']):
 		start = signpost_table + struct.unpack_from('>h', rom, signpost_table + frame * 2)[0]
 		runs = struct.unpack_from('>H', rom, start)[0]
 		loaded = sum((struct.unpack_from('>H', rom, start + 2 + run * 2)[0] >> 12) + 1
 					 for run in range(runs))
-		assert symbols['ArtTile_Signpost'] + loaded <= symbols['ArtTile_Monitor_Free']
+		assert symbols['ArtTile_Signpost'] + loaded <= symbols['ArtTile_Hidden_Points']
 	for row in frames(rom, symbols['Map_Obj7D'], symbols['Map_Obj7D_frames']):
 		for _, size, tile, _ in row:
 			assert (tile & 0x7FF) + ((size >> 2) + 1) * ((size & 3) + 1) <= bonus_tiles
@@ -335,7 +334,7 @@ def main():
 	print(f'{len(points_frames) - 1} points values fit both two-tile banks; hidden-frame and HUD/plane/PLC boundaries pass.')
 	print('Explosion/fiery and all six animal PLC pairs fit the reordered $B040-$BFFF group.')
 	print('Life-monitor icon, 56 resident bubble tiles and both streamed splash/countdown banks pass.')
-	print('Hidden bonuses fit their act banks; the end sign overlays the monitor body/content bank.')
+	print('Signpost and common hidden-award buffers fit below SMZ smoke, clear of shared art.')
 	if args.skdisasm:
 		print('All three Tails art files match the palette-remapped S&K source pixels.')
 

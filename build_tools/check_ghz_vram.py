@@ -70,13 +70,13 @@ def main():
 	common = sum((cues(label) for label in ('PLC_Main2', 'PLC_Explode',
 										  'PLC_GHZAnimals')), [])
 	# The one resident atlas has no inter-orientation padding. Its support is
-	# shared by all diagonal poses and immediately precedes the spike bank.
+	# shared by all diagonal poses; straight springs follow the diagonal bank.
 	expected = {
 		'ArtTile_Springs': 0x4DD,
-		'ArtTile_Spring_Vertical': 0x4DD,
-		'ArtTile_Spring_Horizontal': 0x4E9,
-		'ArtTile_Spring_Diagonal': 0x4F5,
-		'ArtTile_Spring_Support': 0x507,
+		'ArtTile_Spring_Vertical': 0x4F3,
+		'ArtTile_Spring_Horizontal': 0x4FF,
+		'ArtTile_Spring_Diagonal': 0x4DD,
+		'ArtTile_Spring_Support': 0x4EF,
 		'ArtTile_Springs_End': 0x50B,
 		'ArtTile_Spikes': 0x50B,
 		'ArtTile_Monitor': 0x529,
@@ -103,7 +103,7 @@ def main():
 	for row in frames(rom, symbols['Map_Newtron']):
 		for _, size, tile, _ in row:
 			assert (tile & 0x7FF) + ((size >> 2) + 1) * ((size & 3) + 1) <= newtron_tiles
-	assert symbols['ArtTile_GHZ_Hidden_Points'] + 28 == symbols['ArtTile_GHZ_Edge_Wall']
+	assert symbols['ArtTile_Hidden_Points'] + 28 == symbols['ArtTile_SMZ_Smoke1']
 	assert symbols['ArtTile_GHZ_Edge_Wall'] + 8 <= symbols['ArtTile_Springs']
 
 	assert struct.unpack_from('>H', rom, symbols['Nem_VSpikes'])[0] & 0x7FFF == 16

@@ -486,10 +486,10 @@ is not a source of free level VRAM.
 | Bytes, end exclusive | Tile base | Use |
 | --- | --- | --- |
 | `$0020-$0220` | `$001` | Streamed water surface: 16 tiles immediately after transparent tile zero |
-| `$9BA0-$9D20` | `$4DD` | Vertical springs, 12 tiles |
-| `$9D20-$9EA0` | `$4E9` | Horizontal springs, 12 tiles |
-| `$9EA0-$A0E0` | `$4F5` | Diagonal springs, 18 tiles |
-| `$A0E0-$A160` | `$507` | Shared static spring support, four tiles |
+| `$9BA0-$9DE0` | `$4DD` | Diagonal springs, 18 tiles |
+| `$9DE0-$9E60` | `$4EF` | Shared static spring support, four tiles |
+| `$9E60-$9FE0` | `$4F3` | Vertical springs, 12 tiles |
+| `$9FE0-$A160` | `$4FF` | Horizontal springs, 12 tiles |
 | `$A160-$A360` | `$50B` | Floor/side spikes, 16 tiles |
 | `$A360-$A520` | `$51B` | EHZ/HTZ launcher housing, 14 tiles; reusable in acts without that PLC |
 | `$A520-$A820` | `$529` | Resident intact/broken monitor bodies, 24 tiles; end sign overlays these plus the first two content tiles |
@@ -514,15 +514,17 @@ is not a source of free level VRAM.
 | `$FA80-$FC00` | `$7D4` | Life art |
 | `$FC00-$FE00`, `$FE00-$10000` | `$7E0`, `$7F0` | Primary/companion dust, splash or countdown |
 
-Hidden finish awards use `$4B2-$4CD` (`$9640-$99C0`) in GHZ1/2 and
-`$29D-$2B8` (`$53A0-$5720`) in SMZ1. These 28 tiles are empty after a diagnostic
-entry clear and are requested on signpost approach or an early award collection,
-not by the act's startup module list. `PLC_HiddenBonusGHZ` and
-`PLC_HiddenBonusSMZ` load the same `Kospm_Bonus` source into those two destinations;
-its editable master remains `art/uncompressed/Hidden bonus.unc`. Runtime
-[readiness and retry](Objects.md#hidden-finish-awards) protect the first popup.
-The allocation image marks the selected act's bank as conditional even while it
-is empty; reusing it earlier requires retiring that use before the approach load.
+The signpost's 26-tile frame buffer uses `$48F-$4A8`; hidden finish awards
+follow at `$4A9-$4C4` (`$9520-$98A0`, end exclusive). These are finish-phase
+overlays of retired act-object art, not extra resident banks. The sign constructor
+queues `PLCKosM_Signpost` once in every act, loading the same 28-tile
+`Kospm_Bonus` archive at the common destination. No startup list loads it and
+no global readiness flag or popup loader is needed. The editable master remains
+`art/uncompressed/Hidden bonus.unc`. SMZ's smoke begins immediately after the
+bonus bank at `$4C5`; its junction/wheel art must be retired before the finish
+load. Earlier/custom awards need their invoking event to load the finish PLC.
+The allocation image marks these ranges as conditional overlays even when they
+still contain earlier act art.
 
 `$551-$562` and `$6E6-$6FF` reclaim 18 and 26 tiles respectively during
 ordinary play: 44 tiles / 1,408 bytes. The monitor gap is overwritten by boss,
@@ -934,18 +936,16 @@ project's existing bonus table. The counter holds 10,000 ten-point units;
 its fifth streamed digit plus the resident trailing zero display all six
 figures. The ordinary tally awards the full amount, including score lives.
 `build_signpost_art.py` owns the streamed signpost and delegates monitor
-generation to `build_monitor_art.py`. The signpost begins streaming as it
-approaches the visible viewport. The finish trigger locks the camera at the
-crossing. Its frame uses `$529-$542`, starting at `ArtTile_Monitor` and fitting inside
-the 40-tile monitor body/icon allocation. The first successful frame upload sets
-`Signpost_ArtActive`, preventing monitor icon uploads and suppressing monitor
-mapping draws (including draws queued earlier in that pass). Monitor rewards
-continue to update. SMZ1's smoke vents loop independently of this overlay. Normal level loading clears ownership before loading the new
-act's monitor bodies. As with the previous end overlay, retreating after the
-sign has claimed the bank does not restore its former artwork until level load.
-Hidden bonuses are resident in the act PLCs at `$4B2-$4CD` in GHZ1/2 and
-`$29D-$2B8` in SMZ1. The GHZ edge-wall tiles sit at `$4CE-$4D5`. The end overlay no longer
-intersects either GHZ hidden bonuses or edge-wall tiles.
+generation to `build_monitor_art.py`. Its 26-tile buffer uses `$48F-$4A8`,
+immediately before the common hidden-award bank at `$4A9-$4C4`. The sign's
+constructor queues the ordinary finish PLC once on approach; animation frames
+still use raw DPLCs. The giant ring similarly retains its existing raw frame
+streamer at `$400-$43F`. Their full atlases are not resident PLC requests.
+All three finish banks coexist with SMZ smoke, springs, monitors and HUD art.
+There is no global sign-art ownership flag or monitor suppression in the
+renderer. The finish trigger locks the camera at the crossing. Retreat does
+not restore the retired act-object art; the next level's normal PLCs replace
+it. GHZ edge walls at `$4CE-$4D5` remain outside these finish buffers.
 HUD score uses ten-point units, with maximum display 9,999,990.
 
 Signpost frame `$06` uses Mecha Sonic's original head and upper body in skdisasm
@@ -1117,12 +1117,12 @@ offscreen pieces before they consume SAT entries. The mappings themselves remain
 Springs retain S3&K mechanisms/geometry, with Sonic CD straight caps from
 scddisasm `f8cf3f0af7bf419d18182ba98554f09307ad3cc6` (normal spring tiles 0–3
 and 18–21). Both colors share the cap tiles, selecting a palette per piece.
-The editable `art/uncompressed/Springs.unc` is one contiguous atlas: 12 vertical,
-12 horizontal and 18 diagonal tiles, then four static support tiles.
+The editable `art/uncompressed/Springs.unc` is one contiguous atlas: 18 diagonal
+tiles and four static support tiles, then 12 vertical and 12 horizontal tiles.
 `build_spring_art.py` packs it as `Springs.nem`; all act PLCs load that single
 archive at `ArtTile_Springs`. Runtime objects, Debug and SonLVL use the same
 base, with orientation offsets in the existing mapping family. Spikes start
-immediately after the support. Monitors keep their existing `$529` base.
+immediately after the horizontal springs. Monitors keep their existing `$529` base.
 All three cap shapes use the shared red/yellow ramp `D-F` with white at `6`:
 `D` is brightest, `E` is the middle shade and `F` is darkest. Gray `7-9` belongs
 to their metal mechanisms. The diagonal face now maps both original S3&K orange highlights to bright `D`;
