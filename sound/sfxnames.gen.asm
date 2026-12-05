@@ -87,6 +87,13 @@ SndNames:	offsetTable
 	offsetTableEntry.w	SndNam_Thump
 	offsetTableEntry.w	SndNam_BossLaser
 	offsetTableEntry.w	SndNam_SmallBumpers
+	offsetTableEntry.w	SndNam_FireShield
+	offsetTableEntry.w	SndNam_BubbleShield
+	offsetTableEntry.w	SndNam_LightningShield
+	offsetTableEntry.w	SndNam_InstaAttack
+	offsetTableEntry.w	SndNam_FireAttack
+	offsetTableEntry.w	SndNam_BubbleAttack
+	offsetTableEntry.w	SndNam_LightningAttack
 
 SndNam_Jump:	songtext	"JUMP"
 SndNam_Checkpoint:	songtext	"CHECKPOINT"
@@ -176,4 +183,11 @@ SndNam_MechaSpark:	songtext	"MECHA SONIC SPARK"
 SndNam_Thump:	songtext	"MECHA SONIC BOUNCE"
 SndNam_BossLaser:	songtext	"BOSS LASER"
 SndNam_SmallBumpers:	songtext	"SMALL BUMPERS"
+SndNam_FireShield:	songtext	"FIRE SHIELD"
+SndNam_BubbleShield:	songtext	"BUBBLE SHIELD"
+SndNam_LightningShield:	songtext	"LIGHTNING SHIELD"
+SndNam_InstaAttack:	songtext	"INSTA-SHIELD ATTACK"
+SndNam_FireAttack:	songtext	"FIRE SHIELD ATTACK"
+SndNam_BubbleAttack:	songtext	"BUBBLE SHIELD ATTACK"
+SndNam_LightningAttack:	songtext	"LIGHTNING SHIELD ATTACK"
 	even

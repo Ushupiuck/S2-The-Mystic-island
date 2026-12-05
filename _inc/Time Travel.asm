@@ -130,6 +130,8 @@ TimeWarp_SaveRings:
 .loop:
 		cmpi.w	#-1,2(a1)
 		beq.s	.return
+		cmpi.w	#RingStatus_Attracted,(a1)
+		beq.s	.next			; only awarded rings survive an era/stage overlay
 		tst.w	(a1)
 		beq.s	.next
 		move.w	d1,d0

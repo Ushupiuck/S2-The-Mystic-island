@@ -25,6 +25,12 @@ LostRing_Collect:
 		bclr	#obRender.static_mappings,obRender(a0)
 		move.w	#make_art_tile(ArtTile_Ring,0,0),obGfx(a0)
 Ring_Collect:
+		move.w	attracted_ring_record(a0),d0
+		beq.s	.ready
+		movea.w	d0,a2
+		move.w	#-1,(a2)			; reservation becomes permanent consumption
+		clr.w	attracted_ring_record(a0)
+.ready:
 		move.l	#Ring_Sparkle,code(a0)
 		clr.b	obColType(a0)
 		move.w	#$80,obPriority(a0)
@@ -115,6 +121,7 @@ LostRings:
 ; a1 = cleared child SST. Reused by the goddess emitter; no reward/timer reset
 ; affects any other ring. Packed stores cover only contiguous NPC fields.
 LostRing_Init:
+		clr.w	attracted_ring_record(a1)
 		move.l	#LostRing_Move,code(a1)
 		move.l	#($24<<24)|(Map_Ring_height<<8)|sprite_bound(8,Map_Ring_width),obRender(a1)
 		move.l	#($180<<16)|make_art_tile(ArtTile_RingLoss,0,0),obPriority(a1)
@@ -162,13 +169,13 @@ LostRing_Move:
 		neg.w	obVelY(a0)
 .lifetime:
 		subq.b	#1,obDelayAni(a0)
-		jeq	DeleteObject
+		jeq	AttractedRing_Delete
 		tst.w	(v_limittop2).w
 		bmi.s	.blink
 		move.w	(Camera_Max_Y_pos).w,d0
 		addi.w	#224,d0
 		cmp.w	obY(a0),d0
-		jcs	DeleteObject
+		jcs	AttractedRing_Delete
 .blink:
 		btst	#0,obDelayAni(a0)
 		beq.s	.display
@@ -316,3 +323,85 @@ LostRing_Velocities:
 		dc.w	$011C,$01A8
 		dc.w	$FF9E,$01F6
 		dc.w	$0062,$01F6
+
+; ---------------------------------------------------------------------------
+; S3&K lightning attraction. The record is a ring-table pointer, never an object
+; placement handle. RingStatus_Attracted reserves it until collection, release
+; on unload, or stage suspension. Both actors independently own their magnets.
+attracted_ring_record = objoff_44
+AttractedRing:
+		move.l	#AttractedRing_Move,code(a0)
+		move.l	#Map_Ring,obMap(a0)
+		move.w	#make_art_tile(ArtTile_Ring,0,0),obGfx(a0)
+		move.b	#4,obRender(a0)
+		move.w	#$100,obPriority(a0)
+		move.b	#8,obActWid(a0)
+		move.b	#Map_Ring_height,height_pixels(a0)
+		move.b	#$47,obColType(a0)
+		move.w	#$0808,obHeight(a0)
+AttractedRing_Move:
+		movea.w	obParent(a0),a2
+		tst.l	code(a2)
+		beq.s	.fall
+		cmpi.b	#4,obRoutine(a2)
+		bhs.s	.fall
+		move.b	obStatusSecondary(a2),d0
+		andi.b	#$21,d0
+		cmpi.b	#$21,d0
+		bne.s	.fall
+		move.w	obX(a2),d0
+		sub.w	obX(a0),d0
+		lea	obVelX(a0),a1
+		bsr.w	AttractedRing_Accelerate
+		move.w	obY(a2),d0
+		sub.w	obY(a0),d0
+		andi.w	#Level_YWrapMask,d0
+		cmpi.w	#(Level_YWrapMask+1)/2,d0
+		blo.s	.y
+		subi.w	#Level_YWrapMask+1,d0
+.y:
+		lea	obVelY(a0),a1
+		bsr.w	AttractedRing_Accelerate
+		jsr	(ObjectMove).l
+		andi.w	#Level_YWrapMask,obY(a0)
+		out_of_range2	AttractedRing_Delete
+		jmp	(DisplaySprite).l
+.fall:
+		move.w	attracted_ring_record(a0),-(sp)
+		move.w	obVelX(a0),-(sp)
+		move.w	obVelY(a0),-(sp)
+		movea.l	a0,a1
+		bsr.w	LostRing_Init
+		move.w	(sp)+,obVelY(a0)
+		move.w	(sp)+,obVelX(a0)
+		move.w	(sp)+,attracted_ring_record(a0)
+		bra.w	LostRing_Move
+AttractedRing_Accelerate:
+		move.w	#$30,d1
+		tst.w	d0
+		bpl.s	.right
+		neg.w	d1
+		tst.w	(a1)
+		bmi.s	.apply
+		lsl.w	#2,d1
+		bra.s	.apply
+.right:
+		tst.w	(a1)
+		bpl.s	.apply
+		lsl.w	#2,d1
+.apply:
+		add.w	d1,(a1)
+		rts
+
+AttractedRing_Delete:
+		bsr.s	AttractedRing_Release
+		jmp	(DeleteObject).l
+; The stage suspender also uses this for in-flight magnets or their lost-ring
+; fallback. Collected sparkles have already cleared the pointer and stay spent.
+AttractedRing_Release:
+		move.w	attracted_ring_record(a0),d0
+		beq.s	.return
+		movea.w	d0,a2
+		clr.w	(a2)
+		clr.w	attracted_ring_record(a0)
+.return:	rts

@@ -47,6 +47,8 @@ An empty SST is represented separately by a zero code pointer.
 | `$12` | Monitor, shell and reward |
 | `$14` | Springs |
 | `$15` | Spikes |
+| `$38` | Blue and elemental shields / Insta-Shield |
+| `$54` | Typed invisible hurt region |
 | `$C0` / `$C1` | S1 fireball / visible launcher |
 
 The old contents ID `$13` is empty along with `$26/$29/$41/$36`. The CPZ
@@ -296,6 +298,34 @@ The visible entry checks unload before moving its spot. Its orbit radius on
 each axis is `max(0, capture_radius / 2 - 12)`, preserving the original 24/16-pixel
 orbits for 144/112-pixel controllers. Bounded signed-word sine products retain
 the original negative rounding.
+
+## Invisible walls and hurt regions
+
+`objects/Common/54 & AC Invisible Blocks.asm` shares low-byte geometry and the
+Debug mapping between two families. `$AC` remains a harmless solid wall. `$54`
+is a pass-through hurt region, restoring the role of the older S1/S2 lava tag
+with independently configurable dimensions rather than two/three preset sizes.
+
+The full subtype is `TTSS`: `TT` is a byte, and `SS` holds the existing invisible
+wall's width/height nibbles. Full width is `((SS >> 4) + 1) * 16`; height is
+`((SS & $F) + 1) * 16`. Each spans 16-256 pixels, centered on the placement.
+
+| TT | Damage kind | Matching shield |
+| --- | --- | --- |
+| `$00` | Legacy | None: every shield absorbs/pops |
+| `$01` | Water | Bubble |
+| `$02` | Fire | Fire |
+| `$03` | Thunder | Lightning |
+| `$04-$FF` | Reserved, legacy fallback | None |
+
+Matching immunity requires the actor's active-shield bit as well as the type
+bit. Every other shield absorbs the ordinary hit; without one, normal ring
+loss/death applies. Each live actor is checked independently, using ordinary
+miniature/duck touch bounds, damage flashing, invincibility and Insta-Shield
+protection. Hurt/dead, absent or negatively locked actors are skipped. Debug
+suppresses damage and displays the shared outline/icon. No solid physics or
+collision-table size ID is attached to the region. GHZ4 Debug includes all four
+32x32 presets; SonLVL exposes the full word and reserved-byte round trips.
 
 ## Shared checkpoint and time poles
 
@@ -1091,7 +1121,7 @@ Other packed layouts require their own audit when changing fields:
 | Owner | Private layout |
 | --- | --- |
 | Separate tail | Art cache `$38`, parent word `$42-$43`; remembered code/approach fields above |
-| Shield | Parent word `$42-$43`, disjoint from bank caches |
+| Shield | Kind `$30`, flash timer `$31`, descriptor/source longs `$38-$3F`, parent word `$42-$43`, disjoint from bank/popup caches |
 | Caterkiller | Trail `$30-$3B`, packed parent long `$3C-$3F`, inertia `$40-$41`, distance `$42-$43` |
 | `$78` staircase | Timer `$30-$31`, slot/touch `$32-$33`, origins `$34-$37`, four offset words `$38-$3F`, parent `$40-$43`, four reciprocal member words `$44-$4B` |
 | GHZ ship | Saved flash color `$2E-$2F`, weapon-ready byte `$30`, breakup clock `$31`, base X/Y longs `$34/$3C`, timer `$40-$41`, flash/bob bytes `$42/$43` |
@@ -1626,7 +1656,7 @@ its twelve-byte spawn reply remains unchanged.
 | 1–16 | Momentary button | Channel 0–15 |
 | 17–20 | Two adjacent upright springs, centres 32 pixels apart | Independent left/right red or yellow: RR, RY, YR, YY |
 | 21 | S1 three-spike upward row | Ordinary spike damage/immunity |
-| 22–31 | Monitor | Contents 0–9; elemental-shield types remain reserved |
+| 22–31 | Monitor | Contents 0–9, including all three elemental shields |
 | 32–63 | Reserved, no runtime payload | Preserved on editor round trips |
 
 The body positions children relative to its physical top, carries either child

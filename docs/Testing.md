@@ -235,7 +235,7 @@ DMA refusal. Add `--core`, `--system-directory` and optionally `--pal` in a
 GHZ1 monitor, defeat an authored Buzz Bomber through player touch, collect a
 real layout ring, and activate the authored checkpoint,
 verify all three star poses in VRAM and four linked SAT entries, enter the S1
-stage, then exercise its actual exit/results/reload path. They verify both player
+stage with its carried shield, then exercise its actual exit/results/reload path. They verify both player
 selections, Present/Bad Future, retained consumed states, timer/rings/switches and
 player effects, then a death/restart which restores that monitor, enemy and ring. Native cases
 also distinguish live owner handles, retired loaded bits, lingering explosions
@@ -277,6 +277,51 @@ PLCs entering reclaimed banks; common spring pixels are compared to their source
 to ensure the snapshot finished loading. This is an allocation reference, not a
 proof that a visually empty bank is unused. [Sprites and VRAM](Sprites-and-VRAM.md#shared-level-allocations)
 owns the shared bank lifetimes and overlay limits.
+
+## Elemental shields and typed hurt regions
+
+Build first. `python build_tools/check_invisible_hazards.py --output test-results/hazards.json` runs all 256 sizes, four damage types, reserved
+high-byte fallback, both actors' shield matrix, edges, invincibility/flashing,
+Debug suppression, complete shield loss and checkpoint snapshot restoration.
+The unchanged `$AC` wall remains harmless. Add the ordinary `--core`,
+`--system-directory` and optional `--pal` arguments in a separate process for
+GHZ4 contact/DMA/render fixtures. Elemental status injection isolates region
+semantics; pickup and abilities have their own check below.
+
+`python build_tools/check_elemental_shields.py --output test-results/shields.json`
+executes the 200-case pickup-sharing matrix, all shield animation ticks and
+source/bank bounds, one-use abilities in both directions, finite Insta-Shield
+reach/immunity, terrain/object-top bubble rebound, both actors' breathing,
+water-flash restoration including replacement, tagged projectile filtering,
+queue refusal, bank migration and magnetic ring consumption/release/full pools.
+Its native hardware boundaries are sound/DMA; actual instructions execute.
+It also compares the stage atlas to the shared palette conversion and projects
+magnetic positions through all 256 angles against the grid's sine table.
+Stage actions cover 2,560 exact input/vector cases across all angles, shield
+kinds and facings; 256 actual wall-probe bubble contacts cover all four normals.
+
+Add `--core PATH --system-directory PATH [--pal]` in a **separate process**
+for real monitor rewards, jump-button abilities, mixed shields, original fire
+and bubble overflow poses, asymmetric invincibility expiry, stable VRAM bytes
+and one-time layout-ring collection. Positions and some animation clocks are
+fixtures. These are focused scenes, not complete controller-only playthroughs.
+Internal captures must be inspected before reporting visual validation.
+
+`check_starpost_bonus.py`'s core cases carry blue/fire/lightning/bubble into the
+actual rotating stage and back, across both character selections and eras.
+They check the stage's private-palette DMA and live shield state, attract three
+real grid rings while the board rotates, verify single awards, exercise real
+second button presses at all four cardinal orientations and bubble rebound
+against floor/ceiling/side walls, then verify
+saved level effects/progress after exit and consumption reset after death.
+`check_player_effects.py` retains blue/invincibility/ring regressions;
+`check_tunnel_shields.py` verifies the direct shield update at the final owner
+position. `import_elemental_shields.py --source PATH --check` includes exact
+pixel comparisons for compacted poses and reproducible palette imports.
+Audio validation can exercise the appended shield SFX through
+`check_sound_playback.py --songs ShieldOnly --effects` with its usual core/BIOS
+arguments; the placeholder song filter skips music and checks all SFX for
+non-silent PCM. No driver/tool ABI change is needed for these new sources.
 
 ## Terrain and independent planes
 
@@ -528,7 +573,7 @@ its subtype/VRAM tables here.
 | Top-only platforms | `check_smz_vanishing.py` | Rise/side pass-through, landing/ride height, disappearing support and adjacent-platform transfers for Sonic, primary Tails and sidekick Tails. Both slot orders/directions and rolling radii; shared flat/alternate/sloped support entries. `--core` checks actual foot and camera Y through the seam; repeat with `--pal`. |
 | Companion | `check_companion_followup.py`, `check_companion_hpz.py`, `check_companion_sbz.py` | Ledges/bridges/collapse, manual takeover, real HPZ routes, SMZ carrier transfer/captured catch-up; see fixture limits below |
 | Carrying Sonic | `check_tails_carry.py` | Real electrocuter hurt/death, carried-player release/landing, independent MMZ paths, movement locks `$01/$03/$81` and resumed gravity; `--probe` records old failures |
-| Shields, stars and water | `check_player_effects.py`, `check_water_effects.py`, `check_shared_followup.py` | Exact RAM/VRAM sources, regular/lost-ring frames, effect transitions, splashes/countdown cleanup, water DMA sharing/retry/pause, disc, one-way spring and trapdoor contacts, plus carrier/tail alignment |
+| Shields, stars and water | `check_elemental_shields.py`, `check_invisible_hazards.py`, `check_player_effects.py`, `check_water_effects.py`, `check_shared_followup.py` | Exact RAM/VRAM sources, regular/lost-ring frames, effect transitions, splashes/countdown cleanup, water DMA sharing/retry/pause, disc, one-way spring and trapdoor contacts, plus carrier/tail alignment |
 | Late effect positions | `check_tunnel_shields.py` | Shared automatic-path math across nine speeds/all signs and both actors; `--previous-rom/--previous-listing` compares all eight full routes, staggered entry and death cancellation. Exactly one update for all 113 slots, final-owner shields/stars and live SMZ2 tunnels; `--stars`, `--player 2`, `--tunnel 2` (horizontal route; default crosses Y wrap) |
 | Lifetime and giant ring | `check_object_lifetimes.py`, `check_giant_ring_entry.py` | Unload/delete, capsule terminal and collapsing-ledge cleanup, complete conveyor groups and actual giant-ring contact through the last flash frame |
 | Debug unlock and pause | `check_debug_cheat.py` | Native title/sound sequences and optional real button entry; both players, hold/step/resume, A/Start exit and unlock persistence; selectable VRAM CLEAR with Left/Right, selection highlight, ignored playback buttons and the actual status row, level/title/menu persistence, patterned VRAM surviving EHZ2-to-EHZ1 and rotating-stage entry when off and clearing when on, resident HUD/sparkle pixels restored on level reload, plus console-reset ON defaults |

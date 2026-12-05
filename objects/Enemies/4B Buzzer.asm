@@ -196,6 +196,7 @@ Obj4B_ShootProjectile:
 		move.w	#make_art_tile(ArtTile_Buzzer,0,0),obGfx(a1)
 		move.w	#$200,obPriority(a1)
 		move.b	#$98,obColType(a1)
+		move.b	#8,shield_reaction(a1)
 		move.b	#sprite_bound($10,Map_Buzzer_width),obActWid(a1)
 		move.b	obStatus(a0),obStatus(a1)
 		move.b	obRender(a0),obRender(a1)

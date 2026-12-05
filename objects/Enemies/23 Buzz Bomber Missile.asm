@@ -24,6 +24,7 @@ Obj23_Init:
 		move.b	#Map_obj23_height,height_pixels(a0)
 		move.w	#make_art_tile(ArtTile_Buzz_Bomber,1,0),obGfx(a0)
 		move.b	#4,obRender(a0)
+		move.b	#8,shield_reaction(a0)
 		move.w	#$180,obPriority(a0)
 		move.b	#sprite_bound(8,Map_obj23_width),obActWid(a0)
 		andi.b	#3,obStatus(a0)
@@ -47,7 +48,11 @@ Obj23_Animate:
 ; ===========================================================================
 ; loc_A5EC:
 Obj23_Move:
+		btst	#7,shield_reaction(a0)
+		bne.s	.active
+		bset	#7,shield_reaction(a0)
 		move.b	#$87,obColType(a0)
+.active:
 		move.b	#1,obAnim(a0)
 		bsr.w	ObjectMove
 		lea	Ani_obj23(pc),a1

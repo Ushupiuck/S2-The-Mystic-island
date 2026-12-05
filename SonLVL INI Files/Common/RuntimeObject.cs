@@ -345,6 +345,9 @@ namespace MysticIsland.ObjectDefinitions
 				case "Teleporter":
 					routes = ReadWordTable("../objects/Scrap Madness/AB Teleporter.asm", "SMZ_PipeData");
 					Bits("Route", 0, 7, "SMZ_PipeData uses absolute destinations; route 7 requires 50 rings.", "Route 0", "Route 1", "Route 2", "Route 3", "Route 4", "Route 5", "Route 6", "Route 7 (50 rings)"); break;
+				case "InvisibleHazard":
+					Bits("Damage type", 8, 255, "High byte TT: matching elemental shield grants immunity. Other shields absorb one hit. Reserved types use legacy damage.", "Legacy (any shield pops)", "Water (bubble immunity)", "Fire (fire immunity)", "Thunder (lightning immunity)");
+					goto case "InvisibleSolid";
 				case "InvisibleSolid": Bits("Width", 4, 15, "Full width = (value + 1) * 16 pixels."); Bits("Height", 0, 15, "Full height = (value + 1) * 16 pixels."); break;
 				case "Button": Bits("Switch number", 0, 15, "Sets the corresponding f_switch entry."); break;
 			}
@@ -399,7 +402,7 @@ namespace MysticIsland.ObjectDefinitions
 				obj => MountGroup(MountSettings(obj)) == 2 ? (MountSettings(obj) - 17) & 1 : 0,
 				(obj, value) => { int old = MountSettings(obj); if (MountGroup(old) == 2) SetMount(obj, 17 + ((old - 17) & 2) + (Convert.ToInt32(value) & 1)); }));
 			properties.Add(new PropertySpec("Monitor contents", typeof(int), "Mounted object", "Monitor only: retains the normal monitor behavior, including currently unfinished reward types.", null,
-				Choices("Eggman", "Rings", "Regular shield", "Water shield (reserved)", "Fire shield (reserved)", "Electric shield (reserved)", "Speed shoes", "Invincibility", "Double life (Sonic)", "Extra life (Tails)"),
+				Choices("Eggman", "Rings", "Regular shield", "Bubble shield", "Fire shield", "Lightning shield", "Speed shoes", "Invincibility", "Double life (Sonic)", "Extra life (Tails)"),
 				obj => MountGroup(MountSettings(obj)) == 4 ? MountSettings(obj) - 22 : 0,
 				(obj, value) => { if (MountGroup(MountSettings(obj)) == 4) SetMount(obj, 22 + Math.Max(0, Math.Min(9, Convert.ToInt32(value)))); }));
 		}
@@ -786,7 +789,8 @@ namespace MysticIsland.ObjectDefinitions
 				case "Conveyor":
 					int height = (subtype & 0x80) == 0 ? 48 : 112;
 					Sprite belt = Outline(((subtype & 15) + 1) * 16, height); belt.Offset(0, -height / 2); return belt;
-				case "InvisibleSolid": return Outline(((subtype >> 4) + 1) * 16, ((subtype & 15) + 1) * 16);
+				case "InvisibleHazard":
+				case "InvisibleSolid": return Outline((((subtype >> 4) & 15) + 1) * 16, ((subtype & 15) + 1) * 16);
 				case "RunningDisc": return (subtype & 0x100) != 0 ? Outline(16, 16) : At(frames, data.Frame);
 				case "PullChain":
 					int chainLength = ((subtype >> 8) & 15) * 16 + ((subtype & 128) != 0 ? (subtype & 127) * 8 : 0);
@@ -882,7 +886,7 @@ namespace MysticIsland.ObjectDefinitions
 				int movement = SawMovement(Subtype(obj));
 				if (alternate != null || (movement >= 0 && movement <= 2)) sprite.Flip(obj.XFlip, obj.YFlip);
 			}
-			else if (behavior != "Staircase" && behavior != "MMZSpin" && behavior != "MMZSpikeCrusher" && behavior != "FireballSpawner" && behavior != "Fireball" && behavior != "Platform" && behavior != "Swing" && behavior != "SpinGroup" && behavior != "LabyrinthConveyor" && behavior != "InvisibleSolid" && behavior != "Conveyor" && behavior != "PathSwapper" && behavior != "AutoSpin" && behavior != "Hanging" && behavior != "PullChain") sprite.Flip(obj.XFlip, obj.YFlip);
+			else if (behavior != "Staircase" && behavior != "MMZSpin" && behavior != "MMZSpikeCrusher" && behavior != "FireballSpawner" && behavior != "Fireball" && behavior != "Platform" && behavior != "Swing" && behavior != "SpinGroup" && behavior != "LabyrinthConveyor" && behavior != "InvisibleSolid" && behavior != "InvisibleHazard" && behavior != "Conveyor" && behavior != "PathSwapper" && behavior != "AutoSpin" && behavior != "Hanging" && behavior != "PullChain") sprite.Flip(obj.XFlip, obj.YFlip);
 			return sprite;
 		}
 		public override Sprite GetDebugOverlay(ObjectEntry obj)
@@ -1059,6 +1063,7 @@ namespace MysticIsland.ObjectDefinitions
 	public sealed class ConveyorPlatformGroup : RuntimeObject { }
 	public sealed class MovingGirder : RuntimeObject { }
 	public sealed class TransportPipe : RuntimeObject { }
+	public sealed class InvisibleHazard : RuntimeObject { }
 	public sealed class InvisibleSolid : RuntimeObject { }
 	public sealed class MovingBlock : RuntimeObject { }
 	public sealed class Bomb : RuntimeObject { }

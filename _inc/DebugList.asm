@@ -37,6 +37,9 @@ Debug_GHZ:	dc.w (Debug_GHZ_End-Debug_GHZ-2)/DebugEntry_size
 	dbug		Map_Obj26,		Monitor,		MonitorType_Eggman,		1,			make_art_tile(ArtTile_Monitor,0,0)
 	dbug		Map_Obj26,		Monitor,		MonitorType_Rings,		2,			make_art_tile(ArtTile_Monitor,0,0)	; Rings
 	dbug		Map_Obj26,		Monitor,		MonitorType_Shield,		3,			make_art_tile(ArtTile_Monitor,0,0)	; Shield
+	dbug		Map_Obj26,		Monitor,		MonitorType_Water,		4,			make_art_tile(ArtTile_Monitor,0,0)	; Bubble shield
+	dbug		Map_Obj26,		Monitor,		MonitorType_Fire,		5,			make_art_tile(ArtTile_Monitor,0,0)	; Fire shield
+	dbug		Map_Obj26,		Monitor,		MonitorType_Electric,		6,			make_art_tile(ArtTile_Monitor,0,0)	; Lightning shield
 	dbug		Map_Obj26,		Monitor,		MonitorType_Invincibility,	8,			make_art_tile(ArtTile_Monitor,0,0)	; Invincibility
 	dbug		Map_Obj26,		Monitor,		MonitorType_Shoes,		7,			make_art_tile(ArtTile_Monitor,0,0)	; Speed shoes
 	dbug		Map_Obj03,		CollisionSwitcher,	0,				0,			make_art_tile(ArtTile_Ring,0,0)
@@ -92,6 +95,9 @@ Debug_GHZ4:	dc.w (Debug_GHZ4_End-Debug_GHZ4-2)/DebugEntry_size
 	dbug		Map_Obj26,		Monitor,		MonitorType_Eggman,		1,			make_art_tile(ArtTile_Monitor,0,0)
 	dbug		Map_Obj26,		Monitor,		MonitorType_Rings,		2,			make_art_tile(ArtTile_Monitor,0,0)	; Rings
 	dbug		Map_Obj26,		Monitor,		MonitorType_Shield,		3,			make_art_tile(ArtTile_Monitor,0,0)	; Shield
+	dbug		Map_Obj26,		Monitor,		MonitorType_Water,		4,			make_art_tile(ArtTile_Monitor,0,0)	; Bubble shield
+	dbug		Map_Obj26,		Monitor,		MonitorType_Fire,		5,			make_art_tile(ArtTile_Monitor,0,0)	; Fire shield
+	dbug		Map_Obj26,		Monitor,		MonitorType_Electric,		6,			make_art_tile(ArtTile_Monitor,0,0)	; Lightning shield
 	dbug		Map_Obj26,		Monitor,		MonitorType_Invincibility,	8,			make_art_tile(ArtTile_Monitor,0,0)	; Invincibility
 	dbug		Map_Obj26,		Monitor,		MonitorType_Shoes,		7,			make_art_tile(ArtTile_Monitor,0,0)	; Speed shoes
 	dbug		Map_Obj03,		CollisionSwitcher,	0,				0,			make_art_tile(ArtTile_Ring,0,0)
@@ -159,6 +165,10 @@ Debug_GHZ4:	dc.w (Debug_GHZ4_End-Debug_GHZ4-2)/DebugEntry_size
 	dbug		Map_Staircase,		Obj78,			$0005,				0,			make_art_tile(ArtTile_Staircase,0,0)
 	dbug		Map_Staircase,		Obj78,			$0006,				0,			make_art_tile(ArtTile_Staircase,0,0)
 	dbug		Map_Staircase,		Obj78,			$0007,				0,			make_art_tile(ArtTile_Staircase,0,0)
+	dbug		Map_SMZ_Invis,		InvisibleHazard,		$0011,				0,			make_art_tile(ArtTile_Monitor,0,1)
+	dbug		Map_SMZ_Invis,		InvisibleHazard,		$0111,				0,			make_art_tile(ArtTile_Monitor,0,1)
+	dbug		Map_SMZ_Invis,		InvisibleHazard,		$0211,				0,			make_art_tile(ArtTile_Monitor,0,1)
+	dbug		Map_SMZ_Invis,		InvisibleHazard,		$0311,				0,			make_art_tile(ArtTile_Monitor,0,1)
 Debug_GHZ4_End:
 
 Debug_LZ:	dc.w (Debug_LZ_End-Debug_LZ-2)/DebugEntry_size
@@ -167,6 +177,9 @@ Debug_LZ:	dc.w (Debug_LZ_End-Debug_LZ-2)/DebugEntry_size
 	dbug		Map_Obj26,		Monitor,		MonitorType_Eggman,		1,			make_art_tile(ArtTile_Monitor,0,0)
 	dbug		Map_Obj26,		Monitor,		MonitorType_Rings,		2,			make_art_tile(ArtTile_Monitor,0,0)	; Rings
 	dbug		Map_Obj26,		Monitor,		MonitorType_Shield,		3,			make_art_tile(ArtTile_Monitor,0,0)	; Shield
+	dbug		Map_Obj26,		Monitor,		MonitorType_Water,		4,			make_art_tile(ArtTile_Monitor,0,0)	; Bubble shield
+	dbug		Map_Obj26,		Monitor,		MonitorType_Fire,		5,			make_art_tile(ArtTile_Monitor,0,0)	; Fire shield
+	dbug		Map_Obj26,		Monitor,		MonitorType_Electric,		6,			make_art_tile(ArtTile_Monitor,0,0)	; Lightning shield
 	dbug		Map_Obj26,		Monitor,		MonitorType_Invincibility,	8,			make_art_tile(ArtTile_Monitor,0,0)	; Invincibility
 	dbug		Map_Obj26,		Monitor,		MonitorType_Shoes,		7,			make_art_tile(ArtTile_Monitor,0,0)	; Speed shoes
 	dbug		Map_Obj03,		CollisionSwitcher,	0,				0,			make_art_tile(ArtTile_Ring,0,0)
@@ -195,6 +208,9 @@ Debug_CPZ:	dc.w (Debug_CPZ_End-Debug_CPZ-2)/DebugEntry_size
 	dbug		Map_Obj26,		Monitor,		MonitorType_Eggman,		1,			make_art_tile(ArtTile_Monitor,0,0)
 	dbug		Map_Obj26,		Monitor,		MonitorType_Rings,		2,			make_art_tile(ArtTile_Monitor,0,0)	; Rings
 	dbug		Map_Obj26,		Monitor,		MonitorType_Shield,		3,			make_art_tile(ArtTile_Monitor,0,0)	; Shield
+	dbug		Map_Obj26,		Monitor,		MonitorType_Water,		4,			make_art_tile(ArtTile_Monitor,0,0)	; Bubble shield
+	dbug		Map_Obj26,		Monitor,		MonitorType_Fire,		5,			make_art_tile(ArtTile_Monitor,0,0)	; Fire shield
+	dbug		Map_Obj26,		Monitor,		MonitorType_Electric,		6,			make_art_tile(ArtTile_Monitor,0,0)	; Lightning shield
 	dbug		Map_Obj26,		Monitor,		MonitorType_Invincibility,	8,			make_art_tile(ArtTile_Monitor,0,0)	; Invincibility
 	dbug		Map_Obj26,		Monitor,		MonitorType_Shoes,		7,			make_art_tile(ArtTile_Monitor,0,0)	; Speed shoes
 	dbug		Map_Obj03,		CollisionSwitcher,	0,				0,			make_art_tile(ArtTile_Ring,0,0)
@@ -225,6 +241,9 @@ Debug_EHZ:	dc.w (Debug_EHZ_End-Debug_EHZ-2)/DebugEntry_size
 	dbug		Map_Obj26,		Monitor,		MonitorType_Eggman,		1,			make_art_tile(ArtTile_Monitor,0,0)
 	dbug		Map_Obj26,		Monitor,		MonitorType_Rings,		2,			make_art_tile(ArtTile_Monitor,0,0)	; Rings
 	dbug		Map_Obj26,		Monitor,		MonitorType_Shield,		3,			make_art_tile(ArtTile_Monitor,0,0)	; Shield
+	dbug		Map_Obj26,		Monitor,		MonitorType_Water,		4,			make_art_tile(ArtTile_Monitor,0,0)	; Bubble shield
+	dbug		Map_Obj26,		Monitor,		MonitorType_Fire,		5,			make_art_tile(ArtTile_Monitor,0,0)	; Fire shield
+	dbug		Map_Obj26,		Monitor,		MonitorType_Electric,		6,			make_art_tile(ArtTile_Monitor,0,0)	; Lightning shield
 	dbug		Map_Obj26,		Monitor,		MonitorType_Invincibility,	8,			make_art_tile(ArtTile_Monitor,0,0)	; Invincibility
 	dbug		Map_Obj26,		Monitor,		MonitorType_Shoes,		7,			make_art_tile(ArtTile_Monitor,0,0)	; Speed shoes
 	dbug		Map_Obj03,		CollisionSwitcher,	0,				0,			make_art_tile(ArtTile_Ring,0,0)
@@ -271,6 +290,9 @@ Debug_HTZ:	dc.w (Debug_HTZ_End-Debug_HTZ-2)/DebugEntry_size
 	dbug		Map_Obj26,		Monitor,		MonitorType_Eggman,		1,			make_art_tile(ArtTile_Monitor,0,0)
 	dbug		Map_Obj26,		Monitor,		MonitorType_Rings,		2,			make_art_tile(ArtTile_Monitor,0,0)	; Rings
 	dbug		Map_Obj26,		Monitor,		MonitorType_Shield,		3,			make_art_tile(ArtTile_Monitor,0,0)	; Shield
+	dbug		Map_Obj26,		Monitor,		MonitorType_Water,		4,			make_art_tile(ArtTile_Monitor,0,0)	; Bubble shield
+	dbug		Map_Obj26,		Monitor,		MonitorType_Fire,		5,			make_art_tile(ArtTile_Monitor,0,0)	; Fire shield
+	dbug		Map_Obj26,		Monitor,		MonitorType_Electric,		6,			make_art_tile(ArtTile_Monitor,0,0)	; Lightning shield
 	dbug		Map_Obj26,		Monitor,		MonitorType_Invincibility,	8,			make_art_tile(ArtTile_Monitor,0,0)	; Invincibility
 	dbug		Map_Obj26,		Monitor,		MonitorType_Shoes,		7,			make_art_tile(ArtTile_Monitor,0,0)	; Speed shoes
 	dbug		Map_Obj03,		CollisionSwitcher,	0,				0,			make_art_tile(ArtTile_Ring,0,0)
@@ -312,6 +334,9 @@ Debug_HPZ:	dc.w (Debug_HPZ_End-Debug_HPZ-2)/DebugEntry_size
 	dbug		Map_Obj26,		Monitor,		MonitorType_Eggman,		1,			make_art_tile(ArtTile_Monitor,0,0)
 	dbug		Map_Obj26,		Monitor,		MonitorType_Rings,		2,			make_art_tile(ArtTile_Monitor,0,0)	; Rings
 	dbug		Map_Obj26,		Monitor,		MonitorType_Shield,		3,			make_art_tile(ArtTile_Monitor,0,0)	; Shield
+	dbug		Map_Obj26,		Monitor,		MonitorType_Water,		4,			make_art_tile(ArtTile_Monitor,0,0)	; Bubble shield
+	dbug		Map_Obj26,		Monitor,		MonitorType_Fire,		5,			make_art_tile(ArtTile_Monitor,0,0)	; Fire shield
+	dbug		Map_Obj26,		Monitor,		MonitorType_Electric,		6,			make_art_tile(ArtTile_Monitor,0,0)	; Lightning shield
 	dbug		Map_Obj26,		Monitor,		MonitorType_Invincibility,	8,			make_art_tile(ArtTile_Monitor,0,0)	; Invincibility
 	dbug		Map_Obj26,		Monitor,		MonitorType_Shoes,		7,			make_art_tile(ArtTile_Monitor,0,0)	; Speed shoes
 	dbug		Map_Obj03,		CollisionSwitcher,	0,				0,			make_art_tile(ArtTile_Ring,0,0)
@@ -347,6 +372,9 @@ Debug_SMZ:	dc.w (Debug_SMZ_End-Debug_SMZ-2)/DebugEntry_size
 	dbug		Map_Obj26,		Monitor,		MonitorType_Eggman,		1,			make_art_tile(ArtTile_Monitor,0,0)
 	dbug		Map_Obj26,		Monitor,		MonitorType_Rings,		2,			make_art_tile(ArtTile_Monitor,0,0)	; Rings
 	dbug		Map_Obj26,		Monitor,		MonitorType_Shield,		3,			make_art_tile(ArtTile_Monitor,0,0)	; Shield
+	dbug		Map_Obj26,		Monitor,		MonitorType_Water,		4,			make_art_tile(ArtTile_Monitor,0,0)	; Bubble shield
+	dbug		Map_Obj26,		Monitor,		MonitorType_Fire,		5,			make_art_tile(ArtTile_Monitor,0,0)	; Fire shield
+	dbug		Map_Obj26,		Monitor,		MonitorType_Electric,		6,			make_art_tile(ArtTile_Monitor,0,0)	; Lightning shield
 	dbug		Map_Obj26,		Monitor,		MonitorType_Invincibility,	8,			make_art_tile(ArtTile_Monitor,0,0)	; Invincibility
 	dbug		Map_Obj26,		Monitor,		MonitorType_Shoes,		7,			make_art_tile(ArtTile_Monitor,0,0)	; Speed shoes
 	dbug		Map_Obj03,		CollisionSwitcher,	0,				0,			make_art_tile(ArtTile_Ring,0,0)
@@ -382,6 +410,9 @@ Debug_SMZIndoor:	dc.w (Debug_SMZIndoor_End-Debug_SMZIndoor-2)/DebugEntry_size
 	dbug		Map_Obj26,		Monitor,		MonitorType_Eggman,		1,			make_art_tile(ArtTile_Monitor,0,0)
 	dbug		Map_Obj26,		Monitor,		MonitorType_Rings,		2,			make_art_tile(ArtTile_Monitor,0,0)	; Rings
 	dbug		Map_Obj26,		Monitor,		MonitorType_Shield,		3,			make_art_tile(ArtTile_Monitor,0,0)	; Shield
+	dbug		Map_Obj26,		Monitor,		MonitorType_Water,		4,			make_art_tile(ArtTile_Monitor,0,0)	; Bubble shield
+	dbug		Map_Obj26,		Monitor,		MonitorType_Fire,		5,			make_art_tile(ArtTile_Monitor,0,0)	; Fire shield
+	dbug		Map_Obj26,		Monitor,		MonitorType_Electric,		6,			make_art_tile(ArtTile_Monitor,0,0)	; Lightning shield
 	dbug		Map_Obj26,		Monitor,		MonitorType_Invincibility,	8,			make_art_tile(ArtTile_Monitor,0,0)	; Invincibility
 	dbug		Map_Obj26,		Monitor,		MonitorType_Shoes,		7,			make_art_tile(ArtTile_Monitor,0,0)	; Speed shoes
 	dbug		Map_Obj03,		CollisionSwitcher,	0,				0,			make_art_tile(ArtTile_Ring,0,0)
@@ -412,6 +443,9 @@ Debug_PP: dc.w (Debug_PP_End-Debug_PP-2)/DebugEntry_size
 	dbug		Map_Obj26,		Monitor,		MonitorType_Eggman,		1,			make_art_tile(ArtTile_Monitor,0,0)
 	dbug		Map_Obj26,		Monitor,		MonitorType_Rings,		2,			make_art_tile(ArtTile_Monitor,0,0)	; Rings
 	dbug		Map_Obj26,		Monitor,		MonitorType_Shield,		3,			make_art_tile(ArtTile_Monitor,0,0)	; Shield
+	dbug		Map_Obj26,		Monitor,		MonitorType_Water,		4,			make_art_tile(ArtTile_Monitor,0,0)	; Bubble shield
+	dbug		Map_Obj26,		Monitor,		MonitorType_Fire,		5,			make_art_tile(ArtTile_Monitor,0,0)	; Fire shield
+	dbug		Map_Obj26,		Monitor,		MonitorType_Electric,		6,			make_art_tile(ArtTile_Monitor,0,0)	; Lightning shield
 	dbug		Map_Obj26,		Monitor,		MonitorType_Invincibility,	8,			make_art_tile(ArtTile_Monitor,0,0)	; Invincibility
 	dbug		Map_Obj26,		Monitor,		MonitorType_Shoes,		7,			make_art_tile(ArtTile_Monitor,0,0)	; Speed shoes
 	dbug		Map_Obj03,		CollisionSwitcher,	0,				0,			make_art_tile(ArtTile_Ring,0,0)
@@ -457,6 +491,9 @@ Debug_MMZ1:	dc.w (Debug_MMZ1_End-Debug_MMZ1-2)/DebugEntry_size
 	dbug		Map_Obj26,		Monitor,		MonitorType_Eggman,		1,			make_art_tile(ArtTile_Monitor,0,0)
 	dbug		Map_Obj26,		Monitor,		MonitorType_Rings,		2,			make_art_tile(ArtTile_Monitor,0,0)	; Rings
 	dbug		Map_Obj26,		Monitor,		MonitorType_Shield,		3,			make_art_tile(ArtTile_Monitor,0,0)	; Shield
+	dbug		Map_Obj26,		Monitor,		MonitorType_Water,		4,			make_art_tile(ArtTile_Monitor,0,0)	; Bubble shield
+	dbug		Map_Obj26,		Monitor,		MonitorType_Fire,		5,			make_art_tile(ArtTile_Monitor,0,0)	; Fire shield
+	dbug		Map_Obj26,		Monitor,		MonitorType_Electric,		6,			make_art_tile(ArtTile_Monitor,0,0)	; Lightning shield
 	dbug		Map_Obj26,		Monitor,		MonitorType_Invincibility,	8,			make_art_tile(ArtTile_Monitor,0,0)	; Invincibility
 	dbug		Map_Obj26,		Monitor,		MonitorType_Shoes,		7,			make_art_tile(ArtTile_Monitor,0,0)	; Speed shoes
 	dbug		Map_Obj03,		CollisionSwitcher,	0,				0,			make_art_tile(ArtTile_Ring,0,0)
@@ -517,6 +554,9 @@ Debug_MMZ2:	dc.w (Debug_MMZ2_End-Debug_MMZ2-2)/DebugEntry_size
 	dbug		Map_Obj26,		Monitor,		MonitorType_Eggman,		1,			make_art_tile(ArtTile_Monitor,0,0)
 	dbug		Map_Obj26,		Monitor,		MonitorType_Rings,		2,			make_art_tile(ArtTile_Monitor,0,0)	; Rings
 	dbug		Map_Obj26,		Monitor,		MonitorType_Shield,		3,			make_art_tile(ArtTile_Monitor,0,0)	; Shield
+	dbug		Map_Obj26,		Monitor,		MonitorType_Water,		4,			make_art_tile(ArtTile_Monitor,0,0)	; Bubble shield
+	dbug		Map_Obj26,		Monitor,		MonitorType_Fire,		5,			make_art_tile(ArtTile_Monitor,0,0)	; Fire shield
+	dbug		Map_Obj26,		Monitor,		MonitorType_Electric,		6,			make_art_tile(ArtTile_Monitor,0,0)	; Lightning shield
 	dbug		Map_Obj26,		Monitor,		MonitorType_Invincibility,	8,			make_art_tile(ArtTile_Monitor,0,0)	; Invincibility
 	dbug		Map_Obj26,		Monitor,		MonitorType_Shoes,		7,			make_art_tile(ArtTile_Monitor,0,0)	; Speed shoes
 	dbug		Map_Obj03,		CollisionSwitcher,	0,				0,			make_art_tile(ArtTile_Ring,0,0)

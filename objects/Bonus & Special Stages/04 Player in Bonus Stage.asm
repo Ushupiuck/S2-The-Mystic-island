@@ -50,6 +50,12 @@ BonusPlayer_Main:	; Routine 0
 		move.w	a0,(v_player2tails+obParent).w
 		move.b	#-1,(v_player2tails+objoff_38).w
 .player_ready:
+		move.b	(S1SS_EntryShield).l,obStatusSecondary(a0)
+		btst	#obStatusSecondary_hasShield,obStatusSecondary(a0)
+		beq.s	.no_shield
+		movea.l	a0,a2
+		jsr	(Shield_CreateEffect).l
+.no_shield:
 		move.b	#2,obAnim(a0)
 		bset	#2,obStatus(a0)
 		bset	#1,obStatus(a0)
@@ -68,6 +74,7 @@ BonusPlayer_ChkDebug:	; Routine 2
 		andi.w	#2,d0				; read air bit of status (d0 = 0 or 2)
 		move.w	BonusPlayer_Modes(pc,d0.w),d1
 		jsr	BonusPlayer_Modes(pc,d1.w)
+		bsr.w	S1SS_AttractRings
 		bsr.w	LoadSpecialStagePlayerPLC
 		lea	(v_spritequeue).w,a1
 		adda.w	obPriority(a0),a1
@@ -84,6 +91,8 @@ BonusPlayer_Modes:
 ; ===========================================================================
 
 BonusPlayer_OnWall:
+		clr.b	double_jump_flag(a0)
+		clr.b	jumping(a0)
 		bclr	#7,obStatus(a0)		; clear "Sonic has jumped" flag
 		bsr.w	BonusPlayer_Jump
 		bsr.s	BonusPlayer_Move
@@ -92,6 +101,7 @@ BonusPlayer_OnWall:
 ; ===========================================================================
 
 BonusPlayer_InAir:
+		bsr.w	S1SS_ShieldMoves
 		bsr.w	BonusPlayer_JumpHeight
 		bsr.s	BonusPlayer_Move
 		bsr.w	BonusPlayer_Fall
@@ -250,6 +260,8 @@ BonusPlayer_Jump:
 		move.w	d0,obVelY(a0)
 		bset	#1,obStatus(a0)
 		bset	#7,obStatus(a0)		; set "Sonic has jumped" flag
+		move.b	#1,jumping(a0)
+		clr.b	double_jump_flag(a0)
 		move.w	#SndID_Jump,d0
 		jmp	(PlaySound_Special).l	; play jumping sound
 ; End of function BonusPlayer_Jump
@@ -348,6 +360,7 @@ BonusPlayer_ExitStage:
 ; ===========================================================================
 
 BonusPlayer_Fall:
+		moveq	#0,d6				; bit8 marks contact; low byte is its outward normal
 		move.l	obY(a0),d2
 		move.l	obX(a0),d3
 		move.b	(v_ssangle).l,d0
@@ -370,25 +383,37 @@ BonusPlayer_Fall:
 		bsr.w	SSS_FindWall
 		beq.s	SSS_Fall_NoWall
 		sub.l	d0,d3
+		tst.l	d0
+		beq.s	.x_normal
+		bmi.s	.x_negative
+		move.w	#$180,d6			; right-hand face: bounce left
+		bra.s	.x_normal
+.x_negative:
+		move.w	#$100,d6			; left-hand face: bounce right
+.x_normal:
 		moveq	#0,d0
-		move.w	d0,obVelX(a0)
 		bclr	#1,obStatus(a0)
 		add.l	d1,d2
 		bsr.w	SSS_FindWall
 		beq.s	SSS_Fall_NoFloor
-		sub.l	d1,d2
-		moveq	#0,d1
-		move.w	d1,obVelY(a0)
-		rts
+		bra.s	SSS_Fall_YContact
 ; ===========================================================================
 
 SSS_Fall_NoWall:
 		add.l	d1,d2
 		bsr.w	SSS_FindWall
 		beq.s	SSS_Fall_Air
+SSS_Fall_YContact:
 		sub.l	d1,d2
+		tst.l	d1
+		beq.s	.y_normal
+		bmi.s	.y_negative
+		move.w	#$1C0,d6			; lower face: bounce up
+		bra.s	.y_normal
+.y_negative:
+		move.w	#$140,d6			; upper face: bounce down
+.y_normal:
 		moveq	#0,d1
-		move.w	d1,obVelY(a0)
 		bclr	#1,obStatus(a0)
 
 SSS_Fall_NoFloor:
@@ -396,7 +421,7 @@ SSS_Fall_NoFloor:
 		asr.l	#8,d1
 		move.w	d0,obVelX(a0)
 		move.w	d1,obVelY(a0)
-		rts
+		bra.w	S1SS_ShieldLanding
 ; ===========================================================================
 
 SSS_Fall_Air:
@@ -482,6 +507,12 @@ SSS_FindWall_Chk:
 ; destination, then retain any unobstructed axis when the rebound hits a wall.
 ; Ordinary movement keeps the already-validated fast path above.
 SSS_MoveAfterBumper:
+		bsr.s	SSS_ValidateMove
+		move.l	d3,obX(a0)
+		move.l	d2,obY(a0)
+		bra.w	BonusPlayer_Display.update_camera
+
+SSS_ValidateMove:
 		movem.w	obVelX(a0),d0-d1
 		lsl.l	#8,d0
 		lsl.l	#8,d1
@@ -503,9 +534,7 @@ SSS_MoveAfterBumper:
 		sub.l	d1,d2
 		clr.w	obVelY(a0)
 .apply:
-		move.l	d3,obX(a0)
-		move.l	d2,obY(a0)
-		bra.w	BonusPlayer_Display.update_camera
+		rts
 
 ; ---------------------------------------------------------------------------
 ; Subroutine to check for collision with rings/1UPs/emerald/ghost blocks
@@ -546,7 +575,9 @@ SSS_ChkRing:
 		move.l	a1,4(a2)		; address within layout to be updated
 
 .noslot:
-		jsr	(CollectRing).l		; get a ring
+		clr.b	(a1)				; also consume once when the animation pool is full
+S1SS_GiveRing:
+		jsr	(CollectRing).l		; ordinary and magnetic pickups share continue rewards
 		cmpi.w	#50,(v_rings).w		; check if you have 50 rings
 		bcs.s	.nocontinue		; if not, branch
 		bset	#0,(v_lifecount).w	; set flag
@@ -818,6 +849,329 @@ SSS_ChkItems_End:
 ; End of function SSS_ChkItems2
 
 ; S3&K's rotating-slot player selects its animator/art by character too.
+; ---------------------------------------------------------------------------
+; Stage shield abilities. Logical layout coordinates rotate onto the screen;
+; fire/lightning/bubble action vectors use the inverse rotation so left/right,
+; up and down retain their visible meaning at every angle. Tails keeps stage
+; controls. Level Sonic owns selection, one-use gating, animation and sound.
+S1SS_ShieldMoves:
+		tst.b	character_id(a0)
+		bne.w	.return
+		tst.b	double_jump_flag(a0)
+		bne.w	.return
+		move.b	(v_jpadpresslogical).w,d0
+		andi.b	#btnABC,d0
+		beq.w	.return			; no saved velocity/call overhead between button edges
+		move.l	obVelX(a0),-(sp)
+		jsr	(Sonic_ShieldMoves).l
+		movem.w	(sp)+,d2-d3		; velocity before a possible lightning jump
+		tst.b	double_jump_flag(a0)
+		beq.w	.return
+		move.b	obStatusSecondary(a0),d0
+		andi.b	#PlayerShield_ElementMask,d0
+		beq.w	.return			; Insta-Shield leaves movement untouched
+		move.b	(v_ssangle).l,d0
+		jsr	(CalcSine).l
+		btst	#obStatusSecondary_hasLightningShield,obStatusSecondary(a0)
+		beq.s	.fire
+		muls.w	d1,d2
+		muls.w	d0,d3
+		sub.l	d3,d2
+		asr.l	#8,d2				; preserve existing screen-horizontal momentum
+		move.w	#-$580,d3
+		bclr	#7,obStatus(a0)			; release does not cancel a lightning jump
+		bra.s	.rotate
+.fire:
+		btst	#obStatusSecondary_hasFireShield,obStatusSecondary(a0)
+		beq.s	.bubble
+		move.w	obVelX(a0),d2			; level action chose +/-$800 from facing
+		moveq	#0,d3
+		bra.s	.rotate
+.bubble:
+		moveq	#0,d2
+		move.w	#$800,d3
+.rotate:
+		move.w	d2,d4
+		move.w	d3,d5
+		muls.w	d1,d4
+		muls.w	d0,d5
+		add.l	d5,d4
+		asr.l	#8,d4
+		move.w	d4,obVelX(a0)
+		muls.w	d0,d2
+		muls.w	d1,d3
+		sub.l	d2,d3
+		asr.l	#8,d3
+		move.w	d3,obVelY(a0)
+		clr.w	obInertia(a0)			; do not apply the fire dash a second time in Move
+.return:	rts
+
+; d6 = actual contacted face from the stage's X/Y wall probes. This cannot use
+; a fixed "up" vector: floor, wall and ceiling change as the board rotates.
+; At a two-axis corner the final Y contact wins deterministically.
+S1SS_ShieldLanding:
+		clr.b	jumping(a0)
+		tst.w	d6
+		beq.s	.land
+		tst.b	character_id(a0)
+		bne.s	.land
+		cmpi.b	#1,double_jump_flag(a0)
+		bne.s	.land
+		move.b	obStatusSecondary(a0),d0
+		andi.b	#$41,d0
+		cmpi.b	#$41,d0
+		bne.s	.land
+		clr.b	double_jump_flag(a0)
+		move.w	d6,d0
+		jsr	(CalcSine).l
+		muls.w	#$780,d0
+		muls.w	#$780,d1
+		asr.l	#8,d0
+		asr.l	#8,d1
+		add.w	d1,obVelX(a0)
+		add.w	d0,obVelY(a0)
+		clr.w	obInertia(a0)
+		bset	#1,obStatus(a0)
+		bset	#7,obStatus(a0)
+		move.b	#1,jumping(a0)
+		move.b	#2,(v_shieldobj+obAnim).w
+		; Rebound changed the velocity AFTER Fall checked its old destination.
+		; Use the same bounded validator as bumpers before Display applies it.
+		bsr.w	SSS_ValidateMove
+		move.w	#SndID_BubbleAttack,d0
+		jmp	(PlaySound_Special).l
+.land:
+		clr.b	double_jump_flag(a0)
+		rts
+
+; ---------------------------------------------------------------------------
+; Lightning in the rotating stage. Rings stay in logical 24px grid space;
+; their ordinary SST display positions are projected through the live angle.
+; Only nearby 7x7 authored cells are tested. $FF reserves a moving ring's cell.
+S1SS_ring_x = objoff_30		; long, logical 16.16 position
+S1SS_ring_y = objoff_34
+S1SS_ring_cell = objoff_44	; long, stage layout address; zero after award
+
+; Keep the live shield authoritative if later stage gameplay consumes/changes it;
+; the saved invincibility/shoes state and remaining durations stay suspended.
+S1SS_SaveShield:
+		tst.b	(Starpost_BonusActive).l
+		beq.s	.return
+		move.b	(v_player+obStatusSecondary).w,d0
+		andi.b	#PlayerShield_AllMask,d0
+		andi.b	#~PlayerShield_AllMask&$FF,(Starpost_BonusPlayers).l
+		or.b	d0,(Starpost_BonusPlayers).l
+.return:	rts
+
+S1SS_AttractRings:
+		move.b	obStatusSecondary(a0),d0
+		andi.b	#$21,d0
+		cmpi.b	#$21,d0
+		bne.w	.return
+		cmpi.b	#2,obRoutine(a0)
+		bne.w	.return
+		moveq	#0,d0
+		move.w	obX(a0),d0
+		addi.w	#$20,d0
+		divu.w	#S1SS_CellSize,d0
+		andi.l	#$FFFF,d0
+		moveq	#0,d1
+		move.w	obY(a0),d1
+		addi.w	#$50,d1
+		divu.w	#S1SS_CellSize,d1
+		andi.l	#$FFFF,d1
+		; Bound the centre before deriving the small neighborhood. Row/column
+		; 32 starts the real 64x64 layout; padding and other overlays stay intact.
+		cmpi.w	#29,d0
+		blo.w	.return
+		cmpi.w	#98,d0
+		bhi.w	.return
+		cmpi.w	#29,d1
+		blo.w	.return
+		cmpi.w	#98,d1
+		bhi.w	.return
+		movem.l	d7/a4-a5,-(sp)
+		move.w	d0,d2
+		move.w	d1,d3
+		subq.w	#3,d0
+		subq.w	#3,d1
+		addi.w	#3,d2
+		addi.w	#3,d3
+		cmpi.w	#32,d0
+		bhs.s	.left
+		moveq	#32,d0
+.left:
+		cmpi.w	#32,d1
+		bhs.s	.top
+		moveq	#32,d1
+.top:
+		cmpi.w	#95,d2
+		bls.s	.right
+		moveq	#95,d2
+.right:
+		cmpi.w	#95,d3
+		bls.s	.bottom
+		moveq	#95,d3
+.bottom:
+		sub.w	d0,d2			; last column minus first
+		sub.w	d1,d3			; last row minus first
+		move.w	d1,d4
+		lsl.w	#7,d4
+		add.w	d0,d4
+		lea	(v_ssbuffer1).l,a4
+		adda.w	d4,a4
+		mulu.w	#S1SS_CellSize,d0
+		subi.w	#20,d0
+		move.w	d0,d4			; first cell centre X
+		mulu.w	#S1SS_CellSize,d1
+		subi.w	#68,d1
+		move.w	d1,d5			; first cell centre Y
+.row:
+		movea.l	a4,a5
+		move.w	d2,d6
+		move.w	d4,d7
+.cell:
+		cmpi.b	#S1SS_RingItem,(a5)
+		bne.s	.next
+		move.w	d7,d0
+		sub.w	obX(a0),d0
+		addi.w	#70,d0
+		cmpi.w	#140,d0
+		bhs.s	.next
+		move.w	d5,d0
+		sub.w	obY(a0),d0
+		addi.w	#70,d0
+		cmpi.w	#140,d0
+		bhs.s	.next
+		jsr	(FindFreeObj).l
+		bne.s	.next			; leave the real cell collectible when full
+		move.l	#S1SS_MagneticRing,code(a1)
+		move.l	a5,S1SS_ring_cell(a1)
+		move.w	d7,S1SS_ring_x(a1)
+		move.w	d5,S1SS_ring_y(a1)
+		move.b	#-1,(a5)			; reserve before another update can claim it
+.next:
+		addq.w	#1,a5
+		addi.w	#S1SS_CellSize,d7
+		dbf	d6,.cell
+		lea	S1SS_LayoutStride(a4),a4
+		addi.w	#S1SS_CellSize,d5
+		dbf	d3,.row
+		movem.l	(sp)+,d7/a4-a5
+.return:	rts
+
+S1SS_MagneticRing:
+		move.l	#S1SS_MagneticRing_Move,code(a0)
+		move.l	#Map_S1SSMagneticRing,obMap(a0)
+		move.w	#make_art_tile(ArtTile_SS_Rings,1,0),obGfx(a0)
+		move.b	#4,obRender(a0)
+		move.b	#8,obActWid(a0)
+		move.b	#8,height_pixels(a0)
+		move.w	#$100,obPriority(a0)
+S1SS_MagneticRing_Move:
+		lea	(v_player).w,a2
+		move.b	obStatusSecondary(a2),d0
+		andi.b	#$21,d0
+		cmpi.b	#$21,d0
+		bne.w	S1SS_MagneticRing_Release
+		cmpi.b	#2,obRoutine(a2)
+		bne.w	S1SS_MagneticRing_Release
+		tst.w	(Debug_placement_mode).w
+		bne.w	S1SS_MagneticRing_Release
+		move.w	obX(a2),d0
+		sub.w	S1SS_ring_x(a0),d0
+		move.w	d0,d2
+		lea	obVelX(a0),a1
+		jsr	(AttractedRing_Accelerate).l
+		move.w	obY(a2),d0
+		sub.w	S1SS_ring_y(a0),d0
+		move.w	d0,d3
+		lea	obVelY(a0),a1
+		jsr	(AttractedRing_Accelerate).l
+		addi.w	#8,d2
+		cmpi.w	#16,d2
+		bhs.s	.move
+		addi.w	#8,d3
+		cmpi.w	#16,d3
+		blo.s	.collect
+.move:
+		movem.w	obVelX(a0),d0/d2
+		lsl.l	#8,d0
+		lsl.l	#8,d2
+		add.l	d0,S1SS_ring_x(a0)
+		add.l	d2,S1SS_ring_y(a0)
+		bsr.w	S1SS_ProjectRing
+		jmp	(DisplaySprite).l
+.collect:
+		bsr.w	S1SS_ProjectRing
+		movea.l	S1SS_ring_cell(a0),a1
+		clr.b	(a1)
+		clr.l	S1SS_ring_cell(a0)
+		bsr.w	S1SS_GiveRing
+		move.l	#S1SS_MagneticRing_Sparkle,code(a0)
+		move.b	#1,obFrame(a0)
+		move.b	#5,obTimeFrame(a0)
+		jmp	(DisplaySprite).l
+S1SS_MagneticRing_Sparkle:
+		subq.b	#1,obTimeFrame(a0)
+		bpl.s	.draw
+		move.b	#5,obTimeFrame(a0)
+		addq.b	#1,obFrame(a0)
+		cmpi.b	#5,obFrame(a0)
+		jeq	DeleteObject
+.draw:
+		jmp	(DisplaySprite).l
+S1SS_MagneticRing_Release:
+		movea.l	S1SS_ring_cell(a0),a1
+		cmpi.b	#-1,(a1)
+		bne.s	.delete
+		move.b	#S1SS_RingItem,(a1)	; preserve later Debug edits to any other cell value
+.delete:
+		jmp	(DeleteObject).l
+
+; Same signed rotation and centre as BS_ShowLayout. The sprite renderer then
+; applies the ordinary camera subtraction. Logical magnet physics stays separate.
+S1SS_ProjectRing:
+		move.b	(v_ssangle).l,d0
+		jsr	(CalcSine).l
+		move.w	S1SS_ring_x(a0),d2
+		sub.w	(v_player+obX).w,d2
+		move.w	S1SS_ring_y(a0),d3
+		sub.w	(v_player+obY).w,d3
+		move.w	d2,d4
+		move.w	d3,d5
+		muls.w	d1,d4
+		muls.w	d0,d5
+		sub.l	d5,d4
+		asr.l	#8,d4
+		add.w	(v_player+obX).w,d4
+		move.w	d4,obX(a0)
+		muls.w	d0,d2
+		muls.w	d1,d3
+		add.l	d3,d2
+		asr.l	#8,d2
+		add.w	(v_player+obY).w,d2
+		move.w	d2,obY(a0)
+		rts
+
+Map_S1SSMagneticRing:
+		dc.w .ring-Map_S1SSMagneticRing,.spark1-Map_S1SSMagneticRing,.spark2-Map_S1SSMagneticRing,.spark3-Map_S1SSMagneticRing,.spark4-Map_S1SSMagneticRing
+.ring:		dc.w 1
+		dc.b -8,5
+		dc.w 0,-8
+.spark1:	dc.w 1
+		dc.b -4,0
+		dc.w 4,-4
+.spark2:	dc.w 1
+		dc.b -4,0
+		dc.w 5,-4
+.spark3:	dc.w 1
+		dc.b -4,0
+		dc.w 6,-4
+.spark4:	dc.w 1
+		dc.b -4,0
+		dc.w 7,-4
+
 ; These compact sources preserve S1's live scene palette and ordinary mappings.
 SpecialStagePlayer_Animate:
 		cmpi.b	#CharacterID_Tails,character_id(a0)

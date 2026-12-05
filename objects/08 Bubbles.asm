@@ -81,7 +81,7 @@ Bub_ChkWater:	; Routine 4
 		tst.b	bub_inhalable(a0)
 		beq.w	.display
 		bsr.w	Bub_ChkPlayer	; either live player can inhale the bubble
-		beq.s	.display	; if not, branch
+		beq.w	.display	; if not, branch
 		move.l	a1,-(sp)
 		cmpa.w	#v_player,a1
 		bne.s	.partnerair
@@ -100,10 +100,7 @@ Bub_ChkWater:	; Routine 4
 		move.b	#$15,obAnim(a1) ; use bubble-collecting animation
 		move.w	#$23,move_lock(a1)
 		clr.b	jumping(a1)
-		cmpi.l	#Obj02,code(a1)
-		bne.s	.restore
-		clr.b	tails_flight_flag(a1)
-.restore:
+		clr.b	double_jump_flag(a1)
 		bclr	#status.player.pushing,obStatus(a1)
 		bclr	#status.player.rolling,obStatus(a1)
 		beq.w	.burst

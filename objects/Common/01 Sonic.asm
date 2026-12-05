@@ -2,7 +2,7 @@
 ; ---------------------------------------------------------------------------
 ; Object 01 - Sonic
 ; Normal-player behavior follows S3&K, adapted to this engine's SST and art.
-; Keep the custom homing hook and unrestricted rolling-jump air control.
+; S3&K shield abilities; unrestricted rolling-jump air control.
 ; ---------------------------------------------------------------------------
 
 Obj01:
@@ -214,8 +214,8 @@ Player_ChkSpeedShoes:
 ; Clear the adjacent invtime/shoetime words, then end speed shoes below.
 ; ---------------------------------------------------------------------------
 Player_ClearPowerUps:
-		bclr	#obStatusSecondary_hasShield,obStatusSecondary(a0)
-		bclr	#obStatusSecondary_isInvincible,obStatusSecondary(a0)
+		clr.b	double_jump_flag(a0)
+		andi.b	#~(PlayerShield_AllMask|obStatusSecondary_isInvincible_mask)&$FF,obStatusSecondary(a0)
 		clr.l	invtime(a0)
 ; ---------------------------------------------------------------------------
 ; End this player's speed shoes and restore their movement stats. Retain
@@ -426,9 +426,9 @@ Obj01_MdNormal_Skip:
 ; End of subroutine Obj01_MdNormal
 
 ; ===========================================================================
-; Sonic's airborne movement. A rolling jump first checks the homing hook.
+; Sonic's airborne movement. Shield actions run only during a player jump.
 Obj01_MdJump:
-		bsr.w	Sonic_HomingAttack		; only the ball state checks the homing input
+		bsr.w	Sonic_ShieldMoves
 Obj01_MdAir:
 		bsr.w	Sonic_JumpHeight
 		bsr.w	Sonic_JumpDirection
@@ -1408,6 +1408,7 @@ Sonic_Jump:
 		bclr	#5,obStatus(a0)
 		addq.l	#4,sp
 		move.b	#1,jumping(a0)
+		clr.b	double_jump_flag(a0)
 		clr.b	stick_to_convex(a0)
 		move.w	#SndID_Jump,d0
 		jsr	(PlaySound_Special).l
@@ -1454,22 +1455,60 @@ loc_10352:
 ; End of function Sonic_JumpHeight
 
 ; ---------------------------------------------------------------------------
-; Subroutine to launch a homing attack -- TODO
+; Sonic's shield ability: one new A/B/C press per jump. Tails keeps flight.
+; The regular blue shield's future homing move is retained under W.I.P.
 ; ---------------------------------------------------------------------------
-
-; ||||||||||||||| S U B R O U T I N E |||||||||||||||||||||||||||||||||||||||
-
-Sonic_HomingAttack:
-		moveq	#btnABC,d0		; is any of the buttons ABC...
-		and.b	(v_jpadpresslogical).w,d0	; ...pressed?
-		beq.s	.homeend		; if not, branch
-
-		move.w	#SndID_SpindashRelease,d0	; play dash sound as a test
+Sonic_ShieldMoves:
+		tst.b	jumping(a0)
+		beq.w	.return
+		tst.b	double_jump_flag(a0)
+		bne.w	.return
+		move.b	(v_jpadpresslogical).w,d0
+		andi.b	#btnABC,d0
+		beq.w	.return
+		btst	#obStatusSecondary_isInvincible,obStatusSecondary(a0)
+		bne.w	.return
+		tst.b	(Super_Sonic_flag).w
+		bne.w	.return
+		btst	#obStatusSecondary_hasShield,obStatusSecondary(a0)
+		beq.w	.insta
+		btst	#obStatusSecondary_hasFireShield,obStatusSecondary(a0)
+		beq.s	.lightning
+		move.w	#$800,d0
+		btst	#status.player.x_flip,obStatus(a0)
+		beq.s	.fire_right
+		neg.w	d0
+.fire_right:
+		move.w	d0,obVelX(a0)
+		move.w	d0,obInertia(a0)
+		clr.w	obVelY(a0)
+		move.w	#SndID_FireAttack,d4
+		bra.s	.ability
+.lightning:
+		btst	#obStatusSecondary_hasLightningShield,obStatusSecondary(a0)
+		beq.s	.bubble
+		move.w	#-$580,obVelY(a0)
+		clr.b	jumping(a0)
+		move.w	#SndID_LightningAttack,d4
+		bra.s	.ability
+.bubble:
+		btst	#obStatusSecondary_hasBubbleShield,obStatusSecondary(a0)
+		beq.s	.return
+		clr.w	obVelX(a0)
+		clr.w	obInertia(a0)
+		move.w	#$800,obVelY(a0)
+		move.w	#SndID_BubbleAttack,d4
+		bra.s	.ability
+.insta:
+		move.w	#SndID_InstaAttack,d4
+.ability:
+		move.b	#1,double_jump_flag(a0)
+		movea.l	a0,a2
+		jsr	(Shield_CreateEffect).l
+		move.b	#1,obAnim(a3)
+		move.w	d4,d0
 		jmp	(PlaySound_Special).l
-
-.homeend:
-		rts
-; End of function Sonic_HomingAttack
+.return:	rts
 
 ; ---------------------------------------------------------------------------
 ; Subroutine to check for starting to charge a spindash
@@ -1729,10 +1768,18 @@ Player_UnrollOnLanding:
 		rts
 
 Sonic_ResetOnFloor:
-		cmpi.l	#Obj02,code(a0)
-		bne.s	+
-		clr.b	tails_flight_flag(a0)
-+
+		cmpi.b	#4,obRoutine(a0)
+		bhs.s	.clear_ability
+		tst.b	character_id(a0)
+		bne.s	.clear_ability
+		tst.b	double_jump_flag(a0)
+		beq.s	.clear_ability
+		btst	#obStatusSecondary_hasBubbleShield,obStatusSecondary(a0)
+		beq.s	.clear_ability
+		btst	#obStatusSecondary_hasShield,obStatusSecondary(a0)
+		bne.w	Sonic_BubbleBounce
+.clear_ability:
+		clr.b	double_jump_flag(a0)
 		tst.b	spindash_flag(a0)
 		bne.s	.reset			; forced rolls retain their ball and animation
 		bsr.w	Player_RollLandingRoom
@@ -1748,6 +1795,39 @@ Sonic_ResetOnFloor:
 		clr.b	flip_turned(a0)
 		clr.b	flips_remaining(a0)
 		clr.b	scroll_delay_counter(a0)
+		rts
+
+; S3&K slope-directed bubble bounce. Keep the rolling radius; no stand/unroll
+; cycle, and do not inherit an object's on-top latch after bouncing away.
+Sonic_BubbleBounce:
+		movem.l	d6/a1,-(sp)		; only this landing variant needs the sine/audio scratch
+		clr.b	double_jump_flag(a0)
+		move.w	#$780,d2
+		btst	#status.player.underwater,obStatus(a0)
+		beq.s	.speed
+		move.w	#$400,d2
+.speed:
+		moveq	#0,d0
+		move.b	obAngle(a0),d0
+		subi.b	#$40,d0
+		jsr	(CalcSine).l
+		muls.w	d2,d1
+		asr.l	#8,d1
+		add.w	d1,obVelX(a0)
+		muls.w	d2,d0
+		asr.l	#8,d0
+		add.w	d0,obVelY(a0)
+		bset	#status.player.in_air,obStatus(a0)
+		bclr	#status.player.pushing,obStatus(a0)
+		bclr	#status.player.on_object,obStatus(a0)
+		move.b	#1,jumping(a0)
+		clr.b	stick_to_convex(a0)
+		move.b	#AniIDSonAni_Roll,obAnim(a0)
+		clr.w	(v_itembonus).w
+		move.b	#2,(v_shieldobj+obAnim).w
+		move.w	#SndID_BubbleAttack,d0
+		jsr	(PlaySound_Special).l
+		movem.l	(sp)+,d6/a1
 		rts
 
 ; ---------------------------------------------------------------------------

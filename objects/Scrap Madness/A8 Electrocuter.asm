@@ -19,6 +19,7 @@ SMZ_elec_freq:	equ objoff_34		; zapping frequency as andable value
 
 SMZ_Elec_Main:	; Routine 0
 		addq.b	#2,obRoutine(a0)			; advance to SMZ_Elec_Shock
+		move.b	#1<<obStatusSecondary_hasLightningShield,shield_reaction(a0)
 		move.l	#Map_SMZ_Elec,obMap(a0)
 		move.b #Map_SMZ_Elec_height,height_pixels(a0)			; set mappings
 		move.w #ArtTile_SMZ_Atlas,obGfx(a0)	; set art tile

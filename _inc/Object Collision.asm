@@ -464,6 +464,8 @@ SolidObject_Landed:
 		sub.w	d3,obY(a1)
 		subq.w	#1,obY(a1)
 		bsr.w	RideObject_SetRide
+		tst.w	obVelY(a1)
+		bmi.w	SolidObject_Miss
 		move.w	d6,d4
 		addi.b	#$11,d4
 		bset	d4,d6				; This sets bits 4 (Sonic) or 5 (Tails) of high word of d6
@@ -944,6 +946,8 @@ loc_F916:
 		beq.s	loc_F954		; TODO
 		bsr.w	Sonic_ResetOnFloor
 		movea.l	(sp)+,a0
+		tst.w	obVelY(a1)
+		bmi.s	.return		; bubble bounce left the surface immediately
 +		bset	#status.player.on_object,obStatus(a1)
 		bclr	#status.player.in_air,obStatus(a1)
 		bset	d6,obStatus(a0)

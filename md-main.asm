@@ -3509,6 +3509,9 @@ PlaySound:	disable_ints
 BonusStage:
 		jsr	(MCD_StopTerrain).l
 		bsr.w	Starpost_BonusSave
+		move.b	(v_player+obStatusSecondary).w,d0
+		andi.b	#PlayerShield_AllMask,d0
+		move.b	d0,(S1SS_EntryShield).l
 		bsr.w	ResetMusicTempo
 		move.w	#SndID_SpecStageEntry,d0
 		bsr.w	PlaySound_Special
@@ -3608,6 +3611,7 @@ SS_MainLoop:
 		clr.w	(Current_ZoneAndAct).w	; set to GHZ1
 
 SS_Finish:
+		bsr.w	S1SS_SaveShield
 		move.w	#60,(v_generictimer).w ; set delay time to 1 second
 		move.w	#$3F,(v_pfade_start).w
 		clr.w	(PalChangeSpeed).w
@@ -7339,7 +7343,7 @@ Obj_Index:
 		dc.l Obj51		; $51 - Skyhorse from HPZ
 		dc.l Piranha		; $52 - Piranha from HPZ
 		dc.l Obj53		; $53 - Empty
-		dc.l ObjNull		; $54 - Free: retired Snailbot
+		dc.l InvisibleHazard		; $54 - typed, dynamically sized invisible hurt region
 		dc.l EHZBoss		; $55 - Sonic 2 final EHZ boss
 		dc.l ObjNull		; $56 - Free: prototype EHZ boss part 2
 		dc.l ObjNull		; $57 - Free: prototype EHZ boss part 3
@@ -8077,6 +8081,17 @@ Touch_Rings:
 		jsr	(Player_TouchBounds).l
 .touch_bounds:
 	endif
+		btst	#obStatusSecondary_hasLightningShield,obStatusSecondary(a0)
+		beq.s	.bounds_ready
+		btst	#obStatusSecondary_hasShield,obStatusSecondary(a0)
+		beq.s	.bounds_ready
+		move.w	obX(a0),d2
+		subi.w	#$40,d2
+		move.w	obY(a0),d3
+		subi.w	#$40,d3
+		move.w	#$80,d4
+		move.w	d4,d5
+.bounds_ready:
 		move.w	#6,d1
 		move.w	#12,d6
 
@@ -8125,6 +8140,27 @@ loc_DA24:
 		cmpi.b	#$C,d0
 		bne.s	loc_DA2C
 .collect:
+		btst	#obStatusSecondary_hasLightningShield,obStatusSecondary(a0)
+		beq.s	.collect_now
+		btst	#obStatusSecondary_hasShield,obStatusSecondary(a0)
+		beq.s	.collect_now
+		movem.l	d1-d6/a1-a2,-(sp)
+		movea.l	a1,a3
+		jsr	(FindFreeObj).l
+		bne.s	.no_slot
+		move.l	#AttractedRing,code(a1)
+		move.w	2(a3),obX(a1)
+		move.w	4(a3),d0
+		andi.w	#(~RingPath_Mask)&$FFFF,d0
+		move.w	d0,obY(a1)
+		move.w	a0,obParent(a1)
+		move.w	a3,attracted_ring_record(a1)
+		move.w	#RingStatus_Attracted,(a3) ; reserve before either actor checks again
+		movem.l	(sp)+,d1-d6/a1-a2
+		bra.s	loc_DA2C
+.no_slot:
+		movem.l	(sp)+,d1-d6/a1-a2 ; S3&K fallback: award directly when the pool is full
+.collect_now:
 		move.w	#$601,(a1)
 		jsr	(MCD_RecordRingCollection).l
 		jsr	(CollectRing).l
@@ -8522,7 +8558,17 @@ Player_TouchBounds:
 
 TouchResponse:
 		jsr	(Touch_Rings).l
-		bsr.s	Player_TouchBounds
+		jsr	(Shield_TouchProjectiles).l
+		bsr.w	Player_TouchBounds
+		jsr	(Player_InstaShieldActive).l
+		bcc.s	.ordinary
+		move.w	obX(a0),d2
+		subi.w	#24,d2
+		move.w	obY(a0),d3
+		subi.w	#24,d3
+		moveq	#48,d4
+		moveq	#48,d5
+.ordinary:
 		lea	(Collision_response_list).l,a4
 		move.w	(a4)+,d6
 		bmi.w	Touch_Dense
@@ -8732,8 +8778,11 @@ loc_198C0:
 		; the generic routine-byte contract, including custom size-7 hitboxes.
 		cmpi.l	#LostRing_Move,code(a1)
 		beq.s	.lost_ring
+		cmpi.l	#AttractedRing_Move,code(a1)
+		beq.s	.attracted
 		cmpi.l	#Ring_Animate,code(a1)
 		bne.s	.return
+.attracted:
 		move.l	#Ring_Collect,code(a1)
 .return:	rts
 .lost_ring:
@@ -8909,9 +8958,12 @@ Touch_Enemy:
 		bne.s	.reflect
 		jsr	(MS_RecordHit).l
 .reflect:
+		jsr	(Player_InstaShieldActive).l
+		bcs.s	.hit
 		neg.w	obVelX(a0)
 		neg.w	obVelY(a0)
 		neg.w	obInertia(a0)		; full rebound, as in the original S3&K fight
+.hit:
 		clr.b	obColType(a1)
 		subq.b	#1,obColProp(a1)
 		bne.s	.return
@@ -8941,6 +8993,8 @@ loc_199AE:
 		bsr.w	AddPoints
 		move.l	#Explosion,code(a1)
 		clr.b	obRoutine(a1)
+		jsr	(Player_InstaShieldActive).l
+		bcs.w	Touch_Return
 		tst.w	obVelY(a0)
 		bmi.s	loc_199D4
 		move.w	obY(a0),d0
@@ -8967,6 +9021,15 @@ Touch_Caterkiller:
 		bset	#7,obStatus(a1)
 
 Touch_Hurt:
+		jsr	(Player_InstaShieldActive).l
+		bcs.w	Hurt_ChkSpikes.exit
+		btst	#obStatusSecondary_hasShield,obStatusSecondary(a0)
+		beq.s	.no_element
+		move.b	obStatusSecondary(a0),d0
+		andi.b	#PlayerShield_ElementMask,d0
+		and.b	shield_reaction(a1),d0
+		bne.w	Hurt_ChkSpikes.exit
+.no_element:
 		btst	#obStatusSecondary_isInvincible,obStatusSecondary(a0)
 		bne.w	Hurt_ChkSpikes.exit
 		tst.w	flashtime(a0)
@@ -8997,7 +9060,7 @@ HurtSonic:
 		move.w	obY(a0),obY(a1)
 
 HurtShield:
-		bclr	#obStatusSecondary_hasShield,obStatusSecondary(a0)
+		andi.b	#~PlayerShield_AllMask&$FF,obStatusSecondary(a0)
 		move.b	#4,obRoutine(a0)
 		jsr	(Sonic_ResetOnFloor).l
 		bset	#1,obStatus(a0)
@@ -11089,7 +11152,7 @@ Kospm_Crabmeat:	binclude	"art/moduled kosinski/Enemy Crabmeat.kospm"
 		include "objects/Scrap Madness/A8 Electrocuter.asm"
 		include "objects/Scrap Madness/A9 Spin Conveyor.asm"
 		include "objects/Scrap Madness/AA Girder.asm"
-		include "objects/Scrap Madness/AC Invisible Barriers.asm"
+		include "objects/Common/54 & AC Invisible Blocks.asm"
 		include "objects/Scrap Madness/AD Moving Blocks.asm"
 		include "objects/Enemies/AE Bomb.asm"
 		include "objects/Scrap Madness/A0 Junction.asm"
@@ -13061,6 +13124,34 @@ Map_Obj36:	binclude	"mappings/sprite/Spikes.bin"
 		even
 Map_obj38:	binclude	"mappings/sprite/Shield.bin"
 DPLC_Shield:	binclude	"mappings/spriteDPLC/Shield.bin"
+Map_InstaShield:	binclude "mappings/sprite/Insta-Shield.bin"
+Map_FireShield:	binclude "mappings/sprite/Fire Shield.bin"
+Map_LightningShield:	binclude "mappings/sprite/Lightning Shield.bin"
+Map_BubbleShield:	binclude "mappings/sprite/Bubble Shield.bin"
+		include "mappings/spriteDPLC/Insta-Shield.asm"
+		include "mappings/spriteDPLC/Fire Shield.asm"
+		include "mappings/spriteDPLC/Lightning Shield.asm"
+		include "mappings/spriteDPLC/Bubble Shield.asm"
+		include "mappings/sprite/Insta-Shield animation.asm"
+		include "mappings/sprite/Fire Shield animation.asm"
+		include "mappings/sprite/Lightning Shield animation.asm"
+		include "mappings/sprite/Bubble Shield animation.asm"
+Art_InstaShield:	binclude "art/uncompressed/Insta-Shield.unc"
+Art_InstaShield_End:
+Art_FireShield:	binclude "art/uncompressed/Fire Shield.unc"
+Art_FireShield_End:
+Art_LightningShield:	binclude "art/uncompressed/Lightning Shield.unc"
+Art_LightningShield_End:
+Art_LightningShield_Sparks = Art_LightningShield_End-5*tile_size
+Art_BubbleShield:	binclude "art/uncompressed/Bubble Shield.unc"
+Art_BubbleShield_End:
+Art_S1SS_Shields:	binclude "art/uncompressed/Special stage Shields.unc"
+Art_S1SS_Shield = Art_S1SS_Shields
+Art_S1SS_FireShield = Art_S1SS_Shield+(Art_Shield_End-Art_Shield)
+Art_S1SS_LightningShield = Art_S1SS_FireShield+(Art_FireShield_End-Art_FireShield)
+Art_S1SS_BubbleShield = Art_S1SS_LightningShield+(Art_LightningShield_End-Art_LightningShield)
+Art_S1SS_InstaShield = Art_S1SS_BubbleShield+(Art_BubbleShield_End-Art_BubbleShield)
+		even
 Map_PRock:	binclude	"mappings/sprite/Purple Rock.bin"		; $3B
 		even
 Map_Emerald:	binclude	"mappings/sprite/HPZ Emerald.bin"

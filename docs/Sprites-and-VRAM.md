@@ -192,10 +192,10 @@ monitor generation rather than modifying its layout independently.
 | --- | --- | --- |
 | `$0` | Eggman | Hurt the actual collector |
 | `$1` | Rings | Ten rings |
-| `$2` | Regular shield | Existing shared shield behavior |
-| `$3` | Water shield | Reserved art/type; ability not implemented |
-| `$4` | Fire shield | Reserved art/type; ability not implemented |
-| `$5` | Electric shield | Reserved art/type; ability not implemented |
+| `$2` | Regular blue shield | Collector replaces; unshielded partner shares |
+| `$3` | Bubble shield | Bubble attack, breathing and water immunity |
+| `$4` | Fire shield | Fire dash and fire immunity |
+| `$5` | Lightning shield | Double jump, ring attraction and thunder immunity |
 | `$6` | Speed shoes | Existing shared speed-shoe behavior |
 | `$7` | Invincibility | Existing shared star/invincibility behavior |
 | `$8` | Sonic double life | Two lives |
@@ -446,7 +446,7 @@ Tails retains his original mapping and separate-tail animation throughout.
 
 ### Mode 1 RAM art
 
-Shield, invincibility and normal/lost-ring art is
+The blue shield, invincibility and normal/lost-ring art is
 Nemesis-compressed in ROM. The CD CPU decodes it into Word RAM, then MD copies
 the results into its packed work area; see [the decoder boundary](Mega-CD.md#asset-decompression-and-plcs).
 `Art_Shield`, `Art_Invincibility` and `Art_Ring` name RAM source addresses.
@@ -467,19 +467,21 @@ original eight-frame, 64-tile animation banks preserved.
 The original eight-frame, four-tile stride and both ring DMA destinations
 remain unchanged. SonLVL reads the same raw ring art.
 
-| RAM bytes, end exclusive | Source | Size |
-| --- | --- | --- |
-| `$FFB3FE-$FFB75E` | Shield | `$360` |
-| `$FFB75E-$FFBB5E` | Invincibility stars | `$400` |
-| `$FFBB5E-$FFBB9E` | Effect buffer padding | `$40` |
-| `$FFBB9E-$FFBF9E` | Normal/lost rings | `$400` |
+| RAM source | Size |
+| --- | --- |
+| `Art_Shield` (blue) | `$360` |
+| `Art_Invincibility` | `$400` |
+| Effect buffer padding | `$40` |
+| `Art_Ring` | `$400` |
+| `Art_StarpostStars` | `$C0` |
 
-The cache occupies `$BA0` bytes after the CD ring event queue. `LoadPlayerEffectArt`
-decompresses all three after level clears/PLCs and before `InitRingFrame`;
-it also runs on death restarts and returns from other scenes. The rotating S1
-stage loads its unchanged ring source independently with
-`LoadSpecialStageRingArt` before its first upload immediately after the stage
-emerald sheet; it needs no shield/star source. The rotating stage's own
+These are packed below `Main_RAM_Start`; use the current listing for absolute
+addresses. `LoadPlayerEffectArt` rebuilds them after level clears/PLCs and before
+`InitRingFrame`, including death restarts and scene returns. New shield sources
+stream from raw ROM and allocate no additional level RAM. The rotating S1 stage
+loads its ring RAM source independently with `LoadSpecialStageRingArt` and uses
+its private raw shield atlas; no level effect decompression is needed there.
+The rotating stage's own
 ring art, mappings and palette are separate from the level ring import. Decompression runs outside VBlank.
 
 Keep the editable files in `art/uncompressed/`; SonLVL continues reading the
@@ -890,19 +892,54 @@ The primary has a reserved SST; companion stars allocate one dynamic SST and
 retry while needed. [Objects](Objects.md#composites-and-other-records) defines
 packed records and all physical-bank cache offsets.
 
-Classic shields stream nine or eighteen tiles per visible frame. With two shields,
-the primary uses `$F380`, companion `$AC20`. Both physical banks reserve
-32 tiles (`$79C-$7BB` and `$561-$580`), ready for future elemental-shield DPLCs;
-classic shield poses still upload only their actual nine/eighteen tiles.
-While either player is invincible,
-a visible shield uses the auxiliary bank; the primary restores its current frame
-when both invincibility timers end. Frame zero is invisible. The DPLC's extra
-empty entry reserves cache value zero; `PlayerEffects_ShieldFrameBias` selects it.
+All shield kinds share the same two 32-tile banks (`$79C-$7BB` and `$561-$580`).
+Primary uses `$F380`, companion `$AC20`; during either player's invincibility,
+the visible other shield uses auxiliary and the primary holds the shared stars.
+The physical cache follows the bank, independent of which actor currently uses it.
 
-Effect cache values are zero for empty, 1-4 for shield cues, `$80` for stars,
-`$FE` for Game Over reservation, and `$FF` for invalid. Retirement retains
-physical-bank cache state. Act clear preserves both shield banks and their
-uploads; Game/Time Over still protects the dead primary's bank from companion stars.
+S3&K's original fire-dash frame 11 uploads 33 tiles; the wide bubble rebound
+frame 12 uses 36. The import compacts fire to 21 tiles with four original pieces,
+and bubble to 32 tiles/five pieces by omitting transparent rectangles. Both use
+two DMA runs. Offline pixel comparison proves the complete poses are identical.
+The old unused 36-tile bubble source is removed. Lightning's five spark tiles
+fit at local 27-31; ordinary lightning poses stay below that. A kind change
+reserves the body and spark uploads together before admitting either.
+
+| Physical cache byte | Meaning |
+| --- | --- |
+| `0` | Empty |
+| `1-4` | Blue frame plus `PlayerEffects_ShieldFrameBias` |
+| `$10-$27` | Fire kind plus frame |
+| `$30-$47` | Lightning kind plus frame, including resident sparks |
+| `$50-$5C` | Bubble kind plus frame |
+| `$60-$67` | Insta-Shield kind plus frame |
+| `$80` | Resident shared invincibility |
+| `$FE` / `$FF` | Game Over reservation / invalid |
+
+Retirement retains these caches and the points metadata sharing each SST.
+Game/Time Over protects the primary bank. Source/frame changes and complete-frame
+DMA refusal retry correctly; sparks do not draw from a bank awaiting a different
+kind. Ordinary-level and stage entry clear SSTs before selecting their respective
+source pixels. Act clear preserves the live shield banks.
+
+`import_elemental_shields.py --source /path/to/skdisasm` imports from revision
+`5ce792968973cdf6a5b4858a01d28af9d9f151b7`; `--check` compares without writing.
+Editable sheets live in `art/uncompressed/`, mappings/DPLCs/animations in the
+existing sprite folders. All four sheets and sparks apply `PLAYER_FROM_SK`.
+They stream raw ROM like player art: no pickup-time decode, source eviction or
+four extra RAM sheets. Measured raw / aligned KosM+ / aligned Nemesis sizes are:
+
+| Kind | Raw | KosM+ | Nemesis |
+| --- | ---: | ---: | ---: |
+| Insta-Shield | 1664 | 854 | 696 |
+| Fire | 8608 | 2860 | 2790 |
+| Lightning including sparks | 4320 | 1904 | 1590 |
+| Bubble, compact rebound | 4288 | 1220 | 1056 |
+
+The seven original S3&K pickup/action SFX retain editable source files and append
+to `sound/SFX/SFX.ini`; existing IDs stay stable. The rotating stage uses
+`build_special_sonic_art.py`'s one private-palette shield atlas, sharing every
+mapping/DPLC/animation. See [carried shields](Special-stage.md#carried-shields).
 
 `art/nemesis/Game Over.nem` is the editable 34-tile GAME/TIME/OVER sheet.
 It takes over the primary effect and points banks for the Over screen.

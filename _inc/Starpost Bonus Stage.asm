@@ -35,7 +35,7 @@ Starpost_BonusSave:
 		lea	(v_player2).w,a0
 .player:
 		move.b	obStatusSecondary(a0),d0
-		andi.b	#7,d0		; shield, invincibility and shoes; no transient slide lock
+		andi.b	#PlayerPowerup_Mask,d0 ; retain shield kind, invincibility and shoes; no slide lock
 		move.b	d0,(a1)+
 		clr.b	(a1)+
 		move.l	invtime(a0),(a1)+
@@ -101,7 +101,7 @@ Starpost_BonusRestorePlayers:
 		jsr	(Player_UpdateSpeed).l
 		btst	#obStatusSecondary_hasShield,obStatusSecondary(a2)
 		beq.s	.absent
-		jsr	(Monitor_GiveShield).l
+		jsr	(Shield_CreateEffect).l
 .absent:
 		addq.w	#6,a4
 		rts

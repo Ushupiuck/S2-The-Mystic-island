@@ -53,7 +53,8 @@ Ranges are **end exclusive**, during stage play before results PLCs load.
 | `$D6C0-$E000` | Free in this mode |
 | `$E000-$F000` | Live background map, 64x32 tiles |
 | `$F000-$F380` | Horizontal scroll table |
-| `$F380-$F800` | Free in this mode |
+| `$F380-$F780` | Carried shield, 32 tiles |
+| `$F780-$F800` | Free in this mode |
 | `$F800-$FA80` | Hardware sprite table |
 | `$FA80-$10000` | Free in this mode; lives/dust inactive |
 
@@ -151,6 +152,62 @@ bitsets. Monitor and ring consumption therefore persists through a stage visit,
 but resets on death. Objects' transient motion and SSTs rebuild through the
 ordinary constructors; this contract preserves level progress rather than a
 whole-emulator memory snapshot.
+
+## Carried shields
+
+The primary shield remains visible and functional inside the stage for both
+Sonic and solo Tails. `S1SS_EntryShield` captures its `$71` flags before scene
+clears for checkpoint and giant-ring entry. `BonusPlayer_Main` restores them
+and calls the ordinary shield constructor. The absent companion's own shield
+and both timed powers remain in the checkpoint snapshot, paused until return. Stage exit updates the primary snapshot's
+shield bits from live state while retaining those suspended timed powers.
+Ordinary jumping, gravity and bumpers retain their S1 physics. Sonic also has
+his second-press shield actions here, including the unshielded Insta-Shield;
+blue remains without its planned homing action. Solo Tails retains the stage's
+ordinary controls. Its existing gameplay has no typed damage or water countdown.
+
+`S1SS_ShieldMoves` reuses level Sonic's action selection, one-use gate, sound and
+effect construction. It inverse-rotates fire/lightning/bubble velocities into
+logical grid coordinates. Fire remains facing-direction horizontal on screen,
+lightning rises on screen while retaining existing screen-horizontal momentum,
+and bubble drops along screen gravity. Fire's level ground speed is cleared so
+the stage's separate inertia step cannot apply its movement twice. Lightning
+also cancels the ordinary jump-release cap. A genuine wall contact rearms the
+next action; walking/falling without a player jump does not grant one.
+
+Bubble rebound uses the outward normal of the X/Y face actually hit by
+`BonusPlayer_Fall`, rather than a fixed up direction. Zero-motion probes cannot
+supply a new normal; simultaneous nonzero contacts select Y deterministically.
+The rebound retains unblocked tangential velocity and checks its new destination
+through the same `SSS_ValidateMove` used after bumpers before committing movement.
+Lightning sparks retain logical coordinates, project through the board's angle,
+and apply the stage's rotated gravity.
+
+All five shield effects share their ordinary mappings, DPLCs, animations and
+32-tile primary bank at `$F380-$F780`. The stage keeps its original palette;
+`build_special_sonic_art.py` converts current editable shield pixels through
+`PLAYER_TO_S1_STAGE_TAILS` into `Special stage Shields.unc`. This distinct scene
+source follows the same lifetime as its compact character art, with no palette
+changes to walls, emeralds or the cycling background and no runtime recoloring.
+The constructor retains the selected art source through the exit fade, even
+after the next game mode is selected. The auxiliary bank and invincibility
+trails are unused in this single-player
+mode. Leaving/re-entering restores the ordinary palette sources through scene
+initialization; physical caches cannot mistake the two palettes for a hit.
+
+Lightning scans only a bounded 7x7 neighborhood of the authored 64x64 layout.
+It claims ring cells (`$3A`) as `$FF`, then creates ordinary SST bodies with
+logical 16.16 coordinates and a separate long cell pointer. Each frame projects
+their display positions through the same sine/cosine and player-centered
+rotation as `BS_ShowLayout`; magnetic physics stays in grid space. Other cell
+IDs, row padding, animation records and Debug edits are never claimed.
+
+Reaching the player clears the reserved cell and calls `S1SS_GiveRing`, the
+same ring/life/50-ring continue path as ordinary stage contact. No award occurs
+on claim. Shield loss, Debug or stage exit restores an unawarded reservation
+before deleting its body; a later non-reservation cell edit is preserved. Full
+SST pools leave rings available for ordinary stage pickup. The original item
+animation pool can also fill without making an ordinary ring award repeat.
 
 ## RAM and regeneration
 

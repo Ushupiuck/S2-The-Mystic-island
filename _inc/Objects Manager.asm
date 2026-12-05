@@ -79,6 +79,16 @@ Object_SuspendPlacements:
 		cmpi.b	#$40,d0
 		beq.s	.next
 		move.l	code(a0),d0
+		cmpi.l	#AttractedRing,d0
+		beq.s	.release_ring
+		cmpi.l	#AttractedRing_Move,d0
+		beq.s	.release_ring
+		cmpi.l	#LostRing_Move,d0
+		bne.s	.placement
+.release_ring:
+		bsr.w	AttractedRing_Release
+		bra.s	.next
+.placement:
 		cmpi.l	#Explosion,d0
 		beq.s	.next
 		cmpi.l	#FieryExplosion,d0

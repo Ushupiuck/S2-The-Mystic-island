@@ -4,8 +4,10 @@ Sonic's movement is adapted from S3&K, using the project's collision/input
 services and the shared SST. Tails supports flight, swimming and carrying
 Sonic. Imported player/effect art follows the palette and bank ownership in
 [Sprites and VRAM](Sprites-and-VRAM.md); this guide owns gameplay behavior.
-Super forms, Insta-Shield and the unfinished homing hook are not complete
-features. The old rolling-jump steering lock was deliberately removed.
+Sonic supports the S3&K Insta-Shield and the fire, lightning and bubble shields.
+Super forms and the homing attack remain unfinished. The old sound-only homing
+hook is retained in `objects/W.I.P Objects/Sonic Homing Attack.asm`; its future
+regular-blue-shield action is not enabled. Rolling jumps retain air steering.
 
 On Mode 1, Sonic and Tails push their landing callbacks with PC-relative `pea`
 before branching to the shared airborne collision transport. The transport
@@ -217,6 +219,66 @@ transport without changing pickup bounds, launch velocity or bounce geometry.
 Focused HPZ/SMZ and collapse fixtures exist in [Testing](Testing.md). Historical
 full-route samples predate the revised AI; complete revised-AI low/normal/high
 route outcomes remain unmeasured. Do not treat old death counts as current results.
+
+## Shields
+
+`obStatusSecondary` uses the S3&K shield bits: bit 0 means an active shield,
+with bit 4 fire, bit 5 lightning or bit 6 bubble. Blue has bit 0 alone. Damage
+and death clear `$71` together; invincibility (bit 1), shoes (bit 2) and sliding
+(bit 7) remain separate. The checkpoint-stage snapshot keeps `$77` and both
+remaining power-up timers. [Sprites and VRAM](Sprites-and-VRAM.md#player-effects-and-ui)
+owns art, palette, bank sizes and physical cache tags.
+
+A shield pickup always replaces the collector's current shield. It also gives
+the same kind to an unshielded live partner; an already shielded partner keeps
+their own kind. This applies in both directions. Invincibility remains shared,
+hides either shield temporarily, and preserves both underlying kinds. Solo
+Tails uses the same pickup/protection behavior with no nonexistent companion.
+Monitor contents `$2/$3/$4/$5` grant blue/bubble/fire/lightning respectively;
+Debug lists and the editor expose all four.
+
+Sonic's second A/B/C press during a player jump uses `double_jump_flag` for one
+ability until landing. Invincibility and Super state suppress these actions.
+Tails keeps flight/swimming and receives elemental protection and attraction.
+
+| Shield | Sonic's aerial action | Passive behavior |
+| --- | --- | --- |
+| None | Insta-Shield: S3&K's finite attack window and 48x48 touch bounds | Window blocks ordinary direct hurt; no permanent shield/status mutation |
+| Blue | No aerial action yet | Absorbs one ordinary hit |
+| Fire | Facing-direction dash, X/inertia `+/-$800`, Y zero | Fire-tagged hazards cannot hurt; dissolves in water |
+| Lightning | Double jump, Y `-$580`, with four harmless sparks | Attracts nearby rings; thunder-tagged hazards cannot hurt; dissolves in water |
+| Bubble | Downward attack, X/inertia zero, Y `$800` | Refills/suspends each owner's air timer; water-tagged hazards cannot hurt |
+
+Bubble attacks rebound from terrain and shared object tops at `$780`, or `$400`
+underwater, along the supporting slope's normal. Rebound retains the current
+rolling/miniature radii, releases object support and rearms the next aerial
+ability. The shared solid handler must not reattach a rebounding player.
+Insta-Shield reach does not apply a physical enemy rebound to Sonic.
+
+Fire dissolves using the existing explosion pixels without spawning an animal,
+awarding points or adding an explosion sound. Lightning flashes/restores the
+underwater palette for four updates; replacing its effect during that flash
+also restores the palette. Blue and bubble remain usable underwater.
+Flagged projectiles use the S3&K 48x48 shield-deflection region; ordinary enemy
+contact keeps its normal bounds. NPC `shield_reaction` at `$2B` overlays private
+scratch: bit 3 marks a deflectable shot, bits 4/5/6 match elemental immunity.
+Buzz Bomber/Newtron missiles, Crabmeat balls and Buzzer shots opt into deflection.
+Fireballs/flamethrowers opt into fire immunity; the existing electrocuter
+opts into lightning immunity. Untyped hazards retain legacy
+behavior; [typed invisible regions](Objects.md#invisible-walls-and-hurt-regions)
+provide explicit water/fire/thunder authoring.
+
+Level lightning attraction reuses the visible ring/path scan and S3&K's per-axis
+acceleration (`$30`, four times that while reversing). Each moving ring belongs
+to its collector, reserves its source with `RingStatus_Attracted = $8000`, and
+becomes consumed only on award. Losing the shield makes it a falling ring;
+unloading/expiration restores its unawarded layout record. Full object pools
+use S3&K's immediate-award fallback. Era snapshots skip the distinct reservation;
+checkpoint departure releases in-flight owners before capturing ring progress.
+The [rotating stage](Special-stage.md#carried-shields) implements the same passive
+attraction against its separate grid format. It also adapts Sonic's aerial
+shield actions and bubble contact normals to the rotating board; ordinary stage
+jumping and Tails controls retain their existing behavior.
 
 ## Monitors and shared solids
 

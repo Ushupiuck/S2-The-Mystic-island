@@ -31,6 +31,7 @@ MonitorType_Invincibility: equ 7
 MonitorType_DoubleLife:	equ 8 ; Sonic portrait, two lives
 MonitorType_ExtraLife:	equ 9 ; Tails portrait, one life
 MonitorType_Count:	equ 10
+RingStatus_Attracted:	equ $8000 ; reserved in-flight ring, never serialized as collected
 MonitorArt_SlotCount:	equ 4
 MonitorArt_IconTiles:	equ 4
 ; ---------------------------------------------------------------------------
@@ -155,6 +156,7 @@ obAngle:                equ $26     ; byte; angle about the Z axis
 obColType:              equ $28     ; byte; NPC collision response type
 obColProp:              equ $29     ; byte; NPC collision property
 obStatus:               equ $2A     ; byte; meaning depends on object type
+shield_reaction:        equ $2B     ; harmful NPC: bit3 deflect, bits4/5/6 elemental immunity
 obSubtype:              equ $2C     ; word; complete placement subtype
 ; Shared ordinary/swinging platform interaction nibble, subtype bits 8-11.
 platform_top = 0
@@ -419,12 +421,18 @@ sonic_quick_size:	equ 20/2	; Sonic's size (quick terrain find)
 obStatusSecondary_hasShield:		EQU	0
 obStatusSecondary_isInvincible:		EQU	1
 obStatusSecondary_hasSpeedShoes:	EQU	2
+obStatusSecondary_hasFireShield:	EQU	4
+obStatusSecondary_hasLightningShield:	EQU	5
+obStatusSecondary_hasBubbleShield:	EQU	6
 obStatusSecondary_isSliding:		EQU	7
 ; status_secondary variable masks (1 << x == pow(2, x))
 obStatusSecondary_hasShield_mask:	EQU	1<<obStatusSecondary_hasShield		; $01
 obStatusSecondary_isInvincible_mask:	EQU	1<<obStatusSecondary_isInvincible	; $02
 obStatusSecondary_hasSpeedShoes_mask:	EQU	1<<obStatusSecondary_hasSpeedShoes	; $04
 obStatusSecondary_isSliding_mask:	EQU	1<<obStatusSecondary_isSliding		; $80
+PlayerShield_ElementMask:	equ (1<<obStatusSecondary_hasFireShield)|(1<<obStatusSecondary_hasLightningShield)|(1<<obStatusSecondary_hasBubbleShield)
+PlayerShield_AllMask:		equ obStatusSecondary_hasShield_mask|PlayerShield_ElementMask
+PlayerPowerup_Mask:		equ PlayerShield_AllMask|obStatusSecondary_isInvincible_mask|obStatusSecondary_hasSpeedShoes_mask
 ; ---------------------------------------------------------------------------
 ; obRender bitfield
 obRender.x_flip			= 0 ; Sprite mirrored horizontally.
@@ -478,6 +486,9 @@ status.npc.no_balancing		= 7 ; Prevents player from performing their balancing a
 status_secondary.shield		= 0
 status_secondary.invincible	= 1
 status_secondary.speed_shoes	= 2
+status_secondary.fire_shield	= obStatusSecondary_hasFireShield
+status_secondary.lightning_shield = obStatusSecondary_hasLightningShield
+status_secondary.bubble_shield	= obStatusSecondary_hasBubbleShield
 status_secondary.sliding	= 7
 
 ; Ugly old constants, kept for backwards-compatibility.
@@ -1594,6 +1605,8 @@ Starpost_BonusTime:	ds.l	1
 Starpost_BonusSwitches:	ds.b	$10
 Starpost_BonusSwitchCounts: ds.b	$10
 Starpost_BonusPlayers:	ds.b	2*6	; each: status byte, padding, invincibility/shoes words
+S1SS_EntryShield:	ds.b	1	; primary shield carried through any rotating-stage entrance
+			ds.b	1
 Starpost_BonusState_End:
 Free_RAM_Start:		ds.b	MCD_MainWorkStart-Starpost_BonusState_End
 Free_RAM_End:

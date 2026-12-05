@@ -77,7 +77,7 @@ def tunnel(rom,listing,stars=False):
 					mismatches+=actual!=tuple((p+d)&65535 for p,d in zip(body,(dx,dy)))
 			else:
 				effect=(n.get(shield,'obX',2),n.get(shield,'obY',2))
-				assert n.get(shield,'code')==n.s['Obj38']
+				assert n.get(shield,'code')==n.s['Shield_Update']
 				mismatches+=body!=effect
 			positions.append(body)
 		moving+=previous is not None and positions!=previous
@@ -250,7 +250,7 @@ def live(args):
 					expected=((g.get(actor,'obX',2)+dx)&65535,(g.get(actor,'obY',2)+dy)&65535)
 					assert actual==expected,(tick,actor,'leading stars trail owner',actual,expected,'camera',g.read('Camera_X_pos',2),g.read('Camera_Y_pos',2),'children',g.get(effect,'mainspr_childsprites'),'flags',g.get(actor,'obControl'),'count',g.get(actor,'obRoutine'),'pc',hex(g.core.m68k_get_reg(16)))
 			else:
-				assert g.get(shield,'code')==g.s['Obj38'],(tick,actor,hex(g.get(shield,'code')),g.get(actor,'obRoutine'),g.get(actor,'obStatusSecondary'),g.get(actor,'obX',2),g.get(actor,'obY',2))
+				assert g.get(shield,'code')==g.s['Shield_Update'],(tick,actor,hex(g.get(shield,'code')),g.get(actor,'obRoutine'),g.get(actor,'obStatusSecondary'),g.get(actor,'obX',2),g.get(actor,'obY',2))
 				assert (g.get(actor,'obX',2),g.get(actor,'obY',2))==(
 						g.get(shield,'obX',2),g.get(shield,'obY',2)),(tick,actor,'shield trails owner')
 			samples+=1
@@ -259,7 +259,7 @@ def live(args):
 		if tick>3 and captured and all(not g.get(actor,'obControl') for actor in actors):break
 	assert captured and samples>60 and all(not g.get(actor,'obControl') for actor in actors)
 	all_objects=range(g.s['v_objspace']&65535,g.s['v_lvlobjend']&65535,g.s['object_size'])
-	assert sum(g.get(a,'code')==g.s['Obj35' if args.stars else 'Obj38'] for a in all_objects)==len(actors)
+	assert sum(g.get(a,'code')==g.s['Obj35' if args.stars else 'Shield_Update'] for a in all_objects)==len(actors)
 	frames[0].save(args.output/'tunnel-shields.webp',save_all=True,append_images=frames[1:],duration=34,loop=0,lossless=True)
 	g.close()
 	return {'frames':tick+1,'owner_samples':samples,'position_mismatches':0,'active_effects':len(actors),'stars':args.stars,'partial_frame_samples_skipped':partial_frames}

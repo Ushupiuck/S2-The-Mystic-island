@@ -155,6 +155,12 @@ MouthBubbles_ShowNumber:
 
 MouthBubbles_Countdown:
 		bsr.w	MouthBubbles_GetAir
+		btst	#obStatusSecondary_hasBubbleShield,obStatusSecondary(a2)
+		beq.s	.air
+		btst	#obStatusSecondary_hasShield,obStatusSecondary(a2)
+		beq.s	.air
+		bra.w	MouthBubbles_ShowNumber.return
+.air:
 		tst.w	objoff_30(a0)
 		bne.w	loc_121D6
 		tst.b	obControl(a2)	; CPU catch-up and scripted absence do not consume air

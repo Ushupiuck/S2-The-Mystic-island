@@ -223,7 +223,7 @@ def game(a):
 			if not link: break
 		return entries
 	try:
-		for player, era in ((0, 0), (2, 0), (0, 3)):
+		for player, era, shield in ((0,0,1),(2,0,0x11),(0,3,0x21),(0,0,0x41)):
 			g.restore(cold)
 			boot_level(g, zone=0, act=0, timezone=era, player=player, vram_clear=1)
 			assert bank(s['ArtTile_Lamppost'], 12) == checkpoint
@@ -287,7 +287,7 @@ def game(a):
 			g.write(s['f_switch']+7, 3)
 			g.write(s['f_switch_count']+7, 2)
 			for actor in ('v_player', 'v_player2'):
-				g.put(actor, 'obStatusSecondary', 7)
+				g.put(actor, 'obStatusSecondary', shield|6)
 				g.put(actor, 'invtime', 900, 2)
 				g.put(actor, 'shoetime', 1100, 2)
 			g.write('v_time', 0x00020304, 4)
@@ -303,7 +303,83 @@ def game(a):
 			assert g.read('Starpost_BonusActive') == 1
 			saved_rings, saved_time = g.read('Starpost_BonusRings', 2), g.read('Starpost_BonusTime', 4)
 			run(20)
-			g.video.save(g.output/f'stage-player{player}-era{era}.png')
+			assert g.get('v_player','obStatusSecondary')&s['PlayerShield_AllMask']==shield
+			assert g.get('v_shieldobj','code')==s['Shield_Update']
+			assert g.get('v_shieldobj','obGfx',2)&2047==s['ArtTile_Shield']
+			# A stable frame must use the private S1-stage pixel atlas, with the
+			# same mappings/DPLC/animation and the ordinary 32-tile physical bank.
+			for _ in range(10):
+				prior=g.get('v_shieldobj','effect_loaded_frame');run()
+				if prior==g.get('v_shieldobj','effect_loaded_frame'):break
+			descriptor=g.get('v_shieldobj','shield_data',4)
+			table=int.from_bytes(rom[descriptor+8:descriptor+12],'big')
+			source=int.from_bytes(rom[descriptor+24:descriptor+28],'big')
+			frame=g.get('v_shieldobj','obFrame')+(1 if shield==1 else 0)
+			cue=table+int.from_bytes(rom[table+frame*2:table+frame*2+2],'big')
+			data=bytearray()
+			for i in range(int.from_bytes(rom[cue:cue+2],'big')):
+				word=int.from_bytes(rom[cue+2+i*2:cue+4+i*2],'big')
+				start=source+(word&4095)*32;data.extend(rom[start:start+((word>>12)+1)*32])
+			assert bank(s['ArtTile_Shield'],len(data)//32)==data
+			g.video.save(g.output/f'stage-player{player}-era{era}-shield{shield}.png')
+			if shield==0x21:
+				stage_base=g.save();col=row=60
+				for y in range(row-4,row+5):
+					for x in range(col-4,col+5):g.write(s['v_ssbuffer1']+y*128+x,0)
+				g.put('v_player','obX',(col*24-20)<<16,4);g.put('v_player','obY',(row*24-68)<<16,4)
+				g.put('v_player','obVelX',0,2);g.put('v_player','obVelY',0,2);g.put('v_player','obInertia',0,2)
+				g.put('v_player','obStatus',6);g.write('v_ssangle',0,2);g.write('v_ssrotate',0x400,2)
+				cells=[s['v_ssbuffer1']+y*128+x for x,y in ((col-2,row),(col+2,row),(col,row-2))]
+				for cell in cells:g.write(cell,s['S1SS_RingItem'])
+				before=g.read('v_rings',2);run(2)
+				assert all(g.read(cell)==255 for cell in cells)
+				assert g.read('v_rings',2)==before
+				g.video.save(g.output/'stage-lightning-magnetic-rings.png')
+				for _ in range(120):
+					run()
+					if g.read('v_rings',2)==before+3:break
+				assert g.read('v_rings',2)==before+3
+				assert all(not g.read(cell) for cell in cells)
+				g.video.save(g.output/'stage-lightning-rings-collected.png')
+				g.restore(stage_base)
+
+			if not player:
+				ability_base=g.save();col=row=60
+				def clear_room():
+					for yy in range(row-4,row+5):
+						for xx in range(col-4,col+5):g.write(s['v_ssbuffer1']+yy*128+xx,0)
+				def stage_actor(angle,x=None,y=None):
+					clear_room();g.write('Debug_mode_flag',0);g.write('Debug_placement_mode',0,2)
+					g.put('v_player','obX',((col*24-20) if x is None else x)<<16,4)
+					g.put('v_player','obY',((row*24-68) if y is None else y)<<16,4)
+					for field in ('obVelX','obVelY','obInertia'):g.put('v_player',field,0,2)
+					g.put('v_player','obStatus',0x86);g.put('v_player','jumping',1);g.put('v_player','double_jump_flag',0)
+					g.write('v_ssangle',angle<<8,2);g.write('v_ssrotate',0,2)
+				for angle in (0,64,128,192):
+					g.restore(ability_base);stage_actor(angle)
+					g.buttons={8};run();g.buttons=set();run()
+					assert g.get('v_player','double_jump_flag')==(0 if shield==1 else 1),(shield,angle)
+					if shield!=1:
+						vx,vy=g.get('v_player','obVelX',2),g.get('v_player','obVelY',2)
+						assert vx or vy
+						run(3);g.video.save(g.output/f'stage-action-{shield}-angle{angle}.png')
+				if shield==0x41:
+					for angle,axis,direction in ((0,'Y',1),(64,'X',1),(128,'Y',-1),(192,'X',-1)):
+						g.restore(ability_base)
+						x,y=col*24-20,row*24-68
+						if axis=='X':x-=direction
+						else:y-=direction
+						stage_actor(angle,x,y)
+						wall=61 if direction>0 else 59
+						for q in range(56,65):
+							cell=s['v_ssbuffer1']+(q*128+wall if axis=='X' else wall*128+q)
+							g.write(cell,1)
+						g.buttons={8};run();g.buttons=set();run()
+						value=g.get('v_player','obVel'+axis,2);value=value-65536 if value&32768 else value
+						assert value*direction<0,(angle,axis,value)
+						assert not g.get('v_player','double_jump_flag')
+						run(3);g.video.save(g.output/f'stage-bubble-rebound-angle{angle}.png')
+				g.restore(ability_base)
 			# Arrange the real goal-exit state; rotation, fade, results and reload run.
 			g.put('v_player', 'obRoutine', 4)
 			g.write('v_ssrotate', 0x17C0, 2)
@@ -327,7 +403,7 @@ def game(a):
 			assert g.placement_read(badnik_index)&0x80, 'Defeated Badnik lost its retained loaded bit'
 			assert g.read(s['f_switch']+7) == 3 and g.read(s['f_switch_count']+7) == 2
 			for actor in ('v_player',) if player else ('v_player', 'v_player2'):
-				assert g.get(actor, 'obStatusSecondary')&7 == 7
+				assert g.get(actor, 'obStatusSecondary')&s['PlayerPowerup_Mask'] == shield|6
 				assert 850 < g.get(actor, 'invtime', 2) <= 900
 				assert 1050 < g.get(actor, 'shoetime', 2) <= 1100
 			assert not any(g.get(q, 'code') == s['Checkpoint_Stars'] for q in pool)
@@ -362,7 +438,7 @@ def game(a):
 			assert g.get(owner(monitor_index), 'code') == s['Monitor_Active']
 			seek(g, badnik[0], badnik[1]&0xFFF)
 			assert g.get(owner(badnik_index), 'obColType'), 'Death must restore the defeated Badnik'
-			report.append(dict(player=player, era=era, star_poses=sorted(seen), actual_four_star_sat=True,
+			report.append(dict(player=player, era=era, shield=shield, star_poses=sorted(seen), actual_four_star_sat=True,
 				consumed_monitor_survived=True, collected_ring_survived=True, defeated_badnik_survived=True,
 				death_reset=True, rings_timer_switches_and_effects_restored=True))
 			print(report[-1], flush=True)

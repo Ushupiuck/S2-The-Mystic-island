@@ -1,0 +1,473 @@
+#!/usr/bin/env python3
+"""Execute shield rewards, S3&K abilities, bank DMA and magnetic ring lifetimes.
+
+Native mode exercises assembled game code with sound/DMA hardware stubbed.
+Core mode uses real monitor rewards, controls, rendering and VBlank DMA in GHZ4.
+Fixtures position players/objects; this does not claim a complete playthrough.
+"""
+from argparse import ArgumentParser
+from pathlib import Path
+import json
+import struct
+
+ROOT = Path(__file__).resolve().parents[1]
+KINDS = ((1, 'Shield', 'Monitor_Shield', 0, 1),
+	(0x11, 'Fire Shield', 'Monitor_FireShield', 1, 0x10),
+	(0x21, 'Lightning Shield', 'Monitor_LightningShield', 2, 0x30),
+	(0x41, 'Bubble Shield', 'Monitor_BubbleShield', 3, 0x50))
+
+
+def native(a):
+	from native_test_core import (Native, UC_M68K_REG_A0, UC_M68K_REG_A1,
+		UC_M68K_REG_A2, UC_M68K_REG_D0, UC_M68K_REG_D6, UC_M68K_REG_D7)
+	m=Native(a.rom,a.listing);s=m.s;rom=a.rom.read_bytes()
+	root=s['v_lvlobjspace'];d7=0x13572468
+	def reset():
+		m.start();m.uploads.clear()
+		m.write('VDP_Command_Buffer_Slot',s['VDP_Command_Buffer']&65535,2)
+		m.put('v_player2','character_id',1)
+		for who in ('v_player','v_player2'):
+			m.put(who,'obX',600,2);m.put(who,'obY',400,2)
+			m.put(who,'jumping',1);m.put(who,'obStatus',6)
+			m.put(who,'obAnim',s['AniIDSonAni_Roll'])
+	def effect(who,status,anim=0):
+		m.put(who,'obStatusSecondary',status)
+		m.act('Shield_CreateEffect',regs={UC_M68K_REG_A2:s[who]&0xFFFFFFFF})
+		slot='v_shieldobj' if who=='v_player' else 'v_shieldobj2'
+		m.put(slot,'obAnim',anim)
+		return slot
+	def tick(slot):
+		m.write('v_spritequeue',0,s['v_spritequeue_end']-s['v_spritequeue'])
+		m.act(m.get(slot,'code'),slot,{UC_M68K_REG_D7:d7})
+		assert m.cpu.reg_read(UC_M68K_REG_D7)==d7
+	pickups=0
+	for collector,partner in (('v_player','v_player2'),('v_player2','v_player')):
+		for old in (0,1,0x11,0x21,0x41):
+			for other in (0,1,0x11,0x21,0x41):
+				for value,_,label,_,_ in KINDS:
+					reset();m.put(collector,'obStatusSecondary',old|6);m.put(partner,'obStatusSecondary',other|6)
+					m.act(label,root,{UC_M68K_REG_A1:s[collector]&0xFFFFFFFF,UC_M68K_REG_D7:d7})
+					assert m.get(collector,'obStatusSecondary')==value|6,(collector,label)
+					assert m.get(partner,'obStatusSecondary')==(other or value)|6,(partner,label,old,other)
+					assert m.cpu.reg_read(UC_M68K_REG_D7)==d7
+					pickups+=1
+	# The normal/two elemental pickups must be independent of an absent actor.
+	for value,_,label,_,_ in KINDS:
+		reset();m.put('v_player2','code',0)
+		m.act(label,root,{UC_M68K_REG_A1:s['v_player']&0xFFFFFFFF})
+		assert m.get('v_player','obStatusSecondary')==value
+		assert m.get('v_player2','code')==0
+	# Type/frame identity, both banks and all imported animation frames.
+	frames=0
+	for who in ('v_player','v_player2'):
+		for value,name,_,kind,bias in KINDS:
+			reset();slot=effect(who,value);tick(slot)
+			assert m.get(slot,'shield_kind')==kind
+			for f in range(130):
+				tick(slot)
+				assert m.get(slot,'code')==s['Shield_Update']
+				frame=m.get(slot,'obFrame');tag=m.get(slot,'effect_loaded_frame')
+				assert tag==bias+frame,(name,frame,tag)
+				m.uploads.clear();frames+=1
+	# Identical frame numbers from different kinds must cause an upload.
+	reset();slot=effect('v_player',0x11);tick(slot);old=m.get(slot,'effect_loaded_frame')
+	m.uploads.clear();slot=effect('v_player',0x41);tick(slot)
+	assert old!=m.get(slot,'effect_loaded_frame') and m.uploads
+	# Atomic refusal must retain both metadata and visible frame until retry.
+	reset();slot=effect('v_player',0x21);m.put(slot,'effect_loaded_frame',0x80)
+	m.write('VDP_Command_Buffer_Slot',s['VDP_Command_Buffer_Slot']&65535,2);tick(slot)
+	assert m.get(slot,'effect_loaded_frame')==0x80 and not m.uploads
+	m.write('VDP_Command_Buffer_Slot',s['VDP_Command_Buffer']&65535,2);tick(slot)
+	assert m.get(slot,'effect_loaded_frame')==0x30 and len(m.uploads)==4
+	# Borrowing the primary bank for partner stars sends every Sonic kind to aux.
+	for value,_,_,_,_ in KINDS:
+		reset();slot=effect('v_player',value);m.put('v_player2','obStatusSecondary',2);tick(slot)
+		assert m.get(slot,'obGfx',2)&2047==s['ArtTile_Shield_2']
+		m.put('v_player2','obStatusSecondary',0);tick(slot)
+		assert m.get(slot,'obGfx',2)&2047==s['ArtTile_Shield']
+	# Damage clears a shield kind, including all elemental bits.
+	for value,_,_,_,_ in KINDS:
+		reset();m.put('v_player','obStatusSecondary',value)
+		m.act('HurtSonic','v_player',{UC_M68K_REG_A2:root})
+		assert not m.get('v_player','obStatusSecondary')&s['PlayerShield_AllMask']
+	# A selected stage source survives changing game mode for the exit fade.
+	for value,_,_,_,_ in KINDS:
+		reset();m.write('v_gamemode',s['BonusStage'],2);slot=effect('v_player',value);tick(slot)
+		source=m.get(slot,'shield_art',4);assert source>=s['Art_S1SS_Shields']
+		m.write('v_gamemode',s['Level'],2);tick(slot)
+		assert m.get(slot,'shield_art',4)==source
+	# Returning copies only live shield bits; suspended timed powers survive.
+	reset();m.write('Starpost_BonusActive',1);m.write('Starpost_BonusPlayers',0x47)
+	m.put('v_player','obStatusSecondary',0x21);m.act('S1SS_SaveShield')
+	assert m.read('Starpost_BonusPlayers')==0x27
+	# Native A/B/C ability presses: blue has no provisional homing action.
+	abilities=[]
+	for status,vx,vy in ((0,None,None),(1,0,0),(0x11,0x800,0),(0x21,0,0xFA80),(0x41,0,0x800)):
+		for facing in (0,1):
+			reset();m.put('v_player','obStatusSecondary',status);m.put('v_player','obStatus',6|facing)
+			m.write('v_jpadpresslogical',s['btnABC'])
+			m.act('Sonic_ShieldMoves','v_player')
+			if status==1:
+				assert not m.get('v_player','double_jump_flag');continue
+			assert m.get('v_player','double_jump_flag')==1
+			if vx is not None:
+				assert m.get('v_player','obVelX',2)==((-vx if facing else vx)&65535)
+				assert m.get('v_player','obVelY',2)==vy
+			abilities.append((status,facing))
+			before=(m.get('v_player','obVelX',2),m.get('v_player','obVelY',2))
+			m.act('Sonic_ShieldMoves','v_player')
+			assert before==(m.get('v_player','obVelX',2),m.get('v_player','obVelY',2))
+	# Insta attack has a finite window and never clears an existing invincibility.
+	reset();m.write('v_jpadpresslogical',s['btnABC']);m.act('Sonic_ShieldMoves','v_player')
+	insta_frames=[]
+	while m.get('v_shieldobj','code'):
+		tick('v_shieldobj');insta_frames.append(m.get('v_shieldobj','obFrame'))
+		assert len(insta_frames)<32
+	assert set(range(8))<=set(insta_frames),insta_frames
+	assert m.get('v_player','double_jump_flag')==2
+	# Bubble rebound is terrain-directed and works through shared platform landing.
+	for underwater,power in ((False,0x780),(True,0x400)):
+		reset();effect('v_player',0x41);m.put('v_player','double_jump_flag',1)
+		m.put('v_player','obStatus',6|(64 if underwater else 0));m.put('v_player','obHeight',14)
+		m.act('Sonic_ResetOnFloor','v_player')
+		assert m.get('v_player','obVelY',2)==(-power)&65535
+		assert m.get('v_player','obStatus')&2 and not m.get('v_player','double_jump_flag')
+		assert m.get('v_player','obHeight')==14
+	reset();effect('v_player',0x41);m.put('v_player','double_jump_flag',1)
+	m.act('RideObject_SetRide',root,{UC_M68K_REG_A1:s['v_player']&0xFFFFFFFF,UC_M68K_REG_D6:3})
+	assert m.get('v_player','obStatus')&2 and not m.get('v_player','obStatus')&8
+	# Fire/lightning vanish in actual underwater status; bubble suspends both airs.
+	for who in ('v_player','v_player2'):
+		for status in (0x11,0x21,0x41):
+			reset();slot=effect(who,status);m.put(who,'obStatus',0x46);tick(slot)
+			assert bool(m.get(who,'obStatusSecondary')&1)==(status==0x41)
+	# Ring magnet claims are per actor and survive neither unload nor suspension.
+	magnets=0
+	for who in ('v_player','v_player2'):
+		reset();m.put(who,'obStatusSecondary',0x21)
+		entry=(s['Ring_Positions']+6)&0xFFFFFF
+		m.cpu.mem_write(entry,struct.pack('>HHH',0,650,400))
+		for suffix in ('','_P2'):
+			m.write('Ring_start_addr'+suffix,entry&65535,2);m.write('Ring_end_addr'+suffix,(entry+6)&65535,2)
+		m.act('Touch_Rings',who)
+		body=next(obj for obj in range(s['v_lvlobjspace'],s['v_lvlobjend'],s['object_size']) if m.get(obj,'code')==s['AttractedRing'])
+		assert m.get(body,'obParent',2)==s[who]&65535 and int.from_bytes(m.cpu.mem_read(entry,2),'big')==s['RingStatus_Attracted']
+		m.act('AttractedRing',body)
+		assert m.get(body,'obVelX',2)>0
+		m.act('Object_SuspendPlacements')
+		assert m.cpu.mem_read(entry,2)==b'\0\0'
+		magnets+=1
+	# Every imported source run fits its art, and every mapping fits its bank.
+	from check_sprite_assets import frames as mappings
+	asset_frames=0
+	for name,label in (('Insta-Shield','InstaShield'),('Fire Shield','FireShield'),
+		('Lightning Shield','LightningShield'),('Bubble Shield','BubbleShield')):
+		rows=mappings((ROOT/('mappings/sprite/'+name+'.bin')).read_bytes())
+		raw=(ROOT/('art/uncompressed/'+name+'.unc')).read_bytes()
+		table=s['DPLC_'+label]
+		for f,row in enumerate(rows):
+			cue=table+int.from_bytes(rom[table+f*2:table+f*2+2],'big')
+			count=int.from_bytes(rom[cue:cue+2],'big');tiles=0
+			for j in range(count):
+				run=int.from_bytes(rom[cue+2+j*2:cue+4+j*2],'big');n=(run>>12)+1
+				assert ((run&4095)+n)*32<=len(raw),(name,f,run)
+				tiles+=n
+			assert tiles<=32,(name,f,tiles)
+			for y,z,t,x in row:
+				end=(t&2047)+((z>>2)+1)*((z&3)+1)
+				assert end<=32,(name,f,end)
+			asset_frames+=1
+	# The same attack window protects direct hurt calls and reaches farther
+	# than the normal body without introducing an enemy bounce.
+	reset();m.put('v_player','double_jump_flag',1)
+	m.act('Touch_Hurt','v_player',{UC_M68K_REG_A1:root&0xFFFFFFFF})
+	assert m.get('v_player','obRoutine')==2
+	m.put(root,'code',s['MS_Return']);m.put(root,'obColType',7)
+	m.put(root,'obX',628,2);m.put(root,'obY',400,2)
+	m.write('Collision_response_list',2,2)
+	m.cpu.mem_write((s['Collision_response_list']+2)&0xFFFFFF,(root&65535).to_bytes(2,'big'))
+	m.put('v_player','obVelY',0x100,2);m.act('TouchResponse','v_player')
+	assert m.get(root,'code')==s['Explosion'] and m.get('v_player','obVelY',2)==0x100
+	# Real shared projectile filtering accepts only explicitly deflectable shots.
+	for dense in (False,True):
+		reset();m.put('v_player','obStatusSecondary',0x41)
+		m.put(root,'code',s['MS_Return']);m.put(root,'obColType',0x87)
+		m.put(root,'shield_reaction',8);m.put(root,'obX',628,2);m.put(root,'obY',400,2)
+		m.write('Collision_response_list',65535 if dense else 2,2)
+		m.cpu.mem_write((s['Collision_response_list']+2)&0xFFFFFF,(root&65535).to_bytes(2,'big'))
+		m.act('Shield_TouchProjectiles','v_player')
+		assert not m.get(root,'obColType') and m.get(root,'obVelX',2)>0
+	# Dense deflection must never treat packed child coordinates as hitboxes.
+	reset();m.put('v_player','obStatusSecondary',0x11)
+	m.put(root,'code',s['MS_Return']);m.put(root,'obRender',0x40)
+	m.put(root,'obColType',0x87);m.put(root,'shield_reaction',8)
+	m.put(root,'obX',600,2);m.put(root,'obY',400,2);m.write('Collision_response_list',65535,2)
+	before=bytes(m.cpu.mem_read(root&0xFFFFFF,s['object_size']))
+	m.act('Shield_TouchProjectiles','v_player')
+	assert bytes(m.cpu.mem_read(root&0xFFFFFF,s['object_size']))==before
+	# An elemental immunity is actor-local; untyped damage remains legacy.
+	for who in ('v_player','v_player2'):
+		reset();m.put(who,'obStatusSecondary',0x11);m.put(root,'shield_reaction',16)
+		m.act('Touch_Hurt',who,{UC_M68K_REG_A1:root&0xFFFFFFFF})
+		assert m.get(who,'obRoutine')==2 and m.get(who,'obStatusSecondary')==0x11
+	# The existing electrical hazard opts into thunder immunity as well.
+	for who in ('v_player','v_player2'):
+		for status in (1,0x11,0x21,0x41):
+			reset();m.put(root,'code',s['SMZ_Electro']);m.put(root,'obX',600,2);m.put(root,'obY',400,2)
+			m.put(root,'obSubtype',1,2);m.act('SMZ_Electro',root)
+			assert m.get(root,'shield_reaction')==32
+			m.put(who,'obStatusSecondary',status);m.write('v_rings',20,2)
+			m.act('Touch_Hurt',who,{UC_M68K_REG_A1:root&0xFFFFFFFF})
+			assert m.get(who,'obRoutine')==(2 if status==0x21 else 4)
+	# Water flash restores the complete palette, even when a pickup replaces it.
+	palette=bytes((i*7)&255 for i in range(128))
+	for replace in (False,True):
+		reset();m.cpu.mem_write(s['v_palette_water']&0xFFFFFF,palette)
+		slot=effect('v_player',0x21);m.put('v_player','obStatus',0x46);tick(slot)
+		assert m.get(slot,'code')==s['Shield_WaterFlash']
+		if replace:effect('v_player',0x41)
+		else:
+			for _ in range(4):tick(slot)
+		assert bytes(m.cpu.mem_read(s['v_palette_water']&0xFFFFFF,128))==palette
+	# Bubble shield suspends each actual countdown object indefinitely.
+	for who,mouth in (('v_player','v_sonicbubbles'),('v_player2','v_tailsbubbles')):
+		reset();m.put(who,'obStatusSecondary',0x41);m.put(who,'obStatus',0x46)
+		m.put(mouth,'obParent',s[who]&65535,2)
+		m.write('v_air',5,2);m.put('v_player2','air_left',5)
+		for _ in range(120):m.act('MouthBubbles_Countdown',mouth)
+		assert m.read('v_air',2)==5 and m.get('v_player2','air_left')==5
+	# Pool exhaustion falls back to one ordinary ring award instead of loss.
+	reset();m.put('v_player','obStatusSecondary',0x21)
+	for obj in range(s['v_lvlobjspace'],s['v_lvlobjend'],s['object_size']):m.put(obj,'code',s['MS_Return'])
+	entry=(s['Ring_Positions']+6)&0xFFFFFF;m.cpu.mem_write(entry,struct.pack('>HHH',0,650,400))
+	m.write('Ring_start_addr',entry&65535,2);m.write('Ring_end_addr',(entry+6)&65535,2)
+	m.act('Touch_Rings','v_player');assert m.read('v_rings',2)==1
+	# Era-save can skip an unawarded magnetic reservation in-place.
+	reset();m.cpu.mem_write(entry,struct.pack('>HHHHHH',s['RingStatus_Attracted'],650,400,0,65535,0))
+	m.act('TimeWarp_SaveRings')
+	assert not int.from_bytes(m.cpu.mem_read(s['TimeWarp_RingFlags']&0xFFFFFF,1),'big')&1
+
+	# Stage atlas is an offline conversion of the current editable level art.
+	from sprite_palette import PLAYER_TO_S1_STAGE_TAILS,remap_pixels
+	stage_raw=b''.join(remap_pixels((ROOT/('art/uncompressed/'+name+'.unc')).read_bytes(),PLAYER_TO_S1_STAGE_TAILS)
+		for name in ('Shield','Fire Shield','Lightning Shield','Bubble Shield','Insta-Shield'))
+	assert stage_raw==(ROOT/'art/uncompressed/Special stage Shields.unc').read_bytes()
+	reset();m.write('v_gamemode',s['BonusStage'],2);m.put('v_player','obStatusSecondary',0x21)
+	m.put('v_player','obX',60*24-20,2);m.put('v_player','obY',60*24-68,2)
+	cell=(s['v_ssbuffer1']+60*128+62)&0xFFFFFF;m.cpu.mem_write(cell,bytes([s['S1SS_RingItem']]))
+	m.act('S1SS_AttractRings','v_player',{UC_M68K_REG_D7:d7})
+	assert m.cpu.reg_read(UC_M68K_REG_D7)==d7 and m.cpu.mem_read(cell,1)==b'\xff'
+	body=next(obj for obj in range(s['v_lvlobjspace'],s['v_lvlobjend'],s['object_size']) if m.get(obj,'code')==s['S1SS_MagneticRing'])
+	assert m.get(body,'S1SS_ring_cell',4)==cell
+	m.put('v_player','obStatusSecondary',1);m.act('S1SS_MagneticRing',body)
+	assert m.cpu.mem_read(cell,1)==bytes([s['S1SS_RingItem']]) and not m.get(body,'code')
+	# Projection never overwrites the logical position or aliases a cell pointer.
+	projection=0
+	for angle in range(256):
+		m.write('v_ssangle',angle<<8,2)
+		m.put(root,'S1SS_ring_x',((60*24-20+48)<<16),4)
+		m.put(root,'S1SS_ring_y',((60*24-68-24)<<16),4)
+		m.act('S1SS_ProjectRing',root,{UC_M68K_REG_D7:d7})
+		# CalcSine's table is the exact integer reference used by the grid.
+		def sine(a):return int.from_bytes(rom[s['Sine_Data']+2*(a&255):s['Sine_Data']+2*(a&255)+2],'big',signed=True)
+		if 'Sine_Data' in s:
+			dx=(48*sine(angle+64)-(-24)*sine(angle))>>8
+			dy=(48*sine(angle)+(-24)*sine(angle+64))>>8
+			assert m.get(root,'obX',2)==(60*24-20+dx)&65535
+			assert m.get(root,'obY',2)==(60*24-68+dy)&65535
+		assert m.get(root,'S1SS_ring_x',4)==(60*24-20+48)<<16
+		assert m.cpu.reg_read(UC_M68K_REG_D7)==d7;projection+=1
+
+
+	stage_actions=0;stage_bounces=0
+	def signed(v):return v-65536 if v&32768 else v
+	def sine(a):return int.from_bytes(rom[s['Sine_Data']+2*(a&255):s['Sine_Data']+2*(a&255)+2],'big',signed=True)
+	for angle in range(256):
+		sn,cs=sine(angle),sine(angle+64)
+		for status in (0,1,0x11,0x21,0x41):
+			for facing in (0,1):
+				reset();m.write('v_gamemode',s['BonusStage'],2);m.write('v_ssangle',angle<<8,2)
+				m.put('v_player','code',s['BonusPlayer']);m.put('v_player','obStatusSecondary',status)
+				m.put('v_player','obStatus',0x86|facing);m.put('v_player','jumping',1)
+				m.put('v_player','obVelX',0x123,2);m.put('v_player','obVelY',0xFF80,2)
+				m.write('v_jpadpresslogical',s['btnABC'])
+				m.act('S1SS_ShieldMoves','v_player',{UC_M68K_REG_D7:d7})
+				assert m.cpu.reg_read(UC_M68K_REG_D7)==d7
+				if status in (0,1):expected=(0x123,0xFF80)
+				else:
+					x,y=(((-0x800 if facing else 0x800),0) if status==0x11 else
+						(((0x123*cs-(-128)*sn)>>8),-0x580) if status==0x21 else (0,0x800))
+					expected=(((x*cs+y*sn)>>8)&65535,((y*cs-x*sn)>>8)&65535)
+				assert (m.get('v_player','obVelX',2),m.get('v_player','obVelY',2))==expected,(angle,status,facing,expected)
+				assert m.get('v_player','double_jump_flag')==(0 if status==1 else 1)
+				stage_actions+=1
+		# A real collision plane on the dominant gravity axis; 1px clearance
+		# starts outside the wall, then the bubble's down attack reaches it.
+		reset();m.write('v_gamemode',s['BonusStage'],2);m.write('v_ssangle',angle<<8,2)
+		m.put('v_player','code',s['BonusPlayer']);m.put('v_player','obStatusSecondary',0x41)
+		m.put('v_player','double_jump_flag',1);m.put('v_player','jumping',1);m.put('v_player','obStatus',0x86)
+		x,y=60*24-20,60*24-68
+		if abs(sn)>abs(cs):
+			axis='X';direction=1 if sn>0 else -1;wall=61 if direction>0 else 59;x-=direction
+			for row in range(32,96):m.cpu.mem_write((s['v_ssbuffer1']+row*128+wall)&0xFFFFFF,b'\1')
+		else:
+			axis='Y';direction=1 if cs>0 else -1;wall=61 if direction>0 else 59;y-=direction
+			for col in range(32,96):m.cpu.mem_write((s['v_ssbuffer1']+wall*128+col)&0xFFFFFF,b'\1')
+		m.put('v_player','obX',x,2);m.put('v_player','obY',y,2)
+		m.put('v_player','obVelX',(sn*0x800)>>8,2);m.put('v_player','obVelY',(cs*0x800)>>8,2)
+		m.act('BonusPlayer_Fall','v_player',{UC_M68K_REG_D7:d7})
+		actual=signed(m.get('v_player','obVel'+axis,2))
+		assert actual==-direction*0x780,(angle,axis,direction,actual)
+		assert not m.get('v_player','double_jump_flag') and m.get('v_player','obStatus')&2
+		assert m.cpu.reg_read(UC_M68K_REG_D7)==d7
+		stage_bounces+=1
+	return dict(pickup_matrix=pickups,animation_ticks=frames,aerial_actions=abilities,
+		insta_frames=insta_frames,magnet_owners=magnets,atomic_queue=True,stage_aerial_vectors=stage_actions,stage_contact_rebounds=stage_bounces,stage_projection_angles=projection,stage_grid_reservation_and_release=True,asset_frames=asset_frames,projectile_deflection=True,
+		water_flash_restoration=True,bubble_breathing_both_actors=True,
+		bank_migration=True,bubble_terrain_and_solid_rebound=True)
+
+
+
+def game(a):
+	from genesis_test_core import Genesis
+	from check_object_course import boot_level
+	from check_companion_followup import isolate,place,spawn
+	g=Genesis(a.core,a.rom,a.listing,a.output.with_suffix(''),a.pal,system_directory=a.system_directory)
+	s=g.s;rom=a.rom.read_bytes()
+	try:
+		boot_level(g,zone=0,act=3,player=0,vram_clear=1);isolate(g)
+		g.placement_write(0,int.from_bytes(b'\x80'*g.placement_capacity(),'big'),g.placement_capacity())
+		for actor,x in (('v_player',600),('v_player2',664)):
+			place(g,actor,x,400);g.put(actor,'obControl',0x81)
+		g.write('Camera_X_pos',440,2);g.write('Camera_X_pos_coarse_back',256,2);g.write('Camera_Y_pos',288,2)
+		base=g.save()
+		def run(frames=1):
+			g.run(frames);assert not g.read('v_errortype')
+		def reward(kind,actor):
+			obj=spawn(g,'Monitor',g.get(actor,'obX',2),g.get(actor,'obY',2),kind)
+			run();g.put(obj,'code',s['Monitor_Break']);g.put(obj,'obRoutine',4)
+			g.put(obj,'obParent',s[actor]&65535,2);run(40)
+		def vram(dest,n):return bytes(g.vram[(dest+i)^1] for i in range(n))
+		def art(slot):
+			descriptor=g.get(slot,'shield_data',4)
+			table,source=struct.unpack_from('>II',rom,descriptor+8)
+			frame=g.get(slot,'obFrame')
+			if g.get(slot,'shield_kind')==0:frame+=1
+			cue=table+int.from_bytes(rom[table+2*frame:table+2*frame+2],'big')
+			count=int.from_bytes(rom[cue:cue+2],'big')
+			data=bytearray()
+			for index in range(count):
+				word=int.from_bytes(rom[cue+2+2*index:cue+4+2*index],'big')
+				start=source+(word&4095)*32;length=((word>>12)+1)*32
+				if source&0xFF0000==0xFF0000:
+					data.extend(g.read(start+i) for i in range(length))
+				else:data.extend(rom[start:start+length])
+			return bytes(data)
+		mixed=[];sampled=0
+		for first,second in ((4,3),(3,5),(5,4),(2,5),(5,2)):
+			g.restore(base);reward(first,'v_player');reward(second,'v_player2')
+			expected={2:1,3:0x41,4:0x11,5:0x21}
+			assert g.get('v_player','obStatusSecondary')==expected[first]
+			assert g.get('v_player2','obStatusSecondary')==expected[second]
+			seen={slot:set() for slot in ('v_shieldobj','v_shieldobj2')}
+			for frame in range(145):
+				previous={slot:g.get(slot,'effect_loaded_frame') for slot in seen}
+				run()
+				for slot in seen:
+					tag=g.get(slot,'effect_loaded_frame')
+					if tag!=previous[slot]:continue
+					data=art(slot)
+					bank=(g.get(slot,'obGfx',2)&2047)*32
+					assert vram(bank,len(data))==data,(first,second,slot,tag)
+					if g.get(slot,'shield_kind')==2:
+						assert vram(bank+27*32,5*32)==(ROOT/'art/uncompressed/Lightning Shield.unc').read_bytes()[-160:]
+					seen[slot].add(g.get(slot,'obFrame'));sampled+=1
+				run(0)
+			assert all(len(v)>=3 for v in seen.values()),seen
+			g.video.save(g.output/f'mixed-{first}-{second}.png')
+			mixed.append(dict(sonic=first,tails=second,frames={k:sorted(v) for k,v in seen.items()}))
+		# Real controller B requests each action; no calls into the player code.
+		actions=[]
+		for kind,status in ((None,0),(2,1),(3,0x41),(4,0x11),(5,0x21)):
+			g.restore(base)
+			if kind is not None:reward(kind,'v_player')
+			place(g,'v_player',600,340);g.put('v_player','obControl',0)
+			g.put('v_player','obStatus',6);g.put('v_player','obAnim',s['AniIDSonAni_Roll'])
+			g.put('v_player','jumping',1);g.put('v_player','obHeight',14);g.put('v_player','obWidth',7)
+			run(2);g.buttons={8};run(1);g.buttons=set();run(1)
+			assert g.get('v_player','double_jump_flag')==(0 if status==1 else 1),(kind,g.get('v_player','double_jump_flag'))
+			vx=g.get('v_player','obVelX',2);vy=g.get('v_player','obVelY',2)
+			if status==0x11:assert vx==0x800 and vy<0x100,(vx,vy)
+			if status==0x21:assert vy&0x8000,vy
+			if status==0x41:assert vy>=0x800,vy
+			g.video.save(g.output/f'ability-{kind}.png')
+			actions.append(dict(kind=kind,velocity=[vx,vy]))
+			if status==0:
+				run(20);assert g.get('v_player','double_jump_flag')==2
+			if status==0x21:
+				run(10)
+				assert any(g.get(obj,'code')==s['Shield_Spark'] for obj in range(s['v_lvlobjspace']&65535,s['v_lvlobjend']&65535,s['object_size']))
+				g.write('Camera_Y_pos',max(0,g.get('v_player','obY',2)-100),2);run()
+				g.video.save(g.output/'lightning-sparks.png')
+		# Freeze the two former overflow poses long enough to inspect the actual
+		# converted pixels in view. Only the fixture animation clock is held.
+		poses=[]
+		for kind,animation,target in ((4,1,11),(3,2,12)):
+			g.restore(base);reward(kind,'v_player')
+			g.put('v_shieldobj','obAnim',animation);g.put('v_shieldobj','obPrevAni',255)
+			g.put('v_shieldobj','obTimeFrame',0)
+			for _ in range(40):
+				run()
+				if g.get('v_shieldobj','obFrame')==target:break
+			else:raise AssertionError(('Pose was not reached',kind,target))
+			g.put('v_shieldobj','obTimeFrame',127)
+			g.write('Camera_X_pos',440,2);g.write('Camera_Y_pos',288,2)
+			g.write('Screen_redraw_flag',1);run(32)
+			g.video.save(g.output/f'compact-pose-{kind}-{target}.png')
+			data=art('v_shieldobj')
+			assert len(data)<=32*32 and vram(s['ArtTile_Shield']*32,len(data))==data
+			poses.append(dict(kind=kind,frame=target,tiles=len(data)//32))
+		# Shared invincibility keeps different underlying shields. Expiring one
+		# actor first sends the visible shield to auxiliary, then back to primary.
+		g.restore(base);reward(4,'v_player');reward(3,'v_player2');reward(7,'v_player')
+		assert g.get('v_player','obStatusSecondary')==0x13
+		assert g.get('v_player2','obStatusSecondary')==0x43
+		g.put('v_player','invtime',1,2);g.put('v_player2','invtime',100,2);run(4)
+		assert g.get('v_player','obStatusSecondary')==0x11
+		assert g.get('v_shieldobj','obGfx',2)&2047==s['ArtTile_Shield_2']
+		assert g.get('v_shieldobj','effect_loaded_frame')==s['PlayerEffects_StarsLoaded']
+		g.put('v_player2','invtime',1,2);run(4)
+		assert g.get('v_player2','obStatusSecondary')==0x41
+		assert g.get('v_shieldobj','obGfx',2)&2047==s['ArtTile_Shield']
+		g.video.save(g.output/'mixed-after-invincibility.png')
+		# Actual layout ring: attraction creates a body, then awards one ring once.
+		g.restore(base);reward(5,'v_player');entry=(s['Ring_Positions']+6)&0xFFFFFF
+		g.write(entry,0,2);g.write(entry+2,650,2);g.write(entry+4,400,2)
+		g.write(entry+6,0,2);g.write(entry+8,65535,2);g.write(entry+10,0,2)
+		for suffix in ('','_P2'):
+			g.write('Ring_start_addr'+suffix,entry&65535,2);g.write('Ring_end_addr'+suffix,(entry+6)&65535,2)
+		g.put('v_player','obControl',1)
+		before=g.read('v_rings',2);run(2)
+		assert g.read(entry,2)==s['RingStatus_Attracted']
+		g.video.save(g.output/'magnetic-ring.png')
+		for _ in range(90):
+			run()
+			if g.read('v_rings',2)>before:break
+		assert g.read('v_rings',2)==before+1,(before,g.read('v_rings',2))
+		return dict(region='PAL' if a.pal else 'NTSC',mixed_shields=mixed,stable_DMA_samples=sampled,
+			real_button_abilities=actions,former_overflow_poses=poses,
+			mixed_invincibility_bank_migration=True,magnetic_ring_collection=True)
+	finally:g.close()
+
+def main():
+	p=ArgumentParser(description=__doc__)
+	p.add_argument('--rom',type=Path,default=ROOT/'s2built.bin')
+	p.add_argument('--listing',type=Path,default=ROOT/'md-main.lst')
+	p.add_argument('--core',type=Path);p.add_argument('--system-directory',type=Path)
+	p.add_argument('--pal',action='store_true');p.add_argument('--output',type=Path,required=True)
+	a=p.parse_args();report=game(a) if a.core else native(a)
+	a.output.parent.mkdir(parents=True,exist_ok=True)
+	a.output.write_text(json.dumps(report,indent=2)+'\n');print(json.dumps(report,indent=2))
+
+
+if __name__=='__main__':main()

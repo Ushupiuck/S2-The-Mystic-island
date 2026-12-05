@@ -87,6 +87,7 @@ S1Fireball:
 		move.b	#4,obRender(a0)
 		move.w	#$180,obPriority(a0)
 		move.b	#$8B,obColType(a0)
+		move.b	#1<<obStatusSecondary_hasFireShield,shield_reaction(a0)
 		move.w	obY(a0),S1Fireball_OriginY(a0)
 		tst.b	S1Fireball_FromBoss(a0)
 		beq.s	.motion

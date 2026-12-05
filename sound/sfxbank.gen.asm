@@ -87,6 +87,13 @@ SoundIndex:
 	zSoundIndexEntry	Snd_Thump,$70
 	zSoundIndexEntry	Snd_BossLaser,$70
 	zSoundIndexEntry	Snd_SmallBumpers,$70
+	zSoundIndexEntry	Snd_FireShield,$70
+	zSoundIndexEntry	Snd_BubbleShield,$70
+	zSoundIndexEntry	Snd_LightningShield,$70
+	zSoundIndexEntry	Snd_InstaAttack,$70
+	zSoundIndexEntry	Snd_FireAttack,$70
+	zSoundIndexEntry	Snd_BubbleAttack,$70
+	zSoundIndexEntry	Snd_LightningAttack,$70
 
 Snd_Jump:	include "sound/SFX/Jump.asm"
 Snd_Checkpoint:	include "sound/SFX/Checkpoint.asm"
@@ -176,4 +183,11 @@ Snd_MechaSpark:	include "sound/SFX/MechaSpark.asm"
 Snd_Thump:	include "sound/SFX/Thump.asm"
 Snd_BossLaser:	include "sound/SFX/BossLaser.asm"
 Snd_SmallBumpers:	include "sound/SFX/SmallBumpers.asm"
+Snd_FireShield:	include "sound/SFX/FireShield.asm"
+Snd_BubbleShield:	include "sound/SFX/BubbleShield.asm"
+Snd_LightningShield:	include "sound/SFX/LightningShield.asm"
+Snd_InstaAttack:	include "sound/SFX/InstaAttack.asm"
+Snd_FireAttack:	include "sound/SFX/FireAttack.asm"
+Snd_BubbleAttack:	include "sound/SFX/BubbleAttack.asm"
+Snd_LightningAttack:	include "sound/SFX/LightningAttack.asm"
 

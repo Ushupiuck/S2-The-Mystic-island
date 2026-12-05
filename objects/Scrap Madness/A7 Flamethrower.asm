@@ -68,6 +68,7 @@ SMZ_Flame_Animate:
 		move.b	SMZ_flame_hurtframe(a0),d0			; get specified harmful frame ID
 		cmp.b	obFrame(a0),d0				; is current frame in the animation script a harmful one?
 		bne.s	.display				; if not, branch
+		move.b	#1<<obStatusSecondary_hasFireShield,shield_reaction(a0)
 		move.b	#$23|$80,obColType(a0)	; make flamethrower harmless
 
 	.display:

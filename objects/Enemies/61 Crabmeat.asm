@@ -189,6 +189,7 @@ Crab_BallMain:	; Routine 6
 		move.b	#4,obRender(a0)
 		move.w	#$180,obPriority(a0)
 		move.b	#$87,obColType(a0)
+		move.b	#8,shield_reaction(a0)
 		move.b	#sprite_bound(8,Map_Crab_width),obActWid(a0)
 		move.w	#-$400,obVelY(a0)
 		move.b	#7,obAnim(a0)

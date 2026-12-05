@@ -340,18 +340,13 @@ Monitor_Rewards:
 		dc.w Monitor_Eggman-Monitor_Rewards	; Eggman
 		dc.w Monitor_Rings-Monitor_Rewards
 		dc.w Monitor_Shield-Monitor_Rewards		; regular shield
-		dc.w Monitor_ReservedElemental-Monitor_Rewards	; water: reserved
-		dc.w Monitor_ReservedElemental-Monitor_Rewards	; fire: reserved
-		dc.w Monitor_ReservedElemental-Monitor_Rewards	; electric: reserved
+		dc.w Monitor_BubbleShield-Monitor_Rewards
+		dc.w Monitor_FireShield-Monitor_Rewards
+		dc.w Monitor_LightningShield-Monitor_Rewards
 		dc.w Monitor_Shoes-Monitor_Rewards
 		dc.w Monitor_Invincibility-Monitor_Rewards
 		dc.w Monitor_SonicLife-Monitor_Rewards	; Sonic portrait, two lives
 		dc.w Monitor_TailsLife-Monitor_Rewards	; Tails portrait, one life
-
-; Elemental-shield art/types are prepared; their abilities are separate work.
-; Reserved types have no reward until that implementation, never Eggman damage.
-Monitor_ReservedElemental:
-		rts
 
 ; ---------------------------------------------------------------------------
 
@@ -426,34 +421,41 @@ Monitor_GiveShoes:
 		move.w	#20*60,shoetime(a2)
 		jmp	(Player_UpdateSpeed).l
 ; ---------------------------------------------------------------------------
-; Give both live players their own shield state and effect object.
+; Collector replaces their shield. A shielded partner preserves their kind;
+; an unshielded live partner receives the same pickup. Invincibility stays shared.
 ; ---------------------------------------------------------------------------
 Monitor_Shield:
+		moveq	#1,d3
+		move.w	#SndID_Shield,d4
+		bra.s	Monitor_GrantShield
+Monitor_BubbleShield:
+		moveq	#$41,d3
+		move.w	#SndID_BubbleShield,d4
+		bra.s	Monitor_GrantShield
+Monitor_FireShield:
+		moveq	#$11,d3
+		move.w	#SndID_FireShield,d4
+		bra.s	Monitor_GrantShield
+Monitor_LightningShield:
+		moveq	#$21,d3
+		move.w	#SndID_LightningShield,d4
+Monitor_GrantShield:
 		movea.l	a1,a2
-		bsr.s	Monitor_GiveShield
+		bsr.s	Monitor_SetShield
 		bsr.s	Monitor_GetPartner
 		beq.s	.sound
-		bsr.s	Monitor_GiveShield
+		btst	#obStatusSecondary_hasShield,obStatusSecondary(a2)
+		bne.s	.sound
+		bsr.s	Monitor_SetShield
 .sound:
-		move.w	#SndID_Shield,d0
+		move.w	d4,d0
 		jmp	(PlaySound).l
-; ---------------------------------------------------------------------------
-; Apply a shield to one player. Pickup sharing calls this once per live
-; player; damage/death clear only the affected player's shield status.
-; ---------------------------------------------------------------------------
-Monitor_GiveShield:
-		bset	#obStatusSecondary_hasShield,obStatusSecondary(a2)
-		lea	(v_shieldobj2).w,a3
-		cmpa.w	#v_player,a2
-		bne.s	.slot_ready
-		lea	(v_shieldobj).w,a3
-.slot_ready:
-		move.l	#Obj38,code(a3)
-		clr.b	obRoutine(a3)
-		clr.b	obAnim(a3)
-		clr.w	obTimeFrame(a3)		; timer and animation index
-		move.w	a2,obParent(a3)
-		rts
+
+; a2 = actor, d3 = active/type mask, with independent timed powers retained.
+Monitor_SetShield:
+		andi.b	#~PlayerShield_AllMask&$FF,obStatusSecondary(a2)
+		or.b	d3,obStatusSecondary(a2)
+		jmp	(Shield_CreateEffect).l
 ; ---------------------------------------------------------------------------
 ; a1 is the collector; return the other player in a2, Z clear if live.
 ; ---------------------------------------------------------------------------

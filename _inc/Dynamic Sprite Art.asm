@@ -305,7 +305,8 @@ Load_LifeArtPLC:
 
 ; ---------------------------------------------------------------------------
 ; The two shield SSTs cache the two physical banks, independently of their
-; owners. Zero means empty, shield frames use DPLC indices 1-4, and $80 means
+; owners. Zero means empty, blue frames use 1-4; elemental tags include
+; kind/frame ($10 fire, $30 lightning, $50 bubble, $60 insta). $80 means
 ; resident stars in the primary bank. $FE reserves the dead primary
 ; player's bank for Game Over; $FF invalidates it. Both players share star pixels.
 effect_loaded_frame = objoff_34
