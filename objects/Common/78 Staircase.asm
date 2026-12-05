@@ -6,7 +6,7 @@
 ;
 ; Layout:
 ; - Parent object controls the staircase state and per-step Y offsets
-; - The root and 3 child blocks read their assigned Y-offset entry
+; - The root and up to 3 child blocks read their assigned Y-offset entry
 ; - Child blocks report collision/touch info back to the parent
 ; ----------------------------------------------------------------------------
 
@@ -24,7 +24,7 @@ stair_yoff_2		= objoff_3C	; Y offset for step 2
 stair_yoff_3		= objoff_3E	; Y offset for step 3
 
 stair_parent		= objoff_40	; pointer to parent staircase object
-stair_members		= objoff_44	; four reciprocal word handles, indexed like Y offsets
+stair_members		= objoff_44	; word pointers to the four member slots, in Y-offset order
 
 Obj78:
 		moveq	#0,d0
@@ -37,7 +37,10 @@ Obj78_StateIndex:	offsetTable
 		offsetTableEntry.w Obj78_Main		; 2
 		offsetTableEntry.w Obj78_Solid		; 4
 ; ===========================================================================
-		; Allocate children after the root, stopping when no slot is available.
+; Initialize the root, then allocate up to three children in later SSTs.
+; If the object pool runs out of space, keep the blocks already allocated
+; and continue with a partial staircase (no all-or-nothing preflight).
+; ---------------------------------------------------------------------------
 Obj78_Init:
 		addq.b	#2,obRoutine(a0)
 		ori.b	#4,obRender(a0)
@@ -66,7 +69,7 @@ Obj78_Init:
 ; ===========================================================================
 Obj78_SpawnLoop:
 		jsr	FindNextFreeObj
-		bne.w	Obj78_Main
+		bne.w	Obj78_Main			; no free slot: use the blocks already created
 		move.b	#4,obRoutine(a1)			; child blocks start at Obj78_Solid
 
 Obj78_LoadBlock:
@@ -98,6 +101,10 @@ Obj78_Main:
 		move.w	Obj78_ModeIndex(pc,d0.w),d1
 		jsr	Obj78_ModeIndex(pc,d1.w)
 
+; Validate the parent and confirm that it still owns this particular block.
+; A reused parent SST may contain another staircase, so checking its code
+; pointer alone is not enough.
+; ---------------------------------------------------------------------------
 Obj78_Solid:
 		movea.l	stair_parent(a0),a2			; parent staircase object
 		cmpi.l	#Obj78,code(a2)
@@ -185,6 +192,7 @@ Obj78_AdvancePositive:
 		lea	stair_yoff_table(a0),a1
 		cmpi.w	#$80,(a1)
 		beq.s	.return
+
 		addq.w	#1,(a1)					; step 0 moves fastest
 		moveq	#0,d1
 		move.w	(a1)+,d1
@@ -207,6 +215,7 @@ Obj78_AdvanceNegative:
 		lea	stair_yoff_table(a0),a1
 		cmpi.w	#-$80,(a1)
 		beq.s	.return
+
 		subq.w	#1,(a1)					; step 0 moves fastest
 		moveq	#0,d1
 		move.w	(a1)+,d1
@@ -224,6 +233,7 @@ Obj78_AdvanceNegative:
 		move.w	d1,(a1)+
 .return:	rts
 ; ===========================================================================
+
 		include		"mappings/sprite/Staircase.asm"
 Kospm_Staircase:
 		binclude	"art/moduled kosinski/Staircase.kospm"

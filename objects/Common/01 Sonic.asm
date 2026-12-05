@@ -1455,11 +1455,14 @@ loc_10352:
 ; End of function Sonic_JumpHeight
 
 ; ---------------------------------------------------------------------------
-; Sonic's shield ability: one new A/B/C press per jump. Tails keeps flight.
-; The regular blue shield's future homing move is retained under W.I.P.
+; Sonic's mid-air abilities. A fresh press of A, B or C triggers the move
+; associated with his current shield, once per jump. With no shield, use
+; Insta-Shield. The regular blue shield has no ability yet; its unfinished
+; homing attack is stored in W.I.P Objects. Tails retains his own flight.
+; Invincibility and Super Sonic disable these abilities.
 ; ---------------------------------------------------------------------------
 Sonic_ShieldMoves:
-		tst.b	jumping(a0)
+		tst.b	jumping(a0)			; require a jump, not simply falling off a ledge
 		beq.w	.return
 		tst.b	double_jump_flag(a0)
 		bne.w	.return
@@ -1474,6 +1477,7 @@ Sonic_ShieldMoves:
 		beq.w	.insta
 		btst	#obStatusSecondary_hasFireShield,obStatusSecondary(a0)
 		beq.s	.lightning
+		; Fire shield: launch horizontally in Sonic's facing direction.
 		move.w	#$800,d0
 		btst	#status.player.x_flip,obStatus(a0)
 		beq.s	.fire_right
@@ -1487,6 +1491,7 @@ Sonic_ShieldMoves:
 .lightning:
 		btst	#obStatusSecondary_hasLightningShield,obStatusSecondary(a0)
 		beq.s	.bubble
+		; Lightning shield: give Sonic a second upward impulse.
 		move.w	#-$580,obVelY(a0)
 		clr.b	jumping(a0)
 		move.w	#SndID_LightningAttack,d4
@@ -1494,6 +1499,7 @@ Sonic_ShieldMoves:
 .bubble:
 		btst	#obStatusSecondary_hasBubbleShield,obStatusSecondary(a0)
 		beq.s	.return
+		; Bubble shield: dive straight down; the landing routine rebounds.
 		clr.w	obVelX(a0)
 		clr.w	obInertia(a0)
 		move.w	#$800,obVelY(a0)
@@ -1502,13 +1508,14 @@ Sonic_ShieldMoves:
 .insta:
 		move.w	#SndID_InstaAttack,d4
 .ability:
-		move.b	#1,double_jump_flag(a0)
+		move.b	#1,double_jump_flag(a0)	; activate the ability; landing allows another use
 		movea.l	a0,a2
 		jsr	(Shield_CreateEffect).l
 		move.b	#1,obAnim(a3)
 		move.w	d4,d0
 		jmp	(PlaySound_Special).l
 .return:	rts
+; End of function Sonic_ShieldMoves
 
 ; ---------------------------------------------------------------------------
 ; Subroutine to check for starting to charge a spindash

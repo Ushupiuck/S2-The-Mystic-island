@@ -2,7 +2,7 @@
 ; Six-byte mappings, full code pointers, S3&K placement ownership.
 ; ===========================================================================
 ; ---------------------------------------------------------------------------
-; IDs $54 / $AC - typed hurt regions and harmless invisible solids
+; Objects $54 / $AC - Invisible damage regions and solid barriers
 ; ---------------------------------------------------------------------------
 
 SMZ_Invisibarrier:
@@ -16,9 +16,11 @@ SMZ_Invis_Index:	dc.w SMZ_Invis_Main-SMZ_Invis_Index
 ; ===========================================================================
 
 SMZ_Invis_Main:	; Routine 0
-		addq.b	#2,obRoutine(a0)
+		addq.b	#2,obRoutine(a0)		; advance to SMZ_Invis_Solid
 		bsr.w	InvisibleBlock_Setup
-SMZ_Invis_Solid:
+; ---------------------------------------------------------------------------
+
+SMZ_Invis_Solid:	; Routine 2
 		moveq	#0,d1
 		move.b	obActWid(a0),d1
 		addi.w	#sonic_solid_width,d1
@@ -33,10 +35,14 @@ SMZ_Invis_Solid:
 		jne	DisplaySprite
 		rts
 ; ---------------------------------------------------------------------------
-; ID $54: word subtype TTSS. TT = 00 legacy, 01 water, 02 fire, 03 thunder;
-; SS = width/height nibbles, each (nibble+1)*16 pixels. Origin is the centre.
-; This is a pass-through hurt region; ID $AC remains a harmless solid wall.
-; Elemental status bits follow S3&K: fire 4, lightning 5, bubble 6, plus shield 0.
+; Object $54 - Invisible damage region. Players can pass through it.
+; Word subtype: $TTWH (hexadecimal digits)
+;   TT = damage type: $00 normal, $01 water, $02 fire, $03 lightning.
+;        The matching elemental shield protects the player from the region.
+;   W/H = width and height, respectively: (digit + 1) * 16 pixels.
+; The object's coordinates are at the centre of the rectangle.
+; Object $AC uses the same dimensions but is solid and does not hurt.
+; Shield status bits follow S3&K (present: 0, fire: 4, lightning: 5, bubble: 6).
 InvisibleHazard_ShieldMask:	equ objoff_30 ; byte, matching element; zero = legacy
 
 InvisibleHazard:
@@ -62,8 +68,10 @@ InvisibleHazard_Update:
 		bsr.s	InvisibleHazard_Touch
 		lea	(v_player2).w,a1
 
-; Use each actor's ordinary touch bounds, including miniature/duck dimensions.
-; No collision-table size IDs, solid response, or per-frame subtype decoding.
+; Check one player (a1) against the damage region (a0), using their normal
+; touch bounds. These account for miniature and ducking players.
+; Use the width, height and immunity mask calculated at initialization.
+; This does not use the collision size table or push the player away.
 InvisibleHazard_Touch:
 		tst.l	code(a1)
 		beq.w	.return
@@ -105,7 +113,8 @@ InvisibleHazard_Touch:
 		movea.l	(sp)+,a0
 .return:	rts
 
-; Both entry points use the same low-byte geometry and Debug artwork.
+; Shared initialization for both invisible block types. Decode the low byte
+; of the subtype into half-width and half-height, and set debug-only artwork.
 InvisibleBlock_Setup:
 		move.l	#Map_SMZ_Invis,obMap(a0)
 		move.b #Map_SMZ_Invis_height,height_pixels(a0)		; set mappings (debug mode only)
@@ -114,11 +123,11 @@ InvisibleBlock_Setup:
 
 		move.w	obSubtype(a0),d0		; get width/height settings for block
 		move.b	d0,d1				; copy for height
-		andi.w	#$F0,d0				; read only the 1st byte
+		andi.w	#$F0,d0				; isolate width (upper nibble of low byte)
 		addi.w	#$10,d0				; settings are 0-based, actual sizes are 1-based
 		lsr.w	#1,d0				; divide by 2 ($10px per digit, obActWid is halved)
 		move.b	d0,obActWid(a0)			; set object width
-		andi.w	#$F,d1				; read only the 2nd byte
+		andi.w	#$F,d1				; isolate height (lower nibble of low byte)
 		addq.w	#1,d1				; settings are 0-based, actual sizes are 1-based
 		lsl.w	#3,d1				; multiply by 8 ($10px per setting, obHeight is halved)
 		move.b	d1,obHeight(a0)			; set object height

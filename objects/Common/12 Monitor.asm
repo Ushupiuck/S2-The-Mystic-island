@@ -421,8 +421,10 @@ Monitor_GiveShoes:
 		move.w	#20*60,shoetime(a2)
 		jmp	(Player_UpdateSpeed).l
 ; ---------------------------------------------------------------------------
-; Collector replaces their shield. A shielded partner preserves their kind;
-; an unshielded live partner receives the same pickup. Invincibility stays shared.
+; Give the monitor's shield to the player who broke it, replacing any shield
+; they already have. Give the same type to the other player if present and
+; unshielded. A partner who already has a shield keeps their own type.
+; Invincibility monitors still grant their power-up to both players.
 ; ---------------------------------------------------------------------------
 Monitor_Shield:
 		moveq	#1,d3
@@ -439,6 +441,8 @@ Monitor_FireShield:
 Monitor_LightningShield:
 		moveq	#$21,d3
 		move.w	#SndID_LightningShield,d4
+; d3 = shield status bits; d4 = pickup sound ID.
+; Play the sound once, after applying the shield to eligible players.
 Monitor_GrantShield:
 		movea.l	a1,a2
 		bsr.s	Monitor_SetShield
@@ -451,7 +455,10 @@ Monitor_GrantShield:
 		move.w	d4,d0
 		jmp	(PlaySound).l
 
-; a2 = actor, d3 = active/type mask, with independent timed powers retained.
+; Apply a shield to one player.
+; a2 = player SST; d3 = shield-present bit and elemental type bits.
+; Clear only the previous shield bits, preserving speed shoes and
+; invincibility. Recreate this player's effect using Shield_CreateEffect.
 Monitor_SetShield:
 		andi.b	#~PlayerShield_AllMask&$FF,obStatusSecondary(a2)
 		or.b	d3,obStatusSecondary(a2)

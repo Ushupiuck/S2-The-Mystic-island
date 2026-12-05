@@ -119,8 +119,9 @@ LostRings:
 		jsr	(PlaySound_Special).l
 		bra.s	LostRing_Move
 
-; a1 = cleared child SST. Reused by the goddess emitter; no reward/timer reset
-; affects any other ring. Packed stores cover only contiguous NPC fields.
+; Initialize a loose ring in the SST pointed to by a1. Also used by the ring
+; statue and by attracted rings that fall back into the loose-ring state.
+; Each ring has its own lifetime; initializing one does not reset the others.
 LostRing_Init:
 		clr.w	attracted_ring_record(a1)
 		move.l	#LostRing_Move,code(a1)
@@ -380,9 +381,13 @@ LostRing_Velocities:
 		dc.w	$0062,$01F6
 
 ; ---------------------------------------------------------------------------
-; S3&K lightning attraction. The record is a ring-table pointer, never an object
-; placement handle. RingStatus_Attracted reserves it until collection, release
-; on unload, or stage suspension. Both actors independently own their magnets.
+; Lightning shield attraction (S3&K).
+; A layout ring becomes a moving object when attracted. Its record points to
+; the ring table, not the normal object placement table. RingStatus_Attracted
+; reserves that entry until the ring is collected or the reservation is
+; released (for example, when unloading or suspending the level for a stage).
+; A loose ring can also be attracted; it may have no layout record.
+; Sonic and Tails can attract rings independently.
 attracted_ring_record = objoff_44
 AttractedRing:
 		move.l	#AttractedRing_Move,code(a0)
@@ -427,8 +432,10 @@ AttractedRing_Move:
 		out_of_range2	.fall
 		jsr	(ObjectMove).l
 		andi.w	#Level_YWrapMask,obY(a0)
-		; Doors skip the owner's normal touch pass. Only this claimed ring may
-		; collect here; ordinary enemy/hazard contact remains suppressed.
+		; Revolving doors disable the player's normal collision response.
+		; Test this already-attracted ring against its owner directly, so it can
+		; still be collected during the plane change. Do not re-enable contact
+		; with other objects or hazards.
 		btst	#1,obControl(a2)
 		beq.s	.display
 		cmpi.w	#90,flashtime(a2)
@@ -456,6 +463,10 @@ AttractedRing_Move:
 .display:
 		jmp	(DisplaySprite).l
 .fall:
+		; The owner disappeared, is dying, lost the lightning shield, or this ring
+		; has moved beyond the object's active range.
+		; Become a loose ring, retaining velocity, any layout reservation and
+		; the remaining lifetime if this ring was already loose before attraction.
 		move.w	obDelayAni(a0),-(sp)		; keep a loose ring's remaining lifetime
 		move.w	attracted_ring_record(a0),-(sp)
 		move.w	obVelX(a0),-(sp)
@@ -471,8 +482,11 @@ AttractedRing_Move:
 		move.b	d0,obDelayAni(a0)
 .fall_ready:
 		st.b	(v_ani3_time).w			; restart lost-ring art even after a long pursuit
-		jsr	(Object_PathPriority).l		; falling fallback keeps the current cover priority
+		jsr	(Object_PathPriority).l		; keep the ring's current foreground/background priority
 		bra.w	LostRing_Fall			; don't immediately recapture after losing pursuit
+; ---------------------------------------------------------------------------
+; Accelerate along one axis towards the owner. d0 = signed distance,
+; a1 = velocity word. Accelerate faster when reversing direction.
 AttractedRing_Accelerate:
 		move.w	#$30,d1
 		tst.w	d0

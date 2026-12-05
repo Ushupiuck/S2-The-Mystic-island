@@ -1,5 +1,5 @@
 ; ---------------------------------------------------------------------------
-;
+; Object 1A - Collapsing platforms (GHZ / HPZ)
 ; ---------------------------------------------------------------------------
 collapsing_platform_delay_pointer	= objoff_38
 ledge_timedelay				= objoff_3C	; time between touching the ledge and it collapsing
@@ -71,17 +71,19 @@ loc_8CDC:	; Ledge_Collapse?
 ; =============== S U B	R O U T	I N E =======================================
 
 Ledge_Destroy:
-Ledge_WalkOff:	; Routine $A ; Misnomer now! See below.
+Ledge_WalkOff:	; Historical name: maintain support, then draw or unload
 		bsr.s	Ledge_Support
 		bra.w	MarkObjGone
 
+; Shared collision-only routine. Support both players without drawing or
+; unloading the platform; callers may still need to update its countdown.
 Ledge_Support:
 		moveq	#0,d1
 		move.b	obActWid(a0),d1
 		movea.l	collapsing_platform_slope_pointer(a0),a2	; This is now stored in it's own custom constant
 		move.w	obX(a0),d4
 		jmp	(SlopedPlatform).l
-; End of function Ledge_WalkOff
+; End of function Ledge_Support
 
 ; ---------------------------------------------------------------------------
 
@@ -95,7 +97,9 @@ Ledge_Display:	; Routine 6
 ; ---------------------------------------------------------------------------
 
 loc_8D16:
-		; Finish the countdown before the terminal lifetime/display service.
+		; Continue supporting both players while the collapse timer runs.
+		; When it expires, release both players before drawing or unloading.
+		; MarkObjGone must run last, because it may delete this object.
 		bsr.s	Ledge_Support
 		subq.b	#1,ledge_timedelay(a0)
 		bne.s	.draw

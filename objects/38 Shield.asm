@@ -1,6 +1,12 @@
 ; ---------------------------------------------------------------------------
-; MD CPU: blue/S3&K shields, their two physical DPLC banks and Sonic's abilities.
-; Invincibility trails remain in Obj35. SST retirement retains bank metadata.
+; Object 38 - Regular shield, elemental shields and Insta-Shield (MD CPU)
+;
+; Handles shield animation, VRAM uploads and the visual effects of Sonic's
+; shield abilities. Sonic and Tails can have different shields at once.
+; Invincibility stars are handled separately by Object 35.
+;
+; The two reserved shield object slots also store the art loaded in each
+; VRAM bank. Do not clear the entire slot when removing a shield.
 ; ---------------------------------------------------------------------------
 shield_kind = objoff_30		; 0 blue, 1 fire, 2 lightning, 3 bubble, 4 insta
 shield_data = objoff_38		; descriptor; the physical cache at $34 is independent
@@ -8,8 +14,14 @@ shield_art = objoff_3C		; source chosen once; stage exit keeps its own palette
 shield_flash_time = objoff_31
 ShieldData_Size = 28
 
-; a2 = actor. Pickup/bonus return constructs without erasing its shield kind.
-; Do not clear a reserved SST: points, Game Over and bank caches share it.
+; ===========================================================================
+; Create or recreate the shield effect for the player in a2.
+; Used when collecting a shield, activating an ability or returning from a
+; bonus stage. The shield type is read from the player's status at init.
+; Do not clear the whole reserved SST: it also holds VRAM cache information
+; and is shared with the points and Game Over effects.
+; Returns a3 = shield effect SST.
+; ---------------------------------------------------------------------------
 Shield_CreateEffect:
 		lea	(v_shieldobj2).w,a3
 		cmpa.w	#v_player,a2
@@ -31,6 +43,10 @@ Shield_CreateEffect:
 		move.w	a2,obParent(a3)
 		rts
 
+; ===========================================================================
+; Initialize the effect from the player's current shield type.
+; Select the special-stage art instead of the level art when appropriate.
+; ---------------------------------------------------------------------------
 Obj38:
 Obj38_Init:
 		movea.w	obParent(a0),a2
@@ -77,6 +93,13 @@ Obj38_Init:
 		movea.l	code(a0),a1
 		jmp	(a1)
 
+; ===========================================================================
+; Shield descriptors (ShieldData_Size bytes per entry):
+;   +0  update routine       +4  sprite mappings
+;   +8  DPLC table          +12  level art
+;  +16  animation table    +20  VRAM cache tag bias (word)
+;  +22  height and width   +24  special-stage art
+; ---------------------------------------------------------------------------
 Shield_Data:
 		dc.l Shield_Update,Map_obj38,DPLC_Shield,Art_Shield,Ani_obj38
 		dc.w PlayerEffects_ShieldFrameBias
@@ -99,6 +122,11 @@ Shield_Data:
 		dc.b Map_InstaShield_height,Map_InstaShield_width
 		dc.l Art_S1SS_InstaShield
 
+; ===========================================================================
+; Follow the owner and animate the shield. Delete it if the owner dies or
+; loses the shield; hide it temporarily while the owner is invincible.
+; Fire and lightning shields are destroyed when their owner enters water.
+; ---------------------------------------------------------------------------
 Obj38_Shield:
 Shield_Update:
 		movea.w	obParent(a0),a2
@@ -109,7 +137,7 @@ Shield_Update:
 		btst	#obStatusSecondary_hasShield,obStatusSecondary(a2)
 		beq.w	Obj38_Delete
 		btst	#obStatusSecondary_isInvincible,obStatusSecondary(a2)
-		bne.w	Obj38_Delete.return
+		bne.w	Obj38_Delete.return		; hide the shield, but keep the effect alive
 		move.b	shield_kind(a0),d0
 		subq.b	#1,d0
 		cmpi.b	#1,d0			; only fire/lightning dissolve underwater
@@ -143,9 +171,13 @@ Shield_Update:
 		move.w	#$200,obPriority(a0)
 .draw:
 		bsr.w	Shield_LoadArt
-		bcs.s	Obj38_Delete.return
+		bcs.s	Obj38_Delete.return		; retry a full DMA queue before drawing
 		jmp	(DisplaySprite).l
 
+; ===========================================================================
+; Animate Sonic's Insta-Shield until its last frame, then mark the ability
+; as used. It cannot be used again until Sonic lands.
+; ---------------------------------------------------------------------------
 Shield_Insta:
 		movea.w	obParent(a0),a2
 		tst.l	code(a2)
@@ -169,11 +201,20 @@ Shield_Insta:
 		bcs.s	Obj38_Delete.return
 		jmp	(DisplaySprite).l
 
+; ===========================================================================
+; Remove this player's shield effect; the other player's effect is separate.
+; Only clear the code pointer. These reserved SSTs must retain the VRAM
+; bank cache, including any Game Over art reservation stored there.
+; ---------------------------------------------------------------------------
 Obj38_Delete:
 		clr.l	code(a0)
 .return:	rts
 
-; Owner coordinates are final here: transports already ran in ExecuteObjects.
+; ===========================================================================
+; Follow the player's current position and facing direction.
+; Moving platforms and other transport objects have already moved the player
+; in ExecuteObjects, so the shield uses the final position for this frame.
+; ---------------------------------------------------------------------------
 Shield_Follow:
 		move.w	obX(a2),obX(a0)
 		move.w	obY(a2),obY(a0)
@@ -184,6 +225,11 @@ Shield_Follow:
 .facing:
 		move.b	obStatus(a2),obStatus(a0)
 		andi.b	#1,obStatus(a0)
+; ---------------------------------------------------------------------------
+; Select a VRAM bank for this player's shield. Tails uses the auxiliary
+; bank. Sonic also uses it while Tails is invincible, leaving the primary
+; bank available for the shared invincibility star art.
+; ---------------------------------------------------------------------------
 Shield_SelectBank:
 		move.w	#make_art_tile(ArtTile_Shield_2,0,0),obGfx(a0)
 		cmpa.w	#v_player,a2
@@ -197,8 +243,14 @@ Shield_SelectBank:
 		ori.w	#high_priority,obGfx(a0)
 .return:	rts
 
-; A cache tag includes kind AND frame. Queue the complete new kind atomically;
-; cache metadata belongs to the selected physical bank, not the effect owner.
+; ===========================================================================
+; Stream the current shield frame using the common S3&K DPLC loader.
+; The cache tag identifies both the shield type and animation frame. It is
+; stored for each physical VRAM bank, not for the player wearing the shield.
+; If invincibility stars or another shield replaced the art, upload it again
+; even if the animation frame has not changed. Reserve enough DMA entries
+; for the lightning sparks and frame together when changing shield types.
+; ---------------------------------------------------------------------------
 Shield_LoadArt:
 		movea.l	shield_data(a0),a1
 		moveq	#0,d0
@@ -206,14 +258,14 @@ Shield_LoadArt:
 		move.w	d0,d2
 		add.w	20(a1),d2
 		move.w	obGfx(a0),d4
-		lsl.w	#5,d4
+		lsl.w	#5,d4				; convert tile index to byte address; discard attribute bits
 		lea	(v_shieldobj+effect_loaded_frame).w,a3
 		cmpi.w	#ArtTile_Shield*tile_size,d4
 		beq.s	.cache
 		lea	(v_shieldobj2+effect_loaded_frame).w,a3
 .cache:
 		cmpi.b	#PlayerEffects_GameOverLoaded,(a3)
-		beq.w	Load_DynamicPLC.full_return
+		beq.w	Load_DynamicPLC.full_return	; no frame has been pushed onto the stack yet
 		cmp.b	(a3),d2
 		beq.s	.return
 		movea.l	8(a1),a2
@@ -257,7 +309,10 @@ Shield_LoadArt:
 		addq.w	#4,sp
 		bra.w	Load_DynamicPLC.full_return
 
-; a2 = shield owner. A pickup refills only that actor's air/countdown.
+; ===========================================================================
+; Refill the air supply and reset the drowning countdown of the player in a2.
+; Sonic also needs the normal music restored if the drowning theme is playing.
+; ---------------------------------------------------------------------------
 Shield_RefillAir:
 		cmpa.w	#v_player,a2
 		beq.w	ResumeMusic
@@ -265,6 +320,10 @@ Shield_RefillAir:
 		clr.b	(v_tailsbubbles+objoff_36).w
 		rts
 
+; ===========================================================================
+; Destroy a fire or lightning shield when its owner enters water.
+; Fire becomes an explosion effect; lightning briefly flashes the water palette.
+; ---------------------------------------------------------------------------
 Shield_Dissolve:
 		andi.b	#~PlayerShield_AllMask&$FF,obStatusSecondary(a2)
 		cmpi.b	#2,shield_kind(a0)
@@ -279,8 +338,9 @@ Shield_Dissolve:
 		move.l	#Shield_FireDissipate,code(a0)
 		rts
 .flash:
-		; The transition palette already holds the unfaded colors. Back it up
-		; only during gameplay; another lightning shield shares the first flash.
+		; Save the current underwater palette before replacing it with white.
+		; If either shield is already flashing, leave that effect in charge of
+		; restoring the original colors instead of saving the white palette.
 		cmpi.l	#Shield_WaterFlash,(v_shieldobj+code).w
 		beq.w	Obj38_Delete
 		cmpi.l	#Shield_WaterFlash,(v_shieldobj2+code).w
@@ -396,13 +456,20 @@ Shield_Spark:
 		jmp	(DisplaySprite).l
 .return:	rts
 
+; ===========================================================================
+; Regular shield animation: delay, frame sequence and end command.
+; ---------------------------------------------------------------------------
 Ani_obj38:
 		dc.w .shield-Ani_obj38
-.shield:	dc.b 1,1,0,2,0,3,0,afEnd
+.shield:	dc.b 1, 1, 0, 2, 0, 3, 0, afEnd	; delay, six frame indices, end command
 		even
 
-; Carry = Sonic's active unshielded Insta-Shield window. No invtime, status
-; mutation or shared immunity: direct hurt volumes use this same guard.
+; ===========================================================================
+; Test whether Sonic's Insta-Shield is currently active.
+; Returns carry set if Sonic is unshielded and the Insta-Shield is active.
+; Does not grant timed invincibility or modify either player's status.
+; Direct-contact hazards use this same check.
+; ---------------------------------------------------------------------------
 Player_InstaShieldActive:
 		tst.b	character_id(a0)
 		bne.s	.no
@@ -417,9 +484,12 @@ Player_InstaShieldActive:
 		andi.b	#$FE,ccr
 		rts
 
-; Flagged harmful projectiles alone use the 48x48 shield deflection window.
-; Ordinary enemies and unflagged scenery retain their original touch bounds.
-; Dense scenes use the same bounded object pool as Touch_Dense.
+; ===========================================================================
+; Deflect harmful projectiles marked as shield-reactive within the 48x48
+; shield area. Ordinary enemies and unmarked hazards use normal collision.
+; Scan the collision response list, or the object pool if the list overflowed,
+; just as Touch_Dense does.
+; ---------------------------------------------------------------------------
 Shield_TouchProjectiles:
 		btst	#obStatusSecondary_hasShield,obStatusSecondary(a0)
 		beq.w	.return
