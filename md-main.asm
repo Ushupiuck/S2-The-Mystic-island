@@ -3551,7 +3551,7 @@ BonusStage:
 		bsr.w	WaitForVint
 		tst.l	(Kos_module_queue).w
 		bne.s	.load_background_art
-		jsr	(LoadSpecialStageRingArt).l	; unchanged rotating-stage palette
+		jsr	(LoadRingArt).l		; shared ring art, uploaded to the stage's own VRAM bank
 		bsr.w	InitRingFrame
 		sf	(f_wtr_state).w
 		clr.w	(Level_Inactive_flag).w
@@ -11249,10 +11249,6 @@ Nem_PP_Tamabboh:
 ; ---------------------------------------------------------------------------
 Nem_SpecialStageBumper:	binclude "art/nemesis/Special stage bumper.nem"
 		even
-Nem_SpecialStageSparkles:	binclude "art/nemesis/Special stage sparkles.nem"
-		even
-Nem_SpecialStageRings:	binclude "art/nemesis/Special stage rings.nem"
-		even
 Nem_Sparkles:	binclude	"art/nemesis/Ring Sparkles.nem"
 		even
 Kospm_MonitorBodies:	binclude "art/moduled kosinski/Monitor bodies.kospm"
@@ -11463,10 +11459,6 @@ Art_Sonic:	binclude	"art/uncompressed/Sonic's art.unc"
 Art_SpecialStageSonic:	binclude "art/uncompressed/Special stage Sonic.unc"
 		even
 DPLC_SpecialStageSonic:	binclude "mappings/spriteDPLC/Special stage Sonic.bin"
-		even
-Art_SpecialStageTails:	binclude "art/uncompressed/Special stage Tails.unc"
-		even
-DPLC_SpecialStageTails:	binclude "mappings/spriteDPLC/Special stage Tails.bin"
 		even
 Art_SpecialStageTailsTail:	binclude "art/uncompressed/Special stage Tails tails.unc"
 		even

@@ -339,7 +339,7 @@ PLC_S1SpecialStage:
 		plcm	Nem_SpecialStageBumper,	ArtTile_SS_Bumper		; bumper
 		plcm	Nem_SSGOAL,	ArtTile_SS_Goal			; GOAL block
 		plcm	Nem_SSRBlock,	ArtTile_SS_R_Block		; R block
-		plcm	Nem_SpecialStageSparkles,	ArtTile_SS_Sparkles		; Ring sparkle
+		plcm	Nem_Sparkles,	ArtTile_SS_Sparkles		; shared ring sparkle, stage VRAM bank
 		plcm	Nem_SSEmStars,	ArtTile_SS_Emerald_Sparkle	; emerald collection stars
 		plcm	Nem_SSRedWhite,	ArtTile_SS_Red_White_Block	; red and white block
 		plcm	Nem_SSWBlock,	ArtTile_SS_W_Block		; W block

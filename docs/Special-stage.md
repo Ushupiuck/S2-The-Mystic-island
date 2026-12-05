@@ -43,8 +43,8 @@ Ranges are **end exclusive**, during stage play before results PLCs load.
 | `$0A20-$0B40` | Opaque transition, nine tiles |
 | `$0B40-$1340` | Shared bird/fish animation, 64 tiles |
 | `$1340-$2A40` | Fixed stage art, including the complete emerald sheet |
-| `$2A40-$2AC0` | Rotating-stage rings |
-| `$2AC0-$2B40` | Ring sparkles |
+| `$2A40-$2AC0` | Shared ring art in the stage's ring bank |
+| `$2AC0-$2B40` | Shared ring sparkles in the stage's sparkle bank |
 | `$2B40-$C000` | Free in this mode |
 | `$C000-$D000` | Live foreground map, 64x32 tiles |
 | `$D000-$D400` | Sonic allocation; rolling art uses its first `$200` bytes |
@@ -184,11 +184,11 @@ Lightning sparks retain logical coordinates, project through the board's angle,
 and apply the stage's rotated gravity.
 
 All five shield effects share their ordinary mappings, DPLCs, animations and
-32-tile primary bank at `$F380-$F780`. The stage keeps its original palette;
+32-tile primary bank at `$F380-$F780`. The shields still use the stage's first palette line;
 `build_special_sonic_art.py` converts current editable shield pixels through
 `PLAYER_TO_S1_STAGE_TAILS` into `Special stage Shields.unc`. This distinct scene
-source follows the same lifetime as its compact character art, with no palette
-changes to walls, emeralds or the cycling background and no runtime recoloring.
+source follows the same lifetime as its compact Sonic/tail art, with no
+runtime recoloring. The second-line orange ramp does not affect these shields.
 The constructor retains the selected art source through the exit fade, even
 after the next game mode is selected. The auxiliary bank and invincibility
 trails are unused in this single-player
@@ -235,7 +235,7 @@ retain Sonic; no companion AI is spawned. Movement, collision radii and item
 callbacks retain the S1 stage behavior. The tail follows velocity in all four
 directional animation families and stays through the accelerating goal exit.
 Placement and frame-cycle Debug hide it without deleting it. Stage frame-cycle
-Debug stays within Sonic's `$3D-$41` or Tails's `$96-$98` compact rolling poses.
+Debug stays within Sonic's `$3D-$41` or Tails's `$96-$98` rolling poses.
 Debug movement finishes before `S1SS_FixCamera` publishes the live camera and
 its renderer copies. The cursor and rotating grid therefore use the same final
 position, including the first movement tick, stops and direction reversals.
@@ -261,15 +261,23 @@ quantization and bumper collision contracts are in
 Background cycles, pause, item callbacks and returns have dedicated checks in
 [Testing](Testing.md); arbitrary Debug placement can still put the player in walls.
 
-The rotating stage retains its original palette positions and private
-original-index Sonic rolling, bumper, ring and sparkle sources. Results have
-independent palette/emerald art; see
+The rotating stage retains all four wall palettes. Line 2 (hardware palette
+index 1) shares the ordinary player orange/white ramp at slots 2–6:
+`$006C/$008C/$00AC/$04CE/$0EEE`. Only slots 2, 3 and 5 change from the
+previous stage palette. This also warms the yellow walls, glass, R blocks
+and yellow emerald; the other wall ramps and the cycling backgrounds are
+unchanged.
+
+Tails's body uses the ordinary rolling art and DPLCs on line 2. His separate
+tails remain on line 1, using the existing offline recoloring (including the
+white/gray fur and the warm B/F/A ramp). Sonic and the carried shields keep
+their stage-specific art on line 1. No additional palette row is reserved.
+
+The shared ring and pickup sparkle art now use line 2 in the rotating stage.
+Their four-tile VRAM banks stay at `ArtTile_SS_Rings` and
+`ArtTile_SS_Sparkles`; ordinary levels still use line 1 and their usual banks.
+The rotating grid retains its original S1 mappings. Magnetic rings use the
+equivalent six-byte-piece object mappings, including the same four flipped
+sparkle poses. Emerald sparkles retain their separate art and colors.
+Results retain their independent palette and emerald art; see
 [ownership](Sprites-and-VRAM.md#palette-adaptation).
-The first row's shared warm colors are hand-editable in
-`palette/Special Stage.bin`: B = `$26C` (orange-brown), F = `$0AE` (gold),
-A = `$8CE` (cream). Tails's original fur shades 2/3/4 map to B/F/A, preserving
-three distinct shades; his cream shares A. This also warms Sonic's skin and
-the first-row bumper/item details. With the four cyan-ramp entries described above,
-the other 57 colors, including the rings,
-walls and cycling background rows, retain their original values. No extra
-palette line or runtime recoloring is needed.

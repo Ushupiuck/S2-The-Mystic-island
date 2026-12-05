@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check real rotating-stage entry, compact player art and the separate tail.
+"""Check rotating-stage entry, shared ring/Tails art and the separate tail.
 
 Direction/exit cases explicitly stage player state in an unchanged empty part
 of the real layout; ordinary entry and the first 180 gameplay frames use the
@@ -65,6 +65,7 @@ def tail_visible():
     for _ in range(g.s['Sprite_Table_Max']):
         address=g.s['Sprite_Table']+index*8
         if first <= g.read(address+4,2)&2047 < first+9:
+            assert g.read(address+4,2)&0x6000 == 0,'Tail must use palette line 1'
             return True
         index=g.read(address+3)&127
         if not index:
@@ -94,6 +95,7 @@ assert entry_checks,'Visible entry was not sampled'
 assert g.get('v_player','code')==g.s['BonusPlayer']
 assert g.get('v_player','obMap',4)==g.s['Map_Tails' if a.player==2 else 'Map_Sonic']
 assert g.get('v_player','character_id')==int(a.player==2)
+assert g.get('v_player','obGfx',2)&0x6000 == (0x2000 if a.player==2 else 0)
 assert not g.get('v_player2','code'),'Rotating stage spawned a companion AI'
 entry=g.save()
 g.video.save(a.output/'entry.png')
@@ -103,15 +105,20 @@ name='Tails' if a.player==2 else 'Sonic'
 base=g.s['ArtTile_Tails' if a.player==2 else 'ArtTile_Sonic']
 cache='Tails_LastLoadedDPLC' if a.player==2 else 'Sonic_LastLoadedDPLC'
 body_frames,tail_frames=set(),set()
+body_table,body_source=('TailsDynPLC','Art_Tails') if a.player==2 else ('DPLC_SpecialStageSonic','Art_SpecialStageSonic')
+ring_art=(ROOT/'art/uncompressed/Ring.bin').read_bytes()
+ring_frames={ring_art[i:i+128] for i in range(0,len(ring_art),128)}
 for tick in range(180):
     previous=g.read(cache)
     previous_tail=g.read('TailsTails_LastLoadedDPLC')
     step()
     frame=g.get('v_player','obFrame');body_frames.add(frame)
     assert frame in body_range,('Unexpected stage body frame',frame)
-    candidates=[cue('DPLC_SpecialStage'+name,'Art_SpecialStage'+name,f)
+    candidates=[cue(body_table,body_source,f)
                 for f in {previous,g.read(cache)} if f in body_range]
-    assert any(vram(base,len(data))==data for data in candidates),'Body VRAM is not a complete compact frame'
+    assert any(vram(base,len(data))==data for data in candidates),'Body VRAM is not a complete frame from the selected source'
+    assert g.get('v_player','obGfx',2)&0x6000 == (0x2000 if a.player==2 else 0)
+    assert vram(g.s['ArtTile_SS_Rings'],128) in ring_frames,'Stage rings do not use shared ring art'
     if a.player==2:
         assert g.get('v_player2tails','code')==g.s['TailsTails'],'Tails lost his tail object'
         assert g.get('v_player2tails','obParent',2)==g.s['v_player']&65535
@@ -126,9 +133,11 @@ for tick in range(180):
     if tick==95:
         g.video.save(a.output/(name+'-in-stage.png'))
 
-# The player and stage items share the authored warm ramp throughout play.
-expected=(ROOT/'palette/Special Stage.bin').read_bytes()[:32]
-assert bytes(g.read(g.s['v_palette']+i) for i in range(32))==expected
+# Both character palette lines must survive the background cycles.
+expected=(ROOT/'palette/Special Stage.bin').read_bytes()[:64]
+normal=(ROOT/'palette/SonicAndTails.bin').read_bytes()
+assert expected[36:46]==normal[4:14],'Stage line 2 must match the normal orange/white ramp'
+assert bytes(g.read(g.s['v_palette']+i) for i in range(64))==expected
 
 if a.player==2:
     g.restore(entry)
@@ -154,7 +163,7 @@ if a.player==2:
         g.video.save(a.output/f'tail-direction-{i}.png')
     assert groups=={0,1,2,3},('Missing directional tail family',groups)
 
-# Both Debug modes retain the selected private body source and hide the tail.
+# Both Debug modes retain the selected body source and hide the tail.
 for buttons,kind in (({0},1),({0,8},2)):
     g.restore(entry);g.write('Debug_mode_flag',1)
     press(buttons)

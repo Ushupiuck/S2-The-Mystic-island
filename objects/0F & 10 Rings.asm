@@ -10,6 +10,7 @@ Ring:
 		cmpi.w	#BonusStage,(v_gamemode).w
 		bne.s	.level
 		move.w	#make_art_tile(ArtTile_SS_Rings,1,0),obGfx(a0)
+		move.l	#Map_S1SSMagneticRing,obMap(a0)	; stage sparkles follow the four ring tiles
 .level:
 		move.b	#4,obRender(a0)
 		move.w	#$100,obPriority(a0)

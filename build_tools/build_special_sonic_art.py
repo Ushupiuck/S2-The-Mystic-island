@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Extract compact rolling body/tail art in the shared S1 stage palette.
+"""Extract compact Sonic and directional tail art for the S1 stage palette.
 
-Ordinary character sources remain editable. Sonic keeps his original five
-poses; Tails uses three rolling body poses and sixteen directional tail poses.
+Sonic keeps his five rolling poses and Tails's separate tails keep their
+sixteen directional poses on palette line 1. Tails's body uses the ordinary
+art and DPLCs on line 2, which shares the normal orange ramp.
 This generator changes no stage wall, emerald, background or palette data.
 """
 from pathlib import Path
@@ -77,7 +78,6 @@ def main():
 	inverse = [PLAYER_FROM_LEGACY.index(i) for i in range(16)]
 	banks = (
 		('Sonic',"Sonic's art.unc",binary_cues((ROOT/'mappings/spriteDPLC/Sonic DPLCs.bin').read_bytes()),range(0x3D,0x42),inverse),
-		('Tails',"Tails' art.bin",asm_cues(ROOT/'mappings/spriteDPLC/Tails.asm'),range(0x96,0x99),PLAYER_TO_S1_STAGE_TAILS),
 		('Tails tails','Tails tails.bin',asm_cues(ROOT/'mappings/spriteDPLC/Tails tails.asm'),range(5,0x15),PLAYER_TO_S1_STAGE_TAILS),
 	)
 	for name,filename,cues,selected,lookup in banks:

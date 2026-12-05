@@ -461,7 +461,7 @@ frames 3, 2 and 1. Its four shades map from source indices D/C/B/A to player
 slots 2/3/4/5 (`$006C/$008C/$00AC/$04CE`); source highlight 5 maps to white 6.
 The first hardware palette row (index 0) serves ordinary rings, lost rings
 their Debug previews and pickup sparkles. Sparkle shades use slots 2/3/5/6;
-the independent rotating special stage keeps its own sparkle art and palette.
+the rotating special stage reuses the same sparkle art on palette line 2.
 The giant ring and its entry flash also share the player row, with their
 original eight-frame, 64-tile animation banks preserved.
 The original eight-frame, four-tile stride and both ring DMA destinations
@@ -479,10 +479,11 @@ These are packed below `Main_RAM_Start`; use the current listing for absolute
 addresses. `LoadPlayerEffectArt` rebuilds them after level clears/PLCs and before
 `InitRingFrame`, including death restarts and scene returns. New shield sources
 stream from raw ROM and allocate no additional level RAM. The rotating S1 stage
-loads its ring RAM source independently with `LoadSpecialStageRingArt` and uses
-its private raw shield atlas; no level effect decompression is needed there.
-The rotating stage's own
-ring art, mappings and palette are separate from the level ring import. Decompression runs outside VBlank.
+loads the shared ring RAM source with `LoadRingArt` and uses its private raw
+shield atlas; no level effect decompression is needed there. Ring and sparkle
+uploads retain the stage's existing VRAM banks and its S1 grid mappings,
+with palette line 2 matching the normal orange/white ramp. Decompression runs
+outside VBlank.
 
 Keep the editable files in `art/uncompressed/`; SonLVL continues reading the
 raw ring. After editing these sources, run
@@ -1127,7 +1128,7 @@ The generator also owns `obj21.asm` and the four-tile private BONU label in
 screens share the resident SCORE/TIME/RINGS letters, use the nine bonus digit
 tiles described above, and select their own glyph/marker banks. Large title/result headings
 retain their separate card font. The special-results ring copy and animation
-are removed; rotating-stage rings keep their original assets and loader.
+are removed; rotating-stage rings reuse the normal ring and sparkle sources.
 
 ## Palette adaptation
 
@@ -1264,13 +1265,14 @@ ramps share the three available player blues. The packed results copy is
 regenerated from the retained sources; both Sonic poses keep their third red.
 Its ring
 selects the second-line gold ramp. `build_card_art.py` generates matching labels
-and blue markers. The rotating stage retains its palette positions and private
-copies of its formerly shared bumper/ring/sparkle banks.
+and blue markers. The rotating stage retains all four wall color schemes and
+its private bumper art. Palette line 2 shares the normal orange/white ramp,
+allowing the ordinary ring, sparkle and Tails rolling-body art to be reused.
 `build_special_sonic_art.py` extracts five original-index Sonic rolling poses
-(80 source tiles), three Tails rolling poses (48 source tiles), and sixteen
-directional tail poses (96 source tiles) from the editable player art/DPLCs.
-Tails copies are adapted offline to its shared warm ramp. Their compact
-DPLCs retain the original frame indices, with empty rows outside those sets.
+(80 source tiles) and sixteen directional tail poses (96 source tiles) from
+the editable player art/DPLCs. Tails's separate tails remain on palette line 1
+and are adapted offline to its warm ramp. The compact Sonic/tail DPLCs retain
+the original frame indices, with empty rows outside those sets.
 See the [stage allocations and palette limits](Special-stage.md).
 
 ### Fire art
