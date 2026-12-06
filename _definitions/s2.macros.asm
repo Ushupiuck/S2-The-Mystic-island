@@ -528,3 +528,13 @@ ReadZ80Word macro source,destination
 	lsl.w	#8,destination
 	move.b	(Z80_RAM+source).l,destination
 	endm
+
+; Unsigned word / 24, exact for $0000-$FFFF. No DIVU, no scratch register.
+; floor(n/24) = floor(floor(n/4)/6). $2AAB = ceil(65536/6), and
+; the error for n>>2 is < 1/12 (less than the smallest 1/6 gap).
+; Result in low word; high word and condition codes are unspecified.
+Div24Word macro dst
+		lsr.w	#2,dst
+		mulu.w	#$2AAB,dst
+		swap	dst
+		endm

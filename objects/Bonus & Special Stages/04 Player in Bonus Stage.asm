@@ -456,22 +456,20 @@ SSS_Fall_Air:
 
 SSS_FindWall:
 		lea	(v_ssbuffer1).l,a1
-		moveq	#0,d4
 		swap	d2
 		move.w	d2,d4
 		swap	d2
 		addi.w	#$44,d4
-		divu.w	#$18,d4
+		Div24Word d4
 		lsl.w	#7,d4				; multiply by width of level ($80)
 		ext.l	d4
 	;	mulu.w	#$80,d4
 		adda.l	d4,a1
-		moveq	#0,d4
 		swap	d3
 		move.w	d3,d4
 		swap	d3
 		addi.w	#$14,d4
-		divu.w	#$18,d4
+		Div24Word d4
 		adda.w	d4,a1
 		moveq	#0,d5
 		move.b	(a1)+,d4
@@ -556,18 +554,16 @@ SSS_ValidateMove:
 
 SSS_ChkItems:
 		lea	(v_ssbuffer1).l,a1		; get layout address
-		moveq	#0,d4
 		move.w	obY(a0),d4			; d4 = Sonic's y pos
 		addi.w	#$50,d4
-		divu.w	#$18,d4				; divide by height of SS blocks (24 pixels)
+		Div24Word d4
 		lsl.w	#7,d4				; multiply by width of level ($80)
 		ext.l	d4
 	;	mulu.w	#$80,d4				; multiply by bytes per SS row ($80)
 		adda.l	d4,a1				; jump to row in layout
-		moveq	#0,d4
 		move.w	obX(a0),d4			; d4 = Sonic's x pos
 		addi.w	#$20,d4
-		divu.w	#$18,d4				; divide by width of SS blocks (24 pixels)
+		Div24Word d4
 		adda.w	d4,a1				; jump to exact position in layout
 		move.b	(a1),d4				; get id of wall/item
 		bne.s	SSS_ChkRing			; branch if not 0
@@ -936,16 +932,14 @@ S1SS_InstaInteract:
 		move.b	ost_ss_item(a0),-(sp)
 		move.w	#$7FFF,-(sp)		; nearest bumper distance squared
 		suba.l	a3,a3			; no candidate
-		moveq	#0,d0
 		move.w	obX(a0),d0
 		addi.w	#$20,d0
-		divu.w	#S1SS_CellSize,d0
+		Div24Word d0
 		move.w	d0,d6
 		subq.w	#1,d6			; first column
-		moveq	#0,d0
 		move.w	obY(a0),d0
 		addi.w	#$50,d0
-		divu.w	#S1SS_CellSize,d0
+		Div24Word d0
 		move.w	d0,d4
 		subq.w	#1,d4			; first row
 		move.w	d0,d7
@@ -1116,16 +1110,12 @@ S1SS_AttractRings:
 		bne.w	.return
 		cmpi.b	#2,obRoutine(a0)
 		bne.w	.return
-		moveq	#0,d0
 		move.w	obX(a0),d0
 		addi.w	#$20,d0
-		divu.w	#S1SS_CellSize,d0
-		andi.l	#$FFFF,d0
-		moveq	#0,d1
+		Div24Word d0
 		move.w	obY(a0),d1
 		addi.w	#$50,d1
-		divu.w	#S1SS_CellSize,d1
-		andi.l	#$FFFF,d1
+		Div24Word d1
 		; Bound the centre before deriving the small neighborhood. Row/column
 		; 32 starts the real 64x64 layout; padding and other overlays stay intact.
 		cmpi.w	#29,d0
