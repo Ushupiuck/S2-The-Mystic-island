@@ -20,7 +20,7 @@ KINDS = ((1, 'Shield', 'Monitor_Shield', 0, 1),
 def native(a):
 	from native_test_core import (Native, UC_M68K_REG_A0, UC_M68K_REG_A1,
 		UC_M68K_REG_A2, UC_M68K_REG_D0, UC_M68K_REG_D2, UC_M68K_REG_D3,
-		UC_M68K_REG_D6, UC_M68K_REG_D7)
+		UC_M68K_REG_D6, UC_M68K_REG_D7, UC_M68K_REG_SR)
 	m=Native(a.rom,a.listing);s=m.s;rom=a.rom.read_bytes()
 	root=s['v_lvlobjspace'];d7=0x13572468
 	def reset():
@@ -410,7 +410,8 @@ def native(a):
 			row=col=n//24
 			m.act('SSS_FindWall','v_player',{UC_M68K_REG_D2:((n-68)<<16)|0xFFFF,
 				UC_M68K_REG_D3:((n-20)<<16)|0xFFFF,UC_M68K_REG_D7:d7})
-			assert m.cpu.reg_read(UC_M68K_REG_A1)&0xFFFFFF==stage_cell(row,col)+130
+			assert m.cpu.reg_read(UC_M68K_REG_D7)==d7
+			assert m.cpu.reg_read(UC_M68K_REG_A1)&0xFFFFFF in range(stage_cell(row,col)-129,stage_cell(row,col)+131)
 			assert m.cpu.reg_read(UC_M68K_REG_D7)==d7
 			m.put('v_player','obX',n-32,2);m.put('v_player','obY',n-80,2)
 			m.act('SSS_ChkItems','v_player')
@@ -433,8 +434,66 @@ def native(a):
 					dx=24*col-180-x%24;dy=24*row-180-y%24
 					assert struct.unpack_from('>hh',grid,(row*16+col)*4)==((dx*cs-dy*sn)>>8,(dx*sn+dy*cs)>>8),(angle,rem,row,col)
 			stage_render_offsets+=1
+	# Precise geometry: all offsets around a single solid tile, including
+	# fractional boundary equality. Test the assembled routine, not a copy.
+	reset();m.write('v_gamemode',s['BonusStage'],2)
+	place_stage({(60,60):1})
+	r=s['S1SS_BodyRadius'];stage_precise_probes=0
+	for dx in range(-24,25):
+		for dy in range(-24,25):
+			for frac in (0,0x8000):
+				x=((60*24-20+dx)<<16)|frac;y=((60*24-68+dy)<<16)|frac
+				m.act('SSS_FindWall','v_player',{UC_M68K_REG_D3:x,UC_M68K_REG_D2:y,UC_M68K_REG_D7:d7})
+				hit=not bool(m.cpu.reg_read(UC_M68K_REG_SR)&4)
+				assert hit==(-((12+r)<<16)<(dx<<16)+frac<((12+r)<<16) and
+					-((12+r)<<16)<(dy<<16)+frac<((12+r)<<16)),(dx,dy,frac,hit)
+				assert m.cpu.reg_read(UC_M68K_REG_D7)==d7
+				stage_precise_probes+=1
+	# Single-cell corridors on both axes; traverse the real movement/fall
+	# path at each gravity quadrant, with both characters.
+	stage_narrow_passages=0
+	for character in (0,s['CharacterID_Tails']):
+		for horizontal in (False,True):
+			for direction in (-1,1):
+				setup_insta();m.put('v_player','character_id',character)
+				m.put('v_player','double_jump_flag',0);m.put('v_player','jumping',0)
+				angle=(64 if direction>0 else 192) if horizontal else (0 if direction>0 else 128)
+				m.write('v_ssangle',angle<<8,2);m.write('v_ssrotate',0,2)
+				for pos in range(54,67):
+					for side in (59,61):
+						place_stage({(side,pos) if horizontal else (pos,side):1})
+				axis='obX' if horizontal else 'obY';velocity='obVelX' if horizontal else 'obVelY'
+				m.put('v_player',velocity,(direction*0x400)&65535,2)
+				start=m.get('v_player',axis,2)
+				for tick in range(12):m.act('BonusPlayer_ChkDebug','v_player',{UC_M68K_REG_D7:d7})
+				assert direction*(m.get('v_player',axis,2)-start)>=48,(character,horizontal,direction)
+				stage_narrow_passages+=1
+	# Adjacent plain wall and interactive cell in both traversal orders,
+	# plus multiple bricks contacted in the same probe and across probes.
+	stage_contact_orders=0
+	for side in (-1,1):
+		for item in (0x25,0x27,0x29,0x2A,0x2B,0x2D):
+			setup_insta();m.write('v_ssrotate',0x80 if item==0x2A else 0x40,2)
+			place_stage({(60,60):1,(60+side,60):item})
+			x=(60*24-20)<<16;y=(60*24-68+side*12)<<16
+			for _ in range(3):m.act('SSS_FindWall','v_player',{UC_M68K_REG_D3:x,UC_M68K_REG_D2:y})
+			assert m.read('v_sscontact_count',2)==4
+			m.act('S1SS_DispatchContacts','v_player')
+			if item==0x27:assert m.get('v_player','obRoutine')==4
+			elif item==0x29:assert m.read('v_ssrotate',2)==0x80
+			elif item==0x2A:assert m.read('v_ssrotate',2)==0x40
+			elif item==0x2B:assert m.read('v_ssrotate',2)==0xFFC0
+			else:assert stage_updates()==[(2 if item==0x25 else 6,stage_cell(60+side,60))]
+			stage_contact_orders+=1
+	setup_insta()
+	place_stage({(60,60):0x2D,(60,61):0x2E,(61,60):0x2F,(61,61):0x30})
+	x=(60*24-20+12)<<16;y=(60*24-68+12)<<16
+	for _ in range(3):m.act('SSS_FindWall','v_player',{UC_M68K_REG_D3:x,UC_M68K_REG_D2:y})
+	assert m.read('v_sscontact_count',2)==16
+	m.act('S1SS_DispatchContacts','v_player');m.act('S1SS_InstaInteract','v_player')
+	assert set(stage_updates())=={(6,stage_cell(row,col)) for row in (60,61) for col in (60,61)}
 	return dict(pickup_matrix=pickups,animation_ticks=frames,aerial_actions=abilities,
-		insta_frames=insta_frames,magnet_owners=magnets,atomic_queue=True,stage_aerial_vectors=stage_actions,stage_contact_rebounds=stage_bounces,stage_projection_angles=projection,stage_grid_reservation_and_release=True,stage_magnetic_cell_passable=True,stage_insta_block_interactions=True,stage_div24_words=65536,stage_div_boundaries=stage_div_boundaries,stage_render_offsets=stage_render_offsets,asset_frames=asset_frames,projectile_deflection=True,
+		insta_frames=insta_frames,magnet_owners=magnets,atomic_queue=True,stage_aerial_vectors=stage_actions,stage_contact_rebounds=stage_bounces,stage_projection_angles=projection,stage_grid_reservation_and_release=True,stage_magnetic_cell_passable=True,stage_insta_block_interactions=True,stage_div24_words=65536,stage_div_boundaries=stage_div_boundaries,stage_render_offsets=stage_render_offsets,stage_precise_probes=stage_precise_probes,stage_narrow_passages=stage_narrow_passages,stage_contact_orders=stage_contact_orders,asset_frames=asset_frames,projectile_deflection=True,
 		water_flash_restoration=True,bubble_breathing_both_actors=True,
 		bank_migration=True,bubble_terrain_and_solid_rebound=True)
 

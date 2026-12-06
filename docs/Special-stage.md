@@ -65,6 +65,27 @@ is enabled. The live maps and sprite/scroll state still initialize normally.
 Emerald art is separate from the live maps. Results use the shared HUD's
 RINGS lettering; no results-only ring copy or ring-frame animation is loaded.
 
+## Player collision and interaction
+
+The rolling player uses a half-open 20x20 logical AABB (10px radius on each
+axis), independent of board rotation. A one-cell (24px) passage has 4px of
+clearance. The existing column quotient table is extended to 128 cells and
+shared by both axes: two byte lookups determine each axis's inclusive cell
+range, including fractional coordinates. At most four cells are read per
+probe; solid walls remain grid data, not SST objects. Out-of-layout RAM is
+never read.
+
+Collision and interaction are separate. Inertia and gravity probes accumulate
+only interactive cell pointers in a 32-entry deduplicated list in the unused
+stage RAM overlay. Plain walls cannot overwrite a switch, bumper or crystal.
+After movement probes, each unique cell is dispatched through the original
+callbacks. Shared control cooldowns tick once per frame; the first physical
+bumper in probe order supplies the rebound, and GOAL starts the ordinary exit.
+Glass and bumper hits reserve their animation cells immediately. The
+Insta-Shield ignores all cells already recorded by the body, so shared
+callbacks cannot be dispatched twice in one update. Collectible and ghost
+checks retain their existing center-cell semantics.
+
 ## Emerald items
 
 The original six stages are followed by an independently editable Stage 7

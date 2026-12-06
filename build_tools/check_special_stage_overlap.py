@@ -41,10 +41,14 @@ def solid(item, cyan):
 	return item not in (0, 0x28, 0xFF, cyan) and (item < 0x3A or item >= 0x4B)
 
 
-def touching(g, x, y):
-	col, row = (x + 20) // 24, (y + 68) // 24
-	base = g.s['v_ssbuffer1'] + row * 128 + col
-	return any(solid(g.read(base + offset),g.s['S1SS_CyanItem']) for offset in (0, 1, 128, 129))
+def touching(g, x, y, fixed=False):
+	# Exact half-open AABB, including the last fractional bit of each axis.
+	r=g.s['S1SS_BodyRadius']
+	if not fixed:x,y=x<<16,y<<16
+	left,right=((x+((32-r)<<16))//(24<<16),(x+((32+r)<<16)-1)//(24<<16))
+	top,bottom=((y+((80-r)<<16))//(24<<16),(y+((80+r)<<16)-1)//(24<<16))
+	return any(solid(g.read(g.s['v_ssbuffer1']+row*128+col),g.s['S1SS_CyanItem'])
+		for row in range(top,bottom+1) for col in range(left,right+1))
 
 
 def main():
@@ -91,7 +95,7 @@ def main():
 				if hit:
 					bounced+=1
 				nx,ny=g.get('v_player','obX',2),g.get('v_player','obY',2)
-				if touching(g,nx,ny):
+				if touching(g,g.get('v_player','obX',4),g.get('v_player','obY',4),fixed=True):
 					embedded+=1
 					case={'bumper':[br,bc],'start':[x,y],'velocity':[vx,vy],
 						  'final':[nx,ny],'item':item}
@@ -125,7 +129,7 @@ def main():
 				if found:break
 			if found:break
 		assert found,label
-		assert not touching(g,g.get('v_player','obX',2),g.get('v_player','obY',2))
+		assert not touching(g,g.get('v_player','obX',4),g.get('v_player','obY',4),fixed=True)
 		if item==0x2A:
 			assert g.read('v_ssrotate',2)==0x40
 			assert g.read(g.s['v_ssbuffer1']+cell)==0x29
@@ -145,7 +149,7 @@ def main():
 		assert not g.read('v_errortype')
 		if g.get('v_player','obRoutine')==4:break
 		if not args.probe:
-			assert not touching(g,g.get('v_player','obX',2),g.get('v_player','obY',2))
+			assert not touching(g,g.get('v_player','obX',4),g.get('v_player','obY',4),fixed=True)
 	rows.append({'case':'ordinary-play','frames':tick+1,
 				 'new_lag_frames':(g.read('Lag_frame_count',2)-initial_lag)&65535})
 	(args.output/'report.json').write_text(json.dumps(rows,indent=2)+'\n')
