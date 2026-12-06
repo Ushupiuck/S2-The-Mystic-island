@@ -97,11 +97,15 @@ BonusPlayer_OnWall:
 		bsr.w	BonusPlayer_Jump
 		bsr.s	BonusPlayer_Move
 		bsr.w	BonusPlayer_Fall
+		clr.w	-(sp)				; no active aerial Insta-Shield
 		bra.s	BonusPlayer_Display
 ; ===========================================================================
 
 BonusPlayer_InAir:
 		bsr.w	S1SS_ShieldMoves
+		jsr	(Player_InstaShieldActive).l
+		scs	d0
+		move.b	d0,-(sp)			; preserve the active window across a landing
 		bsr.w	BonusPlayer_JumpHeight
 		bsr.s	BonusPlayer_Move
 		bsr.w	BonusPlayer_Fall
@@ -110,7 +114,12 @@ BonusPlayer_Display:
 		bsr.w	SSS_ChkItems
 		move.l	obVelX(a0),-(sp)		; Fall already validated this velocity
 		bsr.w	SSS_ChkItems2
+		tst.b	4(sp)
+		beq.s	.no_insta
+		bsr.w	S1SS_InstaInteract		; after ordinary contact, before validating a bounce
+.no_insta:
 		move.l	(sp)+,d0
+		addq.l	#2,sp
 		cmp.l	obVelX(a0),d0
 		bne.w	SSS_MoveAfterBumper		; a new bounce must be checked before it moves Sonic
 		; Update position
@@ -910,6 +919,139 @@ S1SS_ShieldMoves:
 		asr.l	#8,d3
 		move.w	d3,obVelY(a0)
 		clr.w	obInertia(a0)			; do not apply the fire dash a second time in Move
+.return:	rts
+
+; The Insta-Shield reaches interactive block bounds within a 24px radius.
+; Rotation is irrelevant to a circle, so use the authored logical grid.
+; Only a 3x3 neighborhood can overlap: cell half-width is 12px.
+; Normal contact has already run. Never dispatch its cell twice, and leave
+; the recorded contact untouched for the normal movement/collision pipeline.
+; R and UP/DOWN retain shared cooldowns; each glass cell gets its own update.
+; Of simultaneous bumpers, normal contact wins, otherwise use the nearest.
+S1SS_InstaInteract:
+		cmpi.b	#2,obRoutine(a0)
+		bne.w	.return
+		movem.l	d7/a3-a5,-(sp)
+		move.l	ost_ss_item_address(a0),-(sp)
+		move.b	ost_ss_item(a0),-(sp)
+		move.w	#$7FFF,-(sp)		; nearest bumper distance squared
+		suba.l	a3,a3			; no candidate
+		moveq	#0,d0
+		move.w	obX(a0),d0
+		addi.w	#$20,d0
+		divu.w	#S1SS_CellSize,d0
+		move.w	d0,d6
+		subq.w	#1,d6			; first column
+		moveq	#0,d0
+		move.w	obY(a0),d0
+		addi.w	#$50,d0
+		divu.w	#S1SS_CellSize,d0
+		move.w	d0,d4
+		subq.w	#1,d4			; first row
+		move.w	d0,d7
+		addq.w	#1,d7			; last row
+.row:
+		move.w	d6,d5
+.cell:
+		move.w	d4,d0
+		subi.w	#32,d0
+		cmpi.w	#S1SS_LayoutHeight,d0
+		bhs.w	.next
+		move.w	d5,d0
+		subi.w	#32,d0
+		cmpi.w	#S1SS_LayoutWidth,d0
+		bhs.w	.next
+		move.w	d4,d0
+		lsl.w	#7,d0
+		add.w	d5,d0
+		lea	(v_ssbuffer1+1).l,a5	; handlers expect address after cell
+		adda.w	d0,a5
+		moveq	#0,d0
+		move.b	-1(a5),d0
+		cmpi.b	#$25,d0			; bumper
+		beq.s	.range
+		cmpi.b	#$29,d0			; UP, DOWN, R
+		blo.w	.next
+		cmpi.b	#$2B,d0
+		bls.s	.range
+		cmpi.b	#$2D,d0			; four breakable glass states only
+		blo.w	.next
+		cmpi.b	#$30,d0
+		bhi.w	.next
+.range:
+		tst.b	2(sp)
+		beq.s	.distance
+		cmpa.l	4(sp),a5		; actual contact already dispatched
+		beq.w	.next
+.distance:
+		move.w	d5,d1
+		mulu.w	#S1SS_CellSize,d1
+		subi.w	#20,d1
+		sub.w	obX(a0),d1
+		bpl.s	.absx
+		neg.w	d1
+.absx:
+		move.w	d4,d2
+		mulu.w	#S1SS_CellSize,d2
+		subi.w	#68,d2
+		sub.w	obY(a0),d2
+		bpl.s	.absy
+		neg.w	d2
+.absy:
+		move.w	d1,d3
+		subi.w	#12,d3			; distance to nearest point of block
+		bpl.s	.dx
+		moveq	#0,d3
+.dx:
+		move.w	d2,d0
+		subi.w	#12,d0
+		bpl.s	.dy
+		moveq	#0,d0
+.dy:
+		mulu.w	d3,d3
+		mulu.w	d0,d0
+		add.l	d0,d3
+		cmpi.l	#24*24,d3
+		bhs.s	.next
+		move.b	-1(a5),d0
+		cmpi.b	#$25,d0
+		bne.s	.dispatch
+		cmpi.b	#$25,2(sp)		; normal bumper contact takes priority
+		beq.s	.next
+		mulu.w	d1,d1
+		mulu.w	d2,d2
+		add.w	d2,d1
+		cmp.w	(sp),d1
+		bhs.s	.next
+		move.w	d1,(sp)
+		movea.l	a5,a3
+		bra.s	.next
+.dispatch:
+		movem.l	d4-d7/a3-a5,-(sp)
+		move.b	d0,ost_ss_item(a0)
+		move.l	a5,ost_ss_item_address(a0)
+		bsr.w	SSS_UPblock		; existing UP/DOWN/R/glass dispatcher
+		movem.l	(sp)+,d4-d7/a3-a5
+.next:
+		addq.w	#1,d5
+		move.w	d5,d0
+		sub.w	d6,d0
+		cmpi.w	#3,d0
+		blo.w	.cell
+		addq.w	#1,d4
+		cmp.w	d7,d4
+		bls.w	.row
+		move.l	a3,d0
+		beq.s	.restore
+		move.b	#$25,d0
+		move.b	d0,ost_ss_item(a0)
+		move.l	a3,ost_ss_item_address(a0)
+		bsr.w	SSS_ChkBumper		; one ordinary rebound, validated by Display
+.restore:
+		addq.l	#2,sp
+		move.b	(sp)+,ost_ss_item(a0)
+		move.l	(sp)+,ost_ss_item_address(a0)
+		movem.l	(sp)+,d7/a3-a5
 .return:	rts
 
 ; d6 = actual contacted face from the stage's X/Y wall probes. This cannot use

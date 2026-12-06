@@ -38,7 +38,7 @@ def boot_stage(g):
 
 
 def solid(item, cyan):
-	return item not in (0, 0x28, cyan) and (item < 0x3A or item >= 0x4B)
+	return item not in (0, 0x28, 0xFF, cyan) and (item < 0x3A or item >= 0x4B)
 
 
 def touching(g, x, y):
