@@ -3970,17 +3970,33 @@ BS_ShowLayout:
 		move.w	d1,d5
 		muls.w	#$18,d4				; ss_block_width
 		muls.w	#$18,d5				; ss_block_width
-		moveq	#0,d2
+		; Reuse the existing padded-window lookups for both its address and
+		; the pixel remainders. a0 survives the grid-coordinate loop.
+		lea	(v_ssbuffer1).l,a0
 		move.w	(Camera_X_pos).w,d2
-		divu.w	#$18,d2
-		swap	d2
-		neg.w	d2
+		lea	(BS_ColLUT).l,a6
+		moveq	#0,d6
+		move.b	(a6,d2.w),d6		; column = X / 24
+		adda.w	d6,a0
+		move.w	d6,d7
+		add.w	d6,d6
+		add.w	d7,d6
+		lsl.w	#3,d6			; column * 24
+		sub.w	d2,d6			; -(X % 24)
+		move.w	d6,d2
 		subi.w	#$B4,d2
-		moveq	#0,d3
 		move.w	(Camera_Y_pos).w,d3
-		divu.w	#$18,d3
-		swap	d3
-		neg.w	d3
+		move.w	d3,d6
+		add.w	d6,d6
+		lea	(BS_RowLUT).l,a6
+		move.w	(a6,d6.w),d6		; row * $80
+		adda.w	d6,a0
+		lsr.w	#4,d6			; row * 8
+		move.w	d6,d7
+		add.w	d6,d6
+		add.w	d7,d6			; row * 24
+		sub.w	d3,d6			; -(Y % 24)
+		move.w	d6,d3
 		subi.w	#$B4,d3
 		moveq	#$10-1,d7			; grid is 16 cells high
 
@@ -4014,20 +4030,7 @@ BS_ShowLayout:
 		dbf	d7,.loop_gridrow		; repeat for all rows
 
 
-; Find the padded 16x16 window using the existing row/column lookup tables.
-		lea	(v_ssbuffer1).l,a0
-		moveq	#0,d0
-		move.w	(Camera_Y_pos).w,d0		; get camera y pos
-		add.w	d0,d0				; jump to correct row in level
-		lea	(BS_RowLUT).l,a6		; load precomputed table (divided by 24, multiplied by $80)
-		move.w	(a6,d0.w),d0
-		adda.w	d0,a0				; jump to correct row in level
-		moveq	#0,d0
-		moveq	#0,d4
-		move.w	(Camera_X_pos).w,d0		; get camera x pos
-		lea	(BS_ColLUT).l,a6		; load precomputed table (divided by 24)
-		move.b	(a6,d0.w),d4
-		adda.w	d4,a0				; jump to correct block in level
+; a0 already points at the padded 16x16 window.
 		lea	(v_ssbuffer3).l,a4
 		lea	(Sprite_Table).w,a2
 		moveq	#0,d5

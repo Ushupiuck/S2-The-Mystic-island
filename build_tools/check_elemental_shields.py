@@ -19,7 +19,8 @@ KINDS = ((1, 'Shield', 'Monitor_Shield', 0, 1),
 
 def native(a):
 	from native_test_core import (Native, UC_M68K_REG_A0, UC_M68K_REG_A1,
-		UC_M68K_REG_A2, UC_M68K_REG_D0, UC_M68K_REG_D6, UC_M68K_REG_D7)
+		UC_M68K_REG_A2, UC_M68K_REG_D0, UC_M68K_REG_D2, UC_M68K_REG_D3,
+		UC_M68K_REG_D6, UC_M68K_REG_D7)
 	m=Native(a.rom,a.listing);s=m.s;rom=a.rom.read_bytes()
 	root=s['v_lvlobjspace'];d7=0x13572468
 	def reset():
@@ -394,8 +395,46 @@ def native(a):
 	m.act('SSS_ChkItems2','v_player');m.act('S1SS_InstaInteract','v_player')
 	assert stage_updates()==[(2,stage_cell(60,61))]
 	assert m.get('v_player','obVelX',2)==0xF900
+	# Exact reciprocal across the entire word domain, not just stage coordinates.
+	assert all(((n>>2)*0x2AAB)>>16 == n//24 for n in range(65536))
+	cols=(ROOT/'Bonus & Special Stages/BS Precalculated Columns.bin').read_bytes()
+	rows=(ROOT/'Bonus & Special Stages/BS Precalculated Rows.bin').read_bytes()
+	assert len(rows)==2*len(cols)
+	assert all(cols[n]==n//24 and int.from_bytes(rows[2*n:2*n+2],'big')==(n//24)*128
+		for n in range(len(cols)))
+	reset();m.write('v_gamemode',s['BonusStage'],2)
+	stage_div_boundaries=0
+	for cell_index in range(32,95):
+		for delta in (-1,0,1,23,24):
+			n=cell_index*24+delta
+			row=col=n//24
+			m.act('SSS_FindWall','v_player',{UC_M68K_REG_D2:((n-68)<<16)|0xFFFF,
+				UC_M68K_REG_D3:((n-20)<<16)|0xFFFF,UC_M68K_REG_D7:d7})
+			assert m.cpu.reg_read(UC_M68K_REG_A1)&0xFFFFFF==stage_cell(row,col)+130
+			assert m.cpu.reg_read(UC_M68K_REG_D7)==d7
+			m.put('v_player','obX',n-32,2);m.put('v_player','obY',n-80,2)
+			m.act('SSS_ChkItems','v_player')
+			assert m.cpu.reg_read(UC_M68K_REG_A1)&0xFFFFFF==stage_cell(row,col)
+			stage_div_boundaries+=1
+	# Native renderer grid coordinates must match the old quotient/remainder
+	# path at all 24 subcell offsets and multiple rotations.
+	stage_render_offsets=0
+	for angle in (0,37,64,128,192,255):
+		for rem in range(24):
+			reset();m.write('v_gamemode',s['BonusStage'],2);m.write('v_ssangle',angle<<8,2)
+			x=24*40+rem;y=24*44+(23-rem)
+			m.write('Camera_X_pos',x,2);m.write('Camera_Y_pos',y,2)
+			m.write('v_spritecount',s['Sprite_Table_Max'])
+			m.act('BS_ShowLayout')
+			sn,cs=sine(angle),sine(angle+64)
+			grid=m.cpu.mem_read(s['v_ssbuffer3']&0xFFFFFF,16*16*4)
+			for row in range(16):
+				for col in range(16):
+					dx=24*col-180-x%24;dy=24*row-180-y%24
+					assert struct.unpack_from('>hh',grid,(row*16+col)*4)==((dx*cs-dy*sn)>>8,(dx*sn+dy*cs)>>8),(angle,rem,row,col)
+			stage_render_offsets+=1
 	return dict(pickup_matrix=pickups,animation_ticks=frames,aerial_actions=abilities,
-		insta_frames=insta_frames,magnet_owners=magnets,atomic_queue=True,stage_aerial_vectors=stage_actions,stage_contact_rebounds=stage_bounces,stage_projection_angles=projection,stage_grid_reservation_and_release=True,stage_magnetic_cell_passable=True,stage_insta_block_interactions=True,asset_frames=asset_frames,projectile_deflection=True,
+		insta_frames=insta_frames,magnet_owners=magnets,atomic_queue=True,stage_aerial_vectors=stage_actions,stage_contact_rebounds=stage_bounces,stage_projection_angles=projection,stage_grid_reservation_and_release=True,stage_magnetic_cell_passable=True,stage_insta_block_interactions=True,stage_div24_words=65536,stage_div_boundaries=stage_div_boundaries,stage_render_offsets=stage_render_offsets,asset_frames=asset_frames,projectile_deflection=True,
 		water_flash_restoration=True,bubble_breathing_both_actors=True,
 		bank_migration=True,bubble_terrain_and_solid_rebound=True)
 
