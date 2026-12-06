@@ -161,10 +161,10 @@ clears for checkpoint and giant-ring entry. `BonusPlayer_Main` restores them
 and calls the ordinary shield constructor. The absent companion's own shield
 and both timed powers remain in the checkpoint snapshot, paused until return. Stage exit updates the primary snapshot's
 shield bits from live state while retaining those suspended timed powers.
-Ordinary jumping, gravity and bumpers retain their S1 physics. Sonic also has
-his second-press shield actions here, including the unshielded Insta-Shield;
-blue remains without its planned homing action. Solo Tails retains the stage's
-ordinary controls. Its existing gameplay has no typed damage or water countdown.
+Ordinary jumping, gravity and bumpers retain their S1 physics. Sonic and solo
+Tails can use the elemental second-press shield actions here; flight is not
+available in this mode. Only Sonic has the unshielded Insta-Shield. Blue remains
+without its planned homing action. The stage has no typed damage or water countdown.
 
 `S1SS_ShieldMoves` reuses level Sonic's action selection, one-use gate, sound and
 effect construction. It inverse-rotates fire/lightning/bubble velocities into

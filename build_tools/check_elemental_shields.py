@@ -304,43 +304,46 @@ def native(a):
 	def sine(a):return int.from_bytes(rom[s['Sine_Data']+2*(a&255):s['Sine_Data']+2*(a&255)+2],'big',signed=True)
 	for angle in range(256):
 		sn,cs=sine(angle),sine(angle+64)
-		for status in (0,1,0x11,0x21,0x41):
-			for facing in (0,1):
-				reset();m.write('v_gamemode',s['BonusStage'],2);m.write('v_ssangle',angle<<8,2)
-				m.put('v_player','code',s['BonusPlayer']);m.put('v_player','obStatusSecondary',status)
-				m.put('v_player','obStatus',0x86|facing);m.put('v_player','jumping',1)
-				m.put('v_player','obVelX',0x123,2);m.put('v_player','obVelY',0xFF80,2)
-				m.write('v_jpadpresslogical',s['btnABC'])
-				m.act('S1SS_ShieldMoves','v_player',{UC_M68K_REG_D7:d7})
-				assert m.cpu.reg_read(UC_M68K_REG_D7)==d7
-				if status in (0,1):expected=(0x123,0xFF80)
-				else:
-					x,y=(((-0x800 if facing else 0x800),0) if status==0x11 else
-						(((0x123*cs-(-128)*sn)>>8),-0x580) if status==0x21 else (0,0x800))
-					expected=(((x*cs+y*sn)>>8)&65535,((y*cs-x*sn)>>8)&65535)
-				assert (m.get('v_player','obVelX',2),m.get('v_player','obVelY',2))==expected,(angle,status,facing,expected)
-				assert m.get('v_player','double_jump_flag')==(0 if status==1 else 1)
-				stage_actions+=1
-		# A real collision plane on the dominant gravity axis; 1px clearance
-		# starts outside the wall, then the bubble's down attack reaches it.
-		reset();m.write('v_gamemode',s['BonusStage'],2);m.write('v_ssangle',angle<<8,2)
-		m.put('v_player','code',s['BonusPlayer']);m.put('v_player','obStatusSecondary',0x41)
-		m.put('v_player','double_jump_flag',1);m.put('v_player','jumping',1);m.put('v_player','obStatus',0x86)
-		x,y=60*24-20,60*24-68
-		if abs(sn)>abs(cs):
-			axis='X';direction=1 if sn>0 else -1;wall=61 if direction>0 else 59;x-=direction
-			for row in range(32,96):m.cpu.mem_write((s['v_ssbuffer1']+row*128+wall)&0xFFFFFF,b'\1')
-		else:
-			axis='Y';direction=1 if cs>0 else -1;wall=61 if direction>0 else 59;y-=direction
-			for col in range(32,96):m.cpu.mem_write((s['v_ssbuffer1']+wall*128+col)&0xFFFFFF,b'\1')
-		m.put('v_player','obX',x,2);m.put('v_player','obY',y,2)
-		m.put('v_player','obVelX',(sn*0x800)>>8,2);m.put('v_player','obVelY',(cs*0x800)>>8,2)
-		m.act('BonusPlayer_Fall','v_player',{UC_M68K_REG_D7:d7})
-		actual=signed(m.get('v_player','obVel'+axis,2))
-		assert actual==-direction*0x780,(angle,axis,direction,actual)
-		assert not m.get('v_player','double_jump_flag') and m.get('v_player','obStatus')&2
-		assert m.cpu.reg_read(UC_M68K_REG_D7)==d7
-		stage_bounces+=1
+		for character in (0,s['CharacterID_Tails']):
+			for status in (0,1,0x11,0x21,0x41):
+				for facing in (0,1):
+					reset();m.write('v_gamemode',s['BonusStage'],2);m.write('v_ssangle',angle<<8,2)
+					m.put('v_player','code',s['BonusPlayer']);m.put('v_player','obStatusSecondary',status)
+					m.put('v_player','character_id',character)
+					m.put('v_player','obStatus',0x86|facing);m.put('v_player','jumping',1)
+					m.put('v_player','obVelX',0x123,2);m.put('v_player','obVelY',0xFF80,2)
+					m.write('v_jpadpresslogical',s['btnABC'])
+					m.act('S1SS_ShieldMoves','v_player',{UC_M68K_REG_D7:d7})
+					assert m.cpu.reg_read(UC_M68K_REG_D7)==d7
+					if status in (0,1):expected=(0x123,0xFF80)
+					else:
+						x,y=(((-0x800 if facing else 0x800),0) if status==0x11 else
+							(((0x123*cs-(-128)*sn)>>8),-0x580) if status==0x21 else (0,0x800))
+						expected=(((x*cs+y*sn)>>8)&65535,((y*cs-x*sn)>>8)&65535)
+					assert (m.get('v_player','obVelX',2),m.get('v_player','obVelY',2))==expected,(angle,status,facing,expected)
+					assert m.get('v_player','double_jump_flag')==(0 if status==1 or (character and not status) else 1)
+					stage_actions+=1
+			# A real collision plane on the dominant gravity axis; 1px clearance
+			# starts outside the wall, then the bubble's down attack reaches it.
+			reset();m.write('v_gamemode',s['BonusStage'],2);m.write('v_ssangle',angle<<8,2)
+			m.put('v_player','code',s['BonusPlayer']);m.put('v_player','obStatusSecondary',0x41)
+			m.put('v_player','character_id',character)
+			m.put('v_player','double_jump_flag',1);m.put('v_player','jumping',1);m.put('v_player','obStatus',0x86)
+			x,y=60*24-20,60*24-68
+			if abs(sn)>abs(cs):
+				axis='X';direction=1 if sn>0 else -1;wall=61 if direction>0 else 59;x-=direction
+				for row in range(32,96):m.cpu.mem_write((s['v_ssbuffer1']+row*128+wall)&0xFFFFFF,b'\1')
+			else:
+				axis='Y';direction=1 if cs>0 else -1;wall=61 if direction>0 else 59;y-=direction
+				for col in range(32,96):m.cpu.mem_write((s['v_ssbuffer1']+wall*128+col)&0xFFFFFF,b'\1')
+			m.put('v_player','obX',x,2);m.put('v_player','obY',y,2)
+			m.put('v_player','obVelX',(sn*0x800)>>8,2);m.put('v_player','obVelY',(cs*0x800)>>8,2)
+			m.act('BonusPlayer_Fall','v_player',{UC_M68K_REG_D7:d7})
+			actual=signed(m.get('v_player','obVel'+axis,2))
+			assert actual==-direction*0x780,(angle,axis,direction,actual)
+			assert not m.get('v_player','double_jump_flag') and m.get('v_player','obStatus')&2
+			assert m.cpu.reg_read(UC_M68K_REG_D7)==d7
+			stage_bounces+=1
 	return dict(pickup_matrix=pickups,animation_ticks=frames,aerial_actions=abilities,
 		insta_frames=insta_frames,magnet_owners=magnets,atomic_queue=True,stage_aerial_vectors=stage_actions,stage_contact_rebounds=stage_bounces,stage_projection_angles=projection,stage_grid_reservation_and_release=True,stage_magnetic_cell_passable=True,asset_frames=asset_frames,projectile_deflection=True,
 		water_flash_restoration=True,bubble_breathing_both_actors=True,

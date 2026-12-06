@@ -854,16 +854,20 @@ SSS_ChkItems_End:
 ; ---------------------------------------------------------------------------
 ; Stage shield abilities. Logical layout coordinates rotate onto the screen;
 ; fire/lightning/bubble action vectors use the inverse rotation so left/right,
-; up and down retain their visible meaning at every angle. Tails keeps stage
-; controls. Level Sonic owns selection, one-use gating, animation and sound.
+; up and down retain their visible meaning at every angle. Both players use
+; elemental abilities here; only Sonic has the unshielded Insta-Shield.
+; Level Sonic owns selection, one-use gating, animation and sound.
 S1SS_ShieldMoves:
-		tst.b	character_id(a0)
-		bne.w	.return
 		tst.b	double_jump_flag(a0)
 		bne.w	.return
 		move.b	(v_jpadpresslogical).w,d0
 		andi.b	#btnABC,d0
 		beq.w	.return			; no saved velocity/call overhead between button edges
+		tst.b	character_id(a0)
+		beq.s	.action
+		btst	#obStatusSecondary_hasShield,obStatusSecondary(a0)
+		beq.w	.return			; Tails has no unshielded Insta-Shield
+.action:
 		move.l	obVelX(a0),-(sp)
 		jsr	(Sonic_ShieldMoves).l
 		movem.w	(sp)+,d2-d3		; velocity before a possible lightning jump
@@ -915,8 +919,6 @@ S1SS_ShieldLanding:
 		clr.b	jumping(a0)
 		tst.w	d6
 		beq.s	.land
-		tst.b	character_id(a0)
-		bne.s	.land
 		cmpi.b	#1,double_jump_flag(a0)
 		bne.s	.land
 		move.b	obStatusSecondary(a0),d0
