@@ -161,6 +161,16 @@ clears for checkpoint and giant-ring entry. `BonusPlayer_Main` restores them
 and calls the ordinary shield constructor. The absent companion's own shield
 and both timed powers remain in the checkpoint snapshot, paused until return. Stage exit updates the primary snapshot's
 shield bits from live state while retaining those suspended timed powers.
+The unshielded Insta-Shield tests interactive blocks within a 24-pixel radius
+of Sonic, in logical grid space. Its bounded 3x3 scan uses the ordinary
+UP/DOWN, R, bumper and glass callbacks, after the normal body contact. Glass
+cells receive independent hits, while control blocks retain their cooldowns.
+The physical bumper takes precedence; otherwise the nearest bumper rebounds
+Sonic through the existing validated movement path. GOAL, ghost barriers,
+collectibles, walls and in-progress glass flashes are not shield targets.
+The active window is captured before movement so a landing cannot erase the
+last attack frame. Tails does not acquire an unshielded Insta-Shield.
+
 Ordinary jumping, gravity and bumpers retain their S1 physics. Sonic and solo
 Tails can use the elemental second-press shield actions here; flight is not
 available in this mode. Only Sonic has the unshielded Insta-Shield. Blue remains

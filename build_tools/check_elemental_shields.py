@@ -344,8 +344,58 @@ def native(a):
 			assert not m.get('v_player','double_jump_flag') and m.get('v_player','obStatus')&2
 			assert m.cpu.reg_read(UC_M68K_REG_D7)==d7
 			stage_bounces+=1
+	# Active Insta-Shield interacts through a bounded logical radius, not
+	# through the solid collision probes. Each glass hit gets its own record.
+	def stage_cell(row,col):
+		return (s['v_ssbuffer1']+row*128+col)&0xFFFFFF
+	def setup_insta():
+		reset();m.write('v_gamemode',s['BonusStage'],2);m.write('v_ssrotate',0x40,2)
+		m.put('v_player','code',s['BonusPlayer']);m.put('v_player','obRoutine',2)
+		m.put('v_player','obX',60*24-20,2);m.put('v_player','obY',60*24-68,2)
+		m.put('v_player','obStatus',0x86);m.put('v_player','double_jump_flag',1)
+		m.put('v_player','ost_ss_item',0);m.put('v_player','ost_ss_item_address',0,4)
+	def place_stage(items):
+		for pos,item in items.items():m.cpu.mem_write(stage_cell(*pos),bytes([item]))
+	def stage_updates():
+		out=[]
+		for off in range(0,s['v_ssitembuffer_end']-s['v_ssitembuffer'],8):
+			raw=m.cpu.mem_read((s['v_ssitembuffer']+off)&0xFFFFFF,8)
+			if raw[0]:out.append((raw[0],int.from_bytes(raw[4:8],'big')&0xFFFFFF))
+		return out
+	setup_insta()
+	items={(59,59):0x2D,(59,60):0x2E,(59,61):0x30,(60,59):0x2B,
+		(60,61):0x25,(61,59):0x29,(61,60):0x27,(61,61):0x41,(60,62):0x2D}
+	place_stage(items)
+	m.act('S1SS_InstaInteract','v_player',{UC_M68K_REG_D7:d7})
+	assert m.cpu.reg_read(UC_M68K_REG_D7)==d7
+	updates=stage_updates()
+	assert len(updates)==5 and set(updates)=={(6,stage_cell(59,c)) for c in (59,60,61)}|{(4,stage_cell(60,59)),(2,stage_cell(60,61))}
+	assert m.read('v_ssrotate',2)==0xFF80 and m.cpu.mem_read(stage_cell(61,59),1)==b'\x2a'
+	assert m.get('v_player','obVelX',2)==0xF900 and m.get('v_player','obVelY',2)==0
+	assert m.get('v_player','obRoutine')==2 and m.get('v_player','ost_ss_item')==0
+	for pos in ((61,60),(61,61),(60,62)):assert m.cpu.mem_read(stage_cell(*pos),1)==bytes([items[pos]])
+	m.act('SS_AniItems');m.act('S1SS_InstaInteract','v_player')
+	assert stage_updates()==updates,'an active animation or cooldown must not queue the same hit again'
+	# Direct contact is processed once even though its cell is still inside
+	# the shield. Non-interactive items cannot be collected or activated.
+	setup_insta()
+	place_stage({(60,61):0x2D,(59,60):0x2E,(60,59):0x4A,(59,59):0x3A,
+		(59,61):0x3B,(61,59):0x28,(61,60):0x2C,(61,61):0xFF})
+	m.put('v_player','ost_ss_item',0x2D)
+	m.put('v_player','ost_ss_item_address',s['v_ssbuffer1']+60*128+62,4)
+	m.act('SSS_ChkItems2','v_player');m.act('S1SS_InstaInteract','v_player')
+	assert len(stage_updates())==2 and set(stage_updates())=={(6,stage_cell(60,61)),(6,stage_cell(59,60))}
+	assert m.get('v_player','ost_ss_item')==0x2D and m.get('v_player','obRoutine')==2
+	assert not m.read('v_rings',2) and not m.get('v_player','ost_ss_ghost')
+	# A real bumper takes precedence over nearby candidates.
+	setup_insta();place_stage({(60,61):0x25,(60,59):0x25})
+	m.put('v_player','ost_ss_item',0x25)
+	m.put('v_player','ost_ss_item_address',s['v_ssbuffer1']+60*128+62,4)
+	m.act('SSS_ChkItems2','v_player');m.act('S1SS_InstaInteract','v_player')
+	assert stage_updates()==[(2,stage_cell(60,61))]
+	assert m.get('v_player','obVelX',2)==0xF900
 	return dict(pickup_matrix=pickups,animation_ticks=frames,aerial_actions=abilities,
-		insta_frames=insta_frames,magnet_owners=magnets,atomic_queue=True,stage_aerial_vectors=stage_actions,stage_contact_rebounds=stage_bounces,stage_projection_angles=projection,stage_grid_reservation_and_release=True,stage_magnetic_cell_passable=True,asset_frames=asset_frames,projectile_deflection=True,
+		insta_frames=insta_frames,magnet_owners=magnets,atomic_queue=True,stage_aerial_vectors=stage_actions,stage_contact_rebounds=stage_bounces,stage_projection_angles=projection,stage_grid_reservation_and_release=True,stage_magnetic_cell_passable=True,stage_insta_block_interactions=True,asset_frames=asset_frames,projectile_deflection=True,
 		water_flash_restoration=True,bubble_breathing_both_actors=True,
 		bank_migration=True,bubble_terrain_and_solid_rebound=True)
 
