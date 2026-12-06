@@ -259,6 +259,26 @@ def native(a):
 	assert m.cpu.reg_read(UC_M68K_REG_D7)==d7 and m.cpu.mem_read(cell,1)==b'\xff'
 	body=next(obj for obj in range(s['v_lvlobjspace'],s['v_lvlobjend'],s['object_size']) if m.get(obj,'code')==s['S1SS_MagneticRing'])
 	assert m.get(body,'S1SS_ring_cell',4)==cell
+	# A claimed ring's original cell must behave exactly like empty space.
+	# Exercise the real Fall path from within the reserved cell, including
+	# both motion axes, all four gravity directions and the aerial action gate.
+	for angle,vx,vy in ((0,0x100,0x100),(64,0x100,-0x100),
+		(128,-0x100,-0x100),(192,-0x100,0x100)):
+		states=[]
+		for item in (0,s['S1SS_RingItem'],0xFF):
+			m.cpu.mem_write(cell,bytes([item]))
+			m.write('v_ssangle',angle<<8,2)
+			m.put('v_player','obX',62*24-20,2);m.put('v_player','obY',60*24-68,2)
+			m.put('v_player','obVelX',vx&65535,2);m.put('v_player','obVelY',vy&65535,2)
+			m.put('v_player','obStatus',0x86);m.put('v_player','double_jump_flag',1)
+			m.put('v_player','jumping',1);m.put('v_player','ost_ss_item',0)
+			m.act('BonusPlayer_Fall','v_player',{UC_M68K_REG_D7:d7})
+			states.append((m.get('v_player','obVelX',2),m.get('v_player','obVelY',2),
+				m.get('v_player','obStatus'),m.get('v_player','double_jump_flag'),
+				m.get('v_player','ost_ss_item')))
+			assert states[-1][2:] == (0x86,1,0),(angle,item,states[-1])
+		assert states[0]==states[1]==states[2],(angle,states)
+	assert m.cpu.mem_read(cell,1)==b'\xff'
 	m.put('v_player','obStatusSecondary',1);m.act('S1SS_MagneticRing',body)
 	assert m.cpu.mem_read(cell,1)==bytes([s['S1SS_RingItem']]) and not m.get(body,'code')
 	# Projection never overwrites the logical position or aliases a cell pointer.
@@ -322,7 +342,7 @@ def native(a):
 		assert m.cpu.reg_read(UC_M68K_REG_D7)==d7
 		stage_bounces+=1
 	return dict(pickup_matrix=pickups,animation_ticks=frames,aerial_actions=abilities,
-		insta_frames=insta_frames,magnet_owners=magnets,atomic_queue=True,stage_aerial_vectors=stage_actions,stage_contact_rebounds=stage_bounces,stage_projection_angles=projection,stage_grid_reservation_and_release=True,asset_frames=asset_frames,projectile_deflection=True,
+		insta_frames=insta_frames,magnet_owners=magnets,atomic_queue=True,stage_aerial_vectors=stage_actions,stage_contact_rebounds=stage_bounces,stage_projection_angles=projection,stage_grid_reservation_and_release=True,stage_magnetic_cell_passable=True,asset_frames=asset_frames,projectile_deflection=True,
 		water_flash_restoration=True,bubble_breathing_both_actors=True,
 		bank_migration=True,bubble_terrain_and_solid_rebound=True)
 

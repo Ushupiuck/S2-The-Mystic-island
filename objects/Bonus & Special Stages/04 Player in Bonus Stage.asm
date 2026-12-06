@@ -490,8 +490,10 @@ SSS_FindWall_Chk:
 		beq.s	.no_collide		; if yes, branch
 		cmpi.b	#$3A,d4			; is the item an emerald or ghost block ($3B+)?
 		bcs.s	.collide		; if yes, branch
-		cmpi.b	#$4B,d4			; is the item a flashing glass block ($4B+)?
-		bcc.s	.collide		; if not, branch
+		cmpi.b	#$4B,d4			; flashing glass blocks ($4B+) are solid
+		bcs.s	.no_collide
+		cmpi.b	#-1,d4			; magnetic ring reservation ($FF) is empty space
+		bne.s	.collide
 
 .no_collide:
 		rts
