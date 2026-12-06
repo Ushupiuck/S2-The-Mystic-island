@@ -1648,6 +1648,8 @@ S1SS_LayoutWidth		= $40
 S1SS_LayoutHeight	= $40
 S1SS_LayoutStride	= $80
 S1SS_CellSize		= 24
+S1SS_BodyRadius		= 10	; half-open 20x20 bounds, in logical stage pixels
+S1SS_ContactCapacity	= 32	; maximum unique interactive cells per player update
 S1SS_RingItem		= $3A
 S1SS_CyanItem		= $34	; recycled first ZONE block, decimal 52
 S1SS_CyanEmerald		= 6
@@ -1659,7 +1661,14 @@ v_ssbuffer2		= v_ssblockbuffer_end
 v_ssblocktypes		= v_ssbuffer2
 v_ssitembuffer		= v_ssbuffer2+$400		; animation list ($100 bytes)
 v_ssitembuffer_end	= v_ssitembuffer+$100
+; The former padding before the rotated coordinate buffer holds transient contacts.
+v_sscontact_count	= v_ssitembuffer_end	; word: occupied bytes, reset each player update
+v_sscontacts		= v_sscontact_count+2	; long pointers, each points one byte past a cell
+v_sscontacts_end	= v_sscontacts+S1SS_ContactCapacity*4
 v_ssbuffer3		= v_ssitembuffer+$500
+	if v_sscontacts_end>v_ssbuffer3
+		fatal "Special-stage contact list overlaps the rotation grid."
+	endif
 v_ssscroll_buffer	= v_ssbuffer3+$400
 v_ssangle		= v_ssscroll_buffer+$300
 v_ssrotate		= v_ssangle+2

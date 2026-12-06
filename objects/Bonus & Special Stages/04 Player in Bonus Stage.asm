@@ -69,6 +69,7 @@ BonusPlayer_ChkDebug:	; Routine 2
 
 .no_debug:
 		sf.b	ost_ss_item(a0)
+		clr.w	(v_sscontact_count).l	; new frame: no stale collision callbacks
 		moveq	#0,d0
 		move.b	obStatus(a0),d0
 		andi.w	#2,d0				; read air bit of status (d0 = 0 or 2)
@@ -113,7 +114,7 @@ BonusPlayer_InAir:
 BonusPlayer_Display:
 		bsr.w	SSS_ChkItems
 		move.l	obVelX(a0),-(sp)		; Fall already validated this velocity
-		bsr.w	SSS_ChkItems2
+		bsr.w	S1SS_DispatchContacts	; process all unique interactive body contacts
 		tst.b	4(sp)
 		beq.s	.no_insta
 		bsr.w	S1SS_InstaInteract		; after ordinary contact, before validating a bounce
@@ -443,75 +444,142 @@ SSS_Fall_Air:
 ; End of function BonusPlayer_Fall
 
 ; ---------------------------------------------------------------------------
-; Subroutine to detect a wall at a given position
-
-; input:
-;	d2 = y position (including subpixel)
-;	d3 = x position (including subpixel)
-
-; output:
-;	d4 = id of wall or item
-;	d5 = flag: 0 = no collision (e.g. rings); -1 = collision with solid wall
+; Precise solid-cell query for the rolling player. A 20x20 AABB can span
+; at most two 24px cells on either axis; unlike the old unconditional 2x2
+; probe, a player centered in a one-cell tunnel samples only that cell.
+;
+; d2/d3 = Y/X in 16.16; preserved, as are d0/d1/d6/d7/a0/a2.
+; d5 = 0 / -1 and Z = clear / blocked; d4/a1 are scratch.
+; Cell (c,r) is centered at (24*c-20,24*r-68). Add 32/80 to move
+; from player coordinates to the grid's top-left origin.
+; Upper bounds are exclusive: at an exact pixel use right-1, otherwise
+; right. This retains subpixel precision without four DIVU/MULU operations.
+; Solid walls never write the interaction record. Only eligible item cells
+; are accumulated, in probe order, for a separate post-movement dispatch.
 ; ---------------------------------------------------------------------------
 
 SSS_FindWall:
-		lea	(v_ssbuffer1).l,a1
-		swap	d2
-		move.w	d2,d4
-		swap	d2
-		addi.w	#$44,d4
-		Div24Word d4
-		lsl.w	#7,d4				; multiply by width of level ($80)
-		ext.l	d4
-	;	mulu.w	#$80,d4
-		adda.l	d4,a1
+		movem.l	d6-d7/a2,-(sp)
+		lea	(BS_ColLUT).l,a2
 		swap	d3
 		move.w	d3,d4
 		swap	d3
-		addi.w	#$14,d4
-		Div24Word d4
-		adda.w	d4,a1
+		addi.w	#32-S1SS_BodyRadius,d4
+		cmpi.w	#S1SS_LayoutStride*S1SS_CellSize-2*S1SS_BodyRadius,d4
+		bhs.w	.outside
+		move.w	d4,d5
+		addi.w	#2*S1SS_BodyRadius-1,d5
+		tst.w	d3			; fractional X extends the inclusive last pixel
+		beq.s	.x_integer
+		addq.w	#1,d5
+.x_integer:
+		moveq	#0,d6
+		move.b	(a2,d4.w),d6		; first column
+		cmp.b	(a2,d5.w),d6
+		beq.s	.x_ready
+		bset	#8,d6			; also spans the adjacent column
+.x_ready:
+		swap	d2
+		move.w	d2,d4
+		swap	d2
+		addi.w	#80-S1SS_BodyRadius,d4
+		; RAM holds 96 full padded rows; the remaining tail is not a row.
+		cmpi.w	#96*S1SS_CellSize-2*S1SS_BodyRadius,d4
+		bhs.s	.outside
+		move.w	d4,d5
+		addi.w	#2*S1SS_BodyRadius-1,d5
+		tst.w	d2
+		beq.s	.y_integer
+		addq.w	#1,d5
+.y_integer:
+		moveq	#0,d7
+		move.b	(a2,d4.w),d7		; first row
+		cmp.b	(a2,d5.w),d7
+		beq.s	.y_ready
+		bset	#8,d7			; also spans the adjacent row
+.y_ready:
+		move.w	d7,d4
+		andi.w	#$7F,d4
+		lsl.w	#7,d4
+		move.w	d6,d5
+		andi.w	#$7F,d5
+		add.w	d5,d4
+		lea	(v_ssbuffer1+1).l,a1
+		adda.w	d4,a1			; callbacks use the address AFTER the cell
 		moveq	#0,d5
-		move.b	(a1)+,d4
-		bsr.s	SSS_FindWall_Chk
-		move.b	(a1)+,d4
-		bsr.s	SSS_FindWall_Chk
-		adda.w	#$7E,a1
-		move.b	(a1)+,d4
-		bsr.s	SSS_FindWall_Chk
-		move.b	(a1)+,d4
-		bsr.s	SSS_FindWall_Chk
+		bsr.s	.row
+		btst	#8,d7
+		beq.s	.done
+		lea	S1SS_LayoutStride(a1),a1
+		bsr.s	.row
+.done:
+		movem.l	(sp)+,d6-d7/a2
 		tst.b	d5
 		rts
-; End of function SSS_FindWall
+.outside:
+		moveq	#-1,d5			; never read beyond the padded layout
+		bra.s	.done
 
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
+.row:
+		move.b	-1(a1),d4
+		bsr.s	SSS_FindWall_Chk
+		btst	#8,d6
+		beq.s	.return
+		addq.w	#1,a1
+		move.b	-1(a1),d4
+		bsr.s	SSS_FindWall_Chk
+		subq.w	#1,a1			; retain the first column for the next row
+.return:	rts
 
 SSS_FindWall_Chk:
-		beq.s	.no_collide		; branch if 0
+		beq.s	.return			; blank
 		cmpi.b	#S1SS_CyanItem,d4
-		beq.s	.no_collide
-		cmpi.b	#$28,d4			; is the item an extra life?
-		beq.s	.no_collide		; if yes, branch
-		cmpi.b	#$3A,d4			; is the item an emerald or ghost block ($3B+)?
-		bcs.s	.collide		; if yes, branch
-		cmpi.b	#$4B,d4			; flashing glass blocks ($4B+) are solid
-		bcs.s	.no_collide
-		cmpi.b	#-1,d4			; magnetic ring reservation ($FF) is empty space
-		bne.s	.collide
-
-.no_collide:
+		beq.s	.return
+		cmpi.b	#$28,d4			; 1UP
+		beq.s	.return
+		cmpi.b	#$3A,d4
+		bcs.s	.solid
+		cmpi.b	#$4B,d4
+		bcs.s	.return			; rings, emeralds, ghost/sparkle cells
+		cmpi.b	#-1,d4
+		beq.s	.return			; magnetic ring reservation
+		moveq	#-1,d5			; glass flashes remain solid
 		rts
-; ===========================================================================
-
-.collide:
-		move.b	d4,ost_ss_item(a0)
-		move.l	a1,ost_ss_item_address(a0)
+.solid:
 		moveq	#-1,d5
-		rts
+		cmpi.b	#$25,d4
+		beq.s	.record			; bumper
+		cmpi.b	#$27,d4
+		beq.s	.record			; GOAL: body only
+		cmpi.b	#$29,d4
+		blo.s	.return
+		cmpi.b	#$2B,d4
+		bls.s	.record			; UP/DOWN/R
+		cmpi.b	#$2D,d4
+		blo.s	.return
+		cmpi.b	#$30,d4
+		bhi.s	.return			; ordinary walls cannot displace contacts
+.record:
+		; No allocation, no callback and no register save on the wall fast
+		; path. Only interactive cells enter this short deduplication loop.
+		move.w	(v_sscontact_count).l,d4
+		lea	(v_sscontacts).l,a2
+		tst.w	d4
+		beq.s	.append
+.unique:
+		cmpa.l	(a2)+,a1
+		beq.s	.return
+		subq.w	#4,d4
+		bne.s	.unique
+.append:
+		cmpa.l	#v_sscontacts_end,a2
+		bhs.s	.return
+		move.l	a1,(a2)
+		addq.w	#4,(v_sscontact_count).l
+.return:	rts
 
+; ===========================================================================
+ 
 ; A bumper replaces the velocity after Fall's checks. Validate its complete
 ; destination, then retain any unobstructed axis when the rebound hits a wall.
 ; Ordinary movement keeps the already-validated fast path above.
@@ -704,6 +772,53 @@ SSS_MakeGhostSolid:
 ; Subroutine to check for collision with bumper/GOAL/UP/DOWN/R/glass blocks
 ; ---------------------------------------------------------------------------
 
+; Dispatch after all inertia/gravity probes, not during speculative motion.
+; Each cell is re-read in case an earlier callback changed it. Tick shared
+; control cooldowns once per frame even when sliding along a plain wall.
+; First physical bumper in probe order wins; defer its rebound until the
+; other callbacks are done. GOAL terminates the dispatch immediately.
+; ost_ss_item/address remain the legacy single-callback ABI, not collision
+; state. Retain the chosen bumper there for the Insta-Shield's priority rule.
+S1SS_DispatchContacts:
+		clr.b	ost_ss_item(a0)
+		bsr.w	SSS_ChkItems2		; update timers once
+		move.w	(v_sscontact_count).l,d0
+		beq.s	.return
+		movem.l	d7/a3-a5,-(sp)
+		lea	(v_sscontacts).l,a3
+		lea	(a3,d0.w),a4
+		suba.l	a5,a5			; deferred bumper
+.loop:
+		movea.l	(a3)+,a1
+		moveq	#0,d0
+		move.b	-1(a1),d0
+		cmpi.b	#$25,d0
+		bne.s	.not_bumper
+		move.l	a5,d0
+		bne.s	.next
+		movea.l	a1,a5
+		bra.s	.next
+.not_bumper:
+		move.b	d0,ost_ss_item(a0)
+		move.l	a1,ost_ss_item_address(a0)
+		movem.l	a3-a5,-(sp)
+		bsr.w	SSS_ChkBumper		; direct callback: do not tick timers again
+		movem.l	(sp)+,a3-a5
+		cmpi.b	#2,obRoutine(a0)
+		bne.s	.done			; GOAL has started the exit
+.next:
+		cmpa.l	a4,a3
+		blo.s	.loop
+		move.l	a5,d0
+		beq.s	.done
+		moveq	#$25,d0
+		move.b	d0,ost_ss_item(a0)
+		move.l	a5,ost_ss_item_address(a0)
+		bsr.w	SSS_ChkBumper
+.done:
+		movem.l	(sp)+,d7/a3-a5
+.return:	rts
+
 SSS_ChkItems2:
 		move.b	ost_ss_item(a0),d0		; get item id
 		bne.s	SSS_ChkBumper			; branch if not 0
@@ -751,6 +866,8 @@ SSS_ChkBumper:
 		move.l	ost_ss_item_address(a0),d0
 		subq.l	#1,d0
 		move.l	d0,4(a2)		; set address within layout to update
+		movea.l	d0,a1
+		move.b	#$32,(a1)		; reserve hit until its animation completes
 
 .noslot:
 		move.w	#SndID_Bumper,d0
@@ -844,7 +961,8 @@ SSS_ChkGlass:
 		clr.b	d0			; remove the glass block when it's destroyed
 
 .update:
-		move.b	d0,4(a2)		; update the stage layout
+		move.b	d0,4(a2)		; next state (high byte of saved pointer)
+		move.b	#$4B,(a1)		; reserve immediately; no duplicate queued hit
 
 .noslot:
 		move.w	#SndID_Glass,d0
@@ -920,8 +1038,8 @@ S1SS_ShieldMoves:
 ; The Insta-Shield reaches interactive block bounds within a 24px radius.
 ; Rotation is irrelevant to a circle, so use the authored logical grid.
 ; Only a 3x3 neighborhood can overlap: cell half-width is 12px.
-; Normal contact has already run. Never dispatch its cell twice, and leave
-; the recorded contact untouched for the normal movement/collision pipeline.
+; Body contacts have already run. Never dispatch any of those cells twice;
+; retain the legacy callback record for the normal bumper priority rule.
 ; R and UP/DOWN retain shared cooldowns; each glass cell gets its own update.
 ; Of simultaneous bumpers, normal contact wins, otherwise use the nearest.
 S1SS_InstaInteract:
@@ -974,9 +1092,18 @@ S1SS_InstaInteract:
 		bhi.w	.next
 .range:
 		tst.b	2(sp)
-		beq.s	.distance
-		cmpa.l	4(sp),a5		; actual contact already dispatched
+		beq.s	.body_list
+		cmpa.l	4(sp),a5		; legacy direct callback / chosen bumper
 		beq.w	.next
+.body_list:
+		move.w	(v_sscontact_count).l,d1
+		beq.s	.distance
+		lea	(v_sscontacts).l,a2
+.body_contact:
+		cmpa.l	(a2)+,a5
+		beq.w	.next
+		subq.w	#4,d1
+		bne.s	.body_contact
 .distance:
 		move.w	d5,d1
 		mulu.w	#S1SS_CellSize,d1

@@ -11570,6 +11570,18 @@ Nem_EndStH:		binclude	"art/nemesis/Ending - StH Logo.nem"
 ; ---------------------------------------------------------------------------
 BS_RowLUT:	binclude	"Bonus & Special Stages/BS Precalculated Rows.bin"
 BS_ColLUT:	binclude	"Bonus & Special Stages/BS Precalculated Columns.bin"
+; Renderer originally uses 84 cells. Extend the same quotient table to all
+; 128 padded columns for the player AABB, with no second copy of its prefix.
+BS_ColLUT_OriginalEnd:
+	if (BS_ColLUT_OriginalEnd-BS_ColLUT)<>(84*S1SS_CellSize)
+		fatal "Review the special-stage column LUT extension."
+	endif
+S1SS_LUTColumn := 84
+	rept S1SS_LayoutStride-84
+		dcb.b S1SS_CellSize,S1SS_LUTColumn
+S1SS_LUTColumn := S1SS_LUTColumn+1
+	endm
+BS_ColLUT_End:
 BS_1:		binclude	"Bonus & Special Stages/1.kosp"
 BS_2:		binclude	"Bonus & Special Stages/2.kosp"
 BS_3:		binclude	"Bonus & Special Stages/3.kosp"
