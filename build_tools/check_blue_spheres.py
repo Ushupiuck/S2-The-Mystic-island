@@ -149,6 +149,69 @@ assert audio.count(s['SndID_AllSpheres'])==1,audio
 for hook in hooks:
 	n.cpu.hook_del(hook)
 
+# Campaign stage policy, independent award, and canonical success history.
+n.write('v_bsph_entry',0)
+n.write('v_bsph_campaign_policy',s['BSph_CampaignRandom'])
+n.write('v_emeralds',2)
+n.write('v_emldlist',0)
+n.cpu.mem_write((s['v_emldlist']&0xFFFFFF)+1,b'\x03')
+n.write('BSph_CompletedCount',0,2)
+reset(bytearray(1024))
+call('ChooseStage')
+assert n.cpu.reg_read(UC_M68K_REG_D0)==14 and get('Reward',1)==2
+assert get('StandaloneRules',1)==0
+put('StageIndex',14,1)
+put('LevelNumber',0x1234567,4)
+put('Failed',255,1)
+call('Award')
+assert n.read('BSph_CompletedCount',2)==0 and n.read('v_emeralds')==2
+put('Failed',0,1)
+put('Cleared',255,1)
+call('DisplayEmerald')
+assert n.cpu.reg_read(UC_M68K_REG_D0)==1
+call('Award')
+assert n.read('BSph_CompletedCount',2)==1 and n.read('BSph_CompletedIDs',4)==0x1234567
+assert n.read('v_emeralds')==3 and n.read('v_ss_emerald_collected')==255
+assert n.cpu.mem_read((s['v_emldlist']&0xFFFFFF)+2,1)==b'\x01'
+call('Award')
+assert n.read('BSph_CompletedCount',2)==1 and n.read('v_emeralds')==3
+# Force a collision with the first RNG result; the reroll must avoid it.
+n.write('BSph_CompletedCount',0,2)
+n.write('v_random',0x12345678,4)
+call('ChooseRandom')
+first=n.cpu.reg_read(UC_M68K_REG_D0)
+n.write('BSph_CompletedIDs',first,4)
+n.write('BSph_CompletedCount',1,2)
+n.write('v_random',0x12345678,4)
+call('ChooseRandom')
+assert n.cpu.reg_read(UC_M68K_REG_D0)!=first
+# All Chaos Emeralds: no reward, no Super stage before Hidden Palace.
+n.write('v_emeralds',7)
+call('ChooseStage')
+assert n.cpu.reg_read(UC_M68K_REG_D0)==14 and get('Reward',1)==0
+put('LevelNumber',0x1234567,4)
+call('Award')
+assert n.read('v_emeralds')==7 and n.read('BSph_CompletedCount',2) in (1,2)
+n.write('v_emeralds',2)
+n.write('v_bsph_campaign_policy',s['BSph_CampaignOfficial'])
+call('ChooseStage')
+assert n.cpu.reg_read(UC_M68K_REG_D0)==1 and get('Reward',1)==2
+# All fourteen fixed boards remain debug selectable, with no award.
+n.write('v_bsph_entry',255)
+for index in range(15):
+	n.write('v_bsph_select',index)
+	call('ChooseStage')
+	assert n.cpu.reg_read(UC_M68K_REG_D0)==index and get('Reward',1)==0
+	assert bool(get('StandaloneRules',1))==(index==14)
+put('Cleared',255,1)
+count=n.read('BSph_CompletedCount',2)
+call('Award')
+assert n.read('v_emeralds')==2 and n.read('BSph_CompletedCount',2)==count
+n.write('v_bsph_entry',0)
+n.write('v_bsph_campaign_policy',s['BSph_CampaignRandom'])
+n.write('v_emeralds',0)
+n.write('BSph_CompletedCount',0,2)
+
 # Original actor-local projection and delayed Tails jump.
 reset(bytearray(1024))
 n.write('Player_mode',0,2)

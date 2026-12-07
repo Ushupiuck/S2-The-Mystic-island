@@ -2288,6 +2288,7 @@ PlayLevel:
 		move.b	d0,(v_lastbonus).w
 		move.b	d0,(v_bsph_super_mask).w
 		move.b	d0,(v_bsph_entry).w
+		move.w	d0,(BSph_CompletedCount).l	; new campaign, old IDs now unreachable
 	;	move.b	d0,(v_lastspecial).w	; TODO
 		move.b	d0,(v_emeralds).w
 		move.l	d0,(v_emldlist).w

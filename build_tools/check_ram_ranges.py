@@ -133,7 +133,10 @@ def main():
 		assert address('Starpost_BonusActive') == address('TimeWarp_RingFlags_End')
 		assert address('HScroll_DMACommand') == address('Starpost_BonusState_End')
 		assert address('HScroll_DMACommand') % 2 == 0
-		assert address('Free_RAM_Start') == address('HScroll_DMACommand') + 4
+		assert address('BSph_CompletedCount') == address('HScroll_DMACommand') + 4
+		assert address('BSph_CompletedIDs') == address('BSph_CompletedCount') + 2
+		assert address('BSph_CompletedEnd') == address('BSph_CompletedIDs') + symbols['BSph_CompletedCapacity'] * 4
+		assert address('Free_RAM_Start') == address('BSph_CompletedEnd')
 	else:
 		assert address('Free_RAM_Start') == address('TimeWarp_RingFlags_End')
 	if 'v_sscontact_count' in symbols:

@@ -1,6 +1,8 @@
 ; Blue Spheres private work record. Offsets relative to a6; the live record
 ; occupies the normal chunk-table overlay while terrain is stopped.
 BSph_StageCount		equ 14
+BSph_CampaignRandom	equ 0
+BSph_CampaignOfficial	equ 1
 	phase 0
 BSph_Board:		ds.b $400
 BSph_LoopStack:		ds.l $400	; one DFS record per board cell
@@ -53,7 +55,7 @@ BSph_Response:		ds.b $100	; original 32 eight-byte contact records
 BSph_RingAnimTimer:	ds.b 1
 BSph_RingAnimFrame:	ds.b 1
 BSph_LifeFlags:		ds.b 1
-			ds.b 1
+BSph_Reward:		ds.b 1	; 0 no campaign reward, 1..7 Chaos ID + 1
 BSph_Primary:		ds.b $48
 BSph_Companion:		ds.b $48
 BSph_Tail:		ds.b $48
@@ -61,7 +63,7 @@ BSph_History:		ds.b $100
 BSph_HistoryIndex:	ds.w 1
 BSph_TailsIdle:		ds.w 1
 BSph_JumpingP2:	ds.b 1
-			ds.b 1
+BSph_StandaloneRules:	ds.b 1	; nonzero for procedural debug/standalone HUD and ring rules
 BSph_ScalarIndex0:	ds.w 1
 BSph_ScalarIndex1:	ds.w 1
 BSph_ScalarIndex2:	ds.w 1

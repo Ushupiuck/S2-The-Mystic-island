@@ -1465,8 +1465,8 @@ v_ss_emerald_collected:	ds.b	1		; this attempt awarded a new emerald
 			even				; keep the following words aligned
 v_bsph_select:		ds.b	1		; level select: Chaos 0-6, Super 7-13, procedural 14
 v_bsph_entry:		ds.b	1		; nonzero: debug entry, no persistent reward
-v_bsph_super_mask:	ds.b	1		; one bit per collected Super Emerald
-			ds.b	1		; align following word
+v_bsph_super_mask:	ds.b	1		; one bit per collected Super Emerald (reserved until Hidden Palace)
+v_bsph_campaign_policy:	ds.b	1		; 0 procedural, 1 official; future difficulty setting
 v_oscillate:		ds.w	1			; oscillation bitfield
 
 
@@ -1620,6 +1620,11 @@ S1SS_EntryShield:	ds.b	1	; primary shield carried through any rotating-stage ent
 			ds.b	1
 Starpost_BonusState_End:
 HScroll_DMACommand:	ds.l	1	; persistent VDP registers $94/$93, long-addressed
+; One giant-ring visit per act in a normal campaign; retain successful IDs only.
+BSph_CompletedCapacity equ LevelActCount
+BSph_CompletedCount:	ds.w	1
+BSph_CompletedIDs:	ds.l	BSph_CompletedCapacity
+BSph_CompletedEnd:
 Free_RAM_Start:		ds.b	MCD_MainWorkStart-Free_RAM_Start
 Free_RAM_End:
 	if (MOMPASS>1)&&((Music_BusSignal&$FF8000)<>$FF0000)

@@ -53,9 +53,7 @@ BlueSpheres_Run:
 		move.b	d0,(BSph_State+BSph_StageIndex).l
 		cmpi.w	#BSph_StageCount,d0
 		blo.w	.fixed
-		jsr	(RandomNumber).l
-		move.l	(Vint_runcount).w,d1
-		eor.l	d1,d0
+		bsr.w	BlueSpheres_ChooseRandom
 		jsr	(BlueSpheres_GenerateBoard).l
 		bra.w	.boardReady
 .fixed:
@@ -168,23 +166,57 @@ BlueSpheres_MainLoop:
 .next:
 		bra.w	BlueSpheres_MainLoop
 
-; The debug menu selects 0..13 or procedural. The normal giant ring takes
-; the first missing Chaos Emerald, then Super Emerald, then a generated board.
+; Layout and reward are independent. Campaign difficulty will set the policy.
+; Until Hidden Palace exists, only Chaos Emeralds are awarded in the campaign.
+; Debug still exposes all fourteen official layouts plus a procedural preview.
 BlueSpheres_ChooseStage:
+		clr.b	(BSph_State+BSph_Reward).l
+		clr.b	(BSph_State+BSph_StandaloneRules).l
 		moveq	#0,d0
 		tst.b	(v_bsph_entry).w
-		beq.w	.normal
+		beq.s	.normal
 		move.b	(v_bsph_select).w,d0
+		cmpi.w	#BSph_StageCount,d0
+		blo.s	.return
+		st	(BSph_State+BSph_StandaloneRules).l
+.return:
 		rts
 .normal:
+		bsr.w	BlueSpheres_FirstMissingChaos
+		cmpi.w	#7,d0
+		bhs.s	.noReward
+		move.b	d0,d1
+		addq.b	#1,d1
+		move.b	d1,(BSph_State+BSph_Reward).l
+		cmpi.b	#BSph_CampaignOfficial,(v_bsph_campaign_policy).w
+		beq.s	.return
+		bra.s	.procedural
+.noReward:
+		cmpi.b	#BSph_CampaignOfficial,(v_bsph_campaign_policy).w
+		bne.s	.procedural
+		; All seven owned: official policy keeps using Chaos layouts.
+		; Super layouts remain debug-accessible until the Hidden Palace route.
+		jsr	(RandomNumber).l
+		andi.l	#$FFFF,d0
+		divu.w	#7,d0
+		swap	d0
+		andi.l	#$FFFF,d0
+		rts
+.procedural:
+		moveq	#BSph_StageCount,d0
+		rts
+
+; d0 = first missing Chaos ID, or 7 when none remains.
+BlueSpheres_FirstMissingChaos:
+		moveq	#0,d0
 		moveq	#0,d1
 		move.b	(v_emeralds).w,d1
 		cmpi.w	#7,d1
-		bhs.w	.super
+		bhs.s	.all
 		moveq	#0,d2
 		lea	(v_emldlist).w,a1
 		subq.w	#1,d1
-		bmi.w	.missing
+		bmi.s	.missing
 .owned:
 		moveq	#0,d3
 		move.b	(a1)+,d3
@@ -192,21 +224,94 @@ BlueSpheres_ChooseStage:
 		dbf	d1,.owned
 .missing:
 		btst	d0,d2
-		beq.w	.return
+		beq.s	.return
 		addq.w	#1,d0
 		cmpi.w	#7,d0
-		blo.w	.missing
-.super:
+		blo.s	.missing
+.all:
+		moveq	#7,d0
+.return:
+		rts
+
+; d0.l = random canonical 27-bit ID. Only the campaign checks its history.
+; Bound RNG retries; linear probing guarantees progress even for a bad seed.
+BlueSpheres_ChooseRandom:
+		moveq	#7,d2
+.roll:
+		jsr	(RandomNumber).l
+		move.l	(Vint_runcount).w,d1
+		eor.l	d1,d0
+		andi.l	#$7FFFFFF,d0
+		tst.b	(v_bsph_entry).w
+		bne.s	.return
+		bsr.w	BlueSpheres_IsCompleted
+		tst.w	d1
+		beq.s	.return
+		dbf	d2,.roll
+.probe:
+		addq.l	#1,d0
+		andi.l	#$7FFFFFF,d0
+		bsr.w	BlueSpheres_IsCompleted
+		tst.w	d1
+		bne.s	.probe
+.return:
+		rts
+
+; d0.l preserved; d1 = 1 if retired, 0 otherwise. Clobbers a0.
+BlueSpheres_IsCompleted:
+		move.w	(BSph_CompletedCount).l,d1
+		subq.w	#1,d1
+		bmi.s	.miss
+		lea	(BSph_CompletedIDs).l,a0
+.scan:
+		cmp.l	(a0)+,d0
+		beq.s	.hit
+		dbf	d1,.scan
+.miss:
+		moveq	#0,d1
+		rts
+.hit:
+		moveq	#1,d1
+		rts
+
+; Called only after a successful campaign procedural clear.
+BlueSpheres_RetireStage:
+		move.l	(BSph_State+BSph_LevelNumber).l,d0
+		andi.l	#$7FFFFFF,d0
+		bsr.w	BlueSpheres_IsCompleted
+		tst.w	d1
+		bne.s	.return
+		move.w	(BSph_CompletedCount).l,d1
+		cmpi.w	#BSph_CompletedCapacity,d1
+		bhs.s	.return	; defensive bound; a normal campaign cannot exceed it
+		lsl.w	#2,d1
+		lea	(BSph_CompletedIDs).l,a0
+		move.l	d0,(a0,d1.w)
+		addq.w	#1,(BSph_CompletedCount).l
+.return:
+		rts
+
+; d0 = emerald to present (0..6 Chaos, 7..13 Super, 0..7 procedural
+; decorative palette). d1 = 1 for Super artwork, 0 otherwise.
+BlueSpheres_DisplayEmerald:
 		moveq	#0,d0
-		move.b	(v_bsph_super_mask).w,d2
-.superLoop:
-		btst	d0,d2
-		beq.w	.superFound
-		addq.w	#1,d0
+		moveq	#0,d1
+		move.b	(BSph_State+BSph_Reward).l,d0
+		beq.s	.layout
+		subq.w	#1,d0
+		rts
+.layout:
+		move.b	(BSph_State+BSph_StageIndex).l,d0
 		cmpi.w	#7,d0
-		blo.w	.superLoop
-.superFound:
-		addq.w	#7,d0
+		blo.s	.return
+		cmpi.w	#BSph_StageCount,d0
+		bhs.s	.random
+		subq.w	#7,d0
+		moveq	#1,d1
+		rts
+.random:
+		move.b	(BSph_State+BSph_QuadrantIDs+2).l,d0
+		andi.w	#7,d0
 .return:
 		rts
 
@@ -414,8 +519,8 @@ BSphOrig_loc_984C:
 		addi.w	#1,(BSph_State+BSph_Rings).l
 		bset	#7,(BSph_State+BSph_LifeFlags).l
 		move.w	#SndID_Ring,d0
-		cmpi.b	#BSph_StageCount,(BSph_State+BSph_StageIndex).l
-		bhs.w	BSphOrig_loc_98A6
+		tst.b	(BSph_State+BSph_StandaloneRules).l
+		bne.w	BSphOrig_loc_98A6
 		cmpi.w	#50,(BSph_State+BSph_Rings).l
 		blo.w	BSphOrig_loc_987E
 		bset	#0,(BSph_State+BSph_LifeFlags).l
@@ -675,30 +780,16 @@ BSphClear_loc_9BB2:
 		andi.w	#$1F,d1
 		lsl.w	#5,d1
 		or.b	d0,d1
-		move.b	#$B,(a1,d1.w)
-		cmpi.b	#7,(BSph_State+BSph_StageIndex).l
-		blo.w	BSphClear_loc_9C08
-		cmpi.b	#14,(BSph_State+BSph_StageIndex).l
-		bhs.w	BSphClear_loc_9C08
-		move.b	#$D,(a1,d1.w)
-
-BSphClear_loc_9C08:
 		move.w	d1,(BSph_State+BSph_Interact).l
 		move.w	#$800,(BSph_State+BSph_Velocity).l
 		move.b	#120,(BSph_State+BSph_EmeraldTimer).l
-		moveq	#0,d0
-		move.b	(BSph_State+BSph_StageIndex).l,d0
-		cmpi.w	#7,d0
-		blo.w	BSphClear_loc_9C28
-		cmpi.w	#14,d0
-		bhs.w	.randomPalette
-		subq.w	#7,d0
-		bra.w	BSphClear_loc_9C28
-.randomPalette:
-		move.b	(BSph_State+BSph_QuadrantIDs+2).l,d0
-
-BSphClear_loc_9C28:
-		andi.w	#7,d0
+		bsr.w	BlueSpheres_DisplayEmerald
+		move.w	(BSph_State+BSph_Interact).l,d2
+		move.b	#$B,(a1,d2.w)
+		tst.w	d1
+		beq.s	.palette
+		move.b	#$D,(a1,d2.w)
+.palette:
 		lea	(BlueSpheres_EmeraldPalette).l,a1
 		lsl.w	#3,d0
 		lea	(a1,d0.w),a1
@@ -706,10 +797,8 @@ BSphClear_loc_9C28:
 		move.l	(a1)+,(a2)+
 		move.l	(a1)+,(a2)+
 		lea	(BlueSpheres_ChaosArt).l,a1
-		cmpi.b	#7,(BSph_State+BSph_StageIndex).l
-		blo.w	BSphClear_loc_9C52
-		cmpi.b	#14,(BSph_State+BSph_StageIndex).l
-		bhs.w	BSphClear_loc_9C52
+		tst.w	d1
+		beq.s	BSphClear_loc_9C52
 		lea	(BlueSpheres_SuperArt).l,a1
 
 BSphClear_loc_9C52:
@@ -758,8 +847,8 @@ BSphClear_locret_9D1C:
 		rts
 
 BlueSpheres_Finish:
-		cmpi.b	#BSph_StageCount,(BSph_State+BSph_StageIndex).l
-		blo.w	.normal
+		tst.b	(BSph_State+BSph_StandaloneRules).l
+		beq.w	.normal
 		tst.b	(BSph_State+BSph_Failed).l
 		bne.w	.normal
 		tst.b	(BSph_State+BSph_Cleared).l
@@ -799,36 +888,38 @@ BlueSpheres_ResetVDP:
 
 BlueSpheres_Award:
 		clr.b	(v_ss_emerald_collected).w
+		tst.b	(v_bsph_entry).w
+		bne.s	.return
 		tst.b	(BSph_State+BSph_Failed).l
-		bne.w	.return
+		bne.s	.return
 		tst.b	(BSph_State+BSph_Cleared).l
-		beq.w	.return
+		beq.s	.return
+		cmpi.b	#BSph_StageCount,(BSph_State+BSph_StageIndex).l
+		blo.s	.reward
+		bsr.w	BlueSpheres_RetireStage
+.reward:
 		moveq	#0,d0
-		move.b	(BSph_State+BSph_StageIndex).l,d0
-		cmpi.w	#14,d0
-		bhs.w	.return
+		move.b	(BSph_State+BSph_Reward).l,d0
+		beq.s	.return
+		subq.w	#1,d0
 		cmpi.w	#7,d0
-		bhs.w	.super
+		bhs.s	.return
 		moveq	#0,d1
 		move.b	(v_emeralds).w,d1
 		cmpi.w	#7,d1
-		bhs.w	.return
+		bhs.s	.return
 		lea	(v_emldlist).w,a1
 		move.w	d1,d2
-		beq.w	.award
+		beq.s	.award
 		subq.w	#1,d2
 .check:
 		cmp.b	(a1,d2.w),d0
-		beq.w	.return
+		beq.s	.return
 		dbf	d2,.check
 .award:
 		move.b	d0,(a1,d1.w)
 		addq.b	#1,(v_emeralds).w
 		st	(v_ss_emerald_collected).w
-		rts
-.super:
-		subq.w	#7,d0
-		bset	d0,(v_bsph_super_mask).w
 .return:
 		rts
 
@@ -906,8 +997,8 @@ BlueSpheres_UpdateMap:
 		bsr.w	BlueSpheres_DrawNumber
 .rings:
 		move.w	(BSph_State+BSph_Rings).l,d1
-		cmpi.b	#BSph_StageCount,(BSph_State+BSph_StageIndex).l
-		blo.w	.number
+		tst.b	(BSph_State+BSph_StandaloneRules).l
+		beq.w	.number
 		move.w	(BSph_State+BSph_RingsLeft).l,d1
 .number:
 		cmp.w	(BSph_State+BSph_LastRings).l,d1

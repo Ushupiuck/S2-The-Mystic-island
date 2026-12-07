@@ -33,13 +33,20 @@ The perspective scene is entered by the giant ring at the existing next-act
 transition; checkpoint stars still enter the rotating bonus stage. The level
 select has a separate Blue Spheres row: left/right chooses Chaos C1-C7,
 Super S1-S7 or RANDOM; A/B/Start launches. Debug entry does not grant
-persistent rewards. Ordinary giant rings select the first missing Chaos
-Emerald, then the first missing Super Emerald, then procedural stages. The
-new Super Emerald bitmask is reset on a new game; existing Chaos ownership
-continues to use the regular emerald array. Hidden Palace unlock/Hyper
-transformation and distinct Super Emerald results presentation are not yet
-implemented. Normal entries currently reuse the existing score/emerald
-tally and advance to the next act, consistent with the existing giant ring.
+persistent rewards. Campaign giant rings select the first missing Chaos Emerald
+independently of layout. The campaign policy byte (future difficulty setting)
+defaults to procedural; official policy uses the corresponding fixed layout,
+or a random official Chaos layout after all seven are owned. All fourteen
+official layouts remain selectable in debug. Procedural campaign attempts choose
+a canonical 27-bit random ID and reject IDs retired by successful campaign
+clears; failures and debug attempts do not retire IDs. The history holds one
+ID per campaign act and its count is reset on new game. The displayed emerald
+palette and actual award use the same explicit reward. With all seven Chaos
+Emeralds owned, random attempts continue without requiring a new reward.
+Super Emerald progression is deferred until Hidden Palace; the existing
+Super mask is reserved. Campaign entries always use the shared score/emerald
+tally and advance to the next act. Procedural debug still previews the
+standalone congratulations screen.
 
 The private board/DFS/BFS state and nine floor tilemaps overlay the CD chunk
 table while terrain is stopped. The decoded perspective records are ROM data:
@@ -66,7 +73,7 @@ and all four original mappings (including the arrows). Fixed private slots
 replace the upstream allocator; the scene's SAT pass replaces Draw_Sprite.
 Blue Spheres uses the original S3&K Special Stage song plus original
 Blue Sphere, All Spheres Collected and Perfect effects; the previous S2
-song and tally blip remain available for their own callers. Procedural clears now enter the original congratulations presentation with
+song and tally blip remain available for their own callers. Procedural debug clears enter the original congratulations presentation with
 its logo background, heading, level number, Sonic's victory pose and seven
 orbiting emeralds. The shared Mystic Island results emerald maps and art
 are reused; the logo palette is moved to line 1 to leave their palette lines
