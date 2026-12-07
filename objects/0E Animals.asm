@@ -184,7 +184,7 @@ Flicky_Init:
 
 FlickyRandom:
 		addq.b	#2,obRoutine(a0)
-		bsr.w	RandomNumber
+		jsr	(RandomNumber).l
 		move.w	#make_art_tile(ArtTile_Animal_1,0,0),obGfx(a0)
 		andi.w	#1,d0
 		beq.s	+

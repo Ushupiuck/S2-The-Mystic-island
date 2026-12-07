@@ -91,12 +91,21 @@ Collision and interaction are separate. Inertia and gravity probes accumulate
 only interactive cell pointers in a 32-entry deduplicated list in the unused
 stage RAM overlay. Plain walls cannot overwrite a switch, bumper or crystal.
 After movement probes, each unique cell is dispatched through the original
-callbacks. Shared control cooldowns tick once per frame; the first physical
+callbacks. Shared control cooldowns tick once per frame. The first physical
 bumper in probe order supplies the rebound, and GOAL starts the ordinary exit.
-Glass and bumper hits reserve their animation cells immediately. The
-Insta-Shield ignores all cells already recorded by the body, so shared
-callbacks cannot be dispatched twice in one update. Collectible and ghost
-checks retain their existing center-cell semantics.
+R, UP and DOWN latch the cell address after activation. The latch survives
+R's flash and UP/DOWN swapping and clears when the player leaves the cell's
+contact range with one pixel of clearance. Another touch can activate the
+switch when its cooldown has elapsed. Glass and bumper hits reserve their
+animation cells immediately. The Insta-Shield skips cells already recorded
+by the body so a callback runs at most once per update.
+
+Collectibles and ghosts use the player's center cell. Passing a ghost,
+touching its tag and reaching a blank cell makes all ghost cells solid for
+the attempt. Collision consults the stage flag and rendering shares one
+updated mapping record across the original ghost cells. That record follows
+the solid ghost's animation. Stage entry resets this state after layout
+decompression.
 
 ## Emerald items
 
@@ -155,8 +164,8 @@ Giant-ring entry retains its existing end-of-act route. Only the first star set
 is implemented; the two other sets and additional bonus rooms are future work.
 
 `_inc/Starpost Bonus Stage.asm` owns the MD entry/return contract.
-`Starpost_BonusActive` identifies this route until its cardless level reload has
-finished. Entry first drains CD terrain/ring jobs, then stores the current act,
+`Starpost_BonusActive` identifies this route until playable level execution
+resumes. Entry first drains CD terrain/ring jobs, then stores the current act,
 era, rings, ring-life flags, timer, miniature flags, both players' shield/status
 and remaining invincibility/shoes timers, and switch channels/counts outside the
 scene-cleared RAM. The existing checkpoint record remains untouched, so a later
@@ -175,10 +184,14 @@ placements therefore stay consumed. Ordinary era reloads retain their existing
 `MCD_ObjectKeep_State` behavior. Collected
 rings use the existing four per-era `TimeWarp_RingFlags` bitsets; the outgoing
 ring job is completed before capture. Stage overlays do not replace these banks.
-Return reloads the same act/era and art, restores both players' effects through
-the ordinary helpers, and resumes at the checkpoint. Loading/fades spend no
-level timer. The flag clears when playable level execution resumes; abandoning
-the stage through the title screen clears it too.
+Return reloads the same act and era, displays the act's title card, and resumes
+at the checkpoint. With invincibility on either active player, the card opens
+with the invincibility theme. Otherwise it opens with the act's theme. Speed
+shoes apply their normal tempo while active. The ordinary expiry path resumes
+the act track after the last active invincibility ends. Both players' effects
+restore through the ordinary helpers, and the level timer stays frozen through
+loading and fades. Abandoning the stage through the title screen clears the
+return flag.
 
 Subsequent death uses the normal non-keep object load and clears the ring
 bitsets. Monitor and ring consumption therefore persists through a stage visit,
@@ -238,12 +251,17 @@ trails are unused in this single-player
 mode. Leaving/re-entering restores the ordinary palette sources through scene
 initialization; physical caches cannot mistake the two palettes for a hit.
 
-Lightning scans only a bounded 7x7 neighborhood of the authored 64x64 layout.
-It claims ring cells (`$3A`) as `$FF`, then creates ordinary SST bodies with
-logical 16.16 coordinates and a separate long cell pointer. Each frame projects
-their display positions through the same sine/cosine and player-centered
-rotation as `BS_ShowLayout`; magnetic physics stays in grid space. Other cell
-IDs, row padding, animation records and Debug edits are never claimed.
+Lightning uses the column quotient table to find the authored cells within
+the half-open attraction bounds of −70 through +69 pixels on each axis. This
+covers up to six rows and six columns. The allocator resumes at its last
+slot as it walks the cells in row order. Each successful claim changes the
+ring cell (`$3A`) to `$FF` and creates an SST with logical 16.16 coordinates
+and a separate long cell pointer.
+
+Moving rings share rotation coefficients by angle. Three products give the
+same player-centred position and integer rounding as the four-product
+rotation. Motion remains in grid space. The flight ring and its four sparkle
+poses each use one static sprite piece with the stage's existing art.
 
 Reaching the player clears the reserved cell and calls `S1SS_GiveRing`, the
 same ring/life/50-ring continue path as ordinary stage contact. No award occurs

@@ -235,10 +235,12 @@ DMA refusal. Add `--core`, `--system-directory` and optionally `--pal` in a
 GHZ1 monitor, defeat an authored Buzz Bomber through player touch, collect a
 real layout ring, and activate the authored checkpoint,
 verify all three star poses in VRAM and four linked SAT entries, enter the S1
-stage with its carried shield, then exercise its actual exit/results/reload path. They verify both player
-selections, Present/Bad Future, retained consumed states, timer/rings/switches and
-player effects, then a death/restart which restores that monitor, enemy and ring. Native cases
-also distinguish live owner handles, retired loaded bits, lingering explosions
+stage with its carried shield, then exercise its actual exit, results and reload.
+The return cases check the visible act title card, the first music track,
+speed-shoe tempo, and the switch to act music when the last invincibility timer
+expires. They cover solo Sonic, solo Tails and Sonic with Tails in Present and
+Bad Future, retained time/rings/switches, and death resetting consumed placements.
+Native cases also distinguish live owner handles, retired loaded bits, lingering explosions
 and composite child data before the suspended CD load.
 Fixture writes arrange contacts, monitor break, and the stage's exit state;
 these are targeted loader/ownership checks, not full stage playthroughs.
@@ -297,6 +299,9 @@ queue refusal, bank migration and magnetic ring consumption/release/full pools.
 Its native hardware boundaries are sound/DMA; actual instructions execute.
 It also compares the stage atlas to the shared palette conversion and projects
 magnetic positions through all 256 angles against the grid's sine table.
+Stage cases check the half-open attraction edges, ring order with a nearly
+full SST pool, release with a later cell edit, and the ghost tag's collision
+and animated art before and after solidification.
 Stage actions cover 2,560 exact input/vector cases across all angles, shield
 kinds and facings; 256 actual wall-probe bubble contacts cover all four normals.
 
@@ -815,7 +820,7 @@ non-wrapping bottom culling. `--pal` changes region; `--probe` records old failu
 | `check_fast_clear.py` | Controller shoes-monitor to signpost/results/next-act path |
 | `check_special_stage_players.py` | Real menu entry, cloud/transition uploads before display enable, compact Sonic/Tails body/tail, live palette/SAT, four tail directions, Debug modes and goal exit |
 | `check_seventh_emerald.py` | Native seven awards/duplicates/896 selection cases and result positions/blink; `--core` adds real pickups/results with `--player 1`/`2`, `--pickup-count 1` or `--fail` |
-| `check_special_stage_overlap.py` | Stage 1 bumper approaches, DOWN/GOAL callbacks and controller movement against an independent half-open collision oracle |
+| `check_special_stage_overlap.py` | Stage 1 bumper approaches, DOWN/GOAL callbacks, R/UP/DOWN held for 120 updates and rearmed by jumping away, plus controller movement against an independent half-open collision oracle |
 | `check_elemental_shields.py` | Without `--core`, assembled stage collision, 24-pixel corridors, contact ordering, Insta-Shield, magnetic reservations, renderer offsets, sprite-table limits and shield vectors for both characters at all 256 angles |
 | `check_ss_debug.py`, `check_ss_debug_game.py` | Native fixed-point ties, free/full-grid bounds, padding and collection; game checks twelve placements, occupied-cell skips and cursor/camera alignment on taps, acceleration, stops and reversals |
 | `check_signpost.py`, `check_signpost_game.py` | Both entry modes, crossing/landing, hit boundaries, cooldown, full pools, popups, sparkles, giant-ring results and Debug transitions; native terrain/sound/DMA boundaries are stubbed |

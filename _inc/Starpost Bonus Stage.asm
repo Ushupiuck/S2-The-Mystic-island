@@ -68,6 +68,27 @@ Starpost_BonusRestoreSwitches:
 		dbf	d0,.counts
 .return:	rts
 
+; Select the opening track while the title card is loading. At this point
+; the level's player objects do not exist, so use the checkpoint snapshots.
+; d0.w = level track on entry, selected track on return.
+Starpost_BonusSelectMusic:
+		move.b	(Starpost_BonusPlayers).l,d1
+		tst.w	(Player_mode).w		; only Sonic & Tails mode spawns a second player
+		bne.s	.tempo
+		or.b	(Starpost_BonusPlayers+Starpost_PlayerStateSize).l,d1
+.tempo:
+		btst	#obStatusSecondary_hasSpeedShoes,d1
+		beq.s	.track
+		move.w	d0,-(sp)
+		moveq	#8,d0
+		jsr	(ChangeMusicTempo).l
+		move.w	(sp)+,d0
+.track:
+		btst	#obStatusSecondary_isInvincible,d1
+		beq.s	.return
+		move.w	#MusID_Invincible,d0
+.return:	rts
+
 ; Run after character constructors, before the first playable update. Reuse
 ; the ordinary shield/speed helpers; keep both players' remaining effect times.
 Starpost_BonusRestorePlayers:
@@ -80,18 +101,9 @@ Starpost_BonusRestorePlayers:
 		bsr.s	.player
 		move.b	(v_player+obStatusSecondary).w,d0
 		or.b	(v_player2+obStatusSecondary).w,d0
-		move.b	d0,-(sp)
 		btst	#obStatusSecondary_isInvincible,d0
-		beq.s	.shoes
-		move.l	#Obj35,(v_starsobj+code).w
-		move.w	#MusID_Invincible,d0
-		jsr	(PlayMusic).l
-.shoes:
-		move.b	(sp)+,d0
-		btst	#obStatusSecondary_hasSpeedShoes,d0
 		beq.s	.return
-		moveq	#8,d0
-		jmp	(ChangeMusicTempo).l
+		move.l	#Obj35,(v_starsobj+code).w
 .return:	rts
 .player:
 		tst.l	code(a2)
@@ -103,5 +115,5 @@ Starpost_BonusRestorePlayers:
 		beq.s	.absent
 		jsr	(Shield_CreateEffect).l
 .absent:
-		addq.w	#6,a4
+		addq.w	#Starpost_PlayerStateSize,a4
 		rts

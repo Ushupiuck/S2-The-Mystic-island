@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check real stage-1 bumper approaches and ordinary play for wall embedding.
+"""Check Stage 1 contact, held rotation switches and ordinary movement.
 
 All initial positions are clear. The untouched stage grid, collision, bumper
 callbacks and final movement run through the actual ROM. No recovery is used.
@@ -37,7 +37,9 @@ def boot_stage(g):
 	assert g.read('Debug_placement_mode', 2)
 
 
-def solid(item, cyan):
+def solid(item, cyan, ghost_solid=False):
+	if item == 0x41:
+		return ghost_solid
 	return item not in (0, 0x28, 0xFF, cyan) and (item < 0x3A or item >= 0x4B)
 
 
@@ -47,8 +49,44 @@ def touching(g, x, y, fixed=False):
 	if not fixed:x,y=x<<16,y<<16
 	left,right=((x+((32-r)<<16))//(24<<16),(x+((32+r)<<16)-1)//(24<<16))
 	top,bottom=((y+((80-r)<<16))//(24<<16),(y+((80+r)<<16)-1)//(24<<16))
-	return any(solid(g.read(g.s['v_ssbuffer1']+row*128+col),g.s['S1SS_CyanItem'])
+	ghost_solid = 'v_ssghost_solid' in g.s and bool(g.read('v_ssghost_solid'))
+	return any(solid(g.read(g.s['v_ssbuffer1']+row*128+col),g.s['S1SS_CyanItem'],ghost_solid)
 		for row in range(top,bottom+1) for col in range(left,right+1))
+
+
+def held_switches(g, baseline):
+	board = g.s['v_ssbuffer1']
+	for item in (0x29, 0x2A, 0x2B):
+		rate = 0x80 if item == 0x2A else 0x40
+		after = {0x29: 0x80, 0x2A: 0x40, 0x2B: 0xFFC0}[item]
+		for angle,dx,dy in ((0,0,1),(64,1,0),(128,0,-1),(192,-1,0)):
+			g.restore(baseline)
+			# Empty a test lane and start exactly flush with one switch face.
+			for row in range(54,67):
+				for col in range(54,67):
+					g.write(board+row*128+col,0)
+			g.write(board+(60+dy)*128+60+dx,item)
+			x,y = (60*24-20+2*dx)<<16,(60*24-68+2*dy)<<16
+			for field,value,size in (('obX',x,4),('obY',y,4),('obStatus',6,1),
+				('obInertia',0,2),('obVelX',0,2),('obVelY',0,2)):
+				g.put('v_player',field,value,size)
+			g.write('v_ssrotate',rate,2)
+			for _ in range(120):
+				g.write('v_ssangle',angle<<8,2)
+				g.run()
+				assert g.read('v_ssrotate',2) == after, (item,angle)
+				assert (g.get('v_player','obX',4),g.get('v_player','obY',4)) == (x,y)
+			# A real jump departs, then gravity carries the player back.
+			g.write('v_ssangle',angle<<8,2)
+			g.buttons = {8};g.run();g.buttons.clear()
+			assert (g.get('v_player','obX',4),g.get('v_player','obY',4)) != (x,y)
+			for _ in range(90):
+				g.write('v_ssangle',angle<<8,2)
+				g.run()
+				if g.read('v_ssrotate',2) == rate:
+					break
+			else:
+				raise AssertionError(('Separated switch did not rearm',item,angle))
 
 
 def main():
@@ -141,6 +179,9 @@ def main():
 			g.run(150);g.video.save(args.output/'results.png')
 		rows.append({'case':label,'callback':True,'normal_start_clear':True})
 		print(rows[-1],flush=True)
+	if not args.probe:
+		held_switches(g,baseline)
+		rows.append({'case':'held-and-reentered-switches','tested':12,'held_updates':120})
 	g.restore(baseline)
 	initial_lag=g.read('Lag_frame_count',2)
 	for tick in range(1200):

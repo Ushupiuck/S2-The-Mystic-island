@@ -1604,7 +1604,8 @@ Starpost_BonusSizeFlags:	ds.b	1
 Starpost_BonusTime:	ds.l	1
 Starpost_BonusSwitches:	ds.b	$10
 Starpost_BonusSwitchCounts: ds.b	$10
-Starpost_BonusPlayers:	ds.b	2*6	; each: status byte, padding, invincibility/shoes words
+Starpost_PlayerStateSize = 6	; status byte, padding, invincibility/shoes words
+Starpost_BonusPlayers:	ds.b	2*Starpost_PlayerStateSize
 S1SS_EntryShield:	ds.b	1	; primary shield carried through any rotating-stage entrance
 			ds.b	1
 Starpost_BonusState_End:
@@ -1650,7 +1651,15 @@ S1SS_LayoutStride	= $80
 S1SS_CellSize		= 24
 S1SS_BodyRadius		= 10	; half-open 20x20 bounds, in logical stage pixels
 S1SS_ContactCapacity	= 32	; maximum unique interactive cells per player update
+S1SS_ControlLatchSize	= 8	; cell pointer followed by two centre coordinates
+S1SS_ControlReach	= S1SS_BodyRadius+S1SS_CellSize/2+1 ; allow a pixel of landing clearance
 S1SS_RingItem		= $3A
+S1SS_MagnetRadius	= 70	; half-open square around the host player
+S1SS_MagnetLowerBias	= S1SS_MagnetRadius-S1SS_CellSize/2+1
+S1SS_MagnetIndexSpan	= 2*S1SS_MagnetRadius-S1SS_CellSize
+S1SS_GhostItem		= $41
+S1SS_SolidGhostItem	= $2C
+S1SS_GhostSwitchItem	= $4A
 S1SS_CyanItem		= $34	; recycled first ZONE block, decimal 52
 S1SS_CyanEmerald		= 6
 S1SS_StageCount		= (Bonus_LayoutIndex_End-Bonus_LayoutIndex)/4
@@ -1665,9 +1674,16 @@ v_ssitembuffer_end	= v_ssitembuffer+$100
 v_sscontact_count	= v_ssitembuffer_end	; word: occupied bytes, reset each player update
 v_sscontacts		= v_sscontact_count+2	; long pointers, each points one byte past a cell
 v_sscontacts_end	= v_sscontacts+S1SS_ContactCapacity*4
+v_sscontrol_count	= v_sscontacts_end	; word: occupied bytes in the held switch list
+v_sscontrols		= v_sscontrol_count+2
+v_sscontrols_end	= v_sscontrols+S1SS_ContactCapacity*S1SS_ControlLatchSize
+v_ssghost_solid		= v_sscontrols_end	; byte: use solid collision and art for ghost cells
+v_ssring_angle		= v_ssghost_solid+2	; word: angle byte, bit 8 set when cached
+v_ssring_sine		= v_ssring_angle+2	; words: sine, cosine and their sum
+v_ssring_coeff_end	= v_ssring_sine+6
 v_ssbuffer3		= v_ssitembuffer+$500
-	if v_sscontacts_end>v_ssbuffer3
-		fatal "Special-stage contact list overlaps the rotation grid."
+	if v_ssring_coeff_end>v_ssbuffer3
+		fatal "Special-stage contact lists overlap the rotation grid."
 	endif
 v_ssscroll_buffer	= v_ssbuffer3+$400
 v_ssangle		= v_ssscroll_buffer+$300

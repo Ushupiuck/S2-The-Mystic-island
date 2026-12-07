@@ -65,6 +65,7 @@ BonusPlayer_ChkDebug:	; Routine 2
 		beq.s	.no_debug			; if not, branch
 		btst	#bitB,(v_jpadpress1).w		; is button B pressed?
 		beq.s	.no_debug			; if not, branch
+		clr.w	(v_sscontrol_count).l	; Debug can reposition the player without collision
 		jmp	(Debug_Begin).l		; common placement/frame-cycle entry
 
 .no_debug:
@@ -130,6 +131,10 @@ BonusPlayer_Display:
 		add.l	d0,obX(a0)				; add to x-axis position ; note this affects the subpixel position x_sub(a0) = 2+x_pos(a0)
 		add.l	d2,obY(a0)				; add to y-axis position ; note this affects the subpixel position y_sub(a0) = 2+y_pos(a0)
 .update_camera:
+		move.w	(v_sscontrol_count).l,d0
+		beq.s	.camera
+		bsr.w	S1SS_ReleaseControlContacts
+.camera:
 		bsr.w	S1SS_FixCamera		; centre camera on Sonic
 		move.w	(v_ssangle).l,d0
 		add.w	(v_ssrotate).l,d0	; add rotation speed to angle
@@ -532,19 +537,26 @@ SSS_FindWall:
 .return:	rts
 
 SSS_FindWall_Chk:
-		beq.s	.return			; blank
+		beq.s	.pass			; blank
 		cmpi.b	#S1SS_CyanItem,d4
-		beq.s	.return
+		beq.s	.pass
 		cmpi.b	#$28,d4			; 1UP
-		beq.s	.return
-		cmpi.b	#$3A,d4
+		beq.s	.pass
+		cmpi.b	#S1SS_RingItem,d4
 		bcs.s	.solid
+		cmpi.b	#S1SS_GhostItem,d4
+		beq.s	.ghost
 		cmpi.b	#$4B,d4
-		bcs.s	.return			; rings, emeralds, ghost/sparkle cells
+		bcs.s	.pass			; rings, emeralds and sparkle cells
 		cmpi.b	#-1,d4
-		beq.s	.return			; magnetic ring reservation
+		beq.s	.pass			; magnetic ring reservation
 		moveq	#-1,d5			; glass flashes remain solid
 		rts
+.ghost:
+		tst.b	(v_ssghost_solid).l
+		beq.s	.pass
+		moveq	#-1,d5
+.pass:	rts
 .solid:
 		moveq	#-1,d5
 		cmpi.b	#$25,d4
@@ -727,12 +739,14 @@ SSS_ChkEmerald:
 ; ===========================================================================
 
 SSS_ChkGhost:
-		cmpi.b	#$41,d4			; is the item a ghost block?
-		bne.s	SSS_ChkGhostTag		; if not, branch
+		tst.b	(v_ssghost_solid).l
+		bne.s	SSS_ChkGhostTag.noghost
+		cmpi.b	#S1SS_GhostItem,d4	; is the item a ghost block?
+		bne.s	SSS_ChkGhostTag
 		move.b	#1,ost_ss_ghost(a0)	; mark the ghost block as "passed"
 
 SSS_ChkGhostTag:
-		cmpi.b	#$4A,d4			; is the item a switch for ghost blocks?
+		cmpi.b	#S1SS_GhostSwitchItem,d4	; is the item a switch for ghost blocks?
 		bne.s	.noghost		; if not, branch
 		cmpi.b	#1,ost_ss_ghost(a0)	; have the ghost blocks been passed?
 		bne.s	.noghost		; if not, branch
@@ -744,24 +758,14 @@ SSS_ChkGhostTag:
 ; ===========================================================================
 
 SSS_MakeGhostSolid:
-		cmpi.b	#2,ost_ss_ghost(a0)	; is the ghost marked as "solid"?
-		bne.s	.notsolid		; if not, branch
-		lea	(v_ssblockbuffer).l,a1	; get layout address (blocks before $1020 are blank)
-		moveq	#(v_ssblockbuffer_end-v_ssblockbuffer)/$80-1,d1	; $40
-
-.looprow:
-		moveq	#(v_ssblockbuffer_end-v_ssblockbuffer)/$80-1,d2	; $40
-
-.loopitem:
-		cmpi.b	#$41,(a1)		; is the item a ghost block?
-		bne.s	.noreplace		; if not, branch
-		move.b	#$2C,(a1)		; replace ghost block with a solid block
-
-.noreplace:
-		addq.w	#1,a1			; next block
-		dbf	d2,.loopitem
-		lea	$40(a1),a1		; jump to next row (i.e. skip $40 bytes of padding)
-		dbf	d1,.looprow
+		cmpi.b	#2,ost_ss_ghost(a0)
+		bne.s	.notsolid
+		; All ghost cells share a render record. Swap it once and let the
+		; wall probe treat their original layout ID as solid for this attempt.
+		st	(v_ssghost_solid).l
+		lea	(v_ssblocktypes).l,a1
+		move.l	S1SS_SolidGhostItem*8(a1),S1SS_GhostItem*8(a1)
+		move.l	S1SS_SolidGhostItem*8+4(a1),S1SS_GhostItem*8+4(a1)
 
 .notsolid:
 		clr.b	ost_ss_ghost(a0)
@@ -887,6 +891,8 @@ SSS_UPblock:
 		bne.s	SSS_DOWNblock		; if not, branch
 		tst.b	ost_ss_updown_time(a0)	; check UP/DOWN cooldown
 		bne.w	SSS_ChkItems_End	; branch if time remains
+		bsr.w	S1SS_LatchControlContact
+		beq.w	SSS_ChkItems_End
 		move.b	#30,ost_ss_updown_time(a0)	; set cooldown to half a second
 		btst	#6,(v_ssrotate+1).l	; is SS rotation speed $40? (minimum)
 		beq.s	.keepspeed		; if not, branch
@@ -905,6 +911,8 @@ SSS_DOWNblock:
 		bne.s	SSS_Rblock		; if not, branch
 		tst.b	ost_ss_updown_time(a0)	; check UP/DOWN cooldown
 		bne.w	SSS_ChkItems_End
+		bsr.w	S1SS_LatchControlContact
+		beq.w	SSS_ChkItems_End
 		move.b	#30,ost_ss_updown_time(a0)
 		btst	#6,(v_ssrotate+1).l	; is SS rotation speed $40? (minimum)
 		bne.s	.keepspeed		; if so, branch
@@ -923,6 +931,8 @@ SSS_Rblock:
 		bne.s	SSS_ChkGlass		; if not, branch
 		tst.b	ost_ss_r_time(a0)	; check R cooldown
 		bne.w	SSS_ChkItems_End
+		bsr.w	S1SS_LatchControlContact
+		beq.w	SSS_ChkItems_End
 		move.b	#30,ost_ss_r_time(a0)
 		bsr.w	SS_RemoveCollectedItem	; find free item update slot
 		bne.s	.noslot			; branch if not found
@@ -972,6 +982,70 @@ SSS_ChkGlass:
 SSS_ChkItems_End:
 		rts
 ; End of function SSS_ChkItems2
+
+; Rotation switches respond once until the player moves away. Latch the cell
+; address so UP/DOWN changes and R's flash frames keep the same identity.
+; Return Z set for a held contact, with d0/a0 and the callback address intact.
+S1SS_LatchControlContact:
+		movea.l	ost_ss_item_address(a0),a1
+		lea	(v_sscontrols).l,a2
+		move.w	(v_sscontrol_count).l,d1
+		beq.s	.append
+.find:
+		cmpa.l	(a2),a1
+		beq.s	.held
+		addq.w	#S1SS_ControlLatchSize,a2
+		subq.w	#S1SS_ControlLatchSize,d1
+		bne.s	.find
+.append:
+		cmpa.l	#v_sscontrols_end,a2
+		bhs.s	.held
+		move.l	a1,(a2)+
+		move.w	a1,d1
+		subi.w	#(v_ssbuffer1+1)&$FFFF,d1
+		move.w	d1,d2
+		andi.w	#S1SS_LayoutStride-1,d1
+		lsr.w	#7,d2
+		mulu.w	#S1SS_CellSize,d1
+		mulu.w	#S1SS_CellSize,d2
+		subi.w	#20,d1
+		subi.w	#68,d2
+		move.w	d1,(a2)+
+		move.w	d2,(a2)
+		addq.w	#S1SS_ControlLatchSize,(v_sscontrol_count).l
+		rts
+.held:
+		moveq	#0,d1
+		rts
+
+; Keep contacts by final position, with one pixel of slack for a rejected
+; gravity step. A frame without an overlapping probe need not mean departure.
+S1SS_ReleaseControlContacts:
+		lea	(v_sscontrols).l,a1
+		movea.l	a1,a2
+		move.w	obX(a0),d2
+		move.w	obY(a0),d3
+.loop:
+		move.w	4(a1),d4
+		sub.w	d2,d4
+		addi.w	#S1SS_ControlReach,d4
+		cmpi.w	#2*S1SS_ControlReach+1,d4
+		bhs.s	.next
+		move.w	6(a1),d4
+		sub.w	d3,d4
+		addi.w	#S1SS_ControlReach,d4
+		cmpi.w	#2*S1SS_ControlReach+1,d4
+		bhs.s	.next
+		move.l	(a1),(a2)+
+		move.l	4(a1),(a2)+
+.next:
+		addq.w	#S1SS_ControlLatchSize,a1
+		subq.w	#S1SS_ControlLatchSize,d0
+		bne.s	.loop
+		move.w	a2,d0
+		subi.w	#v_sscontrols&$FFFF,d0
+		move.w	d0,(v_sscontrol_count).l
+		rts
 
 ; S3&K's rotating-slot player selects its animator/art by character too.
 ; ---------------------------------------------------------------------------
@@ -1239,27 +1313,30 @@ S1SS_AttractRings:
 		bne.w	.return
 		move.w	obX(a0),d0
 		addi.w	#$20,d0
-		Div24Word d0
 		move.w	obY(a0),d1
 		addi.w	#$50,d1
-		Div24Word d1
-		; Bound the centre before deriving the small neighborhood. Row/column
-		; 32 starts the real 64x64 layout; padding and other overlays stay intact.
-		cmpi.w	#29,d0
+		; Only padded coordinates near the authored 64x64 layout can claim rings.
+		cmpi.w	#29*S1SS_CellSize,d0
 		blo.w	.return
-		cmpi.w	#98,d0
-		bhi.w	.return
-		cmpi.w	#29,d1
+		cmpi.w	#99*S1SS_CellSize,d0
+		bhs.w	.return
+		cmpi.w	#29*S1SS_CellSize,d1
 		blo.w	.return
-		cmpi.w	#98,d1
-		bhi.w	.return
-		movem.l	d7/a4-a5,-(sp)
-		move.w	d0,d2
-		move.w	d1,d3
-		subq.w	#3,d0
-		subq.w	#3,d1
-		addi.w	#3,d2
-		addi.w	#3,d3
+		cmpi.w	#99*S1SS_CellSize,d1
+		bhs.w	.return
+		; For cell centres c*24+12, round the near edge up and the far
+		; edge down. Every cell in these rows/columns is in pickup range.
+		lea	(BS_ColLUT).l,a1
+		subi.w	#S1SS_MagnetLowerBias,d0
+		subi.w	#S1SS_MagnetLowerBias,d1
+		moveq	#0,d2
+		moveq	#0,d3
+		move.b	S1SS_MagnetIndexSpan(a1,d0.w),d2
+		move.b	S1SS_MagnetIndexSpan(a1,d1.w),d3
+		move.b	(a1,d0.w),d0
+		andi.w	#$FF,d0
+		move.b	(a1,d1.w),d1
+		andi.w	#$FF,d1
 		cmpi.w	#32,d0
 		bhs.s	.left
 		moveq	#32,d0
@@ -1277,7 +1354,10 @@ S1SS_AttractRings:
 		moveq	#95,d3
 .bottom:
 		sub.w	d0,d2			; last column minus first
+		bmi.s	.return
 		sub.w	d1,d3			; last row minus first
+		bmi.s	.return
+		movem.l	d7/a4-a5,-(sp)
 		move.w	d1,d4
 		lsl.w	#7,d4
 		add.w	d0,d4
@@ -1289,6 +1369,8 @@ S1SS_AttractRings:
 		mulu.w	#S1SS_CellSize,d1
 		subi.w	#68,d1
 		move.w	d1,d5			; first cell centre Y
+		lea	(v_lvlobjspace).w,a2
+		movea.w	#(v_lvlobjend-v_lvlobjspace)/object_size-1,a3
 .row:
 		movea.l	a4,a5
 		move.w	d2,d6
@@ -1296,18 +1378,12 @@ S1SS_AttractRings:
 .cell:
 		cmpi.b	#S1SS_RingItem,(a5)
 		bne.s	.next
-		move.w	d7,d0
-		sub.w	obX(a0),d0
-		addi.w	#70,d0
-		cmpi.w	#140,d0
-		bhs.s	.next
-		move.w	d5,d0
-		sub.w	obY(a0),d0
-		addi.w	#70,d0
-		cmpi.w	#140,d0
-		bhs.s	.next
-		jsr	(FindFreeObj).l
-		bne.s	.next			; leave the real cell collectible when full
+		movea.l	a2,a1
+		move.w	a3,d0
+		jsr	(FindFreeObj.loop).l
+		bne.s	.done			; remaining cells stay collectible when full
+		movea.l	a1,a2			; resume here for the next ring
+		movea.w	d0,a3
 		move.l	#S1SS_MagneticRing,code(a1)
 		move.l	a5,S1SS_ring_cell(a1)
 		move.w	d7,S1SS_ring_x(a1)
@@ -1320,14 +1396,15 @@ S1SS_AttractRings:
 		lea	S1SS_LayoutStride(a4),a4
 		addi.w	#S1SS_CellSize,d5
 		dbf	d3,.row
+.done:
 		movem.l	(sp)+,d7/a4-a5
 .return:	rts
 
 S1SS_MagneticRing:
 		move.l	#S1SS_MagneticRing_Move,code(a0)
-		move.l	#Map_S1SSMagneticRing,obMap(a0)
+		move.l	#Map_S1SSMagneticRing.ring+2,obMap(a0)	; single mapping piece
 		move.w	#make_art_tile(ArtTile_SS_Rings,1,0),obGfx(a0)
-		move.b	#4,obRender(a0)
+		move.b	#(1<<obRender.level_fg)|(1<<obRender.static_mappings),obRender(a0)
 		move.b	#8,obActWid(a0)
 		move.b	#8,height_pixels(a0)
 		move.w	#$100,obPriority(a0)
@@ -1372,6 +1449,7 @@ S1SS_MagneticRing_Move:
 		clr.l	S1SS_ring_cell(a0)
 		bsr.w	S1SS_GiveRing
 		move.l	#S1SS_MagneticRing_Sparkle,code(a0)
+		move.l	#Map_S1SSMagneticRing.spark1+2,obMap(a0)
 		move.b	#1,obFrame(a0)
 		move.b	#5,obTimeFrame(a0)
 		jmp	(DisplaySprite).l
@@ -1382,6 +1460,7 @@ S1SS_MagneticRing_Sparkle:
 		addq.b	#1,obFrame(a0)
 		cmpi.b	#5,obFrame(a0)
 		jeq	DeleteObject
+		addq.l	#8,obMap(a0)		; next count word and six-byte piece
 .draw:
 		jmp	(DisplaySprite).l
 S1SS_MagneticRing_Release:
@@ -1395,26 +1474,39 @@ S1SS_MagneticRing_Release:
 ; Same signed rotation and centre as BS_ShowLayout. The sprite renderer then
 ; applies the ordinary camera subtraction. Logical magnet physics stays separate.
 S1SS_ProjectRing:
+		move.w	#$100,d0		; cache validity lives above the angle byte
 		move.b	(v_ssangle).l,d0
+		cmp.w	(v_ssring_angle).l,d0
+		beq.s	.cached
+		move.w	d0,(v_ssring_angle).l
 		jsr	(CalcSine).l
+		move.w	d0,d4
+		add.w	d1,d4
+		movem.w	d0/d1/d4,(v_ssring_sine).l
+		bra.s	.project
+.cached:
+		movem.w	(v_ssring_sine).l,d0/d1/d4
+.project:
 		move.w	S1SS_ring_x(a0),d2
 		sub.w	(v_player+obX).w,d2
 		move.w	S1SS_ring_y(a0),d3
 		sub.w	(v_player+obY).w,d3
-		move.w	d2,d4
-		move.w	d3,d5
-		muls.w	d1,d4
-		muls.w	d0,d5
-		sub.l	d5,d4
-		asr.l	#8,d4
-		add.w	(v_player+obX).w,d4
-		move.w	d4,obX(a0)
-		muls.w	d0,d2
-		muls.w	d1,d3
-		add.l	d3,d2
+		; The padded layout is small enough for dx+dy to fit in a word.
+		; p=dx*cos, q=dy*sin. X=p-q and Y=(dx+dy)*(sin+cos)-p-q.
+		move.w	d2,d5
+		add.w	d3,d5
+		muls.w	d4,d5
+		muls.w	d1,d2
+		muls.w	d0,d3
+		sub.l	d2,d5
+		sub.l	d3,d5
+		sub.l	d3,d2
 		asr.l	#8,d2
-		add.w	(v_player+obY).w,d2
-		move.w	d2,obY(a0)
+		asr.l	#8,d5
+		add.w	(v_player+obX).w,d2
+		add.w	(v_player+obY).w,d5
+		move.w	d2,obX(a0)
+		move.w	d5,obY(a0)
 		rts
 
 ; Use the same 16x16 ring and flipped four-tile pickup sparkle as the

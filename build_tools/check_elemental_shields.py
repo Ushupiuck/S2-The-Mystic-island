@@ -285,26 +285,27 @@ def native(a):
 	# Projection never overwrites the logical position or aliases a cell pointer.
 	# Restore the projection origin after moving the player into the ring cell.
 	m.put('v_player','obX',60*24-20,2);m.put('v_player','obY',60*24-68,2)
+	def sine(a):
+		return struct.unpack_from('>h', rom, s['Sine_Data']+2*(a&255))[0]
 	projection=0
 	for angle in range(256):
 		m.write('v_ssangle',angle<<8,2)
-		m.put(root,'S1SS_ring_x',((60*24-20+48)<<16),4)
-		m.put(root,'S1SS_ring_y',((60*24-68-24)<<16),4)
-		m.act('S1SS_ProjectRing',root,{UC_M68K_REG_D7:d7})
-		# CalcSine's table is the exact integer reference used by the grid.
-		def sine(a):return int.from_bytes(rom[s['Sine_Data']+2*(a&255):s['Sine_Data']+2*(a&255)+2],'big',signed=True)
-		if 'Sine_Data' in s:
-			dx=(48*sine(angle+64)-(-24)*sine(angle))>>8
-			dy=(48*sine(angle)+(-24)*sine(angle+64))>>8
+		sn,cs=sine(angle),sine(angle+64)
+		for x,y in ((48,-24),(-70,70),(0,0),(1536,1536),(-1536,-1536)):
+			ring_x=((60*24-20+x)<<16)&0xFFFFFFFF
+			m.put(root,'S1SS_ring_x',ring_x,4)
+			m.put(root,'S1SS_ring_y',(60*24-68+y)<<16,4)
+			m.act('S1SS_ProjectRing',root,{UC_M68K_REG_D7:d7})
+			dx=(x*cs-y*sn)>>8
+			dy=(x*sn+y*cs)>>8
 			assert m.get(root,'obX',2)==(60*24-20+dx)&65535
 			assert m.get(root,'obY',2)==(60*24-68+dy)&65535
-		assert m.get(root,'S1SS_ring_x',4)==(60*24-20+48)<<16
-		assert m.cpu.reg_read(UC_M68K_REG_D7)==d7;projection+=1
-
+			assert m.get(root,'S1SS_ring_x',4)==ring_x
+			assert m.cpu.reg_read(UC_M68K_REG_D7)==d7
+			projection+=1
 
 	stage_actions=0;stage_bounces=0
 	def signed(v):return v-65536 if v&32768 else v
-	def sine(a):return int.from_bytes(rom[s['Sine_Data']+2*(a&255):s['Sine_Data']+2*(a&255)+2],'big',signed=True)
 	for angle in range(256):
 		sn,cs=sine(angle),sine(angle+64)
 		for character in (0,s['CharacterID_Tails']):
@@ -397,6 +398,75 @@ def native(a):
 	m.act('SSS_ChkItems2','v_player');m.act('S1SS_InstaInteract','v_player')
 	assert stage_updates()==[(2,stage_cell(60,61))]
 	assert m.get('v_player','obVelX',2)==0xF900
+	# Both edges of each half-open attraction axis, on actual grid cells.
+	ring = s['S1SS_RingItem']
+	magnet_edges = 0
+	for axis in ('obX', 'obY'):
+		origin = 60*24-(20 if axis == 'obX' else 68)
+		for delta in (-71, -70, 69, 70):
+			setup_insta()
+			m.put('v_player', 'obStatusSecondary', 0x21)
+			m.put('v_player', axis, origin-delta, 2)
+			place_stage({(60, 60): ring})
+			m.act('S1SS_AttractRings', 'v_player')
+			assert m.cpu.mem_read(stage_cell(60, 60), 1) == bytes([255 if -70 <= delta < 70 else ring])
+			magnet_edges += 1
+	# A nearly full pool must consume free slots in order, then leave the
+	# rest of the layout available. Losing the shield releases only its claims.
+	setup_insta()
+	m.put('v_player','obStatusSecondary',0x21)
+	slots = list(range(root, s['v_lvlobjend'], s['object_size']))
+	first, second = slots[2], slots[-1]
+	for slot in slots:
+		if slot not in (first, second):
+			m.put(slot,'code',s['MS_Return'])
+	cells = ((59,59), (59,60), (60,59))
+	place_stage({p: ring for p in cells})
+	m.act('S1SS_AttractRings','v_player')
+	for slot, pos in zip((first,second), cells):
+		assert m.get(slot,'code') == s['S1SS_MagneticRing']
+		assert m.get(slot,'S1SS_ring_cell',4) == stage_cell(*pos)
+	assert m.cpu.mem_read(stage_cell(*cells[2]),1) == bytes([ring])
+	place_stage({cells[1]: 0x28})
+	m.put('v_player','obStatusSecondary',0)
+	for slot in (first,second):
+		m.act('S1SS_MagneticRing',slot)
+		assert not m.get(slot,'code')
+	assert m.cpu.mem_read(stage_cell(*cells[0]),1) == bytes([ring])
+	assert m.cpu.mem_read(stage_cell(*cells[1]),1) == bytes([0x28])
+	# Exercise the authored ghost, tag and blank sequence from Stage 1.
+	setup_insta()
+	m.act('BonusStage_Load', limit=250000)
+	assert not m.read('v_sscontrol_count',2) and not m.read('v_ssghost_solid')
+	ghost, solid_ghost = s['S1SS_GhostItem'], s['S1SS_SolidGhostItem']
+	def ghost_maps():
+		base = s['v_ssblocktypes']
+		return tuple(m.cpu.mem_read(base+item*8,8) for item in (ghost,solid_ghost))
+	def probe_ghost(row,col):
+		x,y = (col*24-20)<<16,(row*24-68)<<16
+		m.act('SSS_FindWall','v_player',{UC_M68K_REG_D3:x,UC_M68K_REG_D2:y})
+		return m.cpu.reg_read(UC_M68K_REG_D5) == 0xFFFFFFFF
+	ghost_cells = ((54,46),(67,51))
+	# Native mode leaves the CD decoder stubbed. Copy these authored cells
+	# into the live grid after its real mapping and state initialization.
+	stage_one = (ROOT/'Bonus & Special Stages/1.unc').read_bytes()
+	place_stage({(row,col): stage_one[(row-32)*64+col-32]
+		for row,col in (*ghost_cells,(54,45),(60,60))})
+	assert ghost_maps()[0] != ghost_maps()[1]
+	assert all(not probe_ghost(*p) for p in ghost_cells)
+	for row,col,tag in ((54,45,0),(54,46,1),(54,45,2),(60,60,0)):
+		m.put('v_player','obX',col*24-20,2)
+		m.put('v_player','obY',row*24-68,2)
+		m.act('SSS_ChkItems','v_player')
+		assert m.get('v_player','ost_ss_ghost') == tag, (row,col,tag,m.cpu.mem_read(stage_cell(row,col),1))
+	assert m.read('v_ssghost_solid') and all(probe_ghost(*p) for p in ghost_cells)
+	for _ in range(16):
+		m.act('SS_AniWallsRings')
+		assert ghost_maps()[0] == ghost_maps()[1]
+	m.write('v_lastbonus',0)
+	m.act('BonusStage_Load', limit=250000)
+	place_stage({ghost_cells[0]: ghost})
+	assert not m.read('v_ssghost_solid') and not probe_ghost(*ghost_cells[0])
 	# Exact reciprocal across the entire word domain, not just stage coordinates.
 	assert all(((n>>2)*0x2AAB)>>16 == n//24 for n in range(65536))
 	cols=(ROOT/'Bonus & Special Stages/BS Precalculated Columns.bin').read_bytes()
@@ -539,7 +609,7 @@ def native(a):
 	m.act('S1SS_DispatchContacts','v_player');m.act('S1SS_InstaInteract','v_player')
 	assert set(stage_updates())=={(6,stage_cell(row,col)) for row in (60,61) for col in (60,61)}
 	return dict(pickup_matrix=pickups,animation_ticks=frames,aerial_actions=abilities,
-		insta_frames=insta_frames,magnet_owners=magnets,atomic_queue=True,stage_aerial_vectors=stage_actions,stage_contact_rebounds=stage_bounces,stage_projection_angles=projection,stage_grid_reservation_and_release=True,stage_magnetic_cell_passable=True,stage_insta_block_interactions=True,stage_div24_words=65536,stage_div_boundaries=stage_div_boundaries,stage_render_offsets=stage_render_offsets,stage_sat_limits=stage_sat_limits,stage_precise_probes=stage_precise_probes,stage_narrow_passages=stage_narrow_passages,stage_contact_orders=stage_contact_orders,asset_frames=asset_frames,projectile_deflection=True,
+		insta_frames=insta_frames,magnet_owners=magnets,atomic_queue=True,stage_aerial_vectors=stage_actions,stage_contact_rebounds=stage_bounces,stage_projection_angles=256,stage_projection_cases=projection,stage_magnet_edges=magnet_edges,stage_magnet_pool_order=True,stage_ghost_transition=True,stage_grid_reservation_and_release=True,stage_magnetic_cell_passable=True,stage_insta_block_interactions=True,stage_div24_words=65536,stage_div_boundaries=stage_div_boundaries,stage_render_offsets=stage_render_offsets,stage_sat_limits=stage_sat_limits,stage_precise_probes=stage_precise_probes,stage_narrow_passages=stage_narrow_passages,stage_contact_orders=stage_contact_orders,asset_frames=asset_frames,projectile_deflection=True,
 		water_flash_restoration=True,bubble_breathing_both_actors=True,
 		bank_migration=True,bubble_terrain_and_solid_rebound=True)
 

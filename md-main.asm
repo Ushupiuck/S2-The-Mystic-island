@@ -2473,9 +2473,11 @@ Level_WaterFlagInit_End:
 
 Level_PlayBgm:
 		bsr.w	GetLevelMusic
-		bsr.w	PlaySound		; play music
 		tst.b	(Starpost_BonusActive).l
-		bne.s	Level_WarpArtLoop
+		beq.s	.play
+		bsr.w	Starpost_BonusSelectMusic
+.play:
+		bsr.w	PlaySound		; play the opening track as the card comes in
 		tst.b	(TimeWarp_Target).l
 		bne.s	Level_WarpArtLoop
 		move.l	#TitleCards,(v_titlecard).w	; load title card object
@@ -2629,11 +2631,8 @@ Level_DelayLoop:
 		bsr.w	WaitForVint
 		move.w	#Vint_Level,(v_vbla_routine).w
 		dbf	d1,Level_DelayLoop
-		tst.b	(Starpost_BonusActive).l
-		bne.s	.return_palette
 		tst.b	(TimeWarp_Target).l
 		beq.s	.title_palette
-.return_palette:
 		bsr.w	Pal_FadeFromBlack
 		bra.s	Level_ClrTitleCard	; cardless travel still queues the act/effect art
 .title_palette:
@@ -4147,7 +4146,11 @@ loc_19CFA:
 loc_19D16:
 		move.b	(v_ani2_frame).w,d0
 		move.b	d0,$138(a1)
-		move.b	d0,$160(a1)
+		move.b	d0,S1SS_SolidGhostItem*8(a1)
+		tst.b	(v_ssghost_solid).l
+		beq.s	.ghost_ready
+		move.b	d0,S1SS_GhostItem*8(a1)
+.ghost_ready:
 		move.b	d0,$148(a1)
 		move.b	d0,$150(a1)
 		move.b	d0,S1SS_CyanItem*8(a1)
@@ -4500,8 +4503,10 @@ S1SS_ClrRAM3:
 		move.b	-4(a0),-1(a1)
 		move.w	(a0)+,(a1)+
 		dbf	d1,-
+		; Layout decompression shared this space. Initialize animations,
+		; contact lists and the ghost state together before the first frame.
 		lea	(v_ssitembuffer).l,a1
-		move.w	#bytesToLcnt(v_ssitembuffer_end-v_ssitembuffer),d1
+		move.w	#bytesToLcnt(v_ssbuffer3-v_ssitembuffer),d1
 
 -		clr.l	(a1)+
 		dbf	d1,-

@@ -181,6 +181,7 @@ def native(a):
 def game(a):
 	from genesis_test_core import Genesis
 	from check_object_course import boot_level
+	from check_music_sequences import current_music
 	from check_companion_followup import place
 	from check_rising_crushers import seek
 	from object_layout import decode
@@ -223,7 +224,11 @@ def game(a):
 			if not link: break
 		return entries
 	try:
-		for player, era, shield in ((0,0,1),(2,0,0x11),(0,3,0x21),(0,0,0x41)):
+		# Cover primary, companion and shared invincibility, alongside
+		# solo returns whose absent partner's saved flags must be ignored.
+		cases = ((0, 0, 1, 6, 0), (2, 0, 0x11, 2, 4), (0, 3, 0x21, 6, 6),
+			(0, 0, 0x41, 4, 2), (1, 0, 1, 4, 2))
+		for player, era, shield, primary_power, partner_power in cases:
 			g.restore(cold)
 			boot_level(g, zone=0, act=0, timezone=era, player=player, vram_clear=1)
 			assert bank(s['ArtTile_Lamppost'], 12) == checkpoint
@@ -286,10 +291,11 @@ def game(a):
 			# Persistent channels and independently timed effects must survive too.
 			g.write(s['f_switch']+7, 3)
 			g.write(s['f_switch_count']+7, 2)
-			for actor in ('v_player', 'v_player2'):
-				g.put(actor, 'obStatusSecondary', shield|6)
-				g.put(actor, 'invtime', 900, 2)
-				g.put(actor, 'shoetime', 1100, 2)
+			powers = {'v_player': primary_power, 'v_player2': partner_power}
+			for actor, power in powers.items():
+				g.put(actor, 'obStatusSecondary', shield|power)
+				g.put(actor, 'invtime', 900 if power&2 else 0, 2)
+				g.put(actor, 'shoetime', 1100 if power&4 else 0, 2)
 			g.write('v_time', 0x00020304, 4)
 			expected_consumed = consumed()
 			x, y = g.read(group+s['subspr_data'], 2), g.read(group+s['subspr_data']+2, 2)
@@ -383,15 +389,33 @@ def game(a):
 			# Arrange the real goal-exit state; rotation, fade, results and reload run.
 			g.put('v_player', 'obRoutine', 4)
 			g.write('v_ssrotate', 0x17C0, 2)
-			return_seen = False
+			level_music = struct.unpack_from('>H', rom, s['MusicList'])[0]
+			invincible_music = s['MusID_Invincible']
+			combined_power = primary_power | (0 if player else partner_power)
+			opening_track = invincible_music if combined_power&2 else level_music
+			return_seen = card_visible = False
+			card_tracks = set()
 			for _ in range(3500):
 				run()
-				if g.read('v_gamemode', 2)&0x8000: return_seen = True
+				if g.read('v_gamemode', 2) == (s['Level']|0x8000):
+					return_seen = True
+					card_tracks.add(current_music(g, rom, g.zram))
+					if (not card_visible and g.get('v_ttlcardact', 'code') == s['TitleCards']
+						and g.get('v_ttlcardact', 'obX', 2) == g.get('v_ttlcardact', 'card_mainX', 2)
+						and g.get('v_ttlcardact', 'obRender')&0x80):
+						assert g.get('v_ttlcardact', 'obFrame') == 17
+						assert g.get('v_ttlcardname', 'obFrame') == 0
+						card_visible = True
+						g.video.save(g.output/f'return-card-player{player}-era{era}.png')
 				if (return_seen and g.read('v_gamemode', 2) == s['Level']
 					and not g.read('Starpost_BonusActive') and g.read('f_timecount')
 					and g.read('v_vbla_routine', 2) == s['Vint_Level']): break
 			else: raise AssertionError(('Stage did not return', g.read('v_gamemode', 2), g.read('Starpost_BonusActive')))
+			assert card_visible and opening_track in card_tracks, (player, era, card_tracks, opening_track)
+			assert (level_music in card_tracks) == (opening_track == level_music), card_tracks
 			run(2) # complete the VBlank which consumes the one-shot HUD refresh
+			assert current_music(g, rom, g.zram) == opening_track
+			assert g.zram[s['zAbsVar.SpeedUpFlag']] == (8 if combined_power&4 else 0)
 			assert g.read('Current_ZoneAndAct', 2) == 0 and g.read('Current_Timezone') == era
 			assert g.read('v_rings', 2) == saved_rings
 			assert 0 <= g.read('v_time', 4)-saved_time <= 2, (saved_time, g.read('v_time',4), g.read('v_lamp_time',4))
@@ -402,12 +426,30 @@ def game(a):
 			assert ring_status(ring_index) == 65535
 			assert g.placement_read(badnik_index)&0x80, 'Defeated Badnik lost its retained loaded bit'
 			assert g.read(s['f_switch']+7) == 3 and g.read(s['f_switch_count']+7) == 2
-			for actor in ('v_player',) if player else ('v_player', 'v_player2'):
-				assert g.get(actor, 'obStatusSecondary')&s['PlayerPowerup_Mask'] == shield|6
-				assert 850 < g.get(actor, 'invtime', 2) <= 900
-				assert 1050 < g.get(actor, 'shoetime', 2) <= 1100
+			active_actors = ('v_player',) if player else ('v_player', 'v_player2')
+			for actor in active_actors:
+				power = powers[actor]
+				assert g.get(actor, 'obStatusSecondary')&s['PlayerPowerup_Mask'] == shield|power
+				inv, shoes = g.get(actor, 'invtime', 2), g.get(actor, 'shoetime', 2)
+				assert (850 < inv <= 900) if power&2 else inv == 0
+				assert (1050 < shoes <= 1100) if power&4 else shoes == 0
 			assert not any(g.get(q, 'code') == s['Checkpoint_Stars'] for q in pool)
 			g.video.save(g.output/f'return-player{player}-era{era}.png')
+			if combined_power&2:
+				# Stagger natural expiry so one player ending the effect cannot
+				# interrupt their partner. Keep any remaining shoes in effect.
+				for i, actor in enumerate(active_actors):
+					if powers[actor]&2:
+						g.put(actor, 'invtime', 6+6*i, 2)
+				for _ in range(48):
+					run()
+					track = current_music(g, rom, g.zram)
+					if any(g.get(actor, 'obStatusSecondary')&2 for actor in active_actors):
+						assert track == invincible_music
+					elif track == level_music:
+						break
+				else: raise AssertionError('Invincibility expired without resuming the act song')
+				assert g.zram[s['zAbsVar.SpeedUpFlag']] == (8 if combined_power&4 else 0)
 			# Reload that genuine monitor's placement: it must construct broken.
 			seek(g, monitor[0], monitor[1]&0xFFF)
 			box = owner(monitor_index)
@@ -440,7 +482,9 @@ def game(a):
 			assert g.get(owner(badnik_index), 'obColType'), 'Death must restore the defeated Badnik'
 			report.append(dict(player=player, era=era, shield=shield, star_poses=sorted(seen), actual_four_star_sat=True,
 				consumed_monitor_survived=True, collected_ring_survived=True, defeated_badnik_survived=True,
-				death_reset=True, rings_timer_switches_and_effects_restored=True))
+				death_reset=True, rings_timer_switches_and_effects_restored=True,
+				return_title_card=True, opening_track=opening_track,
+				level_music_after_invincibility=bool(combined_power&2)))
 			print(report[-1], flush=True)
 		return report
 	finally: g.close()
