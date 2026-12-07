@@ -3962,16 +3962,19 @@ byte_5709:
 BS_ShowLayout:
 		bsr.w	SS_AniWallsRings
 		bsr.w	SS_AniItems
-; Calculate x/y positions of each cell in a 16x16 grid when rotated
-		lea	(v_ssbuffer3).l,a1		; address to write grid coords
 		move.b	(v_ssangle).l,d0
-		jsr	(CalcSine).l			; convert to sine/cosine
+		jsr	(CalcSine).l
+		; In screen space, one cell to the right adds (cos, sin)*24.
+		; One row down adds (-sin, cos)*24. Keep both in signed 16.16.
 		move.w	d0,d4
 		move.w	d1,d5
-		muls.w	#$18,d4				; ss_block_width
-		muls.w	#$18,d5				; ss_block_width
-		; Reuse the existing padded-window lookups for both its address and
-		; the pixel remainders. a0 survives the grid-coordinate loop.
+		muls.w	#S1SS_CellSize,d4
+		muls.w	#S1SS_CellSize,d5
+		lsl.l	#8,d4
+		lsl.l	#8,d5
+
+		; Reuse the padded-window lookups for its address and the
+		; camera remainders. a0 survives the coordinate loop.
 		lea	(v_ssbuffer1).l,a0
 		move.w	(Camera_X_pos).w,d2
 		lea	(BS_ColLUT).l,a6
@@ -3998,40 +4001,45 @@ BS_ShowLayout:
 		sub.w	d3,d6			; -(Y % 24)
 		move.w	d6,d3
 		subi.w	#$B4,d3
-		moveq	#$10-1,d7			; grid is 16 cells high
+
+		; Rotate the first cell once. Accumulate from its exact position
+		; across columns and rows, rounding only when writing a coordinate.
+		move.w	d1,d6
+		muls.w	d2,d6
+		muls.w	d0,d2
+		muls.w	d3,d0
+		muls.w	d1,d3
+		sub.l	d0,d6			; X = dx*cos - dy*sin
+		add.l	d2,d3			; Y = dx*sin + dy*cos
+		lsl.l	#8,d6
+		lsl.l	#8,d3
+		movea.l	d6,a3			; row origin X
+		movea.l	d3,a4			; row origin Y
+		lea	(v_ssbuffer3).l,a1
+		moveq	#16-1,d7
 
 .loop_gridrow:
-		movem.w	d0-d2,-(sp)
-		movem.w	d0-d1,-(sp)
-		neg.w	d0
-		muls.w	d2,d1
-		muls.w	d3,d0
-		move.l	d0,d6
-		add.l	d1,d6
-		movem.w	(sp)+,d0/d1
-		muls.w	d2,d0
-		muls.w	d3,d1
-		add.l	d0,d1
-		move.l	d6,d2
-		moveq	#$10-1,d6			; grid is 16 cells wide
-
-.loop_gridcell:
-		move.l	d2,d0
-		asr.l	#8,d0
-		move.w	d0,(a1)+
-		move.l	d1,d0
-		asr.l	#8,d0
-		move.w	d0,(a1)+
+		move.l	a3,d2
+		move.l	a4,d3
+		moveq	#4-1,d6			; four groups of four cells
+.loop_gridcells:
+	rept 4
+		move.l	d2,d0			; keep integer X in the high word
+		move.l	d3,d1
+		swap	d1			; take integer Y from the high word
+		move.w	d1,d0
+		move.l	d0,(a1)+		; store the signed X/Y pair together
 		add.l	d5,d2
-		add.l	d4,d1
-		dbf	d6,.loop_gridcell		; repeat for all cells in row
-		movem.w	(sp)+,d0-d2
-		addi.w	#$18,d3
-		dbf	d7,.loop_gridrow		; repeat for all rows
+		add.l	d4,d3
+	endm
+		dbf	d6,.loop_gridcells
+		suba.l	d4,a3
+		adda.l	d5,a4
+		dbf	d7,.loop_gridrow
 
-
-; a0 already points at the padded 16x16 window.
+		; Append cells in row order after the ordinary sprite renderer.
 		lea	(v_ssbuffer3).l,a4
+		lea	(v_ssblocktypes).l,a6
 		lea	(Sprite_Table).w,a2
 		moveq	#0,d5
 		move.b	(v_spritecount).w,d5
@@ -4039,90 +4047,79 @@ BS_ShowLayout:
 		lsl.w	#3,d0
 		adda.w	d0,a2
 		cmpi.b	#Sprite_Table_Max,d5
-		bhs.w	.finish
-		moveq	#$10-1,d7
+		bhs.w	.full
+		moveq	#16-1,d7
 
 .row:
-		moveq	#$10-1,d6
-
+		moveq	#16-1,d6
 .cell:
-		moveq	#0,d0
-		move.b	(a0)+,d0			; get level block
-		beq.s	.nextcell			; skip if 0 (blank)
-		cmpi.b	#$4E,d0				; in S3K, since there's less blocks, this becomes $13 (decimal 19)
-		bhi.s	.nextcell			; ...or if above $4E (decimal 78) (invalid)
-		move.w	(a4),d3				; get grid x pos
+		move.b	(a0)+,d0
+		beq.s	.nextcell
+		cmpi.b	#$4E,d0			; last valid layout item
+		bhi.s	.nextcell
+		move.w	(a4),d3
 		addi.w	#288,d3
 		cmpi.w	#112,d3
-		blo.s	.nextcell			; branch if off screen
+		blo.s	.nextcell
 		cmpi.w	#464,d3
 		bhs.s	.nextcell
-		move.w	2(a4),d2			; get grid y pos
+		move.w	2(a4),d2
 		addi.w	#240,d2
 		cmpi.w	#112,d2
 		blo.s	.nextcell
 		cmpi.w	#368,d2
 		bhs.s	.nextcell
-		lea	(v_ssbuffer2).l,a5
+		ext.w	d0			; accepted IDs are positive bytes
 		lsl.w	#3,d0
-		lea	(a5,d0.w),a5
-		movea.l	(a5)+,a1			; get mappings pointer
-		move.w	(a5)+,d1			; get frame id
+		lea	(a6,d0.w),a5
+		movea.l	(a5)+,a1		; mappings pointer
+		move.w	(a5)+,d1		; frame ID
 		add.w	d1,d1
-		adda.w	(a1,d1.w),a1			; apply frame id to mappings pointer
-		movea.w	(a5)+,a3			; get tile id
+		adda.w	(a1,d1.w),a1
+		movea.w	(a5)+,a3		; base tile and attributes
 		moveq	#0,d1
-		move.b	(a1)+,d1			; get number of sprite pieces from mappings
-		subq.b	#1,d1				; branch if 0
-		bmi.s	.nextcell			; build sprites from mappings
+		move.b	(a1)+,d1
+		subq.b	#1,d1
+		bmi.s	.nextcell
 
-		bsr.w	BS_DrawSprite
+		; Read S1's five-byte pieces and write hardware SAT entries.
+.draw_piece:
+		move.b	(a1)+,d0
+		ext.w	d0
+		add.w	d2,d0
+		move.w	d0,(a2)+		; Y
+		move.b	(a1)+,(a2)+		; size
+		addq.b	#1,d5
+		move.b	d5,(a2)+		; link
+		move.b	(a1)+,d0
+		lsl.w	#8,d0
+		move.b	(a1)+,d0
+		add.w	a3,d0
+		move.w	d0,(a2)+		; pattern and attributes
+		move.b	(a1)+,d0
+		ext.w	d0
+		add.w	d3,d0
+		andi.w	#$1FF,d0
+		bne.s	.write_x
+		addq.w	#1,d0			; avoid the VDP's X=0 sprite mask
+.write_x:
+		move.w	d0,(a2)+
+		cmpi.b	#Sprite_Table_Max,d5
+		bhs.s	.full			; no later cell can add another sprite
+		dbf	d1,.draw_piece
 
 .nextcell:
-		addq.w	#4,a4				; next sprite
+		addq.w	#4,a4
 		dbf	d6,.cell
-		lea	$70(a0),a0			; next row
+		lea	S1SS_LayoutStride-16(a0),a0
 		dbf	d7,.row
 
-.finish:
 		move.b	d5,(v_spritecount).w
-		cmpi.b	#Sprite_Table_Max,d5
-		bhs.s	.full
 		clr.l	(a2)			; terminate after the final appended sprite
 		rts
 .full:
+		move.b	d5,(v_spritecount).w
 		clr.b	-5(a2)			; full SAT: terminate its final link
-		rts
-
-; The S3&K slot renderer also has this dedicated S1 mapping reader.
-
-BS_DrawSprite:
-		cmpi.b	#Sprite_Table_Max,d5				; check sprite limit
-		bhs.s	.return
-		move.b	(a1)+,d0			; get y-offset
-		ext.w	d0
-		add.w	d2,d0				; add y-position
-		move.w	d0,(a2)+			; write to buffer
-		move.b	(a1)+,(a2)+			; write sprite size
-		addq.b	#1,d5				; increase sprite counter
-		move.b	d5,(a2)+			; set as sprite link
-		move.b	(a1)+,d0			; get art tile
-		lsl.w	#8,d0
-		move.b	(a1)+,d0
-		add.w	a3,d0				; add art tile offset
-		move.w	d0,(a2)+			; write to buffer
-		move.b	(a1)+,d0			; get x-offset
-		ext.w	d0
-		add.w	d3,d0				; add x-position
-		andi.w	#$1FF,d0			; keep within 512px
-		bne.s	.writeX
-		addq.w	#1,d0
-
-.writeX:
-		move.w	d0,(a2)+
-		dbf	d1,BS_DrawSprite
-
-.return:
 		rts
 
 ; ---------------------------------------------------------------------------

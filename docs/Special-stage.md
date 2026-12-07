@@ -33,6 +33,18 @@ In Mode 1, `v_ssbg_sines` holds the ten offset/phase word pairs used by
 the sine scroll. It occupies 40 bytes of MD RAM, independently of the CD decoder
 tables; the former 512-byte Nemesis scratch allocation is no longer needed.
 
+## Grid rendering
+
+`BS_ShowLayout` rotates the first cell of the 16x16 window using the
+camera remainders. Each column adds `(cos, sin) * 24` and each row adds
+`(-sin, cos) * 24`. The accumulators keep signed 16.16 precision until
+each X/Y word pair is written, preserving the original rounding.
+
+The grid appends visible pieces in row order after the ordinary sprites.
+At the hardware sprite limit it terminates the last link immediately,
+including when the limit falls inside a multi-piece mapping. The wall
+and item animation updates run before the grid draw.
+
 ## VRAM
 
 Ranges are **end exclusive**, during stage play before results PLCs load.

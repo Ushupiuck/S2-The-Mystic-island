@@ -438,6 +438,47 @@ def native(a):
 					dx=24*col-180-x%24;dy=24*row-180-y%24
 					assert struct.unpack_from('>hh',grid,(row*16+col)*4)==((dx*cs-dy*sn)>>8,(dx*sn+dy*cs)>>8),(angle,rem,row,col)
 			stage_render_offsets+=1
+	# A six-piece bumper followed by a ring tests row order and the sprite
+	# limit, including running out of room halfway through a mapping.
+	sat = s['Sprite_Table'] & 0xFFFFFF
+	capacity = s['Sprite_Table_Max']
+	ring = s['S1SS_RingItem']
+	stage_sat_limits = 0
+	for existing in (0, capacity - 7, capacity - 2, capacity):
+		reset()
+		m.act('BonusStage_Load', limit=250000)
+		m.write('Camera_X_pos', 24 * 40, 2)
+		m.write('Camera_Y_pos', 24 * 44, 2)
+		for row in range(44, 60):
+			m.cpu.mem_write(stage_cell(row, 40), bytes(16))
+		place_stage({(49, 40): ring, (49, 43): 0xFF, (49, 44): 0x33, (49, 45): ring})
+		guard = bytes([0xA5]) * ((capacity + 1) * 8)
+		m.cpu.mem_write(sat, guard)
+		m.write('v_spritecount', existing)
+		m.act('BS_ShowLayout')
+
+		expected = bytearray(guard)
+		count = existing
+		for col, item in ((4, 0x33), (5, ring)):
+			record = m.cpu.mem_read(s['v_ssblocktypes'] + item * 8, 8)
+			mapping, frame, tile = struct.unpack('>IHH', record)
+			mapping &= 0xFFFFFF	# the high byte holds the initial frame
+			at = mapping + struct.unpack_from('>h', rom, mapping + 2 * frame)[0]
+			for piece in range(rom[at]):
+				if count == capacity:
+					break
+				dy, size, art, dx = struct.unpack_from('>bBHb', rom, at + 1 + piece * 5)
+				x = ((col * 24 - 180 + 288 + dx) & 0x1FF) or 1
+				y = 5 * 24 - 180 + 240 + dy
+				struct.pack_into('>HBBHH', expected, count * 8, y, size, count + 1, (tile + art) & 0xFFFF, x)
+				count += 1
+		if count == capacity:
+			expected[count * 8 - 5] = 0
+		else:
+			expected[count * 8:count * 8 + 4] = bytes(4)
+		assert m.read('v_spritecount') == count
+		assert m.cpu.mem_read(sat, len(expected)) == expected, existing
+		stage_sat_limits += 1
 	# Precise geometry: all offsets around a single solid tile, including
 	# fractional boundary equality. Test the assembled routine, not a copy.
 	reset();m.write('v_gamemode',s['BonusStage'],2)
@@ -498,7 +539,7 @@ def native(a):
 	m.act('S1SS_DispatchContacts','v_player');m.act('S1SS_InstaInteract','v_player')
 	assert set(stage_updates())=={(6,stage_cell(row,col)) for row in (60,61) for col in (60,61)}
 	return dict(pickup_matrix=pickups,animation_ticks=frames,aerial_actions=abilities,
-		insta_frames=insta_frames,magnet_owners=magnets,atomic_queue=True,stage_aerial_vectors=stage_actions,stage_contact_rebounds=stage_bounces,stage_projection_angles=projection,stage_grid_reservation_and_release=True,stage_magnetic_cell_passable=True,stage_insta_block_interactions=True,stage_div24_words=65536,stage_div_boundaries=stage_div_boundaries,stage_render_offsets=stage_render_offsets,stage_precise_probes=stage_precise_probes,stage_narrow_passages=stage_narrow_passages,stage_contact_orders=stage_contact_orders,asset_frames=asset_frames,projectile_deflection=True,
+		insta_frames=insta_frames,magnet_owners=magnets,atomic_queue=True,stage_aerial_vectors=stage_actions,stage_contact_rebounds=stage_bounces,stage_projection_angles=projection,stage_grid_reservation_and_release=True,stage_magnetic_cell_passable=True,stage_insta_block_interactions=True,stage_div24_words=65536,stage_div_boundaries=stage_div_boundaries,stage_render_offsets=stage_render_offsets,stage_sat_limits=stage_sat_limits,stage_precise_probes=stage_precise_probes,stage_narrow_passages=stage_narrow_passages,stage_contact_orders=stage_contact_orders,asset_frames=asset_frames,projectile_deflection=True,
 		water_flash_restoration=True,bubble_breathing_both_actors=True,
 		bank_migration=True,bubble_terrain_and_solid_rebound=True)
 
