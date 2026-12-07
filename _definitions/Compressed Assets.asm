@@ -314,6 +314,18 @@ MCD_CompressedAssets:
 	if defined(BlueSpheres_NemSphere)
 	dc.l BlueSpheres_NemSphere,BlueSpheres_NemSphere+$65C	; art/Bonus & Special Stage/Blue Spheres/Sphere.nem
 	endif
+	if defined(BlueSpheres_ResultBGMap)
+	dc.l BlueSpheres_ResultBGMap,BlueSpheres_ResultBGMap+$2E	; tilemaps/Blue Spheres/Results BG.eni
+	endif
+	if defined(BlueSpheres_ResultLargeArt)
+	dc.l BlueSpheres_ResultLargeArt,BlueSpheres_ResultLargeArt+$1B2	; art/Bonus & Special Stage/Blue Spheres/Results/Large Text.nem
+	endif
+	if defined(BlueSpheres_ResultLogoArt)
+	dc.l BlueSpheres_ResultLogoArt,BlueSpheres_ResultLogoArt+$2E6	; art/Bonus & Special Stage/Blue Spheres/Results/Logo.nem
+	endif
+	if defined(BlueSpheres_ResultNormalArt)
+	dc.l BlueSpheres_ResultNormalArt,BlueSpheres_ResultNormalArt+$472	; art/Bonus & Special Stage/Blue Spheres/Results/Normal Text.kospm
+	endif
 	if defined(BlueSpheres_SuperArt)
 	dc.l BlueSpheres_SuperArt,BlueSpheres_SuperArt+$408	; art/Bonus & Special Stage/Blue Spheres/Super Emerald.kospm
 	endif
@@ -1180,6 +1192,9 @@ MCD_CompressedAssets:
 	endif
 	if defined(Mus_ARZ)
 	dc.l Mus_ARZ,Mus_ARZ+$557	; sound/music/../generated/ARZ_cmp.bin
+	endif
+	if defined(Mus_BlueSpheres)
+	dc.l Mus_BlueSpheres,Mus_BlueSpheres+$5CA	; sound/music/../generated/BlueSpheres_cmp.bin
 	endif
 	if defined(Mus_BonusStage)
 	dc.l Mus_BonusStage,Mus_BonusStage+$231	; sound/music/../generated/BonusStage_cmp.bin

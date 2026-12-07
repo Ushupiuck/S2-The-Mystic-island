@@ -94,6 +94,9 @@ SoundIndex:
 	zSoundIndexEntry	Snd_FireAttack,$70
 	zSoundIndexEntry	Snd_BubbleAttack,$70
 	zSoundIndexEntry	Snd_LightningAttack,$70
+	zSoundIndexEntry	Snd_BlueSphere,$70
+	zSoundIndexEntry	Snd_AllSpheres,$80
+	zSoundIndexEntry	Snd_Perfect,$80
 
 Snd_Jump:	include "sound/SFX/Jump.asm"
 Snd_Checkpoint:	include "sound/SFX/Checkpoint.asm"
@@ -190,4 +193,7 @@ Snd_InstaAttack:	include "sound/SFX/InstaAttack.asm"
 Snd_FireAttack:	include "sound/SFX/FireAttack.asm"
 Snd_BubbleAttack:	include "sound/SFX/BubbleAttack.asm"
 Snd_LightningAttack:	include "sound/SFX/LightningAttack.asm"
+Snd_BlueSphere:	include "sound/SFX/BlueSphere.asm"
+Snd_AllSpheres:	include "sound/SFX/AllSpheres.asm"
+Snd_Perfect:	include "sound/SFX/Perfect.asm"
 

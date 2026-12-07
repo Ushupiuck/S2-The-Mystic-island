@@ -148,3 +148,5 @@ Mus_Emerald:	MusicPacked "sound/music/../generated/Emerald_cmp.bin" ; $B8 bytes
 	even
 Mus_Countdown:	MusicPacked "sound/music/../generated/Countdown_cmp.bin" ; $105 bytes
 	even
+Mus_BlueSpheres:	MusicPacked "sound/music/../generated/BlueSpheres_cmp.bin" ; $5CA bytes
+	even

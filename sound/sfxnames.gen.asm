@@ -94,6 +94,9 @@ SndNames:	offsetTable
 	offsetTableEntry.w	SndNam_FireAttack
 	offsetTableEntry.w	SndNam_BubbleAttack
 	offsetTableEntry.w	SndNam_LightningAttack
+	offsetTableEntry.w	SndNam_BlueSphere
+	offsetTableEntry.w	SndNam_AllSpheres
+	offsetTableEntry.w	SndNam_Perfect
 
 SndNam_Jump:	songtext	"JUMP"
 SndNam_Checkpoint:	songtext	"CHECKPOINT"
@@ -190,4 +193,7 @@ SndNam_InstaAttack:	songtext	"INSTA-SHIELD ATTACK"
 SndNam_FireAttack:	songtext	"FIRE SHIELD ATTACK"
 SndNam_BubbleAttack:	songtext	"BUBBLE SHIELD ATTACK"
 SndNam_LightningAttack:	songtext	"LIGHTNING SHIELD ATTACK"
+SndNam_BlueSphere:	songtext	"BLUE SPHERE"
+SndNam_AllSpheres:	songtext	"ALL SPHERES COLLECTED"
+SndNam_Perfect:	songtext	"PERFECT"
 	even
