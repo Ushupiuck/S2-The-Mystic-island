@@ -9,6 +9,8 @@ on:
       - build_tools/check_giant_ring_entry.py
       - _inc/Blue Spheres*.asm
       - _definitions/Blue Spheres.asm
+      - _definitions/Mega CD Constants.asm
+      - _inc/Mega CD*.asm
       - md-main.asm
 permissions:
   contents: read

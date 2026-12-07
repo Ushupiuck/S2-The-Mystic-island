@@ -187,8 +187,7 @@ MCD_Decompress:
 		beq.s	.wait
 		move.w	(sp),sr		; water/palette IRQs may run during a long decode
 .wait:
-		move.w	#MCD_WaitLimit,d3
-		jsr	(MCD_WaitReply).l
+		jsr	(MCD_WaitDecodeReply).l
 		disable_ints
 		jcs	MCD_Unavailable
 		tst.b	(MCD_TerrainReady).l

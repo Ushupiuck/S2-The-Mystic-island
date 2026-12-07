@@ -22,6 +22,7 @@ MCD_StatusAbsent:	equ	0
 MCD_StatusReady:	equ	1
 MCD_StatusFailed:	equ	$FF
 MCD_WaitLimit:		equ	$FFFF
+MCD_DecodeWaitBatches:	equ	8	; bounded bulk-asset wait, independent of frame jobs
 MCD_SubMemoryMode:	equ	$FF8003
 MCD_SubStopwatch:	equ	$FF800C	; 12-bit counter, one tick per 384 sub-CPU clocks
 MCD_SubMainCommand:	equ	$FF8010
