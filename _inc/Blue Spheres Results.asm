@@ -30,9 +30,6 @@ BlueSpheres_ResultsRun:
 		jsr	(Debug_ClearVRAM).l
 		fillVRAM	0,0,tile_size	; blank tile even with VRAM CLEAR OFF
 		enable_ints
-		lea	(Nem_ResultEm).l,a0
-		move.w	#ArtTile_SS_Results_Emeralds*tile_size,d2
-		jsr	(NemDec).l
 		lea	(BlueSpheres_ResultPLC).l,a6
 		jsr	(QuickKosPLC).l
 .loadText:
@@ -412,7 +409,9 @@ BlueSpheres_ResultPoseDPLC:
 .B3:	dc.w 3,$2011,$702A,$501C
 
 BlueSpheres_ResultPLC:
-		dc.w 3-1
+		dc.w 4-1
+		dc.l Kospm_ResultEm
+		dc.w ArtTile_SS_Results_Emeralds*tile_size
 		dc.l BlueSpheres_ResultLogoArt
 		dc.w ArtTile_BSResult_BG*tile_size
 		dc.l BlueSpheres_ResultLargeArt

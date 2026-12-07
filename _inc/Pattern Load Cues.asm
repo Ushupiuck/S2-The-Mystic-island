@@ -398,7 +398,7 @@ PLC_HTZAnimals_End:
 ; Pattern load cues - special stage results screen
 ; ---------------------------------------------------------------------------
 PLC_SSResult:dc.w ((PLC_SpeStResult_End-PLC_SSResult-2)/6)-1
-		plcm	Nem_ResultEm,	ArtTile_SS_Results_Emeralds	; emeralds
+		plcm	Kospm_ResultEm|(1<<PLCKos_SourceBit),	ArtTile_SS_Results_Emeralds	; emeralds
 PLC_SpeStResult_End:
 ; ---------------------------------------------------------------------------
 ; PATTERN LOAD REQUEST LIST
