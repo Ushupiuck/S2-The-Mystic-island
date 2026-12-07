@@ -131,7 +131,7 @@ BlueSpheres_Run:
 		move.w	(v_vdp_buffer1).w,d0
 		ori.b	#$40,d0
 		move.w	d0,(vdp_control_port).l
-		move.w	#MusID_SpecialStage,d0
+		move.w	#MusID_BlueSpheres,d0
 		jsr	(PlaySound).l
 		moveq	#21,d6
 .fadeIn:
@@ -361,7 +361,7 @@ BSphOrig_loc_97AA:
 		move.l	a1,4(a2)
 
 BSphOrig_loc_97BE:
-		move.w	#SndID_Blip,d0
+		move.w	#SndID_BlueSphere,d0
 		jsr	(PlaySound_Special).l
 		rts
 ; ---------------------------------------------------------------------------
@@ -406,7 +406,9 @@ BSphOrig_loc_9838:
 		tst.w	(BSph_State+BSph_RingsLeft).l
 		beq.w	BSphOrig_loc_984C
 		subq.w	#1,(BSph_State+BSph_RingsLeft).l
-		; Perfect jingle is not yet in the Mystic Island sound bank.
+		bne.w	BSphOrig_loc_984C
+		move.w	#SndID_Perfect,d0
+		jsr	(PlayMusic).l
 
 BSphOrig_loc_984C:
 		addi.w	#1,(BSph_State+BSph_Rings).l
@@ -439,7 +441,7 @@ BSphOrig_loc_98A0:
 		move.w	#SndID_RingSpill,d0
 
 BSphOrig_loc_98A6:
-		jsr	(PlaySound_Special).l
+		jsr	(PlaySound).l
 		rts
 ; ---------------------------------------------------------------------------
 
@@ -624,7 +626,10 @@ BlueSpheres_ClearStep:
 		cmpi.w	#$100,(BSph_State+BSph_ClearTimer).l
 		bhs.w	BSphClear_loc_9BA6
 		addq.w	#2,(BSph_State+BSph_ClearTimer).l
-		; All-spheres jingle is not yet in the sound bank.
+		cmpi.w	#2,(BSph_State+BSph_ClearTimer).l
+		bne.w	BSphClear_loc_9B8C
+		move.w	#SndID_AllSpheres,d0
+		jsr	(PlayMusic).l
 
 BSphClear_loc_9B8C:
 		cmpi.w	#$40,(BSph_State+BSph_ClearTimer).l

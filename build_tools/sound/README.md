@@ -563,3 +563,14 @@ from KeH remain, and the macro corrections intentionally change some output.
 
 The runtime retains the fix for restoring uncompressed music after a 1-up.
 Its multi-channel SFX priority lifetime is described above.
+
+### Blue Spheres
+
+The existing `SpecialStage` entry is Sonic 2's tune, not S3&K's. `BlueSpheres`
+appends the original S3&K song without shifting existing IDs. The S3-family
+score uses the existing DAC entries `dKickS3`, `dQuickLooseSnare` and
+`dElectricHighTom`/`MidTom`/`LowTom`, and existing S3 PSG envelope aliases.
+The editable SFX entries `BlueSphere`, `AllSpheres` and `Perfect` are the
+original S3&K effects 65, 66 and 68, appended after existing SFX. The two
+multi-channel fanfares are high-priority effects, not replacement background
+music. Source: sonicretro/skdisasm 5ce792968973cdf6a5b4858a01d28af9d9f151b7.

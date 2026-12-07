@@ -64,8 +64,10 @@ ownership. The original two-part GET BLUE SPHERES / PERFECT message object
 retains its independent state pointers, 180-frame waits, 16-pixel movement
 and all four original mappings (including the arrows). Fixed private slots
 replace the upstream allocator; the scene's SAT pass replaces Draw_Sprite.
-The original Perfect and All Spheres jingles and standalone Blue Spheres
-results/progression presentation still need porting. Full emulator
+Blue Spheres uses the original S3&K Special Stage song plus original
+Blue Sphere, All Spheres Collected and Perfect effects; the previous S2
+song and tally blip remain available for their own callers. Standalone
+Blue Spheres results/progression presentation still needs porting. Full emulator
 validation remains necessary. No ordinary level palette remapping is applied.
 
 `build_tools/check_blue_spheres.py` exercises assembled board generation,
