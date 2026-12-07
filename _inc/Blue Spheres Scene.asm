@@ -269,15 +269,19 @@ BlueSpheres_Step:
 		addq.b	#8,d0
 		jsr	(ChangeMusicTempo).l
 .jump:
-		bsr.w	BlueSpheres_Jump
 		bsr.w	BlueSpheres_Move
+		bsr.w	BlueSpheres_Jump
+		bsr.w	BlueSpheres_AnimateRings
+		bsr.w	BlueSpheres_ProcessContacts
 		tst.b	(BSph_State+BSph_Failed).l
-		bne.w	BlueSpheres_Fail
+		bne.w	BlueSpheres_Scroll
 		tst.b	(BSph_State+BSph_Cleared).l
 		beq.w	BlueSpheres_Scroll
 		move.b	#1,(BSph_State+BSph_Outcome).l
 		bra.w	BlueSpheres_Scroll
 .clear:
+		bsr.w	BlueSpheres_AnimateRings
+		bsr.w	BlueSpheres_ProcessContacts
 		cmpi.b	#1,(BSph_State+BSph_Outcome).l
 		bne.w	.emerald
 		addq.w	#4,(BSph_State+BSph_ClearTimer).l
@@ -289,100 +293,293 @@ BlueSpheres_Step:
 		bra.w	BlueSpheres_Scroll
 
 BlueSpheres_Jump:
+		tst.b	(BSph_State+BSph_Outcome).l
+		bne.w	BSphOrig_loc_90EE
+		move.w	(v_jpadhold1).w,d0
+		andi.w	#btnABC,d0
+		beq.w	BSphOrig_loc_90EE
 		tst.b	(BSph_State+BSph_Jumping).l
-		bmi.w	.air
-		tst.b	(BSph_State+BSph_Jumping).l
-		bne.w	.pending
-		move.b	(v_jpadpress1).w,d0
-		andi.b	#btnABC,d0
-		beq.w	.return
+		bmi.w	BSphOrig_loc_90EE
 		move.b	#1,(BSph_State+BSph_Jumping).l
-.pending:
+
+BSphOrig_loc_90EE:
 		move.b	(BSph_State+BSph_Angle).l,d0
 		andi.b	#$3F,d0
-		bne.w	.return
+		bne.w	BSphOrig_loc_9152
+		cmpi.b	#1,(BSph_State+BSph_Jumping).l
+		bne.w	BSphOrig_loc_911E
 		move.l	#-$100000,(BSph_State+BSph_JumpVelocity).l
 		move.b	#$80,(BSph_State+BSph_Jumping).l
-		clr.b	(BSph_State+BSph_Turning).l
+		move.b	#0,(BSph_State+BSph_Turning).l
 		move.w	#SndID_Jump,d0
 		jsr	(PlaySound_Special).l
-.air:
+
+BSphOrig_loc_911E:
+		tst.b	(BSph_State+BSph_Jumping).l
+		bpl.w	BSphOrig_loc_9152
 		move.l	(BSph_State+BSph_JumpHeight).l,d0
 		add.l	(BSph_State+BSph_JumpVelocity).l,d0
-		bmi.w	.gravity
-		tst.l	(BSph_State+BSph_JumpVelocity).l
-		bmi.w	.gravity
-		clr.l	(BSph_State+BSph_JumpVelocity).l
-		clr.l	(BSph_State+BSph_JumpHeight).l
-		clr.b	(BSph_State+BSph_Jumping).l
-		rts
-.gravity:
-		move.l	d0,(BSph_State+BSph_JumpHeight).l
+		bmi.w	BSphOrig_loc_9138
+		moveq	#0,d0
+		move.l	d0,(BSph_State+BSph_JumpVelocity).l
+		move.b	d0,(BSph_State+BSph_Jumping).l
+
+BSphOrig_loc_9138:
 		move.w	(BSph_State+BSph_Rate).l,d1
 		ext.l	d1
 		lsl.l	#4,d1
 		add.l	d1,(BSph_State+BSph_JumpVelocity).l
-.return:
+		move.l	d0,(BSph_State+BSph_JumpHeight).l
+		swap	d0
+		addi.w	#-$800,d0
+
+BSphOrig_loc_9152:
 		rts
 
-; Contact at the grid centre. Jumping is filtered by the original movement
-; routine. Latch the cell until a new centre is reached, including bumpers.
+; S3&K contact scheduling, ring animation and response queue (12124-12261,
+; 12759-12876 of upstream sonic3k.asm). Board core calls take a6.
 BlueSpheres_Contact:
+		lea	(BSph_State+BSph_Board).l,a1
+		move.w	(BSph_State+BSph_X).l,d0
+		addi.w	#$80,d0
+		lsr.w	#8,d0
+		andi.w	#$1F,d0
+		move.w	(BSph_State+BSph_Y).l,d1
+		addi.w	#$80,d1
+		lsr.w	#8,d1
+		andi.w	#$1F,d1
+		lsl.w	#5,d1
+		or.b	d0,d1
+		lea	(a1,d1.w),a1
+		move.b	(a1),d2
+		beq.w	BSphOrig_locret_98AE
+		cmpi.b	#1,d2
+		bne.w	BSphOrig_loc_97AA
 		move.w	(BSph_State+BSph_X).l,d0
 		or.w	(BSph_State+BSph_Y).l,d0
 		andi.w	#$E0,d0
-		bne.w	.return
-		bsr.w	BlueSpheres_CellIndex
-		cmpi.b	#2,(BSph_State+BSph_Outcome).l
-		beq.w	.emerald
-		tst.b	(BSph_State+BSph_Outcome).l
-		bne.w	.return
-		cmp.w	(BSph_State+BSph_LastCell).l,d0
-		beq.w	.return
-		move.w	d0,(BSph_State+BSph_LastCell).l
-		lea	(BSph_State).l,a6
-		jsr	(BlueSpheres_TouchCell).l
-		cmpi.w	#2,d0
-		beq.w	.blue
-		cmpi.w	#3,d0
-		beq.w	.bumper
-		cmpi.w	#4,d0
-		beq.w	.ring
-		cmpi.w	#5,d0
-		beq.w	.spring
-.return:
+		bne.w	BSphOrig_locret_97A8
+		bra.w	BlueSpheres_Fail
+
+BSphOrig_locret_97A8:
 		rts
-.blue:
+; ---------------------------------------------------------------------------
+
+BSphOrig_loc_97AA:
+		cmpi.b	#2,d2
+		bne.w	BSphOrig_loc_97C8
+		bsr.w	BlueSpheres_FindResponseSlot
+		bne.w	BSphOrig_loc_97BE
+		move.b	#2,(a2)
+		move.l	a1,4(a2)
+
+BSphOrig_loc_97BE:
 		move.w	#SndID_Blip,d0
-		tst.w	d1
-		beq.w	.sound
-		move.w	#SndID_RingSpill,d0
-		bra.w	.sound
-.bumper:
+		jsr	(PlaySound_Special).l
+		rts
+; ---------------------------------------------------------------------------
+
+BSphOrig_loc_97C8:
+		cmpi.b	#3,d2
+		bne.w	BSphOrig_loc_97EE
 		tst.b	(BSph_State+BSph_BumperLock).l
-		bne.w	.return
-		move.w	(BSph_State+BSph_LastCell).l,(BSph_State+BSph_Interact).l
+		bne.w	BSphOrig_loc_97EE
+		move.w	d1,(BSph_State+BSph_Interact).l
 		move.b	#1,(BSph_State+BSph_BumperLock).l
-		clr.b	(BSph_State+BSph_Advancing).l
+		move.b	#0,(BSph_State+BSph_Advancing).l
 		move.w	#SndID_Bumper,d0
-		bra.w	.sound
-.ring:
-		move.w	#SndID_Ring,d0
-		bra.w	.sound
-.spring:
-		move.l	#-$180000,(BSph_State+BSph_JumpVelocity).l
+		jsr	(PlaySound_Special).l
+		rts
+; ---------------------------------------------------------------------------
+
+BSphOrig_loc_97EE:
+		cmpi.b	#5,d2
+		bne.w	BSphOrig_loc_9822
+		tst.b	(BSph_State+BSph_Outcome).l
+		bne.w	BSphOrig_loc_9822
+		tst.b	(BSph_State+BSph_Jumping).l
+		bmi.w	BSphOrig_loc_9822
+		move.b	(BSph_State+BSph_Angle).l,d0
+		andi.b	#$3F,d0
+		bne.w	BSphOrig_loc_9822
+		move.l	#$FFE80000,(BSph_State+BSph_JumpVelocity).l
 		move.b	#$81,(BSph_State+BSph_Jumping).l
 		move.w	#SndID_Spring,d0
-.sound:
-		jmp	(PlaySound_Special).l
-.emerald:
-		cmp.w	(BSph_State+BSph_Interact).l,d0
-		bne.w	.return
-		move.b	#3,(BSph_State+BSph_Outcome).l
-		move.w	#30,(BSph_State+BSph_ExitTimer).l
-		move.w	#MusID_Emerald,d0
-		jmp	(PlaySound).l
+		jsr	(PlaySound_Special).l
 
+BSphOrig_loc_9822:
+		cmpi.b	#4,d2
+		bne.w	BSphOrig_locret_98AE
+		bsr.w	BlueSpheres_FindResponseSlot
+		bne.w	BSphOrig_locret_98AE
+		move.b	#1,(a2)
+		move.l	a1,4(a2)
+
+BSphOrig_loc_9838:
+		tst.w	(BSph_State+BSph_RingsLeft).l
+		beq.w	BSphOrig_loc_984C
+		subq.w	#1,(BSph_State+BSph_RingsLeft).l
+		; Perfect jingle is not yet in the Mystic Island sound bank.
+
+BSphOrig_loc_984C:
+		addi.w	#1,(BSph_State+BSph_Rings).l
+		bset	#7,(BSph_State+BSph_LifeFlags).l
+		move.w	#SndID_Ring,d0
+		cmpi.b	#BSph_StageCount,(BSph_State+BSph_StageIndex).l
+		bhs.w	BSphOrig_loc_98A6
+		cmpi.w	#50,(BSph_State+BSph_Rings).l
+		blo.w	BSphOrig_loc_987E
+		bset	#0,(BSph_State+BSph_LifeFlags).l
+		bne.w	BSphOrig_loc_987E
+		addq.b	#1,(v_continues).w
+		move.w	#MusID_Continue,d0
+		jmp	(PlaySound).l
+; ---------------------------------------------------------------------------
+
+BSphOrig_loc_987E:
+		move.w	#SndID_Ring,d0
+		cmpi.w	#100,(BSph_State+BSph_Rings).l
+		blo.w	BSphOrig_loc_98A6
+		bset	#1,(BSph_State+BSph_LifeFlags).l
+		beq.w	BSphOrig_loc_98A0
+		cmpi.w	#200,(BSph_State+BSph_Rings).l
+		blo.w	BSphOrig_loc_98A6
+		bset	#2,(BSph_State+BSph_LifeFlags).l
+		bne.w	BSphOrig_loc_98A6
+
+BSphOrig_loc_98A0:
+		addq.b	#1,(v_lives).w
+		move.w	#SndID_RingSpill,d0
+
+BSphOrig_loc_98A6:
+		jsr	(PlaySound_Special).l
+		rts
+; ---------------------------------------------------------------------------
+
+BSphOrig_locret_98AE:
+		rts
+BlueSpheres_AnimateRings:
+		lea	(BSph_State+BSph_ExtraSprites+7).l,a1
+		subq.b	#1,(BSph_State+BSph_RingAnimTimer).l
+		bpl.w	BSphOrig_loc_9DC2
+		move.b	#7,(BSph_State+BSph_RingAnimTimer).l
+		addi.b	#$10,(BSph_State+BSph_RingAnimFrame).l
+		cmpi.b	#$30,(BSph_State+BSph_RingAnimFrame).l
+		blo.w	BSphOrig_loc_9DC2
+		move.b	#0,(BSph_State+BSph_RingAnimFrame).l
+
+BSphOrig_loc_9DC2:
+		move.b	(BSph_State+BSph_RingAnimFrame).l,$20(a1)
+		rts
+; End of function BlueSpheres_AnimateRings
+
+
+; =============== S U B R O U T I N E =======================================
+
+
+BlueSpheres_FindResponseSlot:
+		lea	(BSph_State+BSph_Response).l,a2
+		move.w	#$20-1,d0
+
+BSphOrig_loc_9DD2:
+		tst.b	(a2)
+		beq.w	BSphOrig_locret_9DDC
+		addq.w	#8,a2
+		dbf	d0,BSphOrig_loc_9DD2
+
+BSphOrig_locret_9DDC:
+		rts
+; End of function BlueSpheres_FindResponseSlot
+
+
+; =============== S U B R O U T I N E =======================================
+
+
+BlueSpheres_ProcessContacts:
+		lea	(BSph_State+BSph_Response).l,a0
+		move.w	#$20-1,d7
+
+BSphOrig_loc_9DE6:
+		moveq	#0,d0
+		move.b	(a0),d0
+		beq.w	BSphOrig_loc_9DF4
+		lsl.w	#2,d0
+		movea.l	BSphOrig_off_9DFC-4(pc,d0.w),a1
+		jsr	(a1)
+
+BSphOrig_loc_9DF4:
+		addq.w	#8,a0
+		dbf	d7,BSphOrig_loc_9DE6
+		rts
+; End of function BlueSpheres_ProcessContacts
+
+; ---------------------------------------------------------------------------
+BSphOrig_off_9DFC:
+		dc.l BSphOrig_Touch_SSSprites_Ring
+		dc.l BSphOrig_Touch_SSSprites_BlueSphere
+; ---------------------------------------------------------------------------
+
+BSphOrig_Touch_SSSprites_Ring:
+		subq.b	#1,2(a0)
+		bpl.w	BSphOrig_locret_9E2C
+		move.b	#5,2(a0)
+		moveq	#0,d0
+		move.b	3(a0),d0
+		addq.b	#1,3(a0)
+		movea.l	4(a0),a1
+		move.b	BSphOrig_byte_9E2E(pc,d0.w),d0
+		move.b	d0,(a1)
+		bne.w	BSphOrig_locret_9E2C
+		clr.l	(a0)
+		clr.l	4(a0)
+
+BSphOrig_locret_9E2C:
+		rts
+; ---------------------------------------------------------------------------
+BSphOrig_byte_9E2E:
+		dc.b    6,   7,   8,   9,   0
+		even
+; ---------------------------------------------------------------------------
+
+BSphOrig_Touch_SSSprites_BlueSphere:
+		subq.b	#1,2(a0)
+		bpl.w	BSphOrig_locret_9E86
+		move.b	#9,2(a0)
+		movea.l	4(a0),a1
+		cmpi.b	#2,(a1)
+		bne.w	BSphOrig_loc_9E62
+		lea	(BSph_State).l,a6
+		jsr	(BlueSpheres_Decrement).l
+		move.b	#$A,(a1)
+		jsr	(BlueSpheres_ConvertLoop).l
+		tst.w	d1
+		beq.w	BSphOrig_locret_9E60
+		move.b	#4,(a1)
+		clr.l	(a0)
+		clr.l	4(a0)
+		move.w	#SndID_RingSpill,d0
+		jsr	(PlaySound_Special).l
+
+BSphOrig_locret_9E60:
+		rts
+; ---------------------------------------------------------------------------
+
+BSphOrig_loc_9E62:
+		move.b	#0,2(a0)
+		move.w	(BSph_State+BSph_X).l,d0
+		or.w	(BSph_State+BSph_Y).l,d0
+		andi.w	#$E0,d0
+		beq.w	BSphOrig_locret_9E86
+		cmpi.b	#$A,(a1)
+		bne.w	BSphOrig_loc_9E80
+		move.b	#1,(a1)
+
+BSphOrig_loc_9E80:
+		clr.l	(a0)
+		clr.l	4(a0)
+
+BSphOrig_locret_9E86:
+		rts
 BlueSpheres_CellIndex:
 		move.w	(BSph_State+BSph_X).l,d0
 		addi.w	#$80,d0
@@ -419,12 +616,19 @@ BlueSpheres_Scroll:
 		rts
 
 BlueSpheres_Fail:
+		st	(BSph_State+BSph_Failed).l
 		move.b	#3,(BSph_State+BSph_Outcome).l
 		move.w	#30,(BSph_State+BSph_ExitTimer).l
 		move.w	#SndID_Goal,d0
 		jmp	(PlaySound_Special).l
 
 BlueSpheres_ShowEmerald:
+		lea	(BSph_State+BSph_Response).l,a1
+		moveq	#0,d0
+		moveq	#$100/4-1,d1
+.clearResponse:
+		move.l	d0,(a1)+
+		dbf	d1,.clearResponse
 		lea	(BSph_State+BSph_Board).l,a1
 		moveq	#0,d0
 		move.w	#$400/4-1,d1
@@ -723,13 +927,6 @@ BlueSpheres_Render:
 		moveq	#Sprite_Table_Max-1,d0
 		sub.w	d7,d0
 		move.b	d0,(v_spritecount).w
-		moveq	#0,d0
-		move.w	(BSph_State+BSph_Tick).l,d0
-		lsr.w	#3,d0
-		divu.w	#3,d0
-		swap	d0
-		lsl.w	#4,d0
-		move.b	d0,(BSph_State+BSph_ExtraSprites+4*8+7).l
 		jsr	(BlueSpheres_DrawBoard).l
 		tst.w	d7
 		bmi.w	.finish
@@ -1089,6 +1286,22 @@ BSph_Move_loc_9704:
 		sub.w	d1,(BSph_State+BSph_Y).l
 		tst.b	(BSph_State+BSph_Jumping).l
 		bmi.w	BSph_Move_locret_972C
+		tst.b	(BSph_State+BSph_Outcome).l
+		beq.w	.contact
+		cmpi.b	#2,(BSph_State+BSph_Outcome).l
+		bne.w	BSph_Move_locret_972C
+		bsr.w	BlueSpheres_CellIndex
+		cmp.w	(BSph_State+BSph_Interact).l,d0
+		bne.w	BSph_Move_locret_972C
+		move.w	(BSph_State+BSph_X).l,d0
+		or.w	(BSph_State+BSph_Y).l,d0
+		andi.w	#$E0,d0
+		bne.w	BSph_Move_locret_972C
+		move.b	#3,(BSph_State+BSph_Outcome).l
+		move.w	#30,(BSph_State+BSph_ExitTimer).l
+		move.w	#MusID_Emerald,d0
+		jmp	(PlaySound).l
+.contact:
 		bsr.w	BlueSpheres_Contact
 
 BSph_Move_locret_972C:

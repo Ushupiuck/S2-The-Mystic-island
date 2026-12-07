@@ -49,6 +49,11 @@ BSph_ScreenY:		ds.w 1
 BSph_LastBlue:		ds.w 1
 BSph_LastRings:		ds.w 1
 BSph_ExtraSprites:	ds.b 14*8
+BSph_Response:		ds.b $100	; original 32 eight-byte contact records
+BSph_RingAnimTimer:	ds.b 1
+BSph_RingAnimFrame:	ds.b 1
+BSph_LifeFlags:		ds.b 1
+			ds.b 1
 BSph_StateSize:
 	dephase
 	!org 0			; record offsets must not advance the cartridge origin
