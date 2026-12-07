@@ -141,13 +141,56 @@ locVRAM:	macro loc,controlport
 ; ---------------------------------------------------------------------------
 
 ; Register $0B: whole-screen vertical scroll, selectable horizontal mode.
-; Set on scene entry with the VDP idle. The V-int uploader uses the shadow.
+; Set with interrupts masked and the VDP idle; cache the DMA length once.
+HScrollDMACommand function bytes,(($9400|(((bytes)>>9)&$FF))<<16)|($9300|(((bytes)>>1)&$FF))
 setHScrollMode macro mode
-	if (mode<>HScroll_Plane)&&(mode<>HScroll_Cell)&&(mode<>HScroll_Line)
+	if mode==HScroll_Plane
+		move.l	#HScrollDMACommand(HScroll_PlaneBytes),(HScroll_DMACommand).l
+	elseif mode==HScroll_Cell
+		move.l	#HScrollDMACommand(HScroll_CellBytes),(HScroll_DMACommand).l
+	elseif mode==HScroll_Line
+		move.l	#HScrollDMACommand(HScroll_LineBytes),(HScroll_DMACommand).l
+	else
 		fatal "Unsupported VDP horizontal scroll mode"
 	endif
 		move.b	#mode,(HScroll_Mode).w
 		move.w	#$8B00+mode,(vdp_control_port).l
+	endm
+
+; Inline H-scroll DMA: never introduce a call/return in V-int for this.
+; Known modes reuse the generic fixed-size DMA macro; the shared handlers
+; read the cached length command with no comparisons or runtime dispatch.
+; Cell mode includes the holes between the 32-byte-stride visible pairs.
+; As with writeVRAM, clobbers a5 and requires VDP increment 2.
+writeHScroll macro mode
+	if ("mode"=="")
+		if MOMPASS>1
+			if ((v_hscrolltablebuffer)&1)||(((v_hscrolltablebuffer)&$FF0000)<>$FF0000)
+				fatal "H-scroll DMA requires an aligned main-RAM source"
+			endif
+			if (((v_hscrolltablebuffer)&$1FFFF)+HScroll_LineBytes)>$20000
+				fatal "H-scroll DMA crosses a 128 KB source boundary"
+			endif
+			if HScroll_LineBytes<>v_hscrolltablebuffer_end-v_hscrolltablebuffer
+				fatal "H-scroll buffer size differs from the line DMA span"
+			endif
+		endif
+		lea	(vdp_control_port).l,a5
+		move.l	(HScroll_DMACommand).l,(a5)
+		move.l	#(($9600|(((v_hscrolltablebuffer>>1)&$FF00)>>8))<<16)|($9500|((v_hscrolltablebuffer>>1)&$FF)),(a5)
+		move.w	#$9700|(((v_hscrolltablebuffer>>1)>>16)&$7F),(a5)
+		move.w	#((vdpComm(vram_hscroll,VRAM,DMA)>>16)&$FFFF),(a5)
+		move.w	#(vdpComm(vram_hscroll,VRAM,DMA)&$FFFF),(v_dma_thunk).w
+		move.w	(v_dma_thunk).w,(a5)
+	elseif mode==HScroll_Plane
+		dma68kToVDP v_hscrolltablebuffer,vram_hscroll,HScroll_PlaneBytes,VRAM
+	elseif mode==HScroll_Cell
+		dma68kToVDP v_hscrolltablebuffer,vram_hscroll,HScroll_CellBytes,VRAM
+	elseif mode==HScroll_Line
+		dma68kToVDP v_hscrolltablebuffer,vram_hscroll,HScroll_LineBytes,VRAM
+	else
+		fatal "Unsupported VDP horizontal scroll mode"
+	endif
 	endm
 
 writeVRAM:	macro source,destination

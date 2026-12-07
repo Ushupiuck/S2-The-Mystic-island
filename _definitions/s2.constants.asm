@@ -1619,13 +1619,17 @@ Starpost_BonusPlayers:	ds.b	2*Starpost_PlayerStateSize
 S1SS_EntryShield:	ds.b	1	; primary shield carried through any rotating-stage entrance
 			ds.b	1
 Starpost_BonusState_End:
-Free_RAM_Start:		ds.b	MCD_MainWorkStart-Starpost_BonusState_End
+HScroll_DMACommand:	ds.l	1	; persistent VDP registers $94/$93, long-addressed
+Free_RAM_Start:		ds.b	MCD_MainWorkStart-Free_RAM_Start
 Free_RAM_End:
 	if (MOMPASS>1)&&((Music_BusSignal&$FF8000)<>$FF0000)
 		fatal "The music mailbox must be in the lower half of MD RAM."
 	endif
-	if (MOMPASS>1)&&(Starpost_BonusState_End>MCD_MainWorkStart)
-		fatal "Player, sound, time-warp and bonus storage overlaps CD work storage."
+	if (MOMPASS>1)&&(Free_RAM_Start>MCD_MainWorkStart)
+		fatal "Player, sound, time-warp, bonus and H-scroll storage overlaps CD work storage."
+	endif
+	if (MOMPASS>1)&&(HScroll_DMACommand&1)
+		fatal "H-scroll DMA command must be word-aligned."
 	endif
 	if Free_RAM_End<>MCD_MainWorkStart
 		fatal "Free RAM must end at the first live allocation."

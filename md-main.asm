@@ -420,7 +420,7 @@ Vint_Level:
 +
 		move.w	(v_hbla_hreg).w,(a5)
 		move.w	#$8200+(vram_fg>>10),(vdp_control_port).l
-		bsr.w	HScroll_Upload
+		writeHScroll
 		writeVRAM	Sprite_Table,vram_sprites
 		bsr.w	ProcessDMAQueue
 		startZ80
@@ -472,7 +472,7 @@ Vint_S1SS:
 		bsr.w	ReadJoypads
 		writeCRAM	v_palette,0
 		writeVRAM	Sprite_Table,vram_sprites
-		bsr.w	HScroll_Upload
+		writeHScroll HScroll_Line
 		bsr.w	S1SS_BgVBlank
 		bsr.w	ProcessDMAQueue
 		startZ80
@@ -513,7 +513,7 @@ Vint_TitleCard:
 		writeCRAM	v_palette_water,0
 +
 		move.w	(v_hbla_hreg).w,(a5)
-		bsr.w	HScroll_Upload
+		writeHScroll
 		writeVRAM	Sprite_Table,vram_sprites
 		bsr.w	ProcessDMAQueue
 		startZ80
@@ -551,7 +551,7 @@ Vint_SSResults:
 		bsr.w	ReadJoypads
 		writeCRAM	v_palette,0
 		writeVRAM	Sprite_Table,vram_sprites
-		bsr.w	HScroll_Upload
+		writeHScroll HScroll_Line
 		bsr.w	ProcessDMAQueue
 		startZ80
 		bsr.w	ProcessDPLC
@@ -595,30 +595,14 @@ Do_ControllerPal:
 
 .waterbelow:
 		writeVRAM	Sprite_Table,vram_sprites
-		bsr.w	HScroll_Upload
+
+.hscroll:
+		writeHScroll
+.hscrollEnd:
 		bsr.w	ProcessDMAQueue
 		startZ80
 .return:	rts
 ; End of function Do_ControllerPal
-
-; Shared H-scroll upload. Cell mode uses the hardware's 32-byte stride:
-; the final visible pair starts at $360. The intervening unused words are
-; transferred as part of the DMA span; only VRAM beyond that span is free.
-; As with writeVRAM, clobbers a5 and requires VDP increment 2.
-HScroll_Upload:
-		cmpi.b	#HScroll_Line,(HScroll_Mode).w
-		beq.s	.line
-		cmpi.b	#HScroll_Cell,(HScroll_Mode).w
-		beq.s	.cell
-		dma68kToVDP v_hscrolltablebuffer,vram_hscroll,HScroll_PlaneBytes,VRAM
-		rts
-.cell:
-		dma68kToVDP v_hscrolltablebuffer,vram_hscroll,HScroll_CellBytes,VRAM
-		rts
-.line:
-		writeVRAM v_hscrolltablebuffer,vram_hscroll
-		rts
-
 
 ; ||||||||||||||| E N D   O F   V - I N T |||||||||||||||||||||||||||||||||||
 
@@ -711,6 +695,7 @@ VDP_Loop:
 		move.w	(VDPSetupArray+2).l,d0
 		move.w	d0,(v_vdp_buffer1).w
 		clr.b	(HScroll_Mode).w	; VDPSetupArray selects full-plane scrolling
+		move.l	#HScrollDMACommand(HScroll_PlaneBytes),(HScroll_DMACommand).l
 		move.w	#$8A00+224-1,(v_hbla_hreg).w
 		moveq	#0,d0
 		move.l	#$40000010,(vdp_control_port).l	; write to VRAM port
@@ -2064,6 +2049,7 @@ SegaScreen:
 		bsr.w	PlaySound_Special
 		bsr.w	ClearPLC
 		bsr.w	Pal_FadeToBlack
+		disable_ints
 		lea	(vdp_control_port).l,a6
 		move.w	#$8000+4,(a6)	; use 8-colour mode
 		move.w	#$8200+(vram_fg>>10),(a6) ; set foreground nametable address
@@ -2072,7 +2058,6 @@ SegaScreen:
 		setHScrollMode HScroll_Plane
 		move.w	#$8C00+$81,(a6)
 		sf	(f_wtr_state).w
-		disable_ints
 		move.w	(v_vdp_buffer1).w,d0
 		andi.b	#$BF,d0
 		move.w	d0,(vdp_control_port).l

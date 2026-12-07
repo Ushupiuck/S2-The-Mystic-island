@@ -131,7 +131,9 @@ def main():
 	assert address('TimeWarp_Target') == address('BossFace_RAM_End')
 	if 'Starpost_BonusState_End' in symbols:
 		assert address('Starpost_BonusActive') == address('TimeWarp_RingFlags_End')
-		assert address('Free_RAM_Start') == address('Starpost_BonusState_End')
+		assert address('HScroll_DMACommand') == address('Starpost_BonusState_End')
+		assert address('HScroll_DMACommand') % 2 == 0
+		assert address('Free_RAM_Start') == address('HScroll_DMACommand') + 4
 	else:
 		assert address('Free_RAM_Start') == address('TimeWarp_RingFlags_End')
 	if 'v_sscontact_count' in symbols:

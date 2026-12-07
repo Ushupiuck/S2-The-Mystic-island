@@ -833,8 +833,8 @@ BlueSpheres_Award:
 		rts
 
 ; S3&K V-int order: palette rotation, controller/palette/SAT DMA, then
-; perspective map updates. Shared H-scroll uploader selects the four-byte plane span,
-; leaving the digit/shadow banks intact.
+; perspective map updates. Inline four-byte plane H-scroll DMA leaves the
+; digit/shadow banks intact without mode dispatch during V-int.
 BlueSpheres_VBlank:
 		tst.b	(BSph_State+BSph_Fade).l
 		bne.w	.paletteReady
@@ -845,7 +845,9 @@ BlueSpheres_VBlank:
 		jsr	(ReadJoypads).l
 		writeCRAM	v_palette,0
 		writeVRAM	Sprite_Table,vram_sprites
-		jsr	(HScroll_Upload).l
+.hscroll:
+		writeHScroll HScroll_Plane
+.hscrollEnd:
 		jsr	(ProcessDMAQueue).l
 		startZ80
 		bsr.w	BlueSpheres_UpdateMap

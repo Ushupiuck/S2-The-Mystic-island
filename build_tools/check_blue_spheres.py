@@ -314,7 +314,7 @@ for _ in range(8):
 	call('ResultAnimate')
 assert get('ResultPoseFrame',1)==2
 
-# Check the actual VDP DMA command words emitted by the shared uploader.
+# Check the actual inline VDP DMA words in the shared and fixed handlers.
 # Native fixture captures writes, not hardware DMA timing.
 commands=[]
 def capture_vdp(cpu, access, address, size, value, unused):
@@ -322,14 +322,23 @@ def capture_vdp(cpu, access, address, size, value, unused):
 		commands.extend(((value>>16)&65535,value&65535))
 	elif size==2:
 		commands.append(value&65535)
-hook=n.cpu.hook_add(UC_HOOK_MEM_WRITE,capture_vdp,begin=0xC00004,end=0xC00007)
-for mode,expected in ((0,4),(2,0x364),(3,0x380)):
+def capture_scroll(handler, expected):
 	commands.clear()
-	n.write('HScroll_Mode',mode)
-	n.act('HScroll_Upload')
+	start,end=s[handler+'.hscroll'],s[handler+'.hscrollEnd']
+	n.cpu.emu_start(start,end,count=100)
 	lengths={word>>8:word&255 for word in commands if word>>8 in (0x93,0x94)}
-	assert (lengths[0x93]+256*lengths[0x94])*2==expected,(mode,commands)
-	assert 0x7000 in commands and 0x83 in commands,(mode,commands)
+	assert (lengths[0x93]+256*lengths[0x94])*2==expected,(handler,commands)
+	assert 0x7000 in commands and 0x83 in commands,(handler,commands)
+	return tuple(commands)
+hook=n.cpu.hook_add(UC_HOOK_MEM_WRITE,capture_vdp,begin=0xC00004,end=0xC00007)
+for mode,expected,command in ((0,4,0x94009302),(2,0x364,0x940193B2),(3,0x380,0x940193C0)):
+	n.write('HScroll_Mode',mode)
+	n.write('HScroll_DMACommand',command,4)
+	dynamic=capture_scroll('Do_ControllerPal',expected)
+	if mode==0:
+		plane=dynamic
+# The fixed plane path must ignore even the last (line-mode) cached command.
+assert capture_scroll('BlueSpheres_VBlank',4)==plane
 n.cpu.hook_del(hook)
 
 # Render dense boards through all turn and straight perspective phases.
