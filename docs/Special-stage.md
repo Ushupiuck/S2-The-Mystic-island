@@ -2,11 +2,44 @@
 
 The Sonic 2 half-pipe stage, its private RAM/VRAM definitions, VBlank path and
 exclusive assets have been removed. The rotating Sonic 1 stage remains the
-available special stage; no replacement stage is implemented.
+available special stage; Blue Spheres is being ported but is not yet linked into the game.
 
 This mode retains its own item/update records and byte-count, five-byte-piece
 S1 mappings. Ordinary [SST objects](Objects.md) use a different ABI. Its rings,
 background, overlays and free VRAM must not be treated as ordinary-level allocations.
+
+## Blue Spheres (unassembled port)
+
+The perspective stage is separate from the rotating S1 bonus stage. The
+first import preserves the seven Sonic 3 and seven Sonic & Knuckles layouts,
+the 128 original procedural quadrants, per-stage palettes, perspective maps,
+scalar table, player art and mappings, sphere/ring art and emerald art. Source:
+[sonicretro/skdisasm, 5ce792968973](https://github.com/sonicretro/skdisasm/tree/5ce792968973cdf6a5b4858a01d28af9d9f151b7).
+The original stage palette is private to this game mode; it need not use the
+normal level palette remapping. The two emerald art banks are editable raw
+sheets plus verified padding-free Kosinski+M streams; no legacy KosinskiM
+runtime decoder is required.
+
+Each fixed layout is 1024 cells followed by four words (angle, X, Y, target
+ring count). The quadrant bank has 128 ring counts, 128 difficulty bytes,
+then 128 256-byte grids. The original numbered-level generator selects four
+quadrant IDs using residues modulo 128, 127, 126 and 125, then mirrors the
+quadrants into a 32x32 board. It takes a zero-based 27-bit level number;
+a random number in that range can select a procedural stage. No random
+placement of individual spheres is needed. Original stage-number sequence:
+[reference generator](https://github.com/Sazpaimon/bluesphere-generator/blob/master/bsgen.js).
+
+`_inc/Blue Spheres.asm` contains a provisional MD board loader, original
+quadrant assembly and red-loop conversion core. Its private work-record
+offsets are in `_definitions/Blue Spheres.asm`. Neither is linked yet:
+the actual RAM placement, perspective renderer, input/movement, animation,
+HUD, VBlank, music, results, emerald progression and entry/exit wiring
+remain to be implemented and tested. Existing giant rings and checkpoint
+stars retain their current behavior until the new mode is playable. The
+ring-loop implementation is unassembled and unverified in an emulator.
+The imported binary assets are original source data except for the decoded
+S&K stage records/quadrant library and converted emerald art. Keep source
+data and live compression decisions separate.
 
 ## Background pipeline
 
