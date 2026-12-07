@@ -26,7 +26,7 @@ def board():
 
 def reset(cells):
 	n.cpu.mem_write(base, bytes(s['BSph_StateSize']))
-	n.cpu.mem_write(base, cells)
+	n.cpu.mem_write(base, bytes(cells))
 	put('BlueLeft', cells.count(2))
 
 for i in range(14):
