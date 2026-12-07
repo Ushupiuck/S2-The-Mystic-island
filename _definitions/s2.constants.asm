@@ -836,6 +836,12 @@ vram_window:		equ $A000			; window namespace
 vram_fg:		equ $C000			; foreground namespace
 vram_bg:		equ $E000			; background namespace
 vram_sprites:		equ $F800			; sprite table
+HScroll_Plane		equ 0
+HScroll_Cell		equ 2
+HScroll_Line		equ 3
+HScroll_PlaneBytes	equ 4
+HScroll_CellBytes	equ (224-8)*4+4 ; last used entry at scanline 216
+HScroll_LineBytes	equ 224*4
 vram_hscroll:		equ $F000			; horizontal scroll table
 tile_size:		equ 8*8/2
 plane_size_64x32:	equ 64*32*2
@@ -1508,7 +1514,7 @@ v_lcon_wheel_updateframe:	ds.w	1			; last object-pass frame processed
 v_lcon_wheel_updated:	ds.b	1			; updateframe is valid
 TwinWalker_ArtFrame:	ds.b	1			; -1 cold, 0 queued
 StarpostStars_ArtFrame:	ds.b	1	; one physical bank shared by all star groups
-			ds.b	1	; keep subsequent word fields aligned
+HScroll_Mode:		ds.b	1	; shadow of VDP register 11 horizontal mode (former padding)
 v_ani1_prev:		ds.b	1			; synchronised sprite animation 1 - previous frame
 v_ani2_prev:		ds.b	1			; synchronised sprite animation 2 - previous frame
 v_ani3_prev:		ds.b	1			; synchronised sprite animation 3 - previous frame

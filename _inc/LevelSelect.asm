@@ -24,7 +24,7 @@ LevelSelect_Init:
 		move.w	#$8700,(a6)
 		move.w	#$8C81,(a6)
 		move.w	#$9001,(a6)
-		move.w	#$8B00,(a6)
+		setHScrollMode HScroll_Plane
 		clr.l	(v_scrposy_vdp).w
 		move.w	#$200,d2
 		lea	(Nem_S3LevelSelect).l,a0

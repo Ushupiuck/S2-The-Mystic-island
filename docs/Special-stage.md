@@ -392,3 +392,7 @@ equivalent six-byte-piece object mappings, including the same four flipped
 sparkle poses. Emerald sparkles retain their separate art and colors.
 Results retain their independent palette and emerald art; see
 [ownership](Sprites-and-VRAM.md#palette-adaptation).
+
+### Shared horizontal scroll modes
+
+`setHScrollMode` sets VDP register $0B and the retained `HScroll_Mode` shadow. `HScroll_Upload` is shared by ordinary V-int, fades, pause, title card, rotating bonus and Blue Spheres. It transfers $004, $364 or $380 bytes for plane, cell-row or line scrolling respectively (224 visible lines). Cell-row data uses the original line-buffer stride, with a pair every 32 bytes; the intervening words are included in the DMA. Plane mode leaves the whole remaining scroll-table VRAM available to scene art. Ordinary stages and the rotating bonus select line mode; menus and Blue Spheres select plane mode. All current callers use whole-screen vertical scrolling. No existing RAM addresses moved: the shadow occupies a former alignment byte.

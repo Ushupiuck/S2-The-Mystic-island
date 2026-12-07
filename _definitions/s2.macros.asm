@@ -140,6 +140,16 @@ locVRAM:	macro loc,controlport
 ; input: source, length, destination
 ; ---------------------------------------------------------------------------
 
+; Register $0B: whole-screen vertical scroll, selectable horizontal mode.
+; Set on scene entry with the VDP idle. The V-int uploader uses the shadow.
+setHScrollMode macro mode
+	if (mode<>HScroll_Plane)&&(mode<>HScroll_Cell)&&(mode<>HScroll_Line)
+		fatal "Unsupported VDP horizontal scroll mode"
+	endif
+		move.b	#mode,(HScroll_Mode).w
+		move.w	#$8B00+mode,(vdp_control_port).l
+	endm
+
 writeVRAM:	macro source,destination
 		dma68kToVDP source,destination,source_end-source,VRAM
 		endm

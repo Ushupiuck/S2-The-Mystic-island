@@ -31,7 +31,7 @@ BlueSpheres_Run:
 		move.w	#$8200+(vram_fg>>10),(a6)
 		move.w	#$8400+(vram_bg>>13),(a6)
 		move.w	#$8700+$20,(a6)
-		move.w	#$8B00,(a6)
+		setHScrollMode HScroll_Plane
 		move.w	#$8C81,(a6)
 		move.w	#$9001,(a6)
 		move.w	#$9100,(a6)
@@ -530,6 +530,7 @@ BlueSpheres_ResetVDP:
 		move.w	(v_vdp_buffer1).w,d0
 		andi.b	#$BF,d0
 		move.w	d0,(vdp_control_port).l
+		setHScrollMode HScroll_Line	; shared results/level routines expect line scroll
 		move.w	#$8C81,(vdp_control_port).l
 		move.w	#$8700,(vdp_control_port).l
 		jsr	(ClearScreen).l
@@ -575,8 +576,8 @@ BlueSpheres_Award:
 		rts
 
 ; S3&K V-int order: palette rotation, controller/palette/SAT DMA, then
-; perspective map updates. Only the first four horizontal-scroll bytes are
-; live in this mode. Do not overwrite the digit/shadow banks with scroll DMA.
+; perspective map updates. Shared H-scroll uploader selects the four-byte plane span,
+; leaving the digit/shadow banks intact.
 BlueSpheres_VBlank:
 		tst.b	(BSph_State+BSph_Fade).l
 		bne.w	.paletteReady
@@ -587,7 +588,7 @@ BlueSpheres_VBlank:
 		jsr	(ReadJoypads).l
 		writeCRAM	v_palette,0
 		writeVRAM	Sprite_Table,vram_sprites
-		dma68kToVDP v_hscrolltablebuffer,vram_hscroll,4,VRAM
+		jsr	(HScroll_Upload).l
 		jsr	(ProcessDMAQueue).l
 		startZ80
 		bsr.w	BlueSpheres_UpdateMap
