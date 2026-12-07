@@ -1,0 +1,46 @@
+name: Blue Spheres full scene
+on:
+  workflow_dispatch:
+  push:
+    branches: [Mystic-Island-(Experimental)]
+    paths:
+      - .github/workflows/blue-spheres-game.yml
+      - build_tools/check_blue_spheres_game.py
+      - build_tools/check_giant_ring_entry.py
+      - _inc/Blue Spheres*.asm
+      - _definitions/Blue Spheres.asm
+      - md-main.asm
+permissions:
+  contents: read
+jobs:
+  game:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install build and test dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y lua5.4 mono-runtime
+          python -m pip install numpy pillow
+      - name: Build ROM
+        run: lua5.4 build.lua
+      - name: Build Genesis Plus GX with fixture symbols exported
+        run: |
+          git clone --filter=blob:none https://github.com/ekeeke/Genesis-Plus-GX.git "$RUNNER_TEMP/gpgx"
+          git -C "$RUNNER_TEMP/gpgx" checkout 2499cd3e3d1d8b7d0130d8b2825adb4cc608b2c0
+          make -C "$RUNNER_TEMP/gpgx" -f Makefile.libretro -j2 platform=unix HAVE_CHD=0 SHARED=-shared
+      - name: Enter official and procedural stages through the actual menu
+        run: |
+          for stage in 0 14; do
+            python build_tools/check_blue_spheres_game.py --core "$RUNNER_TEMP/gpgx/genesis_plus_gx_libretro.so" --rom s2built.bin --listing md-main.lst --stage "$stage" --output "test-results/blue-spheres-$stage"
+          done
+      - name: Enter through a real giant-ring contact
+        run: |
+          python build_tools/check_giant_ring_entry.py --core "$RUNNER_TEMP/gpgx/genesis_plus_gx_libretro.so" --rom s2built.bin --listing md-main.lst --system-directory test-results/blue-spheres-0/identification-fixture --output test-results/giant-ring
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: blue-spheres-diagnostics
+          path: test-results/
+          if-no-files-found: ignore

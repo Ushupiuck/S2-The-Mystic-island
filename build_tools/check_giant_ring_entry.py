@@ -13,10 +13,11 @@ def main():
     for name in ('rom', 'listing', 'core', 'output'):
         p.add_argument('--' + name, type=Path, required=True)
     p.add_argument('--pal', action='store_true')
+    p.add_argument('--system-directory', type=Path)
     p.add_argument('--player', type=int, choices=(0, 2), default=0)
     p.add_argument('--probe', action='store_true')
     args = p.parse_args()
-    g = Genesis(args.core, args.rom, args.listing, args.output, args.pal)
+    g = Genesis(args.core, args.rom, args.listing, args.output, args.pal, system_directory=args.system_directory)
     boot_level(g, item=0, player=args.player)
     g.put('v_player2', 'code', 0)
     baseline = g.save()
@@ -81,10 +82,10 @@ def main():
                 for step in range(3000):
                     g.run()
                     assert not g.read('v_errortype'), ('exception during stage route', step)
-                    if (g.read('v_gamemode', 2) & 0x7FFF == g.s['BonusStage'] and
-                            g.read('v_vbla_routine', 2) == g.s['Vint_S1SS']):
-                        g.run(120)
-                        assert not g.read('v_errortype')
+                    if (g.read('v_gamemode', 2) & 0x7FFF == g.s['BlueSpheres'] and
+                            g.read('v_vbla_routine', 2) == g.s['Vint_BlueSpheres']):
+                        from check_blue_spheres_game import await_playable
+                        await_playable(g, 14)
                         row['results_to_special_stage'] = True
                         row['stage_route_frames'] = step + 1
                         g.video.save(args.output / 'special-stage.png')
