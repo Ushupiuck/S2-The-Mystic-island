@@ -40,8 +40,15 @@ BlueSpheres_Run:
 		jsr	(ClearScreen).l
 		jsr	(Debug_ClearVRAM).l
 		enable_ints
-		lea	(BlueSpheres_PLC).l,a1
-		jsr	(QuickPLC).l
+		lea	(BlueSpheres_PLC).l,a6
+		jsr	(QuickKosPLC).l
+		move.w	#Vint_CtrlDMA,(v_vbla_routine).w
+.loadArt:
+		jsr	(Process_Kos_Queue).l
+		jsr	(Process_Kos_Module_Queue).l
+		jsr	(WaitForVint).l
+		tst.l	(Kos_module_queue).w
+		bne.s	.loadArt
 		jsr	(MCD_RequireProgramRAM).l
 		lea	(BSph_State).l,a6
 		movea.l	a6,a1
@@ -1996,54 +2003,54 @@ BlueSpheres_PaletteIndex:
 		dc.l BlueSpheres_Pal15
 BlueSpheres_PLC:
 		dc.w 9-1
-		dc.l BlueSpheres_NemLayout
+		dc.l BlueSpheres_KosMLayout
 		dc.w ArtTile_BSph_Layout*tile_size
-		dc.l BlueSpheres_NemIntro
+		dc.l BlueSpheres_KosMIntro
 		dc.w ArtTile_BSph_Intro*tile_size
-		dc.l BlueSpheres_NemIcons
+		dc.l BlueSpheres_KosMIcons
 		dc.w ArtTile_BSph_Icons*tile_size
-		dc.l BlueSpheres_NemBG
+		dc.l BlueSpheres_KosMBG
 		dc.w ArtTile_BSph_BG*tile_size
-		dc.l BlueSpheres_NemRing
+		dc.l BlueSpheres_KosMRing
 		dc.w ArtTile_BSph_Ring*tile_size
-		dc.l BlueSpheres_NemSphere
+		dc.l BlueSpheres_KosMSphere
 		dc.w ArtTile_BSph_Sphere*tile_size
-		dc.l BlueSpheres_NemArrow
+		dc.l BlueSpheres_KosMArrow
 		dc.w ArtTile_BSph_Arrow*tile_size
-		dc.l BlueSpheres_NemDigits
+		dc.l BlueSpheres_KosMDigits
 		dc.w ArtTile_BSph_Digits*tile_size
-		dc.l BlueSpheres_NemShadow
+		dc.l BlueSpheres_KosMShadow
 		dc.w ArtTile_BSph_Shadow*tile_size
 
 		include "_inc/Blue Spheres Results.asm"
 		include "_inc/Blue Spheres Renderer.asm"
 		include "_inc/Blue Spheres.asm"
-BlueSpheres_NemLayout:
-		binclude "art/Bonus & Special Stage/Blue Spheres/Layout.nem"
+BlueSpheres_KosMLayout:
+		binclude "art/Bonus & Special Stage/Blue Spheres/Layout.kospm"
 		even
-BlueSpheres_NemIntro:
-		binclude "art/Bonus & Special Stage/Blue Spheres/Get Blue Spheres.nem"
+BlueSpheres_KosMIntro:
+		binclude "art/Bonus & Special Stage/Blue Spheres/Get Blue Spheres.kospm"
 		even
-BlueSpheres_NemIcons:
-		binclude "art/Bonus & Special Stage/Blue Spheres/Icons.nem"
+BlueSpheres_KosMIcons:
+		binclude "art/Bonus & Special Stage/Blue Spheres/Icons.kospm"
 		even
-BlueSpheres_NemBG:
-		binclude "art/Bonus & Special Stage/Blue Spheres/BG.nem"
+BlueSpheres_KosMBG:
+		binclude "art/Bonus & Special Stage/Blue Spheres/BG.kospm"
 		even
-BlueSpheres_NemRing:
-		binclude "art/Bonus & Special Stage/Blue Spheres/Ring.nem"
+BlueSpheres_KosMRing:
+		binclude "art/Bonus & Special Stage/Blue Spheres/Ring.kospm"
 		even
-BlueSpheres_NemSphere:
-		binclude "art/Bonus & Special Stage/Blue Spheres/Sphere.nem"
+BlueSpheres_KosMSphere:
+		binclude "art/Bonus & Special Stage/Blue Spheres/Sphere.kospm"
 		even
-BlueSpheres_NemArrow:
-		binclude "art/Bonus & Special Stage/Blue Spheres/Get Blue Spheres Arrow.nem"
+BlueSpheres_KosMArrow:
+		binclude "art/Bonus & Special Stage/Blue Spheres/Get Blue Spheres Arrow.kospm"
 		even
-BlueSpheres_NemDigits:
-		binclude "art/Bonus & Special Stage/Blue Spheres/Digits.nem"
+BlueSpheres_KosMDigits:
+		binclude "art/Bonus & Special Stage/Blue Spheres/Digits.kospm"
 		even
-BlueSpheres_NemShadow:
-		binclude "art/Bonus & Special Stage/Blue Spheres/Shadow.nem"
+BlueSpheres_KosMShadow:
+		binclude "art/Bonus & Special Stage/Blue Spheres/Shadow.kospm"
 		even
 BlueSpheres_BgMap:
 		binclude "tilemaps/Blue Spheres/BG.eni"

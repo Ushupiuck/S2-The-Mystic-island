@@ -440,3 +440,8 @@ and re-encoded with the local padding-free Kosinski+M format. The existing
 shared, not duplicated. Sonic is the standalone presentation character;
 Tails-only and future Knuckles-specific result poses need a separate
 character/palette extension. Full emulator verification is outstanding.
+
+Blue Spheres scene graphics and its standalone logo/text are moduled Kosinski+
+archives, loaded through the shared $1000-byte module queue and drained with
+DMA-only VBlank before rendering. The original Nemesis sources are retained
+for comparison. Bulk asset loading uses the ordinary bounded CD mailbox wait.

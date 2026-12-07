@@ -158,23 +158,6 @@ MCD_Command:
 		rts
 
 ; Also used during the initial boot, before MCD_status becomes ready.
-; Bulk decompression can legitimately exceed one mailbox polling window.
-; Keep the ordinary polling cadence and error handling, but allow additional
-; bounded windows only for a decode that has not acknowledged yet.
-; d2 = request token; d4 = private retry counter (decode caller saves it).
-MCD_WaitDecodeReply:
-		moveq	#MCD_DecodeWaitBatches-1,d4
-.poll:
-		move.w	#MCD_WaitLimit,d3
-		bsr.s	MCD_WaitReply
-		bcc.s	.return
-		cmp.w	(MCD_SubAck).l,d2
-		beq.s	MCD_WaitReply.acknowledged ; inspect flags even if ack arrived at the timeout
-		dbf	d4,.poll
-		ori	#1,ccr
-.return:
-		rts
-
 MCD_WaitReply:
 		cmp.w	(MCD_SubAck).l,d2
 		beq.s	.acknowledged
