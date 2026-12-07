@@ -30,13 +30,10 @@ BlueSpheres_ResultsRun:
 		jsr	(Debug_ClearVRAM).l
 		fillVRAM	0,0,tile_size	; blank tile even with VRAM CLEAR OFF
 		enable_ints
-		lea	(BlueSpheres_ResultPLC).l,a1
-		jsr	(QuickPLC).l
-		lea	(BlueSpheres_ResultNormalArt).l,a1
-		move.w	#ArtTile_BSResult_Misc*tile_size,d2
-		jsr	(Queue_Kos_Module).l
+		lea	(BlueSpheres_ResultPLC).l,a6
+		jsr	(QuickKosPLC).l
 .loadText:
-		move.w	#Do_ControllerPal,(v_vbla_routine).w
+		move.w	#Vint_CtrlDMA,(v_vbla_routine).w
 		jsr	(Process_Kos_Queue).l
 		jsr	(Process_Kos_Module_Queue).l
 		jsr	(WaitForVint).l
@@ -412,18 +409,20 @@ BlueSpheres_ResultPoseDPLC:
 .B3:	dc.w 3,$2011,$702A,$501C
 
 BlueSpheres_ResultPLC:
-		dc.w 3-1
+		dc.w 4-1
+		dc.l Kospm_ResultEm
+		dc.w ArtTile_SS_Results_Emeralds*tile_size
 		dc.l BlueSpheres_ResultLogoArt
 		dc.w ArtTile_BSResult_BG*tile_size
 		dc.l BlueSpheres_ResultLargeArt
 		dc.w ArtTile_BSResult_Title*tile_size
-		dc.l Nem_ResultEm
-		dc.w ArtTile_SS_Results_Emeralds*tile_size
+		dc.l BlueSpheres_ResultNormalArt
+		dc.w ArtTile_BSResult_Misc*tile_size
 BlueSpheres_ResultLogoArt:
-		binclude "art/Bonus & Special Stage/Blue Spheres/Results/Logo.nem"
+		binclude "art/Bonus & Special Stage/Blue Spheres/Results/Logo.kospm"
 		even
 BlueSpheres_ResultLargeArt:
-		binclude "art/Bonus & Special Stage/Blue Spheres/Results/Large Text.nem"
+		binclude "art/Bonus & Special Stage/Blue Spheres/Results/Large Text.kospm"
 		even
 BlueSpheres_ResultNormalArt:
 		binclude "art/Bonus & Special Stage/Blue Spheres/Results/Normal Text.kospm"

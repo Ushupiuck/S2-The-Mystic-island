@@ -11648,7 +11648,7 @@ Nem_SSEmStars:		binclude	"art/Bonus & Special Stage/Bonus Stage Emerald Twinkle.
 			even
 Nem_Warp:		binclude	"art/Bonus & Special Stage/Bonus Stage Flash.nem" ; bonus stage entry flash (Leftover from Sonic 1 beta; TO BE RESTORED)
 			even
-Nem_ResultEm:		binclude	"art/nemesis/Results emeralds.nem" ; chaos emeralds on special stage results screen
+Kospm_ResultEm:		binclude	"art/moduled kosinski/Results emeralds.kospm" ; chaos emeralds on special stage results screen
 			even
 ; ---------------------------------------------------------------------------
 ; Compressed graphics - primary patterns and block mappings
