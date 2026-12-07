@@ -391,7 +391,7 @@ def vram_loads(a):
 			boot_level(g, zone=g.s['id_EHZ'], act=1)
 			g.write('f_vramclear', enabled)
 			# This interval is unused by EHZ1 and by the rotating stage.
-			base = g.s['ArtTile_EHZ_Common_End']*32
+			base = (g.s['ArtTile_EHZ2_BGWaterfall']+g.s['ArtTile_EHZ2_BGWaterfall_Count'])*32
 			pattern = bytes((i*37+19) & 255 for i in range(64))
 			def seed():
 				for i, value in enumerate(pattern):
@@ -433,7 +433,8 @@ def vram_loads(a):
 					break
 			else:
 				raise AssertionError('Rotating-stage entry did not complete')
-			g.run(8)
+			g.run(60)
+			assert g.read('v_ssbg_display_pose',2)
 			verify('level to rotating stage')
 			g.video.save(g.output/f'rotating-stage-clear-{enabled}.png')
 		g.core.retro_reset()

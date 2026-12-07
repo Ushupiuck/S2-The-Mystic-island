@@ -2115,7 +2115,6 @@ PLCKosM_LVF4: dc.w -1
 ; ---------------------------------------------------------------------------
 ; 6
 PLCKosM_SSBackground:	plrKosMlistheader
-	plreqKosM	ArtTile_SS_Background_Clouds, Kospm_SSBgCloud		; Clouds
 	plreqKosM	ArtTile_SS_Background_Transition, Kospm_SSBgTransition	; opaque transition tiles
 	plreqKosM	ArtTile_SS_Up_Down, Kospm_SSUpDown			; UP and DOWN blocks
 	plreqKosM	ArtTile_SS_Extra_Life, Kospm_SS1UpBlock			; 1UP block

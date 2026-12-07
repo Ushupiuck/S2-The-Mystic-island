@@ -130,10 +130,10 @@ def main():
 	assert symbols['v_16x16_End'] - symbols['v_16x16'] == 0x1800
 	assert symbols['System_Stack_Start'] == symbols['Sprite_Table_end']
 	assert symbols['v_systemstack'] - symbols['System_Stack_Start'] == 0x200
-	scroll_end=symbols.get('v_ssbg_sines_end',symbols.get('v_ngfx_buffer_end'))
-	assert symbols['Error_Handler_Buffer'] == symbols['v_regbuffer'] == scroll_end
-	if 'v_ssbg_sines' in symbols:
-		assert symbols['v_ssbg_sines_end']-symbols['v_ssbg_sines']==10*4
+	backdrop_end = symbols['v_ssbg_state_end']
+	assert symbols['Error_Handler_Buffer'] == symbols['v_regbuffer'] == backdrop_end
+	assert backdrop_end-symbols['v_ssbg_state'] == 40
+	assert symbols['v_ssbg_state'] == symbols['f_switch_count']
 	assert symbols['Object_Display_Lists'] == symbols['Debug_saved_height'] + 1
 	assert not symbols['Debug_saved_mappings'] & 1
 	assert symbols['Collision_response_list'] == symbols['RAM_Start']

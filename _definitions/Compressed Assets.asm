@@ -794,9 +794,6 @@ MCD_CompressedAssets:
 	if defined(Kospm_SS1UpBlock)
 	dc.l Kospm_SS1UpBlock,Kospm_SS1UpBlock+$E0	; art/Bonus & Special Stage/Bonus Stage 1UP.kospm
 	endif
-	if defined(Kospm_SSBgCloud)
-	dc.l Kospm_SSBgCloud,Kospm_SSBgCloud+$460	; art/Bonus & Special Stage/Bonus Clouds.kospm
-	endif
 	if defined(Kospm_SSBgTransition)
 	dc.l Kospm_SSBgTransition,Kospm_SSBgTransition+$43	; art/Bonus & Special Stage/Bonus BG Transition.kospm
 	endif
@@ -1810,11 +1807,5 @@ MCD_CompressedAssets:
 	endif
 	if defined(PMap16_MTZ)
 	dc.l PMap16_MTZ,PMap16_MTZ+$B89	; mappings/16x16/MTZ.kosp
-	endif
-	if defined(SSBG_Blocks)
-	dc.l SSBG_Blocks,SSBG_Blocks+$373	; mappings/16x16/S1 Special Stage BG.kosp
-	endif
-	if defined(SSBG_Chunks)
-	dc.l SSBG_Chunks,SSBG_Chunks+$2F0	; mappings/128x128/S1 Special Stage BG.kosp
 	endif
 MCD_CompressedAssets_End:

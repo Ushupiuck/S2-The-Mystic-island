@@ -12,8 +12,9 @@ The application initializes the Gate Array and owns the sub-CPU directly.
 It calls no BIOS routines and needs no disc or MMD modules. The conventional
 `$000000-$005FFF` BIOS area is reserved; the raw subprogram and its 64 vectors
 occupy its beginning. This does not load Sega's BIOS. Stack top is `$7FFF0`, with a 16-byte bus-read guard below Word RAM;
-PCM and sub-CPU interrupts start disabled. Disc, CDDA, backup RAM and graphics
-jobs remain future work; Z80 sound remains on its existing storage.
+PCM and sub-CPU interrupts start disabled. The graphics ASIC composes the
+rotating stage's backdrop. Disc, CDDA and backup RAM remain future work.
+Z80 sound remains on its existing storage.
 
 ## CPU source boundary
 
@@ -24,7 +25,8 @@ jobs remain future work; Z80 sound remains on its existing storage.
 names, these are **main-CPU** loaders, bus/DMA helpers and mailbox callers.
 
 `mcd-main.asm` contains the **sub-CPU** vectors, `MCD_SubEntry`, command service
-and ring/terrain/object-loading/decompression executors. The MD entry point embeds it between `MCD_SubProgram` and
+and ring, terrain, object-loading, decompression and stamp-rendering executors.
+The MD entry point embeds it between `MCD_SubProgram` and
 `MCD_SubProgramEnd`, using `phase 0` to assemble its CD execution addresses.
 The existing bootstrap uploads those bytes to PRG RAM. This is one cartridge
 build, not two separately linked ROMs. Shared hardware/RAM definitions remain
@@ -336,6 +338,7 @@ its complete first request before starting the sub-CPU, avoiding warm-reset race
 | `MCD_CommandEnigma` (16) | Decode Enigma with a base-tile argument |
 | `MCD_CommandPLCInit` (17) | Install resident compressed PLC input and initialize its decoder |
 | `MCD_CommandArtFrame` (18) | Decode a bounded PLC batch without a terrain scene |
+| `MCD_CommandSSBg` (19) | Start a rotating-stage stamp pass or collect a finished image |
 | `$20-$2D` | Ground attachment and complete object/sensor operations; `$21` reads the forward packet directly |
 | `MCD_TerrainHeadroom` (`$2E`) | Clearance in the proposed shape's outward direction |
 | `MCD_TerrainFloorBatch` (`$2F`) | One to three common-height floor distances |
@@ -367,6 +370,32 @@ inside their existing CD request, without an additional transfer.
 carry. Acquire before accessing/queuing Word RAM, outside VBlank; retain it until
 `ProcessDMAQueue` consumes transfers. `MCD_ReleaseWordRAM` rejects a handoff with
 CD DMA pending and masks interrupts across the check/handoff.
+
+## Stamp rendering
+
+The rotating stage overlays the inactive terrain stream in 2M Word RAM.
+
+| MD range, inclusive | Stage use |
+| --- | --- |
+| `$601000-$601FFF` | Eight 256x256 stamp maps, each with 16x16 entries |
+| `$602000-$608FFF` | Deduplicated 16x16 stamp patterns |
+| `$609000-$6093FF` | 128 trace vectors with X, Y, dX and dY |
+| `$609400-$60B3FF` | Composited 4bpp image, arranged in columns of 8x8 tiles |
+
+`MCD_CommandSSBg` takes far map 0 or 1, checker map 2 through 7, or
+`-1` to collect. The far command also takes the source X, Y and wave phase
+in the next three words. A start command acknowledges after writing the
+trace and ASIC registers. While the hardware is busy, the next pass or
+collect command reports busy so the caller can retry after another update.
+The far pass replaces the output. The checker pass writes its nonzero pixels
+over the same image using overwrite priority.
+
+The stage collects only once the ASIC is idle and keeps Word RAM through its
+last pattern DMA. Generic Word RAM returns also wait for the ASIC and clear
+pixel-write priority before handing ownership to MD. Non-level PLC budget
+preparation checks MD ownership before reading the shared header. See the
+[rotating-stage guide](Special-stage.md#background-pipeline) for presentation,
+tilemap and palette lifetimes.
 
 ## Asset decompression and PLCs
 

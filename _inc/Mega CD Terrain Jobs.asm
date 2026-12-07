@@ -390,6 +390,10 @@ MCD_BeginTerrainJob:
 		bne.s	.level
 		; Non-level scenes still run bounded CD PLC work through the same
 		; Word-RAM frame transport, without reading uninitialized terrain.
+		tst.w	(v_plc_patternsleft).w
+		beq.s	.return
+		btst	#0,(MCD_MemoryMode+1).l	; defer PLC work while another job owns Word RAM
+		beq.s	.return
 		jsr	(MCD_PreparePLCBudget).l
 		tst.b	(MCD_PLCBudget).l
 		beq.s	.return

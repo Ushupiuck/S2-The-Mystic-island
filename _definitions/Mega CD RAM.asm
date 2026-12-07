@@ -153,6 +153,21 @@ MCD_DecompInput:	ds.b	MCD_DecompInputSize
 MCD_DecompOutput:	ds.b	MCD_DecompOutputSize
 MCD_DecompPLC:		ds.b	MCD_DecompOutputSize
 	dephase
+
+; Rotating stage only. This overlays the inactive level terrain stream.
+; The shared frame header and compressed/decoded asset banks stay separate.
+	phase	MCD_WordRAM+$1000
+MCD_SSStampMaps:	ds.b	8*MCD_StampMapBytes
+MCD_SSStampArt:		ds.b	$9000-(*-MCD_WordRAM)
+MCD_SSTrace:		ds.w	MCD_SSImageSide*4	; X, Y, dX, dY per pixel row
+MCD_SSImage:		ds.b	MCD_SSImageSide*MCD_SSImageSide/2
+MCD_SSWordEnd:
+	dephase
+MCD_SSTrace_Sub:	equ	MCD_SubWordRAM+(MCD_SSTrace-MCD_WordRAM)
+	if MCD_SSWordEnd>MCD_ObjectReply
+		fatal "Rotating-stage graphics overlap the terrain reply area."
+	endif
+
 MCD_PLCBudget_Sub:	equ	MCD_SubWordRAM+(MCD_PLCBudget-MCD_WordRAM)
 MCD_PLCTimeLimit_Sub:	equ	MCD_SubWordRAM+(MCD_PLCTimeLimit-MCD_WordRAM)
 MCD_DecompInput_Sub:	equ	MCD_SubWordRAM+(MCD_DecompInput-MCD_WordRAM)

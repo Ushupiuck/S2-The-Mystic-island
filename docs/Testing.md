@@ -818,7 +818,7 @@ non-wrapping bottom culling. `--pal` changes region; `--probe` records old failu
 | --- | --- |
 | `check_card_screens.py` | `--case normal`, `--case special`, solo `--player 1`/`2`; `--vram-clear 0`/`1` selects retention/clear before entry (default ON), with exact resident HUD/sparkle bytes checked on normal entry and results; actual glyph VRAM/rendering, heading/oval centers, CONTINUE spacing and both portrait poses |
 | `check_fast_clear.py` | Controller shoes-monitor to signpost/results/next-act path |
-| `check_special_stage_players.py` | Real menu entry, cloud/transition uploads before display enable, compact Sonic/Tails body/tail, live palette/SAT, four tail directions, Debug modes and goal exit |
+| `check_special_stage_players.py` | Real menu entry, full Plane B cycle, unchanged checker pixels over moving far art, blank Plane A, pause and in-flight goal exit, compact Sonic/Tails body/tail and four tail directions |
 | `check_seventh_emerald.py` | Native seven awards/duplicates/896 selection cases and result positions/blink; `--core` adds real pickups/results with `--player 1`/`2`, `--pickup-count 1` or `--fail` |
 | `check_special_stage_overlap.py` | Stage 1 bumper approaches, DOWN/GOAL callbacks, R/UP/DOWN held for 120 updates and rearmed by jumping away, plus controller movement against an independent half-open collision oracle |
 | `check_elemental_shields.py` | Without `--core`, assembled stage collision, 24-pixel corridors, contact ordering, Insta-Shield, magnetic reservations, renderer offsets, sprite-table limits and shield vectors for both characters at all 256 angles |
