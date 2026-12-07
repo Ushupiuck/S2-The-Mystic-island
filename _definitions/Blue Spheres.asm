@@ -73,6 +73,8 @@ BSph_EmeraldTimer:	ds.b 1
 BSph_FadeTimer:	ds.b 1
 BSph_FadeDelay:	ds.b 1
 			ds.b 1
+BSph_MessageLeft:	ds.b $34	; original message-object scratch offsets
+BSph_MessageRight:	ds.b $34
 BSph_StateSize:
 	dephase
 	!org 0			; record offsets must not advance the cartridge origin
@@ -93,7 +95,10 @@ ArtTile_BSph_BG			equ $59B
 ArtTile_BSph_Ring		equ $5A7
 ArtTile_BSph_Emerald		equ ArtTile_BSph_Ring
 ArtTile_BSph_Sphere		equ $680
-ArtTile_BSph_Arrow		equ $6F8
+ArtTile_BSph_Arrow		equ ArtTile_BSph_Intro+$199
+	if ArtTile_BSph_Arrow<>$6F8
+		fatal "Blue Spheres message arrow art must match original mapping offsets."
+	endif
 ArtTile_BSph_Digits		equ $781
 ArtTile_BSph_Shadow		equ $7A0
 ArtTile_BSph_TailsTail		equ $7B0

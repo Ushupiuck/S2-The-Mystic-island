@@ -5,7 +5,7 @@ This is a CPU fixture, not an emulator/VDP timing test.
 from pathlib import Path
 import random
 import struct
-from native_test_core import Native, UC_M68K_REG_A6, UC_M68K_REG_D0, UC_M68K_REG_D1, UC_M68K_REG_A0, UC_HOOK_MEM_WRITE
+from native_test_core import Native, UC_M68K_REG_A6, UC_M68K_REG_D0, UC_M68K_REG_D1, UC_M68K_REG_A0, UC_M68K_REG_D7, UC_HOOK_MEM_WRITE
 
 n = Native()
 s = n.s
@@ -164,6 +164,70 @@ set_cell(8,3)
 call('ClearStep')
 assert get('Outcome',1)==4 and get('ExitTimer')==60
 
+# Original two-part GET BLUE SPHERES / PERFECT object state machine.
+# Each update advances both independent records once, rendering alone never does.
+reset(bytearray(1024))
+put('RingsLeft',1)
+call('InitMessages')
+def msg(side, offset, size=2):
+	return int.from_bytes(n.cpu.mem_read(base+s['BSph_Message'+side]+offset,size),'big')
+def check_message(offset, frames, visible, timer=None):
+	for side, sign, frame in (('Left',-1,frames[0]),('Right',1,frames[1])):
+		assert msg(side,0x30)==offset,(side,'offset')
+		assert msg(side,0x24)==0x120+sign*offset,(side,'x')
+		assert msg(side,0x22,1)==frame,(side,'mapping')
+		assert msg(side,0x28,1)==(255 if visible else 0),(side,'visible')
+		if timer is not None:
+			assert msg(side,0x32)==timer,(side,'timer')
+check_message(0,(0,1),True,179)
+for _ in range(179):
+	call('UpdateMessages')
+check_message(0,(0,1),True,0)
+assert get('Started',1)==0
+for step in range(1,13):
+	call('UpdateMessages')
+	check_message(step*16,(0,1),True)
+	assert get('Started',1)==0
+call('UpdateMessages')
+check_message(192,(2,3),True)
+assert get('Started',1)==get('Advancing',1)==1
+call('UpdateMessages')
+check_message(192,(2,3),False)
+# No periodic respawn when the 16-bit stage clock wraps.
+put('Tick',0)
+call('UpdateMessages')
+check_message(192,(2,3),False)
+put('RingsLeft',0)
+for step in range(11,-1,-1):
+	call('UpdateMessages')
+	check_message(step*16,(2,3),True)
+check_message(0,(2,3),True,180)
+# Verify the exact original sprite pieces, including both arrow tiles and H-flip.
+msg_sat=s['Sprite_Table'] & 0xFFFFFF
+before=bytes(n.cpu.mem_read(base+s['BSph_MessageLeft'],0x68))
+n.act('BlueSpheres_DrawMessages',regs={UC_M68K_REG_A6:msg_sat,UC_M68K_REG_D7:79})
+assert n.cpu.reg_read(UC_M68K_REG_A6)&0xFFFFFF==msg_sat+4*8
+tiles=[int.from_bytes(n.cpu.mem_read(msg_sat+i*8+4,2),'big') for i in range(4)]
+assert tiles==[0xC6F8,0xC57B,0xC583,0xCEF8],tiles
+assert bytes(n.cpu.mem_read(base+s['BSph_MessageLeft'],0x68))==before
+for _ in range(180):
+	call('UpdateMessages')
+check_message(0,(2,3),True,0)
+for step in range(1,13):
+	call('UpdateMessages')
+	check_message(step*16,(2,3),True)
+call('UpdateMessages')
+check_message(192,(2,3),True)
+# Already moving backwards/forwards: the intro must not overwrite movement.
+reset(bytearray(1024))
+put('RingsLeft',1)
+put('Velocity',0xF000)
+call('InitMessages')
+for _ in range(192):
+	call('UpdateMessages')
+assert get('Started',1)==get('Advancing',1)==0
+assert get('Velocity')==0xF000
+
 # Check the actual VDP DMA command words emitted by the shared uploader.
 # Native fixture captures writes, not hardware DMA timing.
 commands=[]
@@ -198,4 +262,4 @@ for i in (0,7):
 			end=n.cpu.reg_read(UC_M68K_REG_A6)&0xFFFFFF
 			assert sat<=end<=sat+80*8 and (end-sat)%8==0
 
-print(f'Blue Spheres: 14 fixed boards, {len(levels)} generated boards, contact animation, loop conversion, actor projection, clear sequence, three DMA spans and 512 perspective frames passed.')
+print(f'Blue Spheres: 14 fixed boards, {len(levels)} generated boards, contact animation, loop conversion, actor projection, clear sequence, intro/PERFECT message objects, three DMA spans and 512 perspective frames passed.')

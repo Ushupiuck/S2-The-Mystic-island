@@ -124,6 +124,7 @@ BlueSpheres_Run:
 		st	(BSph_State+BSph_Fade).l
 		enable_ints
 		bsr.w	BlueSpheres_InitActors
+		bsr.w	BlueSpheres_InitMessages
 		bsr.w	BlueSpheres_Render
 		move.w	#Vint_BlueSpheres,(v_vbla_routine).w
 		jsr	(WaitForVint).l
@@ -242,11 +243,6 @@ BlueSpheres_LoadPalette:
 		rts
 
 BlueSpheres_Step:
-		cmpi.w	#192,(BSph_State+BSph_Tick).l
-		bne.w	.introDone
-		move.b	#1,(BSph_State+BSph_Started).l
-		move.b	#1,(BSph_State+BSph_Advancing).l
-.introDone:
 		tst.w	(BSph_State+BSph_RateTimer).l
 		beq.w	.jump
 		subq.w	#1,(BSph_State+BSph_RateTimer).l
@@ -272,6 +268,7 @@ BlueSpheres_Step:
 		bsr.w	BlueSpheres_AnimatePrimary
 		bsr.w	BlueSpheres_Jump
 		bsr.w	BlueSpheres_UpdateActors
+		bsr.w	BlueSpheres_UpdateMessages
 		bsr.w	BlueSpheres_AnimateRings
 		bsr.w	BlueSpheres_ProcessContacts
 		tst.b	(BSph_State+BSph_Outcome).l
@@ -997,8 +994,122 @@ BlueSpheres_Render:
 .return:
 		rts
 
-; HUD sprites have priority over the player and spheres. Original intro
-; parts slide outward after three seconds, then ordinary gameplay takes over.
+; The original two message objects (S3&K Obj_SStage_8E40).
+; Private scene slots replace AllocateObjectAfterCurrent_SpecialStage.
+; Draw_Sprite marks the object for the later SAT pass instead of drawing here.
+; Timing, independent object states and all four original mappings are retained.
+BlueSpheres_InitMessages:
+		lea	(BSph_State+BSph_MessageLeft).l,a0
+		move.l	#BlueSpheres_MessageInit,(a0)
+		lea	(BSph_State+BSph_MessageRight).l,a0
+		move.l	#BlueSpheres_MessageInit,(a0)
+		bset	#0,$23(a0)
+		move.b	#1,$22(a0)
+		; The original entry processes its objects once before the first fade.
+BlueSpheres_UpdateMessages:
+		lea	(BSph_State+BSph_MessageLeft).l,a0
+		clr.b	$28(a0)
+		movea.l	(a0),a1
+		jsr	(a1)
+		lea	(BSph_State+BSph_MessageRight).l,a0
+		clr.b	$28(a0)
+		movea.l	(a0),a1
+		jmp	(a1)
+
+BSphMsg_MarkVisible:
+		st	$28(a0)
+		rts
+
+BlueSpheres_MessageInit:
+		move.w	#$120,$24(a0)
+		move.w	#$E8,$26(a0)
+		move.w	#3*60,$32(a0)
+		move.l	#BSphMsg_HoldIntro,(a0)
+
+BSphMsg_HoldIntro:
+		tst.w	$32(a0)
+		beq.w	BSphMsg_SlideIntro
+		subq.w	#1,$32(a0)
+		bra.w	BSphMsg_MarkVisible
+; ---------------------------------------------------------------------------
+
+BSphMsg_SlideIntro:
+		cmpi.w	#$C0,$30(a0)
+		blo.w	BSphMsg_loc_8ECA
+		move.l	#BSphMsg_WaitPerfect,(a0)
+		addq.b	#2,$22(a0)
+		tst.w	(BSph_State+BSph_Velocity).l
+		bne.w	BSphMsg_loc_8ED0
+		move.b	#1,(BSph_State+BSph_Advancing).l
+		move.b	#1,(BSph_State+BSph_Started).l
+		bra.w	BSphMsg_loc_8ED0
+; ---------------------------------------------------------------------------
+
+BSphMsg_loc_8ECA:
+		addi.w	#$10,$30(a0)
+
+BSphMsg_loc_8ED0:
+		move.w	$30(a0),d0
+		btst	#0,$23(a0)
+		bne.w	BSphMsg_loc_8EDE
+		neg.w	d0
+
+BSphMsg_loc_8EDE:
+		addi.w	#$120,d0
+		move.w	d0,$24(a0)
+		bra.w	BSphMsg_MarkVisible
+; ---------------------------------------------------------------------------
+
+BSphMsg_WaitPerfect:
+		tst.w	(BSph_State+BSph_RingsLeft).l
+		beq.w	BSphMsg_SlidePerfectIn
+		rts
+; ---------------------------------------------------------------------------
+
+BSphMsg_SlidePerfectIn:
+		subi.w	#$10,$30(a0)
+		bne.w	BSphMsg_loc_8F08
+		move.l	#BSphMsg_HoldPerfect,(a0)
+		move.w	#180,$32(a0)
+
+BSphMsg_loc_8F08:
+		move.w	$30(a0),d0
+		btst	#0,$23(a0)
+		bne.w	BSphMsg_loc_8F16
+		neg.w	d0
+
+BSphMsg_loc_8F16:
+		addi.w	#$120,d0
+		move.w	d0,$24(a0)
+		bra.w	BSphMsg_MarkVisible
+; ---------------------------------------------------------------------------
+
+BSphMsg_HoldPerfect:
+		tst.w	$32(a0)
+		beq.w	BSphMsg_SlidePerfectOut
+		subq.w	#1,$32(a0)
+		bra.w	BSphMsg_MarkVisible
+; ---------------------------------------------------------------------------
+
+BSphMsg_SlidePerfectOut:
+		cmpi.w	#$C0,$30(a0)
+		bhs.w	BSphMsg_loc_8F42
+		addi.w	#$10,$30(a0)
+
+BSphMsg_loc_8F42:
+		move.w	$30(a0),d0
+		btst	#0,$23(a0)
+		bne.w	BSphMsg_loc_8F50
+		neg.w	d0
+
+BSphMsg_loc_8F50:
+		addi.w	#$120,d0
+		move.w	d0,$24(a0)
+		bra.w	BSphMsg_MarkVisible
+; ---------------------------------------------------------------------------
+
+; Original HUD icons, followed by the two message objects. Rendering never
+; advances their state (including during fade-in or pause).
 BlueSpheres_DrawHUDIcons:
 		moveq	#0,d0
 		lea	(Map_SSIcons_).l,a3
@@ -1006,28 +1117,20 @@ BlueSpheres_DrawHUDIcons:
 		move.w	#$120,d2
 		move.w	#$94,d3
 		bsr.w	BlueSpheres_DrawMapping
-		move.w	(BSph_State+BSph_Tick).l,d4
-		cmpi.w	#192,d4
-		bhs.w	.return
-		subi.w	#180,d4
-		bpl.w	.slide
-		moveq	#0,d4
-.slide:
-		lsl.w	#4,d4
+BlueSpheres_DrawMessages:
+		lea	(BSph_State+BSph_MessageLeft).l,a0
+		bsr.w	BlueSpheres_DrawMessage
+		lea	(BSph_State+BSph_MessageRight).l,a0
+BlueSpheres_DrawMessage:
+		tst.b	$28(a0)
+		beq.w	.return
 		moveq	#0,d0
+		move.b	$22(a0),d0
 		lea	(Map_GetBlueSpheres_).l,a3
 		move.w	#make_art_tile(ArtTile_BSph_Intro,1,1),d6
-		move.w	#$120,d2
-		sub.w	d4,d2
-		move.w	#$E8,d3
-		bsr.w	BlueSpheres_DrawMapping
-		moveq	#1,d0
-		lea	(Map_GetBlueSpheres_).l,a3
-		move.w	#make_art_tile(ArtTile_BSph_Intro,1,1),d6
-		move.w	#$120,d2
-		add.w	d4,d2
-		move.w	#$E8,d3
-		bsr.w	BlueSpheres_DrawMapping
+		move.w	$24(a0),d2
+		move.w	$26(a0),d3
+		bra.w	BlueSpheres_DrawMapping
 .return:
 		rts
 

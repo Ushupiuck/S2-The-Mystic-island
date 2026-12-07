@@ -60,14 +60,17 @@ and hand the projected coordinates and mapping frame to the local SAT/DPLC
 bridge. The scene's background scrolling and HUD number arithmetic already
 match the original. Engine-boundary differences include CD decompression,
 word sound IDs, shared scroll upload, normal level return and emerald
-ownership. The original Perfect and All Spheres jingles and standalone
-Blue Spheres results/progression presentation still need porting. The
-intro message is still a simplified version, and full emulator validation
-remains necessary. No ordinary level palette remapping is applied.
+ownership. The original two-part GET BLUE SPHERES / PERFECT message object
+retains its independent state pointers, 180-frame waits, 16-pixel movement
+and all four original mappings (including the arrows). Fixed private slots
+replace the upstream allocator; the scene's SAT pass replaces Draw_Sprite.
+The original Perfect and All Spheres jingles and standalone Blue Spheres
+results/progression presentation still need porting. Full emulator
+validation remains necessary. No ordinary level palette remapping is applied.
 
 `build_tools/check_blue_spheres.py` exercises assembled board generation,
-original contact timing, projection, companion jumps, emerald clear timing
-and DMA register output. It is a native 68000 fixture, not a VDP or Mega-CD
+original contact timing, projection, companion jumps, emerald clear timing,
+intro/PERFECT message timing and arrow mappings, and DMA register output. It is a native 68000 fixture, not a VDP or Mega-CD
 bus-timing test.
 
 ## Background pipeline
