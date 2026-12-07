@@ -143,7 +143,10 @@ def main():
 			assert symbols['BossFace_ArtReady'] == symbols['Music_RAM_End']
 			assert symbols['TimeWarp_Target'] == symbols['BossFace_RAM_End']
 			free_start = symbols['TimeWarp_RingFlags_End']
-			if symbols.get('Art_TwinWalker') == free_start:  # older builds decode the art here
+			if 'Starpost_BonusState_End' in symbols:
+				assert symbols['Starpost_BonusActive'] == free_start
+				free_start = symbols['Starpost_BonusState_End']
+			elif symbols.get('Art_TwinWalker') == free_start:  # older builds decode the art here
 				free_start = symbols['Art_TwinWalker_End']
 			assert symbols['Free_RAM_Start'] == free_start
 		else:

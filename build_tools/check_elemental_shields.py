@@ -20,7 +20,7 @@ KINDS = ((1, 'Shield', 'Monitor_Shield', 0, 1),
 def native(a):
 	from native_test_core import (Native, UC_M68K_REG_A0, UC_M68K_REG_A1,
 		UC_M68K_REG_A2, UC_M68K_REG_D0, UC_M68K_REG_D2, UC_M68K_REG_D3,
-		UC_M68K_REG_D6, UC_M68K_REG_D7, UC_M68K_REG_SR)
+		UC_M68K_REG_D5, UC_M68K_REG_D6, UC_M68K_REG_D7)
 	m=Native(a.rom,a.listing);s=m.s;rom=a.rom.read_bytes()
 	root=s['v_lvlobjspace'];d7=0x13572468
 	def reset():
@@ -283,6 +283,8 @@ def native(a):
 	m.put('v_player','obStatusSecondary',1);m.act('S1SS_MagneticRing',body)
 	assert m.cpu.mem_read(cell,1)==bytes([s['S1SS_RingItem']]) and not m.get(body,'code')
 	# Projection never overwrites the logical position or aliases a cell pointer.
+	# Restore the projection origin after moving the player into the ring cell.
+	m.put('v_player','obX',60*24-20,2);m.put('v_player','obY',60*24-68,2)
 	projection=0
 	for angle in range(256):
 		m.write('v_ssangle',angle<<8,2)
@@ -402,6 +404,8 @@ def native(a):
 	assert len(rows)==2*len(cols)
 	assert all(cols[n]==n//24 and int.from_bytes(rows[2*n:2*n+2],'big')==(n//24)*128
 		for n in range(len(cols)))
+	assert rom[s['BS_ColLUT']:s['BS_ColLUT_End']]==bytes(
+		n//s['S1SS_CellSize'] for n in range(s['S1SS_LayoutStride']*s['S1SS_CellSize']))
 	reset();m.write('v_gamemode',s['BonusStage'],2)
 	stage_div_boundaries=0
 	for cell_index in range(32,95):
@@ -444,7 +448,8 @@ def native(a):
 			for frac in (0,0x8000):
 				x=((60*24-20+dx)<<16)|frac;y=((60*24-68+dy)<<16)|frac
 				m.act('SSS_FindWall','v_player',{UC_M68K_REG_D3:x,UC_M68K_REG_D2:y,UC_M68K_REG_D7:d7})
-				hit=not bool(m.cpu.reg_read(UC_M68K_REG_SR)&4)
+				# Use the documented result register across Unicorn translation blocks.
+				hit=m.cpu.reg_read(UC_M68K_REG_D5)==0xFFFFFFFF
 				assert hit==(-((12+r)<<16)<(dx<<16)+frac<((12+r)<<16) and
 					-((12+r)<<16)<(dy<<16)+frac<((12+r)<<16)),(dx,dy,frac,hit)
 				assert m.cpu.reg_read(UC_M68K_REG_D7)==d7

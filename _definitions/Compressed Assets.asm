@@ -9,7 +9,7 @@ MCD_CompressedAssets:
 	dc.l BKosp_EHZ,BKosp_EHZ+$2E43	; art/kosinski/level/8x8 - EHZ.kosp
 	endif
 	if defined(BKosp_GHZ)
-	dc.l BKosp_GHZ,BKosp_GHZ+$22F8	; art/kosinski/level/8x8 - GHZ.kosp
+	dc.l BKosp_GHZ,BKosp_GHZ+$24AE	; art/kosinski/level/8x8 - GHZ.kosp
 	endif
 	if defined(BKosp_HPZ)
 	dc.l BKosp_HPZ,BKosp_HPZ+$28A8	; art/kosinski/level/8x8 - HPZ.kosp
@@ -222,7 +222,7 @@ MCD_CompressedAssets:
 	dc.l BMap128_EHZ,BMap128_EHZ+$2D4C	; mappings/128x128/EHZ.kosp
 	endif
 	if defined(BMap128_GHZ)
-	dc.l BMap128_GHZ,BMap128_GHZ+$2284	; mappings/128x128/GHZ.kosp
+	dc.l BMap128_GHZ,BMap128_GHZ+$2186	; mappings/128x128/GHZ.kosp
 	endif
 	if defined(BMap128_HPZ)
 	dc.l BMap128_HPZ,BMap128_HPZ+$1C1E	; mappings/128x128/HPZ.kosp
@@ -294,7 +294,7 @@ MCD_CompressedAssets:
 	dc.l GKosp_EHZ,GKosp_EHZ+$2E43	; art/kosinski/level/8x8 - EHZ.kosp
 	endif
 	if defined(GKosp_GHZ)
-	dc.l GKosp_GHZ,GKosp_GHZ+$22F8	; art/kosinski/level/8x8 - GHZ.kosp
+	dc.l GKosp_GHZ,GKosp_GHZ+$24AE	; art/kosinski/level/8x8 - GHZ.kosp
 	endif
 	if defined(GKosp_HPZ)
 	dc.l GKosp_HPZ,GKosp_HPZ+$28A8	; art/kosinski/level/8x8 - HPZ.kosp
@@ -507,7 +507,7 @@ MCD_CompressedAssets:
 	dc.l GMap128_EHZ,GMap128_EHZ+$2D4C	; mappings/128x128/EHZ.kosp
 	endif
 	if defined(GMap128_GHZ)
-	dc.l GMap128_GHZ,GMap128_GHZ+$2284	; mappings/128x128/GHZ.kosp
+	dc.l GMap128_GHZ,GMap128_GHZ+$2186	; mappings/128x128/GHZ.kosp
 	endif
 	if defined(GMap128_HPZ)
 	dc.l GMap128_HPZ,GMap128_HPZ+$1C1E	; mappings/128x128/HPZ.kosp
@@ -558,7 +558,7 @@ MCD_CompressedAssets:
 	dc.l Kosp_EHZ2,Kosp_EHZ2+$322D	; art/kosinski/level/8x8 - EHZ2.kosp
 	endif
 	if defined(Kosp_GHZ)
-	dc.l Kosp_GHZ,Kosp_GHZ+$22F8	; art/kosinski/level/8x8 - GHZ.kosp
+	dc.l Kosp_GHZ,Kosp_GHZ+$24AE	; art/kosinski/level/8x8 - GHZ.kosp
 	endif
 	if defined(Kosp_HPZ)
 	dc.l Kosp_HPZ,Kosp_HPZ+$28A8	; art/kosinski/level/8x8 - HPZ.kosp
@@ -849,16 +849,16 @@ MCD_CompressedAssets:
 	dc.l Level_EHZ4,Level_EHZ4+$32C	; level/layout/EHZ_4.kosp
 	endif
 	if defined(Level_GHZ1)
-	dc.l Level_GHZ1,Level_GHZ1+$301	; level/layout/GHZ_1.kosp
+	dc.l Level_GHZ1,Level_GHZ1+$2EA	; level/layout/GHZ_1.kosp
 	endif
 	if defined(Level_GHZ2)
-	dc.l Level_GHZ2,Level_GHZ2+$306	; level/layout/GHZ_2.kosp
+	dc.l Level_GHZ2,Level_GHZ2+$302	; level/layout/GHZ_2.kosp
 	endif
 	if defined(Level_GHZ3)
-	dc.l Level_GHZ3,Level_GHZ3+$381	; level/layout/GHZ_3.kosp
+	dc.l Level_GHZ3,Level_GHZ3+$36A	; level/layout/GHZ_3.kosp
 	endif
 	if defined(Level_GHZ4)
-	dc.l Level_GHZ4,Level_GHZ4+$377	; level/layout/GHZ_4.kosp
+	dc.l Level_GHZ4,Level_GHZ4+$35E	; level/layout/GHZ_4.kosp
 	endif
 	if defined(Level_HPZ1)
 	dc.l Level_HPZ1,Level_HPZ1+$44D	; level/layout/HPZ_1.kosp
@@ -1029,7 +1029,7 @@ MCD_CompressedAssets:
 	dc.l Map128_EHZ2,Map128_EHZ2+$314F	; mappings/128x128/EHZ2.kosp
 	endif
 	if defined(Map128_GHZ)
-	dc.l Map128_GHZ,Map128_GHZ+$2284	; mappings/128x128/GHZ.kosp
+	dc.l Map128_GHZ,Map128_GHZ+$2186	; mappings/128x128/GHZ.kosp
 	endif
 	if defined(Map128_HPZ)
 	dc.l Map128_HPZ,Map128_HPZ+$1C1E	; mappings/128x128/HPZ.kosp
@@ -1523,12 +1523,6 @@ MCD_CompressedAssets:
 	if defined(Nem_SpecialStageBumper)
 	dc.l Nem_SpecialStageBumper,Nem_SpecialStageBumper+$207	; art/nemesis/Special stage bumper.nem
 	endif
-	if defined(Nem_SpecialStageRings)
-	dc.l Nem_SpecialStageRings,Nem_SpecialStageRings+$1E8	; art/nemesis/Special stage rings.nem
-	endif
-	if defined(Nem_SpecialStageSparkles)
-	dc.l Nem_SpecialStageSparkles,Nem_SpecialStageSparkles+$41	; art/nemesis/Special stage sparkles.nem
-	endif
 	if defined(Nem_Springs)
 	dc.l Nem_Springs,Nem_Springs+$368	; art/nemesis/Springs.nem
 	endif
@@ -1569,7 +1563,7 @@ MCD_CompressedAssets:
 	dc.l PKosp_EHZ,PKosp_EHZ+$2E43	; art/kosinski/level/8x8 - EHZ.kosp
 	endif
 	if defined(PKosp_GHZ)
-	dc.l PKosp_GHZ,PKosp_GHZ+$22F8	; art/kosinski/level/8x8 - GHZ.kosp
+	dc.l PKosp_GHZ,PKosp_GHZ+$24AE	; art/kosinski/level/8x8 - GHZ.kosp
 	endif
 	if defined(PKosp_HPZ)
 	dc.l PKosp_HPZ,PKosp_HPZ+$28A8	; art/kosinski/level/8x8 - HPZ.kosp
@@ -1782,7 +1776,7 @@ MCD_CompressedAssets:
 	dc.l PMap128_EHZ,PMap128_EHZ+$2D4C	; mappings/128x128/EHZ.kosp
 	endif
 	if defined(PMap128_GHZ)
-	dc.l PMap128_GHZ,PMap128_GHZ+$2284	; mappings/128x128/GHZ.kosp
+	dc.l PMap128_GHZ,PMap128_GHZ+$2186	; mappings/128x128/GHZ.kosp
 	endif
 	if defined(PMap128_HPZ)
 	dc.l PMap128_HPZ,PMap128_HPZ+$1C1E	; mappings/128x128/HPZ.kosp

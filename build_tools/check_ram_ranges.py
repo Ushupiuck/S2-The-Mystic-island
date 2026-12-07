@@ -129,7 +129,16 @@ def main():
 	assert address('Art_EggRoboHead_End') - address('Art_EggRoboHead') == 32*32
 	assert address('BossFace_RAM_End') == address('Art_EggRoboHead_End')
 	assert address('TimeWarp_Target') == address('BossFace_RAM_End')
-	assert address('Free_RAM_Start') == address('TimeWarp_RingFlags_End')
+	if 'Starpost_BonusState_End' in symbols:
+		assert address('Starpost_BonusActive') == address('TimeWarp_RingFlags_End')
+		assert address('Free_RAM_Start') == address('Starpost_BonusState_End')
+	else:
+		assert address('Free_RAM_Start') == address('TimeWarp_RingFlags_End')
+	if 'v_sscontact_count' in symbols:
+		assert address('v_sscontact_count') == address('v_ssitembuffer_end')
+		assert address('v_sscontacts') == address('v_sscontact_count') + 2
+		assert address('v_sscontacts_end') - address('v_sscontacts') == symbols['S1SS_ContactCapacity'] * 4
+		assert address('v_sscontacts_end') <= address('v_ssbuffer3')
 	assert address('Free_RAM_End') == address('MCD_MainWorkStart')
 	assert address('MCD_MainWorkEnd') == address('Player_Art_Buffer_Start')
 	assert address('Player_Art_Buffer_End') == address('Main_RAM_Start')

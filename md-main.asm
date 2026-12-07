@@ -11578,7 +11578,7 @@ BS_ColLUT_OriginalEnd:
 	endif
 S1SS_LUTColumn := 84
 	rept S1SS_LayoutStride-84
-		dcb.b S1SS_CellSize,S1SS_LUTColumn
+		dc.b	[S1SS_CellSize]S1SS_LUTColumn
 S1SS_LUTColumn := S1SS_LUTColumn+1
 	endm
 BS_ColLUT_End:

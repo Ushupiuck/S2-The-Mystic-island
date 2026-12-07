@@ -13,7 +13,8 @@ from object_layout import decode, encode, with_timezones, SIZE, TERMINATOR
 try:
 	from unicorn import (Uc, UC_ARCH_M68K, UC_MODE_BIG_ENDIAN, UC_HOOK_CODE,
 							UC_HOOK_MEM_READ, UC_HOOK_MEM_WRITE,
-							UC_HOOK_MEM_READ_UNMAPPED, UC_MEM_READ)
+							UC_HOOK_MEM_READ_UNMAPPED, UC_HOOK_MEM_WRITE_UNMAPPED,
+							UC_MEM_READ)
 	from unicorn.m68k_const import *
 except ImportError:
 	raise SystemExit('This optional ROM test requires the unicorn Python package.')
@@ -100,7 +101,7 @@ class Native:
 		for label in ('QueueDMATransfer', 'PlayMusic', 'PlaySound', 'PlaySound_Special'):
 			self.cpu.mem_write(self.s[label], bytes.fromhex('4E75'))
 		self.cpu.hook_add(UC_HOOK_MEM_READ | UC_HOOK_MEM_WRITE, self.bus)
-		self.cpu.hook_add(UC_HOOK_MEM_READ_UNMAPPED, self.alias)
+		self.cpu.hook_add(UC_HOOK_MEM_READ_UNMAPPED | UC_HOOK_MEM_WRITE_UNMAPPED, self.alias)
 		self.cpu.hook_add(UC_HOOK_CODE, self.dispatch_hook)
 		self.uploads = []
 
@@ -122,20 +123,20 @@ class Native:
 					(0x420000 <= physical < 0x440000) or
 					('MCD_TerrainRequest' in self.s and
 						(0x600000 <= physical < 0x640000 or 0xA12000 <= physical < 0xA13000))), f'Unexpected CPU write outside RAM: {address:X}'
-		if address != physical and physical >= 0xFF0000:
+		if address != physical and (physical >= 0xFF0000 or 0x420000 <= physical < 0x440000):
 			if access == UC_MEM_READ:
 				cpu.mem_write(address, bytes(cpu.mem_read(physical, size)))
 			else:
 				cpu.mem_write(physical, value.to_bytes(size, 'big'))
 
 	def alias(self, cpu, access, address, size, value, unused):
-		# Real 68000 addresses are 24-bit. Caterkiller stores a trail index
-		# above its parent pointer.
+		# The 68000 ignores pointer bits 31-24 on the bus. Caterkiller packs
+		# a trail index there; stage glass packs its next cell value there.
 		if address <= 0xFFFFFF:
 			return False
 		page = address & ~0xFFF
 		physical = page & 0xFFFFFF
-		if not (physical < 0x400000 or physical >= 0xFF0000):
+		if not (physical < 0x400000 or 0x420000 <= physical < 0x440000 or physical >= 0xFF0000):
 			return False
 		cpu.mem_map(page, 0x1000)
 		cpu.mem_write(page, bytes(cpu.mem_read(physical, 0x1000)))

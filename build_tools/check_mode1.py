@@ -144,7 +144,7 @@ if a.art_cache_gameplay:
 	else:
 		raise AssertionError('Bonus-stage timeout')
 	first_angle = g.read('v_ssangle', 2)
-	ring_art = nemesis((ROOT/'art/nemesis/Special stage rings.nem').read_bytes())
+	ring_art = (ROOT/'art/uncompressed/Ring.bin').read_bytes()
 	assert bytes(g.read(g.s['Art_Ring']+i) for i in range(len(ring_art))) == ring_art
 	for _ in range(180):
 		g.run()
@@ -154,6 +154,9 @@ if a.art_cache_gameplay:
 	frame = g.read('v_ani1_prev')
 	bank = g.s['ArtTile_SS_Rings'] * 32
 	assert bytes(g.vram[(bank+i)^1] for i in range(128)) == ring_art[frame*128:(frame+1)*128]
+	sparkles = nemesis((ROOT/'art/nemesis/Ring Sparkles.nem').read_bytes())
+	bank = g.s['ArtTile_SS_Sparkles'] * 32
+	assert bytes(g.vram[(bank+i)^1] for i in range(len(sparkles))) == sparkles
 	g.video.save(a.output/'art-cache-stage.png')
 	passed('Rotating stage restores its poisoned ring source and uploads the live frame')
 	# Stage the exit request; subsequent tally, return and reload execute normally.
