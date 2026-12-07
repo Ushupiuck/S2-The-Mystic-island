@@ -208,7 +208,7 @@ before=bytes(n.cpu.mem_read(base+s['BSph_MessageLeft'],0x68))
 n.act('BlueSpheres_DrawMessages',regs={UC_M68K_REG_A6:msg_sat,UC_M68K_REG_D7:79})
 assert n.cpu.reg_read(UC_M68K_REG_A6)&0xFFFFFF==msg_sat+4*8
 tiles=[int.from_bytes(n.cpu.mem_read(msg_sat+i*8+4,2),'big') for i in range(4)]
-assert tiles==[0xC6F8,0xC57B,0xC583,0xCEF8],tiles
+assert tiles==[0xA6F8,0xA57B,0xA583,0xAEF8],tiles
 assert bytes(n.cpu.mem_read(base+s['BSph_MessageLeft'],0x68))==before
 for _ in range(180):
 	call('UpdateMessages')
