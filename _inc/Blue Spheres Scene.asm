@@ -151,15 +151,20 @@ BlueSpheres_MainLoop:
 		jsr	(Process_Kos_Module_Queue).l
 		jsr	(WaitForVint).l
 		addq.w	#1,(BSph_State+BSph_Tick).l
+		bsr.w	BlueSpheres_Step
+		bsr.w	BlueSpheres_Render
+		bsr.w	BlueSpheres_Scroll
+		bsr.w	BlueSpheres_ClearStep
 		tst.w	(BSph_State+BSph_ExitTimer).l
-		beq.w	.active
+		beq.w	.next
+		subq.b	#1,(BSph_State+BSph_FadeDelay).l
+		bpl.w	.fadeWait
+		move.b	#2,(BSph_State+BSph_FadeDelay).l
+		jsr	(Pal_ToWhite).l
+.fadeWait:
 		subq.w	#1,(BSph_State+BSph_ExitTimer).l
 		beq.w	BlueSpheres_Finish
-		bra.w	.render
-.active:
-		bsr.w	BlueSpheres_Step
-.render:
-		bsr.w	BlueSpheres_Render
+.next:
 		bra.w	BlueSpheres_MainLoop
 
 ; The debug menu selects 0..13 or procedural. The normal giant ring takes
@@ -242,14 +247,6 @@ BlueSpheres_Step:
 		move.b	#1,(BSph_State+BSph_Started).l
 		move.b	#1,(BSph_State+BSph_Advancing).l
 .introDone:
-		tst.b	(BSph_State+BSph_Outcome).l
-		bne.w	.clear
-		tst.b	(BSph_State+BSph_Failed).l
-		beq.w	.rate
-		bra.w	BlueSpheres_Fail
-.rate:
-		tst.b	(BSph_State+BSph_Started).l
-		beq.w	.jump
 		tst.w	(BSph_State+BSph_RateTimer).l
 		beq.w	.jump
 		subq.w	#1,(BSph_State+BSph_RateTimer).l
@@ -277,28 +274,13 @@ BlueSpheres_Step:
 		bsr.w	BlueSpheres_UpdateActors
 		bsr.w	BlueSpheres_AnimateRings
 		bsr.w	BlueSpheres_ProcessContacts
-		tst.b	(BSph_State+BSph_Failed).l
-		bne.w	BlueSpheres_Scroll
+		tst.b	(BSph_State+BSph_Outcome).l
+		bne.w	.return
 		tst.b	(BSph_State+BSph_Cleared).l
-		beq.w	BlueSpheres_Scroll
+		beq.w	.return
 		move.b	#1,(BSph_State+BSph_Outcome).l
-		bra.w	BlueSpheres_Scroll
-.clear:
-		bsr.w	BlueSpheres_AnimateRings
-		bsr.w	BlueSpheres_ProcessContacts
-		cmpi.b	#1,(BSph_State+BSph_Outcome).l
-		bne.w	.emerald
-		addq.w	#4,(BSph_State+BSph_ClearTimer).l
-		cmpi.w	#$100,(BSph_State+BSph_ClearTimer).l
-		blo.w	.emerald
-		bsr.w	BlueSpheres_ShowEmerald
-.emerald:
-		bsr.w	BlueSpheres_Move
-		lea	(BSph_State+BSph_Primary).l,a0
-		bsr.w	BlueSpheres_AnimatePrimary
-		bsr.w	BlueSpheres_Jump
-		bsr.w	BlueSpheres_UpdateActors
-		bra.w	BlueSpheres_Scroll
+.return:
+		rts
 
 BlueSpheres_Jump:
 		tst.b	(BSph_State+BSph_Outcome).l
@@ -625,102 +607,155 @@ BlueSpheres_Scroll:
 
 BlueSpheres_Fail:
 		st	(BSph_State+BSph_Failed).l
-		move.b	#3,(BSph_State+BSph_Outcome).l
-		move.w	#30,(BSph_State+BSph_ExitTimer).l
+BlueSpheres_BeginExit:
+		move.b	#4,(BSph_State+BSph_Outcome).l
+		st	(BSph_State+BSph_Fade).l
+		move.b	#1,(BSph_State+BSph_FadeTimer).l
+		clr.b	(BSph_State+BSph_FadeDelay).l
+		move.w	#60,(BSph_State+BSph_ExitTimer).l
 		move.w	#SndID_Goal,d0
 		jmp	(PlaySound_Special).l
 
-BlueSpheres_ShowEmerald:
+; Original S3&K clear sequence: fly away, queue emerald graphics, wait for
+; the emerald's approach, then exit at grid-centre contact. Only reward and
+; stage-mode boundaries differ from the lock-on game's.
+BlueSpheres_ClearStep:
+		move.b	(BSph_State+BSph_Outcome).l,d1
+		beq.w	BSphClear_locret_9D1C
+		subq.b	#1,d1
+		bne.w	BSphClear_loc_9C5C
+		cmpi.w	#$100,(BSph_State+BSph_ClearTimer).l
+		bhs.w	BSphClear_loc_9BA6
+		addq.w	#2,(BSph_State+BSph_ClearTimer).l
+		; All-spheres jingle is not yet in the sound bank.
+
+BSphClear_loc_9B8C:
+		cmpi.w	#$40,(BSph_State+BSph_ClearTimer).l
+		blo.w	BSphClear_locret_9BA4
+		addq.w	#1,(BSph_State+BSph_ClearTimer).l
+		cmpi.w	#$80,(BSph_State+BSph_ClearTimer).l
+		blo.w	BSphClear_locret_9BA4
+		addq.w	#1,(BSph_State+BSph_ClearTimer).l
+
+BSphClear_locret_9BA4:
+		rts
+; ---------------------------------------------------------------------------
+
+BSphClear_loc_9BA6:
+		addq.b	#1,(BSph_State+BSph_Outcome).l
 		lea	(BSph_State+BSph_Response).l,a1
-		moveq	#0,d0
-		moveq	#$100/4-1,d1
+		moveq	#$100/4-1,d0
 .clearResponse:
-		move.l	d0,(a1)+
-		dbf	d1,.clearResponse
+		clr.l	(a1)+
+		dbf	d0,.clearResponse
 		lea	(BSph_State+BSph_Board).l,a1
-		moveq	#0,d0
-		move.w	#$400/4-1,d1
-.clear:
-		move.l	d0,(a1)+
-		dbf	d1,.clear
-		clr.w	(BSph_State+BSph_ClearTimer).l
-		clr.b	(BSph_State+BSph_Turning).l
-		clr.b	(BSph_State+BSph_Jumping).l
-		clr.l	(BSph_State+BSph_JumpHeight).l
-		clr.l	(BSph_State+BSph_JumpVelocity).l
-		andi.b	#$C0,(BSph_State+BSph_Angle).l
+		move.w	#bytesToLcnt($400),d0
+
+BSphClear_loc_9BB2:
+		move.l	#0,(a1)+
+		dbf	d0,BSphClear_loc_9BB2
+		move.b	(BSph_State+BSph_Angle).l,d0
+		jsr	(CalcSine).l
+		move.w	(BSph_State+BSph_X).l,d2
+		move.w	(BSph_State+BSph_Y).l,d3
+		asl.w	#3,d0
+		asl.w	#3,d1
+		sub.w	d0,d2
+		sub.w	d1,d3
+		lea	(BSph_State+BSph_Board).l,a1
+		move.w	d2,d0
+		addi.w	#$80,d0
+		lsr.w	#8,d0
+		andi.w	#$1F,d0
+		move.w	d3,d1
+		addi.w	#$80,d1
+		lsr.w	#8,d1
+		andi.w	#$1F,d1
+		lsl.w	#5,d1
+		or.b	d0,d1
+		move.b	#$B,(a1,d1.w)
+		cmpi.b	#7,(BSph_State+BSph_StageIndex).l
+		blo.w	BSphClear_loc_9C08
+		cmpi.b	#14,(BSph_State+BSph_StageIndex).l
+		bhs.w	BSphClear_loc_9C08
+		move.b	#$D,(a1,d1.w)
+
+BSphClear_loc_9C08:
+		move.w	d1,(BSph_State+BSph_Interact).l
 		move.w	#$800,(BSph_State+BSph_Velocity).l
-		; Replace the ring bank only after all ring sprites have gone.
-		lea	(BlueSpheres_ChaosArt).l,a1
+		move.b	#120,(BSph_State+BSph_EmeraldTimer).l
 		moveq	#0,d0
 		move.b	(BSph_State+BSph_StageIndex).l,d0
 		cmpi.w	#7,d0
-		blo.w	.chaos
+		blo.w	BSphClear_loc_9C28
 		cmpi.w	#14,d0
-		bhs.w	.random
-		lea	(BlueSpheres_SuperArt).l,a1
+		bhs.w	.randomPalette
 		subq.w	#7,d0
-		bra.w	.palette
-.random:
+		bra.w	BSphClear_loc_9C28
+.randomPalette:
 		move.b	(BSph_State+BSph_QuadrantIDs+2).l,d0
+
+BSphClear_loc_9C28:
 		andi.w	#7,d0
-.chaos:
-.palette:
+		lea	(BlueSpheres_EmeraldPalette).l,a1
 		lsl.w	#3,d0
-		lea	(BlueSpheres_EmeraldPalette).l,a0
-		adda.w	d0,a0
-		move.l	(a0)+,(v_palette+$64).w
-		move.l	(a0)+,(v_palette+$68).w
-		move.w	#ArtTile_BSph_Emerald*tile_size,d2
-		jsr	(Queue_Kos_Module).l
-		bsr.w	BlueSpheres_Render
-.load:
-		move.w	#Vint_BlueSpheres,(v_vbla_routine).w
-		jsr	(Process_Kos_Queue).l
-		jsr	(Process_Kos_Module_Queue).l
-		jsr	(WaitForVint).l
-		tst.l	(Kos_module_queue).w
-		bne.w	.load
-		; Use the original eight-cell-ahead emerald placement.
-		move.b	(BSph_State+BSph_Angle).l,d0
-		jsr	(CalcSine).l
-		lsl.w	#3,d0
-		lsl.w	#3,d1
-		move.w	(BSph_State+BSph_X).l,d2
-		move.w	(BSph_State+BSph_Y).l,d3
-		sub.w	d0,d2
-		sub.w	d1,d3
-		addi.w	#$80,d2
-		addi.w	#$80,d3
-		lsr.w	#8,d2
-		lsr.w	#8,d3
-		andi.w	#$1F,d2
-		andi.w	#$1F,d3
-		lsl.w	#5,d3
-		or.w	d2,d3
-		move.w	d3,(BSph_State+BSph_Interact).l
-		lea	(BSph_State+BSph_Board).l,a1
-		moveq	#$B,d0
+		lea	(a1,d0.w),a1
+		lea	(v_palette+$64).w,a2
+		move.l	(a1)+,(a2)+
+		move.l	(a1)+,(a2)+
+		lea	(BlueSpheres_ChaosArt).l,a1
 		cmpi.b	#7,(BSph_State+BSph_StageIndex).l
-		blo.w	.place
+		blo.w	BSphClear_loc_9C52
 		cmpi.b	#14,(BSph_State+BSph_StageIndex).l
-		bhs.w	.place
-		moveq	#$D,d0
-.place:
-		move.b	d0,(a1,d3.w)
-		move.b	#2,(BSph_State+BSph_Outcome).l
+		bhs.w	BSphClear_loc_9C52
+		lea	(BlueSpheres_SuperArt).l,a1
+
+BSphClear_loc_9C52:
+		move.w	#ArtTile_BSph_Emerald*tile_size,d2
+		jmp	(Queue_Kos_Module).l
+; ---------------------------------------------------------------------------
+
+BSphClear_loc_9C5C:
+		subq.b	#1,d1
+		bne.w	BSphClear_loc_9C80
+		tst.w	(Kos_modules_left).w
+		bne.w	BSphClear_locret_9C7E
+		move.w	#0,(BSph_State+BSph_ClearTimer).l
+		subq.b	#1,(BSph_State+BSph_EmeraldTimer).l
+		bne.w	BSphClear_locret_9C7E
+		addq.b	#1,(BSph_State+BSph_Outcome).l
+		move.w	#MusID_Emerald,d0
+		jsr	(PlaySound).l
+
+BSphClear_locret_9C7E:
+		rts
+; ---------------------------------------------------------------------------
+
+BSphClear_loc_9C80:
+		subq.b	#1,d1
+		bne.w	BSphClear_locret_9D1C
+		move.w	(BSph_State+BSph_X).l,d0
+		addi.w	#$80,d0
+		lsr.w	#8,d0
+		andi.w	#$1F,d0
+		move.w	(BSph_State+BSph_Y).l,d1
+		addi.w	#$80,d1
+		lsr.w	#8,d1
+		andi.w	#$1F,d1
+		lsl.w	#5,d1
+		or.b	d0,d1
+		cmp.w	(BSph_State+BSph_Interact).l,d1
+		bne.w	BSphClear_locret_9D1C
+		move.w	(BSph_State+BSph_X).l,d0
+		or.w	(BSph_State+BSph_Y).l,d0
+		andi.w	#$E0,d0
+		bne.w	BSphClear_locret_9D1C
+		bra.w	BlueSpheres_BeginExit
+
+BSphClear_locret_9D1C:
 		rts
 
 BlueSpheres_Finish:
-		st	(BSph_State+BSph_Fade).l
-		moveq	#21,d6
-.fade:
-		move.w	d6,-(sp)
-		move.w	#Vint_BlueSpheres,(v_vbla_routine).w
-		jsr	(WaitForVint).l
-		jsr	(Pal_ToWhite).l
-		move.w	(sp)+,d6
-		dbf	d6,.fade
 		tst.b	(v_bsph_entry).w
 		bne.w	.debug
 		bsr.w	BlueSpheres_Award
@@ -1535,6 +1570,24 @@ BlueSpheres_DrawMapping:
 
 ; Original grid-aligned movement and bumper handling, with Mystic Island input.
 BlueSpheres_Move:
+		tst.b	(BSph_State+BSph_FadeTimer).l
+		beq.w	BSph_Move_Normal
+		cmpi.b	#$61,(BSph_State+BSph_FadeTimer).l
+		bhs.w	BSphClear_loc_959A
+		moveq	#8,d1
+		add.b	d1,(BSph_State+BSph_Angle).l
+		addq.b	#1,(BSph_State+BSph_FadeTimer).l
+		rts
+; ---------------------------------------------------------------------------
+
+BSphClear_loc_959A:
+		move.w	(BSph_State+BSph_X).l,d0
+		or.w	(BSph_State+BSph_Y).l,d0
+		andi.w	#$E0,d0
+		beq.w	BSph_Move_Normal
+		move.b	#0,(BSph_State+BSph_FadeTimer).l
+
+BSph_Move_Normal:
 		move.w	(BSph_State+BSph_X).l,d3
 		btst	#6,(BSph_State+BSph_Angle).l
 		bne.w	BSph_Move_loc_95BE
@@ -1679,21 +1732,7 @@ BSph_Move_loc_9704:
 		tst.b	(BSph_State+BSph_Jumping).l
 		bmi.w	BSph_Move_locret_972C
 		tst.b	(BSph_State+BSph_Outcome).l
-		beq.w	.contact
-		cmpi.b	#2,(BSph_State+BSph_Outcome).l
 		bne.w	BSph_Move_locret_972C
-		bsr.w	BlueSpheres_CellIndex
-		cmp.w	(BSph_State+BSph_Interact).l,d0
-		bne.w	BSph_Move_locret_972C
-		move.w	(BSph_State+BSph_X).l,d0
-		or.w	(BSph_State+BSph_Y).l,d0
-		andi.w	#$E0,d0
-		bne.w	BSph_Move_locret_972C
-		move.b	#3,(BSph_State+BSph_Outcome).l
-		move.w	#30,(BSph_State+BSph_ExitTimer).l
-		move.w	#MusID_Emerald,d0
-		jmp	(PlaySound).l
-.contact:
 		bsr.w	BlueSpheres_Contact
 
 BSph_Move_locret_972C:

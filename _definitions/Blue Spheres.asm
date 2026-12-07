@@ -16,7 +16,7 @@ BSph_Failed:		ds.b 1
 BSph_Difficulty:	ds.w 1
 BSph_QuadrantIDs:	ds.b 4
 BSph_StageIndex:	ds.b 1
-BSph_Outcome:		ds.b 1	; 0 playing, 1 clear animation, 2 emerald, 3 exit
+BSph_Outcome:		ds.b 1	; 0 playing, 1 fly-away, 2 load/wait, 3 approach, 4 exit
 BSph_AnimFrame:		ds.w 1
 BSph_PaletteFrame:	ds.b 1
 BSph_PrevFloor:		ds.b 1
@@ -69,6 +69,10 @@ BSph_ScalarResult0:	ds.l 1
 BSph_ScalarResult1:	ds.l 1
 BSph_ScalarResult2:	ds.l 1
 BSph_ScalarResult3:	ds.l 1
+BSph_EmeraldTimer:	ds.b 1
+BSph_FadeTimer:	ds.b 1
+BSph_FadeDelay:	ds.b 1
+			ds.b 1
 BSph_StateSize:
 	dephase
 	!org 0			; record offsets must not advance the cartridge origin
