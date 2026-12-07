@@ -51,6 +51,7 @@ BSph_LastRings:		ds.w 1
 BSph_ExtraSprites:	ds.b 14*8
 BSph_StateSize:
 	dephase
+	!org 0			; record offsets must not advance the cartridge origin
 
 BSph_State		equ Chunk_Table
 BSph_FloorRAM		equ BSph_State+BSph_StateSize
