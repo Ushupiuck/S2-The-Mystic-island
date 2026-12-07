@@ -54,6 +54,21 @@ BSph_RingAnimTimer:	ds.b 1
 BSph_RingAnimFrame:	ds.b 1
 BSph_LifeFlags:		ds.b 1
 			ds.b 1
+BSph_Primary:		ds.b $48
+BSph_Companion:		ds.b $48
+BSph_Tail:		ds.b $48
+BSph_History:		ds.b $100
+BSph_HistoryIndex:	ds.w 1
+BSph_TailsIdle:		ds.w 1
+BSph_JumpingP2:	ds.b 1
+			ds.b 1
+BSph_ScalarIndex0:	ds.w 1
+BSph_ScalarIndex1:	ds.w 1
+BSph_ScalarIndex2:	ds.w 1
+BSph_ScalarResult0:	ds.l 1
+BSph_ScalarResult1:	ds.l 1
+BSph_ScalarResult2:	ds.l 1
+BSph_ScalarResult3:	ds.l 1
 BSph_StateSize:
 	dephase
 	!org 0			; record offsets must not advance the cartridge origin

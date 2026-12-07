@@ -123,6 +123,7 @@ BlueSpheres_Run:
 		dbf	d0,.white
 		st	(BSph_State+BSph_Fade).l
 		enable_ints
+		bsr.w	BlueSpheres_InitActors
 		bsr.w	BlueSpheres_Render
 		move.w	#Vint_BlueSpheres,(v_vbla_routine).w
 		jsr	(WaitForVint).l
@@ -270,7 +271,10 @@ BlueSpheres_Step:
 		jsr	(ChangeMusicTempo).l
 .jump:
 		bsr.w	BlueSpheres_Move
+		lea	(BSph_State+BSph_Primary).l,a0
+		bsr.w	BlueSpheres_AnimatePrimary
 		bsr.w	BlueSpheres_Jump
+		bsr.w	BlueSpheres_UpdateActors
 		bsr.w	BlueSpheres_AnimateRings
 		bsr.w	BlueSpheres_ProcessContacts
 		tst.b	(BSph_State+BSph_Failed).l
@@ -290,6 +294,10 @@ BlueSpheres_Step:
 		bsr.w	BlueSpheres_ShowEmerald
 .emerald:
 		bsr.w	BlueSpheres_Move
+		lea	(BSph_State+BSph_Primary).l,a0
+		bsr.w	BlueSpheres_AnimatePrimary
+		bsr.w	BlueSpheres_Jump
+		bsr.w	BlueSpheres_UpdateActors
 		bra.w	BlueSpheres_Scroll
 
 BlueSpheres_Jump:
@@ -913,14 +921,11 @@ BlueSpheres_Render:
 .links:
 		moveq	#Sprite_Table_Max-1,d7
 		bsr.w	BlueSpheres_DrawHUDIcons
-		bsr.w	BlueSpheres_PlayerFrame
-		bsr.w	BlueSpheres_PlayerY
 		cmpi.w	#PlayerMode_Tails,(Player_mode).w
 		beq.w	.tailsOnly
 		bsr.w	BlueSpheres_DrawSonic
 		tst.w	(Player_mode).w
 		bne.w	.charactersDone
-		addi.w	#16,(BSph_State+BSph_ScreenY).l
 .tailsOnly:
 		bsr.w	BlueSpheres_DrawTails
 .charactersDone:
@@ -932,6 +937,15 @@ BlueSpheres_Render:
 		bmi.w	.finish
 		; The fixed shadow is a priority sprite in S3&K's S/H mode.
 		move.w	#$116,(a6)+
+		move.b	#$F,(a6)+
+		addq.w	#1,a6
+		move.w	#make_art_tile(ArtTile_BSph_Shadow,3,1),(a6)+
+		move.w	#$110,(a6)+
+		subq.w	#1,d7
+		bmi.w	.finish
+		tst.w	(Player_mode).w
+		bne.w	.finish
+		move.w	#$127,(a6)+
 		move.b	#$F,(a6)+
 		addq.w	#1,a6
 		move.w	#make_art_tile(ArtTile_BSph_Shadow,3,1),(a6)+
@@ -982,107 +996,485 @@ BlueSpheres_DrawHUDIcons:
 .return:
 		rts
 
-BlueSpheres_PlayerFrame:
-		moveq	#12,d0
-		move.w	(BSph_State+BSph_Velocity).l,d1
-		beq.w	.frame
-		asr.w	#5,d1
-		add.w	d1,(BSph_State+BSph_RunPhase).l
-		moveq	#0,d0
-		move.b	(BSph_State+BSph_RunPhase).l,d0
-		ext.w	d0
-		bpl.w	.positive
-		addi.w	#12,d0
-		bra.w	.phase
-.positive:
-		cmpi.w	#12,d0
-		blo.w	.phase
-		subi.w	#12,d0
-.phase:
-		move.b	d0,(BSph_State+BSph_RunPhase).l
-.frame:
-		lea	BlueSpheres_RunFrames(pc),a1
-		tst.b	(BSph_State+BSph_Jumping).l
-		bpl.w	.lookup
-		lea	BlueSpheres_JumpFrames(pc),a1
-.lookup:
-		move.b	(a1,d0.w),d0
-		andi.w	#$FF,d0
-		move.w	d0,(BSph_State+BSph_DrawFrame).l
-		rts
-BlueSpheres_RunFrames:
-		dc.b 2,6,7,8,7,6,2,3,4,5,4,3,1,0
-BlueSpheres_JumpFrames:
-		dc.b 9,$B,$A,$B,9,$B,$A,$B,9,$B,$A,$B,$B,0
-		even
+; Original S3&K actor-local scratch layout is preserved in private records.
+; Only projected X/Y and animation frame are handed to Mystic Island's SAT/DPLC.
+BlueSpheres_InitActors:
+		lea	(BSph_State+BSph_Primary).l,a0
+		move.w	#$A0,$30(a0)
+		move.w	#$70,$32(a0)
+		move.w	#-$800,$36(a0)
+		move.b	#1,$22(a0)
+		lea	(BSph_State+BSph_Companion).l,a0
+		move.w	#$A0,$30(a0)
+		move.w	#$70,$32(a0)
+		move.w	#-$800,$36(a0)
+		move.w	#-$20,$38(a0)
+		move.b	#1,$22(a0)
+		move.b	#1,(BSph_State+BSph_Tail+$22).l
+		bsr.w	BlueSpheres_ProjectActors
+		lea	(BSph_State+BSph_Tail).l,a0
+		bra.w	BlueSpheres_TailTick
 
-; Original camera tilt E0, scalar = sin(45 degrees)*16384. All three
-; other scalar indices start at zero. This is the player's projection,
-; not the sphere LUT. x remains at 160+128.
-BlueSpheres_PlayerY:
-		move.l	(BSph_State+BSph_JumpHeight).l,d0
+; The primary player's movement and jump are performed in BlueSpheres_Step.
+; Companion input/auto-jump and tail animation are the upstream routines.
+BlueSpheres_UpdateActors:
+		bsr.w	BlueSpheres_ProjectActors
+		tst.w	(Player_mode).w
+		bne.w	.single
+		lea	(BSph_State+BSph_Companion).l,a0
+		bsr.w	BlueSpheres_CompanionTick
+.single:
+		cmpi.w	#PlayerMode_Sonic,(Player_mode).w
+		beq.w	.return
+		lea	(BSph_State+BSph_Tail).l,a0
+		bsr.w	BlueSpheres_TailTick
+.return:
+		rts
+
+BlueSpheres_ProjectActors:
+		bsr.w	BlueSpheres_LoadScalars
+		lea	(BSph_State+BSph_Primary).l,a0
+		move.w	(BSph_State+BSph_JumpHeight).l,d0
+		addi.w	#-$800,d0
+		move.w	d0,$36(a0)
+		bsr.w	BlueSpheres_ProjectActor
+		lea	(BSph_State+BSph_Companion).l,a0
+		bsr.w	BlueSpheres_ProjectActor
+		rts
+
+BlueSpheres_AnimatePrimary:
+		moveq	#$C,d0
+		move.w	(BSph_State+BSph_Velocity).l,d1
+		beq.w	BSphPlayer_loc_90A8
+		asr.w	#5,d1
+		add.w	d1,$20(a0)
+		moveq	#0,d0
+		move.b	$20(a0),d0
+		bpl.w	BSphPlayer_loc_909E
+		addi.b	#$C,d0
+		bra.w	BSphPlayer_loc_90A8
+; ---------------------------------------------------------------------------
+
+BSphPlayer_loc_909E:
+		cmpi.b	#$C,d0
+		blo.w	BSphPlayer_loc_90A8
+		subi.b	#$C,d0
+
+BSphPlayer_loc_90A8:
+		move.b	d0,$20(a0)
+		lea	(BSphPlayer_byte_91E8).l,a1
+		tst.b	(BSph_State+BSph_Jumping).l
+		bpl.w	BSphPlayer_loc_90CC
+		lea	(BSphPlayer_byte_91F6).l,a1
+		move.w	(BSph_State+BSph_Velocity).l,d1
+		bne.w	BSphPlayer_loc_90CC
+		move.b	(BSph_State+BSph_Tick+1).l,d0
+		andi.w	#3,d0
+
+BSphPlayer_loc_90CC:
+		move.b	(a1,d0.w),$22(a0)
+		rts
+BlueSpheres_CompanionTick:
+		moveq	#$C,d0
+		move.w	(BSph_State+BSph_Velocity).l,d1
+		beq.w	BSphPlayer_loc_92A0
+		asr.w	#5,d1
+		add.w	d1,$20(a0)
+		moveq	#0,d0
+		move.b	$20(a0),d0
+		bpl.w	BSphPlayer_loc_9296
+		addi.b	#$C,d0
+		bra.w	BSphPlayer_loc_92A0
+; ---------------------------------------------------------------------------
+
+BSphPlayer_loc_9296:
+		cmpi.b	#$C,d0
+		blo.w	BSphPlayer_loc_92A0
+		subi.b	#$C,d0
+
+BSphPlayer_loc_92A0:
+		move.b	d0,$20(a0)
+		lea	(BSphPlayer_byte_91E8).l,a1
+		tst.b	(BSph_State+BSph_JumpingP2).l
+		beq.w	BSphPlayer_loc_92C4
+		lea	(BSphPlayer_byte_9204).l,a1
+		move.w	(BSph_State+BSph_Velocity).l,d1
+		bne.w	BSphPlayer_loc_92C4
+		move.b	(BSph_State+BSph_Tick+1).l,d0
+		andi.w	#3,d0
+
+BSphPlayer_loc_92C4:
+		move.b	(a1,d0.w),$22(a0)
+		bsr.w	BSphPlayer_sub_9402
+		cmpi.b	#5,$44(a0)
+		bne.w	BSphPlayer_loc_9304
+		tst.b	(BSph_State+BSph_Outcome).l
+		bne.w	BSphPlayer_loc_9304
+		tst.b	(BSph_State+BSph_JumpingP2).l
+		bmi.w	BSphPlayer_loc_9304
+		move.b	(BSph_State+BSph_Angle).l,d0
+		andi.b	#$3F,d0
+		bne.w	BSphPlayer_loc_9304
+		move.l	#$FFE80000,$40(a0)
+		move.b	#$81,(BSph_State+BSph_JumpingP2).l
+		move.w	#SndID_Spring,d0
+		jsr	(PlaySound_Special).l
+
+BSphPlayer_loc_9304:
+		bsr.w	BSphPlayer_sub_937C
+		andi.w	#btnABC,d0
+		beq.w	BSphPlayer_loc_932A
+		tst.b	(BSph_State+BSph_JumpingP2).l
+		bne.w	BSphPlayer_loc_932A
+		move.l	#$FFF00000,$40(a0)
+		move.b	#$80,(BSph_State+BSph_JumpingP2).l
+		move.w	#SndID_Jump,d0
+		jsr	(PlaySound_Special).l
+
+BSphPlayer_loc_932A:
+		tst.b	(BSph_State+BSph_JumpingP2).l
+		bpl.w	BSphPlayer_loc_935E
+		move.l	$3C(a0),d0
+		add.l	$40(a0),d0
+		bmi.w	BSphPlayer_loc_9344
+		moveq	#0,d0
+		move.l	d0,$40(a0)
+		move.b	d0,(BSph_State+BSph_JumpingP2).l
+
+BSphPlayer_loc_9344:
+		move.w	(BSph_State+BSph_Rate).l,d1
+		ext.l	d1
+		lsl.l	#4,d1
+		add.l	d1,$40(a0)
+		move.l	d0,$3C(a0)
 		swap	d0
-		addi.w	#$180,d0
-		move.w	d0,d1
+		addi.w	#-$800,d0
+		move.w	d0,$36(a0)
+
+BSphPlayer_loc_935E:
+		bsr.w	BlueSpheres_ProjectActor
+		rts
+BSphPlayer_sub_937C:
+		move.w	(BSph_State+BSph_HistoryIndex).l,d0
+		lea	(BSph_State+BSph_History).l,a1
+		lea	(a1,d0.w),a1
+		move.w	(v_jpadhold1).w,(a1)
+		move.b	(BSph_State+BSph_Jumping).l,2(a1)
+		addq.b	#4,(BSph_State+BSph_HistoryIndex+1).l
+		move.b	(v_jpadhold2).w,d0
+		andi.b	#$7F,d0
+		beq.w	BSphPlayer_loc_93A6
+		move.w	#600,(BSph_State+BSph_TailsIdle).l
+
+BSphPlayer_loc_93A6:
+		tst.w	(BSph_State+BSph_TailsIdle).l
+		beq.w	BSphPlayer_loc_93B6
+		subq.w	#1,(BSph_State+BSph_TailsIdle).l
+		move.w	(v_jpadhold2).w,d0
+		rts
+; ---------------------------------------------------------------------------
+
+BSphPlayer_loc_93B6:
+		lea	(BSph_State+BSph_History).l,a1
+		move.w	#4,d1
+		lsl.b	#2,d1
+		move.w	(BSph_State+BSph_HistoryIndex).l,d0
+		sub.b	d1,d0
+		move.b	2(a1,d0.w),d2
+		subq.b	#4,d0
+		move.b	2(a1,d0.w),d1
+		moveq	#0,d0
+		cmpi.b	#-$7F,d2
+		beq.w	BSphPlayer_locret_93E0
+		tst.b	d1
+		bpl.w	BSphPlayer_locret_93E0
+		move.w	#$70,d0
+
+BSphPlayer_locret_93E0:
+		rts
+BSphPlayer_sub_9402:
+		lea	(BSph_State+BSph_Board).l,a1
+		move.w	(BSph_State+BSph_X).l,d0
+		addi.w	#$80,d0
+		lsr.w	#8,d0
+		andi.w	#$1F,d0
+		move.w	(BSph_State+BSph_Y).l,d1
+		addi.w	#$80,d1
+		lsr.w	#8,d1
+		andi.w	#$1F,d1
+		lsl.w	#5,d1
+		or.b	d0,d1
+		lea	(a1,d1.w),a1
+		lea	$44(a0),a2
+		move.b	1(a2),(a2)
+		move.b	2(a2),1(a2)
+		move.b	3(a2),2(a2)
+		move.b	(a1),3(a2)
+		rts
+BlueSpheres_TailTick:
+		lea	(BSph_State+BSph_Primary).l,a1
+		tst.w	(Player_mode).w
+		bne.w	.parent
+		lea	(BSph_State+BSph_Companion).l,a1
+.parent:
+		move.w	$24(a1),$24(a0)
+		move.w	$26(a1),$26(a0)
+		move.w	#$2AAA,d0
+		move.w	(BSph_State+BSph_Velocity).l,d1
+		bmi.w	BSphPlayer_loc_94A4
+		add.w	d1,d0
+
+BSphPlayer_loc_94A4:
+		add.w	d0,$20(a0)
+		bcc.w	BSphPlayer_loc_94BC
+		move.b	$22(a0),d0
+		addq.b	#1,d0
+		cmpi.b	#$F,d0
+		blo.w	BSphPlayer_loc_94B8
+		moveq	#1,d0
+
+BSphPlayer_loc_94B8:
+		move.b	d0,$22(a0)
+
+BSphPlayer_loc_94BC:
+		rts
+BlueSpheres_LoadScalars:
+		move.w	(BSph_State+BSph_ScalarIndex2).l,d0
+		lea	(BSph_State+BSph_ScalarResult2).l,a1
+		bsr.w	BSphPlayer_GetScalars2
+		move.w	(BSph_State+BSph_ScalarIndex1).l,d0
+		lea	(BSph_State+BSph_ScalarResult1).l,a1
+		bsr.w	BSphPlayer_GetScalars2
+		move.w	(BSph_State+BSph_ScalarIndex0).l,d0
+		lea	(BSph_State+BSph_ScalarResult0).l,a1
+		bsr.w	BSphPlayer_GetScalars2
+		move.w	#$E0,d0
+		lea	(BSph_State+BSph_ScalarResult3).l,a1
+		bsr.w	BSphPlayer_GetScalars2
+		rts
+; End of function BlueSpheres_LoadScalars
+
+
+; =============== S U B R O U T I N E =======================================
+
+
+BlueSpheres_ProjectActor:
+		move.w	$34(a0),d1
+		move.w	$36(a0),d2
+		move.w	$38(a0),d0
+		bsr.w	BSphPlayer_sub_A1DC
+		bsr.w	BSphPlayer_sub_A1B2
+		bsr.w	BSphPlayer_sub_A188
 		addi.w	#$100,d0
-		subi.w	#$100,d1
-		muls.w	#11585,d0
-		muls.w	#11585,d1
-		asr.l	#8,d0
-		asr.l	#6,d0
-		asr.l	#8,d1
-		asr.l	#6,d1
+		addi.w	#$980,d2
+		bsr.w	BSphPlayer_sub_A206
+		ext.l	d1
 		lsl.l	#8,d1
 		divs.w	d0,d1
-		addi.w	#$F0,d1
-		move.w	d1,(BSph_State+BSph_ScreenY).l
+		ext.l	d2
+		lsl.l	#8,d2
+		divs.w	d0,d2
+		add.w	$30(a0),d1
+		move.w	d1,$24(a0)
+		add.w	$32(a0),d2
+		move.w	d2,$26(a0)
 		rts
+BSphPlayer_sub_A188:
+		swap	d0
+		move.w	d1,d3
+		move.w	d2,d4
+		move.w	(BSph_State+BSph_ScalarResult2).l,d0
+		muls.w	d0,d3
+		muls.w	d0,d4
+		move.w	(BSph_State+BSph_ScalarResult2+2).l,d0
+		muls.w	d0,d1
+		muls.w	d0,d2
+		sub.l	d4,d1
+		add.l	d1,d1
+		add.l	d1,d1
+		swap	d1
+		add.l	d3,d2
+		add.l	d2,d2
+		add.l	d2,d2
+		swap	d2
+		swap	d0
+		rts
+; End of function BSphPlayer_sub_A188
 
+
+; =============== S U B R O U T I N E =======================================
+
+
+BSphPlayer_sub_A1B2:
+		swap	d2
+		move.w	d0,d3
+		move.w	d1,d4
+		move.w	(BSph_State+BSph_ScalarResult1).l,d2
+		muls.w	d2,d3
+		muls.w	d2,d4
+		move.w	(BSph_State+BSph_ScalarResult1+2).l,d2
+		muls.w	d2,d0
+		muls.w	d2,d1
+		sub.l	d4,d0
+		add.l	d0,d0
+		add.l	d0,d0
+		swap	d0
+		add.l	d3,d1
+		add.l	d1,d1
+		add.l	d1,d1
+		swap	d1
+		swap	d2
+		rts
+; End of function BSphPlayer_sub_A1B2
+
+
+; =============== S U B R O U T I N E =======================================
+
+
+BSphPlayer_sub_A1DC:
+		swap	d1
+		move.w	d0,d3
+		move.w	d2,d4
+		move.w	(BSph_State+BSph_ScalarResult0).l,d1
+		muls.w	d1,d3
+		muls.w	d1,d4
+		move.w	(BSph_State+BSph_ScalarResult0+2).l,d1
+		muls.w	d1,d0
+		muls.w	d1,d2
+		sub.l	d4,d0
+		add.l	d0,d0
+		add.l	d0,d0
+		swap	d0
+		add.l	d3,d2
+		add.l	d2,d2
+		add.l	d2,d2
+		swap	d2
+		swap	d1
+		rts
+; End of function BSphPlayer_sub_A1DC
+
+
+; =============== S U B R O U T I N E =======================================
+
+
+BSphPlayer_sub_A206:
+		swap	d1
+		move.w	d0,d3
+		move.w	d2,d4
+		move.w	(BSph_State+BSph_ScalarResult3).l,d1
+		muls.w	d1,d3
+		muls.w	d1,d4
+		move.w	(BSph_State+BSph_ScalarResult3+2).l,d1
+		muls.w	d1,d0
+		muls.w	d1,d2
+		sub.l	d4,d0
+		add.l	d0,d0
+		add.l	d0,d0
+		swap	d0
+		add.l	d3,d2
+		add.l	d2,d2
+		add.l	d2,d2
+		swap	d2
+		swap	d1
+		rts
+; End of function BSphPlayer_sub_A206
+
+
+; =============== S U B R O U T I N E =======================================
+
+
+BSphPlayer_sub_A230:
+		add.w	d0,d0
+		addi.w	#$80,d0
+		andi.w	#$1FE,d0
+		move.w	BSphPlayer_ScalarTable2(pc,d0.w),d1
+		subi.w	#$80,d0
+		andi.w	#$1FE,d0
+		move.w	BSphPlayer_ScalarTable2(pc,d0.w),d0
+		rts
+; End of function BSphPlayer_sub_A230
+
+
+; =============== S U B R O U T I N E =======================================
+
+
+BSphPlayer_GetScalars2:
+		add.w	d0,d0
+		andi.w	#$1FE,d0
+		move.w	BSphPlayer_ScalarTable2(pc,d0.w),(a1)+
+		addi.w	#$80,d0
+		andi.w	#$1FE,d0
+		move.w	BSphPlayer_ScalarTable2(pc,d0.w),(a1)+
+		rts
+BSphPlayer_ScalarTable2:
+		binclude "Bonus & Special Stages/Blue Spheres/Scalars.bin"
+		even
+BSphPlayer_byte_91E8:
+		dc.b    2,   6,   7,   8,   7,   6,   2,   3,   4,   5,   4,   3,   1,   0
+BSphPlayer_byte_91F6:
+		dc.b    9,  $B,  $A,  $B,   9,  $B,  $A,  $B,   9,  $B,  $A,  $B,  $B,   0
+BSphPlayer_byte_9204:
+		dc.b    9,  $A,  $B,   9,  $A,  $B,   9,  $A,  $B,   9,  $A,  $B,  $B,   0
+		even
 BlueSpheres_DrawSonic:
-		move.w	(BSph_State+BSph_DrawFrame).l,d0
+		lea	(BSph_State+BSph_Primary).l,a4
+		moveq	#0,d0
+		move.b	$22(a4),d0
 		lea	(BSph_State+BSph_SonicFrame).l,a0
 		lea	(PLC_SStageSonic).l,a2
 		move.l	#BlueSpheres_SonicArt,d6
 		move.w	#ArtTile_BSph_Sonic*tile_size,d4
 		bsr.w	BlueSpheres_DPLC
-		move.w	(BSph_State+BSph_DrawFrame).l,d0
+		lea	(BSph_State+BSph_Primary).l,a4
+		moveq	#0,d0
+		move.b	$22(a4),d0
 		lea	(Map_SStageSonic_).l,a3
 		move.w	#make_art_tile(ArtTile_BSph_Sonic,0,1),d6
-		move.w	#$120,d2
-		move.w	(BSph_State+BSph_ScreenY).l,d3
-		bra.w	BlueSpheres_DrawMapping
+		bra.w	BlueSpheres_DrawActorMapping
 
 BlueSpheres_DrawTails:
-		move.w	(BSph_State+BSph_DrawFrame).l,d0
+		lea	(BSph_State+BSph_Primary).l,a4
+		tst.w	(Player_mode).w
+		bne.w	.primary
+		lea	(BSph_State+BSph_Companion).l,a4
+.primary:
+		moveq	#0,d0
+		move.b	$22(a4),d0
 		lea	(BSph_State+BSph_TailsFrame).l,a0
 		lea	(PLC_SStageTails).l,a2
 		move.l	#BlueSpheres_TailsArt,d6
 		move.w	#ArtTile_BSph_Tails*tile_size,d4
 		bsr.w	BlueSpheres_DPLC
-		move.w	(BSph_State+BSph_DrawFrame).l,d0
+		lea	(BSph_State+BSph_Primary).l,a4
+		tst.w	(Player_mode).w
+		bne.w	.body
+		lea	(BSph_State+BSph_Companion).l,a4
+.body:
+		moveq	#0,d0
+		move.b	$22(a4),d0
 		lea	(Map_SStageTails_).l,a3
 		move.w	#make_art_tile(ArtTile_BSph_Tails,1,1),d6
-		move.w	#$120,d2
-		move.w	(BSph_State+BSph_ScreenY).l,d3
-		bsr.w	BlueSpheres_DrawMapping
+		bsr.w	BlueSpheres_DrawActorMapping
+		lea	(BSph_State+BSph_Tail).l,a4
 		moveq	#0,d0
-		move.w	(BSph_State+BSph_Tick).l,d0
-		lsr.w	#1,d0
-		divu.w	#14,d0
-		swap	d0
-		addq.w	#1,d0
-		move.w	d0,-(sp)
+		move.b	$22(a4),d0
 		lea	(BSph_State+BSph_TailFrame).l,a0
 		lea	(PLC_SStageTailstails).l,a2
 		move.l	#BlueSpheres_TailArt,d6
 		move.w	#ArtTile_BSph_TailsTail*tile_size,d4
 		bsr.w	BlueSpheres_DPLC
-		move.w	(sp)+,d0
+		lea	(BSph_State+BSph_Tail).l,a4
+		moveq	#0,d0
+		move.b	$22(a4),d0
 		lea	(Map_SStageTailstails_).l,a3
 		move.w	#make_art_tile(ArtTile_BSph_TailsTail,1,1),d6
-		move.w	#$120,d2
-		move.w	(BSph_State+BSph_ScreenY).l,d3
+BlueSpheres_DrawActorMapping:
+		move.w	$24(a4),d2
+		addi.w	#$80,d2
+		move.w	$26(a4),d3
+		addi.w	#$80,d3
 		bra.w	BlueSpheres_DrawMapping
+
 
 BlueSpheres_DPLC:
 		cmp.b	(a0),d0
