@@ -75,6 +75,25 @@ BSph_FadeDelay:	ds.b 1
 			ds.b 1
 BSph_MessageLeft:	ds.b $34	; original message-object scratch offsets
 BSph_MessageRight:	ds.b $34
+BSph_LevelNumber:	ds.l 1	; zero-based procedural level ID
+BSph_ResultWork:
+BSph_ResultWait:	ds.w 1
+BSph_ResultPhase:	ds.b 1
+BSph_ResultExit:	ds.b 1
+BSph_ResultPerfect:	ds.b 1	; deferred text update on transition
+BSph_ResultPoseFrame:	ds.b 1
+BSph_ResultPoseCache:	ds.b 1
+BSph_ResultPoseTimer:	ds.b 1
+BSph_ResultPoseIndex:	ds.b 1
+BSph_ResultOrbitPhase:	ds.b 1
+BSph_ResultRadius:	ds.w 1
+BSph_ResultAngles:	ds.b 7
+			ds.b 1
+BSph_ResultCoords:	ds.w 7*2
+BSph_ResultDigits:	ds.b 11
+			ds.b 1
+BSph_ResultDigitX:	ds.w 11
+BSph_ResultWorkEnd:
 BSph_StateSize:
 	dephase
 	!org 0			; record offsets must not advance the cartridge origin
@@ -111,3 +130,13 @@ ArtTile_BSph_Tails		equ $7EB
 		fatal "Blue Spheres Tails art exceeds VRAM."
 	endif
 
+
+; Procedural congratulations scene. Keep its logo palette on line 1 so the
+; project's existing result emerald maps retain their original lines 2/3.
+ArtTile_BSResult_BG		equ $001
+ArtTile_BSResult_Title		equ ArtTile_BSResult_BG+$43
+ArtTile_BSResult_Misc		equ ArtTile_BSResult_Title+$41
+ArtTile_BSResult_Pose		equ ArtTile_BSResult_Misc+$6D
+	if (MOMPASS>1)&&(ArtTile_BSResult_Pose+17>ArtTile_SS_Results_Emeralds)
+		fatal "Blue Spheres results art overlaps the shared emerald bank."
+	endif

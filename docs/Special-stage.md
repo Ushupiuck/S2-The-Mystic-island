@@ -66,8 +66,13 @@ and all four original mappings (including the arrows). Fixed private slots
 replace the upstream allocator; the scene's SAT pass replaces Draw_Sprite.
 Blue Spheres uses the original S3&K Special Stage song plus original
 Blue Sphere, All Spheres Collected and Perfect effects; the previous S2
-song and tally blip remain available for their own callers. Standalone
-Blue Spheres results/progression presentation still needs porting. Full emulator
+song and tally blip remain available for their own callers. Procedural clears now enter the original congratulations presentation with
+its logo background, heading, level number, Sonic's victory pose and seven
+orbiting emeralds. The shared Mystic Island results emerald maps and art
+are reused; the logo palette is moved to line 1 to leave their palette lines
+2/3 intact. The existing normal giant-ring tally/level return and debug
+return are retained. Standalone difficulty celebration, level-code input
+and progression rules remain separate work. Full emulator
 validation remains necessary. No ordinary level palette remapping is applied.
 
 `build_tools/check_blue_spheres.py` exercises assembled board generation,
@@ -413,3 +418,16 @@ Results retain their independent palette and emerald art; see
 ### Shared horizontal scroll modes
 
 `setHScrollMode` sets VDP register $0B and the retained `HScroll_Mode` shadow. `HScroll_Upload` is shared by ordinary V-int, fades, pause, title card, rotating bonus and Blue Spheres. It transfers $004, $364 or $380 bytes for plane, cell-row or line scrolling respectively (224 visible lines). Cell-row data uses the original line-buffer stride, with a pair every 32 bytes; the intervening words are included in the DMA. Plane mode leaves the whole remaining scroll-table VRAM available to scene art. Ordinary stages and the rotating bonus select line mode; menus and Blue Spheres select plane mode. All current callers use whole-screen vertical scrolling. No existing RAM addresses moved: the shadow occupies a former alignment byte.
+
+### Procedural congratulations screen
+
+The first original `BlueSpheresResults` scene keeps the 300-frame initial
+wait, the additional 300-frame PERFECT display, input handling and the
+original alternating horizontal-scroll stripe. The source logo, large font,
+small text, four Sonic victory frames and their DPLC sequence are imported
+from S3&K (5ce792968973). The small text is decoded from original Kosinski
+and re-encoded with the local padding-free Kosinski+M format. The existing
+`Nem_ResultEm`, `Map_SSRE` and the last two lines of `Pal_SSResult` are
+shared, not duplicated. Sonic is the standalone presentation character;
+Tails-only and future Knuckles-specific result poses need a separate
+character/palette extension. Full emulator verification is outstanding.

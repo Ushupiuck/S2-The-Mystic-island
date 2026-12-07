@@ -228,6 +228,61 @@ for _ in range(192):
 assert get('Started',1)==get('Advancing',1)==0
 assert get('Velocity')==0xF000
 
+# Procedural result presentation: actual stage ID, original number layout,
+# orbit, pose and PERFECT controller. No new level progression policy.
+reset(bytearray(1024))
+call('GenerateBoard',12345678)
+assert get('LevelNumber',4)==12345678
+put('RingsLeft',0)
+call('ResultInit')
+assert get('ResultWait')==300
+assert get('ResultPoseFrame',1)==0
+assert get('ResultRadius')==0x4000
+assert get('ResultOrbitPhase',1)==1
+assert get('ResultAngles',1)==1
+coords=bytes(n.cpu.mem_read(base+s['BSph_ResultCoords'],28))
+assert struct.unpack_from('>HH',coords)==(0x160,0x100)
+digits=bytes(n.cpu.mem_read(base+s['BSph_ResultDigits'],11))
+assert digits==bytes([10,10,1,2,3,4,5,6,7,9,11]),digits
+xs=struct.unpack('>11H',bytes(n.cpu.mem_read(base+s['BSph_ResultDigitX'],22)))
+assert xs[0]==xs[1]==0xFB and xs[2]==0x103 and xs[-1]==0x143,xs
+n.write('v_jpadpress1',0)
+for _ in range(300):
+	call('ResultStep')
+assert get('ResultWait')==0 and get('ResultPerfect',1)==0
+call('ResultStep')
+assert get('ResultPhase',1)==1 and get('ResultPerfect',1)==255 and get('ResultWait')==300
+for _ in range(300):
+	call('ResultStep')
+assert get('ResultExit',1)==0
+call('ResultStep')
+assert get('ResultExit',1)==255
+# Non-perfect allows immediate exit; no auto exit before a button.
+reset(bytearray(1024))
+put('RingsLeft',1)
+call('ResultInit')
+n.write('v_jpadpress1',s['btnA'])
+call('ResultStep')
+assert get('ResultExit',1)==255 and get('ResultPerfect',1)==0
+n.write('v_jpadpress1',0)
+# Verify local emerald sprites and pose DMA targets rather than S3K's sheet.
+reset(bytearray(1024))
+put('LevelNumber',0,4)
+call('ResultInit')
+n.write('v_spritecount',0)
+n.uploads.clear()
+call('ResultRender')
+assert get('ResultPoseCache',1)==0
+assert len(n.uploads)==2,n.uploads
+assert [x[1]&65535 for x in n.uploads]==[s['ArtTile_BSResult_Pose']*32,s['ArtTile_BSResult_Pose']*32+8*32]
+result_sat=s['Sprite_Table'] & 0xFFFFFF
+count=n.read('v_spritecount')
+tiles=[int.from_bytes(n.cpu.mem_read(result_sat+i*8+4,2),'big') for i in range(count)]
+assert tiles[-7:]==[0x4000+s['ArtTile_SS_Results_Emeralds']+4*i if i in (0,1,2,6) else 0x6000+s['ArtTile_SS_Results_Emeralds']+4*i for i in range(7)],tiles
+for _ in range(8):
+	call('ResultAnimate')
+assert get('ResultPoseFrame',1)==2
+
 # Check the actual VDP DMA command words emitted by the shared uploader.
 # Native fixture captures writes, not hardware DMA timing.
 commands=[]
@@ -262,4 +317,4 @@ for i in (0,7):
 			end=n.cpu.reg_read(UC_M68K_REG_A6)&0xFFFFFF
 			assert sat<=end<=sat+80*8 and (end-sat)%8==0
 
-print(f'Blue Spheres: 14 fixed boards, {len(levels)} generated boards, contact animation, loop conversion, actor projection, clear sequence, intro/PERFECT message objects, three DMA spans and 512 perspective frames passed.')
+print(f'Blue Spheres: 14 fixed boards, {len(levels)} generated boards, contact animation, loop conversion, actor projection, clear sequence, intro/PERFECT message objects, procedural congratulations scene, three DMA spans and 512 perspective frames passed.')

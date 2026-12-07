@@ -758,6 +758,14 @@ BSphClear_locret_9D1C:
 		rts
 
 BlueSpheres_Finish:
+		cmpi.b	#BSph_StageCount,(BSph_State+BSph_StageIndex).l
+		blo.w	.normal
+		tst.b	(BSph_State+BSph_Failed).l
+		bne.w	.normal
+		tst.b	(BSph_State+BSph_Cleared).l
+		beq.w	.normal
+		bsr.w	BlueSpheres_ResultsRun
+.normal:
 		tst.b	(v_bsph_entry).w
 		bne.w	.debug
 		bsr.w	BlueSpheres_Award
@@ -1914,6 +1922,7 @@ BlueSpheres_PLC:
 		dc.l BlueSpheres_NemShadow
 		dc.w ArtTile_BSph_Shadow*tile_size
 
+		include "_inc/Blue Spheres Results.asm"
 		include "_inc/Blue Spheres Renderer.asm"
 		include "_inc/Blue Spheres.asm"
 BlueSpheres_NemLayout:

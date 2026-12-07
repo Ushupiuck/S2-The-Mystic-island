@@ -104,6 +104,7 @@ BlueSpheres_Decrement:
 ; No cartridge lock-on, title screen or save-code dependency.
 BlueSpheres_GenerateBoard:
 		andi.l	#$7FFFFFF,d0
+		move.l	d0,BSph_LevelNumber(a6)
 		move.l	d0,d7
 		move.w	d0,d2
 		andi.w	#$7F,d2
