@@ -67,10 +67,10 @@ Z80 words remain packed, with no even-address padding requirement.
 | --- | --- |
 | `$000` | No request |
 | `$001-$040` | 64 stage-music slots |
-| `$041-$05A` | Shared themes, menus and jingles |
-| `$05B-$07F` | Reserved music expansion |
-| `$080-$0DE` | 95 named SFX |
-| `$0DF-$179` | Available SFX / DAC SFX expansion |
+| `$041-$05B` | Shared themes, menus and jingles |
+| `$05C-$07F` | Reserved music expansion |
+| `$080-$0E1` | 98 named SFX |
+| `$0E2-$179` | Available SFX / DAC SFX expansion |
 | `$17A` | `CmdID_Distortion`: toggle Ristar sound-test ONCHI |
 | `$17B` | `CmdID_StopSFX` |
 | `$17C` | `CmdID_FadeOut` |

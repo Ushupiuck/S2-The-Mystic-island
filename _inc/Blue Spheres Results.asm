@@ -151,7 +151,12 @@ BlueSpheres_ResultBGPositions:
 		dc.l vdpComm(vram_bg+$BF0,VRAM,WRITE)
 
 BlueSpheres_ResultInit:
-		clearRAM BSph_State+BSph_ResultWork,BSph_State+BSph_ResultWorkEnd
+		lea	(BSph_State+BSph_ResultWork).l,a1
+		moveq	#0,d0
+		move.w	#(BSph_ResultWorkEnd-BSph_ResultWork)/2-1,d1
+.clear:
+		move.w	d0,(a1)+
+		dbf	d1,.clear
 		move.w	#5*60,(BSph_State+BSph_ResultWait).l
 		st	(BSph_State+BSph_ResultPoseCache).l
 		lea	(BSph_State+BSph_ResultAngles).l,a1

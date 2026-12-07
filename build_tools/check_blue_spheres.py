@@ -5,7 +5,7 @@ This is a CPU fixture, not an emulator/VDP timing test.
 from pathlib import Path
 import random
 import struct
-from native_test_core import Native, UC_M68K_REG_A6, UC_M68K_REG_D0, UC_M68K_REG_D1, UC_M68K_REG_A0, UC_M68K_REG_D7, UC_HOOK_MEM_WRITE
+from native_test_core import Native, UC_M68K_REG_A6, UC_M68K_REG_D0, UC_M68K_REG_D1, UC_M68K_REG_A0, UC_M68K_REG_D7, UC_HOOK_MEM_WRITE, UC_HOOK_CODE
 
 n = Native()
 s = n.s
@@ -117,6 +117,37 @@ for expected in (7,8,9,0):
 	for _ in range(6):
 		call('ProcessContacts')
 	assert board()[100]==expected, expected
+
+# Check the actual original S3&K sound requests at the 68000 entry points.
+audio=[]
+def capture_audio(cpu, address, size, unused):
+	audio.append(cpu.reg_read(UC_M68K_REG_D0)&65535)
+hooks=[n.cpu.hook_add(UC_HOOK_CODE,capture_audio,begin=addr,end=addr)
+       for addr in {s['PlayMusic'],s['PlaySound_Special'],s['PlaySound']}]
+reset(bytearray(1024))
+cells=bytearray(1024)
+cells[100]=2
+cells[200]=2
+reset(cells)
+set_cell(4,3)
+audio.clear()
+call('Contact')
+assert s['SndID_BlueSphere'] in audio,audio
+cells[100]=4
+reset(cells)
+set_cell(4,3)
+put('RingsLeft',1)
+audio.clear()
+call('Contact')
+assert s['SndID_Perfect'] in audio,audio
+reset(bytearray(1024))
+put('Outcome',1,1)
+audio.clear()
+call('ClearStep')
+call('ClearStep')
+assert audio.count(s['SndID_AllSpheres'])==1,audio
+for hook in hooks:
+	n.cpu.hook_del(hook)
 
 # Original actor-local projection and delayed Tails jump.
 reset(bytearray(1024))
