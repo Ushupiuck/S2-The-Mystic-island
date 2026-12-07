@@ -78,8 +78,10 @@ its logo background, heading, level number, Sonic's victory pose and seven
 orbiting emeralds. The shared Mystic Island results emerald maps and art
 are reused; the logo palette is moved to line 1 to leave their palette lines
 2/3 intact. The existing normal giant-ring tally/level return and debug
-return are retained. Standalone difficulty celebration, level-code input
-and progression rules remain separate work. Full emulator
+return are retained. The original standalone 12-digit
+password codec (both normal and progress flags, checksum and digit conversion)
+is ported independently of the scene. The title/password UI, difficulty
+celebration and progression rules remain separate work. Full emulator
 validation remains necessary. No ordinary level palette remapping is applied.
 
 `build_tools/check_blue_spheres.py` exercises assembled board generation,

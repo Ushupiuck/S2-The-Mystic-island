@@ -542,6 +542,177 @@ BSph_Red_Loop_Return_To_DFS:
 ; End of function BSph_Find_Red_Sphere_Loop
 
 ; ---------------------------------------------------------------------------
+; Original standalone Blue Sphere 12-digit password format.
+; S3&K 5ce792968973: loc_4D36A, sub_4D488, sub_4D5A0,
+; loc_4D240/loc_4D268. No scene, object or campaign state dependency.
+;
+; Encode: d0.l zero-based level, d1.b nonzero progress flag.
+; Returns d0.w:d1.l = unsigned 48-bit decimal-code value, clobbers d2-d4.
+BlueSpheres_EncodeCode:
+		move.l	d0,d3
+		andi.l	#$7FFFFFF,d3
+		moveq	#0,d2
+		tst.b	d1
+		beq.s	.checksum
+		moveq	#1,d2
+.checksum:
+		move.l	d3,d1
+		tst.b	d2
+		beq.s	.hash
+		addi.l	#$7654321,d1
+.hash:
+		andi.l	#$7FFFFFF,d1
+		bsr.w	BlueSpheres_CodeChecksum
+		moveq	#0,d0
+		move.w	d4,d0
+		andi.w	#$3F,d0
+		tst.b	d2
+		beq.s	.scramble
+		ori.w	#$40,d0
+.scramble:
+		eori.w	#$55,d0
+		move.l	d3,d1
+		addi.l	#$1234567,d1
+		andi.l	#$7FFFFFF,d1
+		swap	d1
+		lsl.w	#5,d4
+		andi.w	#$F800,d4
+		or.w	d4,d1
+		swap	d1
+		ror.l	#6,d1
+		eori.l	#$AAAAAAAA,d1
+		rts
+
+; Decode d0.w:d1.l. Returns d0.l level or -1 on bad checksum,
+; d1.l = 0 (normal) or 1 (progress mode). Clobbers d2-d4.
+BlueSpheres_DecodeCode:
+		eori.w	#$55,d0
+		move.w	d0,d2
+		andi.w	#$3F,d0
+		eori.l	#$AAAAAAAA,d1
+		rol.l	#6,d1
+		swap	d1
+		move.w	d1,d3
+		andi.w	#$F800,d3
+		lsr.w	#5,d3
+		or.w	d0,d3
+		andi.w	#$7FF,d3
+		swap	d1
+		subi.l	#$1234567,d1
+		andi.w	#$40,d2
+		beq.s	.hash
+		addi.l	#$7654321,d1
+.hash:
+		andi.l	#$7FFFFFF,d1
+		bsr.s	BlueSpheres_CodeChecksum
+		andi.w	#$7FF,d4
+		cmp.w	d4,d3
+		bne.s	.invalid
+		move.l	d1,d0
+		moveq	#0,d1
+		tst.w	d2
+		beq.s	.return
+		subi.l	#$7654321,d0
+		andi.l	#$7FFFFFF,d0
+		moveq	#1,d1
+.return:
+		rts
+.invalid:
+		moveq	#-1,d0
+		moveq	#0,d1
+		rts
+
+; d1.l = adjusted level. Return original two-word checksum in d4.w.
+BlueSpheres_CodeChecksum:
+		move.l	d1,d4
+		swap	d4
+		lsr.w	#1,d4
+		bcc.s	.low
+		eori.w	#$8810,d4
+.low:
+		eor.w	d1,d4
+		lsr.w	#1,d4
+		bcc.s	.return
+		eori.w	#$8810,d4
+.return:
+		rts
+
+; d0.w:d1.l = code; a0 = 12 output digit bytes (not ASCII).
+; Leading zeroes preserved. Clobbers d0-d4/d6/a0/a2.
+BlueSpheres_CodeToDigits:
+		lea	BlueSpheres_CodePowers(pc),a2
+		moveq	#11,d6
+.digit:
+		moveq	#0,d4
+		move.w	(a2)+,d2
+		move.l	(a2)+,d3
+.subtract:
+		sub.l	d3,d1
+		subx.w	d2,d0
+		bcs.s	.restore
+		addq.b	#1,d4
+		bra.s	.subtract
+.restore:
+		add.l	d3,d1
+		addx.w	d2,d0
+		move.b	d4,(a0)+
+		dbf	d6,.digit
+		rts
+
+; a0 = 12 input digit bytes; d0.w:d1.l = code, d0.l=-1 on invalid digit.
+; Clobbers d2-d4/d6/a0/a2. A valid 12-digit value fits in 48 bits.
+BlueSpheres_DigitsToCode:
+		moveq	#0,d0
+		moveq	#0,d1
+		lea	BlueSpheres_CodePowers(pc),a2
+		moveq	#11,d6
+.digit:
+		moveq	#0,d4
+		move.b	(a0)+,d4
+		cmpi.b	#9,d4
+		bhi.s	.invalid
+		move.w	(a2)+,d2
+		move.l	(a2)+,d3
+		subq.w	#1,d4
+		bmi.s	.next
+.add:
+		add.l	d3,d1
+		addx.w	d2,d0
+		dbf	d4,.add
+.next:
+		dbf	d6,.digit
+		rts
+.invalid:
+		moveq	#-1,d0
+		rts
+
+BlueSpheres_CodePowers:
+		dc.w $17
+		dc.l $4876E800
+		dc.w 2
+		dc.l $540BE400
+		dc.w 0
+		dc.l 1000000000
+		dc.w 0
+		dc.l 100000000
+		dc.w 0
+		dc.l 10000000
+		dc.w 0
+		dc.l 1000000
+		dc.w 0
+		dc.l 100000
+		dc.w 0
+		dc.l 10000
+		dc.w 0
+		dc.l 1000
+		dc.w 0
+		dc.l 100
+		dc.w 0
+		dc.l 10
+		dc.w 0
+		dc.l 1
+
+; ---------------------------------------------------------------------------
 BSph_SStage_8_Directions:
 		dc.w   -$21
 		dc.w   -$20

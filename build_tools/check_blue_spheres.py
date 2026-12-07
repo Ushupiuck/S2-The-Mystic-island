@@ -149,6 +149,39 @@ assert audio.count(s['SndID_AllSpheres'])==1,audio
 for hook in hooks:
 	n.cpu.hook_del(hook)
 
+# Original standalone password wire format: independent reference plus
+# assembled encode/decode and all 12 decimal digit positions.
+def original_code(level,progress):
+	adjusted=(level+(0x7654321 if progress else 0))&0x7ffffff
+	checksum=0
+	for word in (adjusted>>16,adjusted&65535):
+		checksum^=word
+		checksum=(checksum>>1)^(0x8810 if checksum&1 else 0)
+	hi=((checksum&0x3f)|(0x40 if progress else 0))^0x55
+	lo=((level+0x1234567)&0x7ffffff)|((checksum&0x7c0)<<21)
+	lo=(((lo>>6)|(lo<<26))&0xffffffff)^0xaaaaaaaa
+	return (hi<<32)|lo
+
+for level in levels:
+	for progress in (0,1):
+		n.act('BlueSpheres_EncodeCode',regs={UC_M68K_REG_D0:level,UC_M68K_REG_D1:progress})
+		hi=n.cpu.reg_read(UC_M68K_REG_D0)&65535
+		lo=n.cpu.reg_read(UC_M68K_REG_D1)&0xffffffff
+		code=(hi<<32)|lo
+		assert code==original_code(level,progress),(level,progress,code)
+		n.act('BlueSpheres_DecodeCode',regs={UC_M68K_REG_D0:hi,UC_M68K_REG_D1:lo})
+		assert n.cpu.reg_read(UC_M68K_REG_D0)==level and n.cpu.reg_read(UC_M68K_REG_D1)==progress
+		n.act('BlueSpheres_CodeToDigits',regs={UC_M68K_REG_D0:hi,UC_M68K_REG_D1:lo,UC_M68K_REG_A0:base})
+		assert bytes(n.cpu.mem_read(base,12))==bytes(map(int,f'{code:012d}'))
+		n.act('BlueSpheres_DigitsToCode',regs={UC_M68K_REG_A0:base})
+		assert n.cpu.reg_read(UC_M68K_REG_D0)==hi and n.cpu.reg_read(UC_M68K_REG_D1)==lo
+		# Flip one stored checksum bit, leaving the level intact.
+		n.act('BlueSpheres_DecodeCode',regs={UC_M68K_REG_D0:hi^1,UC_M68K_REG_D1:lo})
+		assert n.cpu.reg_read(UC_M68K_REG_D0)==0xffffffff
+n.cpu.mem_write(base,bytes([10])+bytes(11))
+n.act('BlueSpheres_DigitsToCode',regs={UC_M68K_REG_A0:base})
+assert n.cpu.reg_read(UC_M68K_REG_D0)==0xffffffff
+
 # Campaign stage policy, independent award, and canonical success history.
 n.write('v_bsph_entry',0)
 n.write('v_bsph_campaign_policy',s['BSph_CampaignRandom'])
