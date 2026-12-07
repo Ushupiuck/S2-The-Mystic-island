@@ -1,14 +1,14 @@
-# Rotating S1 special stage
+# Bonus and special stages
 
 The Sonic 2 half-pipe stage, its private RAM/VRAM definitions, VBlank path and
 exclusive assets have been removed. The rotating Sonic 1 stage remains the
-available special stage; Blue Spheres is being ported but is not yet linked into the game.
+rotating bonus stage. Blue Spheres is the separate giant-ring special-stage mode.
 
 This mode retains its own item/update records and byte-count, five-byte-piece
 S1 mappings. Ordinary [SST objects](Objects.md) use a different ABI. Its rings,
 background, overlays and free VRAM must not be treated as ordinary-level allocations.
 
-## Blue Spheres (unassembled port)
+## Blue Spheres
 
 The perspective stage is separate from the rotating S1 bonus stage. The
 first import preserves the seven Sonic 3 and seven Sonic & Knuckles layouts,
@@ -29,17 +29,34 @@ a random number in that range can select a procedural stage. No random
 placement of individual spheres is needed. Original stage-number sequence:
 [reference generator](https://github.com/Sazpaimon/bluesphere-generator/blob/master/bsgen.js).
 
-`_inc/Blue Spheres.asm` contains a provisional MD board loader, original
-quadrant assembly and red-loop conversion core. Its private work-record
-offsets are in `_definitions/Blue Spheres.asm`. Neither is linked yet:
-the actual RAM placement, perspective renderer, input/movement, animation,
-HUD, VBlank, music, results, emerald progression and entry/exit wiring
-remain to be implemented and tested. Existing giant rings and checkpoint
-stars retain their current behavior until the new mode is playable. The
-ring-loop implementation is unassembled and unverified in an emulator.
-The imported binary assets are original source data except for the decoded
-S&K stage records/quadrant library and converted emerald art. Keep source
-data and live compression decisions separate.
+The perspective scene is entered by the giant ring at the existing next-act
+transition; checkpoint stars still enter the rotating bonus stage. The level
+select has a separate Blue Spheres row: left/right chooses Chaos C1-C7,
+Super S1-S7 or RANDOM; A/B/Start launches. Debug entry does not grant
+persistent rewards. Ordinary giant rings select the first missing Chaos
+Emerald, then the first missing Super Emerald, then procedural stages. The
+new Super Emerald bitmask is reset on a new game; existing Chaos ownership
+continues to use the regular emerald array. Hidden Palace unlock/Hyper
+transformation and distinct Super Emerald results presentation are not yet
+implemented. Normal entries currently reuse the existing score/emerald
+tally and advance to the next act, consistent with the existing giant ring.
+
+The private board/DFS/BFS state and nine floor tilemaps overlay the CD chunk
+table while terrain is stopped. The decoded perspective records are ROM data:
+15 frames, 240 six-byte records per frame. The renderer retains S3&K's
+six-byte sprite mapping ABI and 80-entry SAT limit. V-int rotates the stage
+palette, polls controllers, uploads CRAM/SAT, drains DMA and writes the
+changed floor map and HUD numbers. The mode uses full-screen scrolling,
+so the horizontal-scroll upload is four bytes (not the level's $380-byte
+table); the original digit/shadow graphics occupy the rest of that VRAM.
+The Sonic and Tails art banks follow the SAT, with the normal DPLC queue.
+The emerald art replaces the ring bank after the clear animation.
+
+The scene is newly integrated and needs an assembled ROM and emulator
+validation, including turn alignment, yellow springs, red-sphere loops,
+clear/fail transitions and results. The original source assets are retained
+where useful for reproducibility. No ordinary level palette remapping is
+applied.
 
 ## Background pipeline
 

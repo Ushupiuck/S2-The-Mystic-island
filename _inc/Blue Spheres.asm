@@ -1,5 +1,5 @@
 ; ---------------------------------------------------------------------------
-; Blue Spheres board core (MD 68000). WIP: not included by md-main.asm yet.
+; Blue Spheres board core (MD 68000). Used by the perspective scene.
 ; Original loop traversal adapted from S3&K (sonicretro/skdisasm, 5ce792968973).
 ; a6 points to a caller-owned BSph_StateSize-byte work area; no SST or VDP use.
 ; The scene must call TouchCell only on a fresh grounded contact.

@@ -1457,6 +1457,10 @@ v_emeralds:		ds.b	1			; number of collected chaos emeralds
 v_emldlist:		ds.b	ChaosEmerald_Count	; collected emerald IDs, in pickup order
 v_ss_emerald_collected:	ds.b	1		; this attempt awarded a new emerald
 			even				; keep the following words aligned
+v_bsph_select:		ds.b	1		; level select: Chaos 0-6, Super 7-13, procedural 14
+v_bsph_entry:		ds.b	1		; nonzero: debug entry, no persistent reward
+v_bsph_super_mask:	ds.b	1		; one bit per collected Super Emerald
+			ds.b	1		; align following word
 v_oscillate:		ds.w	1			; oscillation bitfield
 
 

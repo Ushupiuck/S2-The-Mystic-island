@@ -1,0 +1,1292 @@
+; ---------------------------------------------------------------------------
+; Blue Spheres special stage (MD CPU). Separate from the S1 bonus stage.
+; Original S3&K perspective, movement and VRAM layout; Mystic Island CD
+; decompression, sound, joypads, DMA and scene transitions.
+; ---------------------------------------------------------------------------
+BlueSpheres_Run:
+		jsr	(MCD_StopTerrain).l
+		jsr	(ResetMusicTempo).l
+		move.w	#SndID_SpecStageEntry,d0
+		jsr	(PlaySound_Special).l
+		jsr	(ClearPLC).l
+		jsr	(Pal_MakeFlash).l
+		clearRAM Kos_decomp_queue_count,Kos_module_queue_End
+		clearRAM v_objspace,v_objend
+		clearRAM v_spritequeue,v_spritequeue_end
+		clearRAM v_levelvariables,v_levelvariables_end
+		clearRAM v_timingvariables,v_timingvariables_end
+		clr.w	(Collision_response_list).l
+		clr.b	(Water_flag).w
+		clr.b	(f_wtr_state).w
+		clr.w	(Debug_placement_mode).w
+		clr.w	(f_pause).w
+		clr.w	(Level_Inactive_flag).w
+		clr.b	(Level_started_flag).w
+		disable_ints
+		lea	(vdp_control_port).l,a6
+		move.w	(v_vdp_buffer1).w,d0
+		andi.b	#$BF,d0
+		move.w	d0,(a6)
+		move.w	#$8004,(a6)
+		move.w	#$8200+(vram_fg>>10),(a6)
+		move.w	#$8400+(vram_bg>>13),(a6)
+		move.w	#$8700+$20,(a6)
+		move.w	#$8B00,(a6)
+		move.w	#$8C81,(a6)
+		move.w	#$9001,(a6)
+		move.w	#$9100,(a6)
+		move.w	#$9200,(a6)
+		ResetDMAQueue
+		jsr	(ClearScreen).l
+		jsr	(Debug_ClearVRAM).l
+		enable_ints
+		lea	(BlueSpheres_PLC).l,a1
+		jsr	(QuickPLC).l
+		jsr	(MCD_RequireProgramRAM).l
+		lea	(BSph_State).l,a6
+		movea.l	a6,a1
+		move.w	#BSph_StateSize/2-1,d1
+.clear:
+		clr.w	(a1)+
+		dbf	d1,.clear
+		bsr.w	BlueSpheres_ChooseStage
+		move.b	d0,(BSph_State+BSph_StageIndex).l
+		cmpi.w	#BSph_StageCount,d0
+		blo.w	.fixed
+		jsr	(RandomNumber).l
+		move.l	(Vint_runcount).w,d1
+		eor.l	d1,d0
+		jsr	(BlueSpheres_GenerateBoard).l
+		bra.w	.boardReady
+.fixed:
+		jsr	(BlueSpheres_LoadBoard).l
+.boardReady:
+		move.w	#$1000,(BSph_State+BSph_Rate).l
+		move.w	#30*60,(BSph_State+BSph_RateTimer).l
+		cmpi.b	#BSph_StageCount,(BSph_State+BSph_StageIndex).l
+		blo.w	.rateReady
+		move.w	#45*60,(BSph_State+BSph_RateTimer).l
+.rateReady:
+		move.w	#-1,(BSph_State+BSph_LastCell).l
+		move.w	#-1,(BSph_State+BSph_LastBlue).l
+		move.w	#-1,(BSph_State+BSph_LastRings).l
+		st	(BSph_State+BSph_PrevFloor).l
+		st	(BSph_State+BSph_SonicFrame).l
+		st	(BSph_State+BSph_TailsFrame).l
+		st	(BSph_State+BSph_TailFrame).l
+		move.w	(BSph_State+BSph_X).l,(BSph_State+BSph_PrevX).l
+		move.w	(BSph_State+BSph_Y).l,(BSph_State+BSph_PrevY).l
+		lea	(BlueSpheres_SpriteTypes).l,a0
+		lea	(BSph_State+BSph_ExtraSprites).l,a1
+		moveq	#14*2-1,d0
+.copyTypes:
+		move.l	(a0)+,(a1)+
+		dbf	d0,.copyTypes
+		bsr.w	BlueSpheres_LoadPalette
+		lea	(BlueSpheres_BgMap).l,a0
+		lea	(BSph_FloorRAM).l,a1
+		move.w	#make_art_tile(ArtTile_BSph_BG,2,0),d0
+		jsr	(EniDec).l
+		disable_ints
+		lea	(BSph_FloorRAM).l,a1
+		move.l	#vdpComm(vram_bg,VRAM,WRITE),d0
+		moveq	#63,d1
+		moveq	#31,d2
+		jsr	(PlaneMapToVRAM_H40).l
+		enable_ints
+		lea	(BlueSpheres_FloorMap).l,a0
+		lea	(BSph_FloorRAM).l,a1
+		moveq	#0,d0
+		jsr	(EniDec).l
+		disable_ints
+		lea	(BSph_FloorRAM).l,a1
+		move.l	#vdpComm(vram_fg,VRAM,WRITE),d0
+		moveq	#39,d1
+		moveq	#27,d2
+		jsr	(PlaneMapToVRAM_H40).l
+		lea	(BlueSpheres_HUDMap).l,a1
+		move.l	#vdpComm(vram_fg+$84,VRAM,WRITE),d0
+		moveq	#7,d1
+		moveq	#2,d2
+		jsr	(PlaneMapToVRAM_H40).l
+		lea	(BlueSpheres_HUDMap).l,a1
+		move.l	#vdpComm(vram_fg+$BC,VRAM,WRITE),d0
+		moveq	#7,d1
+		moveq	#2,d2
+		jsr	(PlaneMapToVRAM_H40).l
+		move.w	#$8C89,(vdp_control_port).l
+		move.w	#$3F,(v_pfade_start).w
+		lea	(v_palette).w,a1
+		moveq	#63,d0
+.white:
+		move.w	#cWhite,(a1)+
+		dbf	d0,.white
+		st	(BSph_State+BSph_Fade).l
+		enable_ints
+		bsr.w	BlueSpheres_Render
+		move.w	#Vint_BlueSpheres,(v_vbla_routine).w
+		jsr	(WaitForVint).l
+		move.w	(v_vdp_buffer1).w,d0
+		ori.b	#$40,d0
+		move.w	d0,(vdp_control_port).l
+		move.w	#MusID_SpecialStage,d0
+		jsr	(PlaySound).l
+		moveq	#21,d6
+.fadeIn:
+		move.w	d6,-(sp)
+		move.w	#Vint_BlueSpheres,(v_vbla_routine).w
+		jsr	(WaitForVint).l
+		jsr	(Pal_WhiteToBlack).l
+		move.w	(sp)+,d6
+		dbf	d6,.fadeIn
+		clr.b	(BSph_State+BSph_Fade).l
+
+BlueSpheres_MainLoop:
+		jsr	(PauseGame).l
+		cmpi.w	#BlueSpheres,(v_gamemode).w
+		bne.w	BlueSpheres_Abort
+		move.w	#Vint_BlueSpheres,(v_vbla_routine).w
+		jsr	(Process_Kos_Queue).l
+		jsr	(Process_Kos_Module_Queue).l
+		jsr	(WaitForVint).l
+		addq.w	#1,(BSph_State+BSph_Tick).l
+		tst.w	(BSph_State+BSph_ExitTimer).l
+		beq.w	.active
+		subq.w	#1,(BSph_State+BSph_ExitTimer).l
+		beq.w	BlueSpheres_Finish
+		bra.w	.render
+.active:
+		bsr.w	BlueSpheres_Step
+.render:
+		bsr.w	BlueSpheres_Render
+		bra.w	BlueSpheres_MainLoop
+
+; The debug menu selects 0..13 or procedural. The normal giant ring takes
+; the first missing Chaos Emerald, then Super Emerald, then a generated board.
+BlueSpheres_ChooseStage:
+		moveq	#0,d0
+		tst.b	(v_bsph_entry).w
+		beq.w	.normal
+		move.b	(v_bsph_select).w,d0
+		rts
+.normal:
+		moveq	#0,d1
+		move.b	(v_emeralds).w,d1
+		cmpi.w	#7,d1
+		bhs.w	.super
+		moveq	#0,d2
+		lea	(v_emldlist).w,a1
+		subq.w	#1,d1
+		bmi.w	.missing
+.owned:
+		moveq	#0,d3
+		move.b	(a1)+,d3
+		bset	d3,d2
+		dbf	d1,.owned
+.missing:
+		btst	d0,d2
+		beq.w	.return
+		addq.w	#1,d0
+		cmpi.w	#7,d0
+		blo.w	.missing
+.super:
+		moveq	#0,d0
+		move.b	(v_bsph_super_mask).w,d2
+.superLoop:
+		btst	d0,d2
+		beq.w	.superFound
+		addq.w	#1,d0
+		cmpi.w	#7,d0
+		blo.w	.superLoop
+.superFound:
+		addq.w	#7,d0
+.return:
+		rts
+
+BlueSpheres_LoadPalette:
+		lea	(BlueSpheres_MainPalette).l,a0
+		lea	(v_palette_fading).w,a1
+		moveq	#31,d0
+.copy:
+		move.l	(a0)+,(a1)+
+		dbf	d0,.copy
+		moveq	#0,d0
+		move.b	(BSph_State+BSph_StageIndex).l,d0
+		cmpi.w	#BSph_StageCount,d0
+		bhs.w	.random
+		cmpi.w	#7,d0
+		blo.w	.index
+		addq.w	#1,d0
+		bra.w	.index
+.random:
+		move.b	(BSph_State+BSph_QuadrantIDs+2).l,d0
+		andi.w	#$F,d0
+.index:
+		lsl.w	#2,d0
+		lea	(BlueSpheres_PaletteIndex).l,a0
+		movea.l	(a0,d0.w),a0
+		move.l	a0,(BSph_State+BSph_PalettePtr).l
+		lea	(v_palette_fading+$70).w,a1
+		moveq	#3,d0
+.floor:
+		move.l	(a0)+,(a1)+
+		dbf	d0,.floor
+		move.l	$10(a0),(v_palette_fading+$50).w
+		move.w	$14(a0),(v_palette_fading+$54).w
+		rts
+
+BlueSpheres_Step:
+		cmpi.w	#192,(BSph_State+BSph_Tick).l
+		bne.w	.introDone
+		move.b	#1,(BSph_State+BSph_Started).l
+		move.b	#1,(BSph_State+BSph_Advancing).l
+.introDone:
+		tst.b	(BSph_State+BSph_Outcome).l
+		bne.w	.clear
+		tst.b	(BSph_State+BSph_Failed).l
+		beq.w	.rate
+		bra.w	BlueSpheres_Fail
+.rate:
+		tst.b	(BSph_State+BSph_Started).l
+		beq.w	.jump
+		tst.w	(BSph_State+BSph_RateTimer).l
+		beq.w	.jump
+		subq.w	#1,(BSph_State+BSph_RateTimer).l
+		bne.w	.jump
+		cmpi.w	#$2000,(BSph_State+BSph_Rate).l
+		bhs.w	.jump
+		addi.w	#$400,(BSph_State+BSph_Rate).l
+		move.w	#30*60,(BSph_State+BSph_RateTimer).l
+		cmpi.b	#BSph_StageCount,(BSph_State+BSph_StageIndex).l
+		blo.w	.tempo
+		move.w	#45*60,(BSph_State+BSph_RateTimer).l
+.tempo:
+		moveq	#0,d0
+		move.b	(BSph_State+BSph_Rate).l,d0
+		subi.b	#$20,d0
+		neg.b	d0
+		add.b	d0,d0
+		addq.b	#8,d0
+		jsr	(ChangeMusicTempo).l
+.jump:
+		bsr.w	BlueSpheres_Jump
+		bsr.w	BlueSpheres_Move
+		tst.b	(BSph_State+BSph_Failed).l
+		bne.w	BlueSpheres_Fail
+		tst.b	(BSph_State+BSph_Cleared).l
+		beq.w	BlueSpheres_Scroll
+		move.b	#1,(BSph_State+BSph_Outcome).l
+		bra.w	BlueSpheres_Scroll
+.clear:
+		cmpi.b	#1,(BSph_State+BSph_Outcome).l
+		bne.w	.emerald
+		addq.w	#4,(BSph_State+BSph_ClearTimer).l
+		cmpi.w	#$100,(BSph_State+BSph_ClearTimer).l
+		blo.w	.emerald
+		bsr.w	BlueSpheres_ShowEmerald
+.emerald:
+		bsr.w	BlueSpheres_Move
+		bra.w	BlueSpheres_Scroll
+
+BlueSpheres_Jump:
+		tst.b	(BSph_State+BSph_Jumping).l
+		bmi.w	.air
+		tst.b	(BSph_State+BSph_Jumping).l
+		bne.w	.pending
+		move.b	(v_jpadpress1).w,d0
+		andi.b	#btnABC,d0
+		beq.w	.return
+		move.b	#1,(BSph_State+BSph_Jumping).l
+.pending:
+		move.b	(BSph_State+BSph_Angle).l,d0
+		andi.b	#$3F,d0
+		bne.w	.return
+		move.l	#-$100000,(BSph_State+BSph_JumpVelocity).l
+		move.b	#$80,(BSph_State+BSph_Jumping).l
+		clr.b	(BSph_State+BSph_Turning).l
+		move.w	#SndID_Jump,d0
+		jsr	(PlaySound_Special).l
+.air:
+		move.l	(BSph_State+BSph_JumpHeight).l,d0
+		add.l	(BSph_State+BSph_JumpVelocity).l,d0
+		bmi.w	.gravity
+		tst.l	(BSph_State+BSph_JumpVelocity).l
+		bmi.w	.gravity
+		clr.l	(BSph_State+BSph_JumpVelocity).l
+		clr.l	(BSph_State+BSph_JumpHeight).l
+		clr.b	(BSph_State+BSph_Jumping).l
+		rts
+.gravity:
+		move.l	d0,(BSph_State+BSph_JumpHeight).l
+		move.w	(BSph_State+BSph_Rate).l,d1
+		ext.l	d1
+		lsl.l	#4,d1
+		add.l	d1,(BSph_State+BSph_JumpVelocity).l
+.return:
+		rts
+
+; Contact at the grid centre. Jumping is filtered by the original movement
+; routine. Latch the cell until a new centre is reached, including bumpers.
+BlueSpheres_Contact:
+		move.w	(BSph_State+BSph_X).l,d0
+		or.w	(BSph_State+BSph_Y).l,d0
+		andi.w	#$E0,d0
+		bne.w	.return
+		bsr.w	BlueSpheres_CellIndex
+		cmpi.b	#2,(BSph_State+BSph_Outcome).l
+		beq.w	.emerald
+		tst.b	(BSph_State+BSph_Outcome).l
+		bne.w	.return
+		cmp.w	(BSph_State+BSph_LastCell).l,d0
+		beq.w	.return
+		move.w	d0,(BSph_State+BSph_LastCell).l
+		lea	(BSph_State).l,a6
+		jsr	(BlueSpheres_TouchCell).l
+		cmpi.w	#2,d0
+		beq.w	.blue
+		cmpi.w	#3,d0
+		beq.w	.bumper
+		cmpi.w	#4,d0
+		beq.w	.ring
+		cmpi.w	#5,d0
+		beq.w	.spring
+.return:
+		rts
+.blue:
+		move.w	#SndID_Blip,d0
+		tst.w	d1
+		beq.w	.sound
+		move.w	#SndID_RingSpill,d0
+		bra.w	.sound
+.bumper:
+		tst.b	(BSph_State+BSph_BumperLock).l
+		bne.w	.return
+		move.w	(BSph_State+BSph_LastCell).l,(BSph_State+BSph_Interact).l
+		move.b	#1,(BSph_State+BSph_BumperLock).l
+		clr.b	(BSph_State+BSph_Advancing).l
+		move.w	#SndID_Bumper,d0
+		bra.w	.sound
+.ring:
+		move.w	#SndID_Ring,d0
+		bra.w	.sound
+.spring:
+		move.l	#-$180000,(BSph_State+BSph_JumpVelocity).l
+		move.b	#$81,(BSph_State+BSph_Jumping).l
+		move.w	#SndID_Spring,d0
+.sound:
+		jmp	(PlaySound_Special).l
+.emerald:
+		cmp.w	(BSph_State+BSph_Interact).l,d0
+		bne.w	.return
+		move.b	#3,(BSph_State+BSph_Outcome).l
+		move.w	#30,(BSph_State+BSph_ExitTimer).l
+		move.w	#MusID_Emerald,d0
+		jmp	(PlaySound).l
+
+BlueSpheres_CellIndex:
+		move.w	(BSph_State+BSph_X).l,d0
+		addi.w	#$80,d0
+		lsr.w	#8,d0
+		andi.w	#$1F,d0
+		move.w	(BSph_State+BSph_Y).l,d1
+		addi.w	#$80,d1
+		lsr.w	#8,d1
+		andi.w	#$1F,d1
+		lsl.w	#5,d1
+		or.w	d1,d0
+		rts
+
+BlueSpheres_Scroll:
+		move.w	(BSph_State+BSph_X).l,d0
+		sub.w	(BSph_State+BSph_PrevX).l,d0
+		btst	#6,(BSph_State+BSph_Angle).l
+		bne.w	.axis
+		move.w	(BSph_State+BSph_Y).l,d0
+		sub.w	(BSph_State+BSph_PrevY).l,d0
+.axis:
+		tst.b	(BSph_State+BSph_Angle).l
+		bmi.w	.signed
+		neg.w	d0
+.signed:
+		asr.w	#2,d0
+		add.w	d0,(v_scrposy_vdp+2).w
+		moveq	#0,d1
+		move.b	(BSph_State+BSph_Angle).l,d1
+		lsl.w	#2,d1
+		move.w	d1,(v_hscrolltablebuffer+2).w
+		move.w	(BSph_State+BSph_X).l,(BSph_State+BSph_PrevX).l
+		move.w	(BSph_State+BSph_Y).l,(BSph_State+BSph_PrevY).l
+		rts
+
+BlueSpheres_Fail:
+		move.b	#3,(BSph_State+BSph_Outcome).l
+		move.w	#30,(BSph_State+BSph_ExitTimer).l
+		move.w	#SndID_Goal,d0
+		jmp	(PlaySound_Special).l
+
+BlueSpheres_ShowEmerald:
+		lea	(BSph_State+BSph_Board).l,a1
+		moveq	#0,d0
+		move.w	#$400/4-1,d1
+.clear:
+		move.l	d0,(a1)+
+		dbf	d1,.clear
+		clr.w	(BSph_State+BSph_ClearTimer).l
+		clr.b	(BSph_State+BSph_Turning).l
+		clr.b	(BSph_State+BSph_Jumping).l
+		clr.l	(BSph_State+BSph_JumpHeight).l
+		clr.l	(BSph_State+BSph_JumpVelocity).l
+		andi.b	#$C0,(BSph_State+BSph_Angle).l
+		move.w	#$800,(BSph_State+BSph_Velocity).l
+		; Replace the ring bank only after all ring sprites have gone.
+		lea	(BlueSpheres_ChaosArt).l,a1
+		moveq	#0,d0
+		move.b	(BSph_State+BSph_StageIndex).l,d0
+		cmpi.w	#7,d0
+		blo.w	.chaos
+		cmpi.w	#14,d0
+		bhs.w	.random
+		lea	(BlueSpheres_SuperArt).l,a1
+		subq.w	#7,d0
+		bra.w	.palette
+.random:
+		move.b	(BSph_State+BSph_QuadrantIDs+2).l,d0
+		andi.w	#7,d0
+.chaos:
+.palette:
+		lsl.w	#3,d0
+		lea	(BlueSpheres_EmeraldPalette).l,a0
+		adda.w	d0,a0
+		move.l	(a0)+,(v_palette+$64).w
+		move.l	(a0)+,(v_palette+$68).w
+		move.w	#ArtTile_BSph_Emerald*tile_size,d2
+		jsr	(Queue_Kos_Module).l
+		bsr.w	BlueSpheres_Render
+.load:
+		move.w	#Vint_BlueSpheres,(v_vbla_routine).w
+		jsr	(Process_Kos_Queue).l
+		jsr	(Process_Kos_Module_Queue).l
+		jsr	(WaitForVint).l
+		tst.l	(Kos_module_queue).w
+		bne.w	.load
+		; Use the original eight-cell-ahead emerald placement.
+		move.b	(BSph_State+BSph_Angle).l,d0
+		jsr	(CalcSine).l
+		lsl.w	#3,d0
+		lsl.w	#3,d1
+		move.w	(BSph_State+BSph_X).l,d2
+		move.w	(BSph_State+BSph_Y).l,d3
+		sub.w	d0,d2
+		sub.w	d1,d3
+		addi.w	#$80,d2
+		addi.w	#$80,d3
+		lsr.w	#8,d2
+		lsr.w	#8,d3
+		andi.w	#$1F,d2
+		andi.w	#$1F,d3
+		lsl.w	#5,d3
+		or.w	d2,d3
+		move.w	d3,(BSph_State+BSph_Interact).l
+		lea	(BSph_State+BSph_Board).l,a1
+		moveq	#$B,d0
+		cmpi.b	#7,(BSph_State+BSph_StageIndex).l
+		blo.w	.place
+		cmpi.b	#14,(BSph_State+BSph_StageIndex).l
+		bhs.w	.place
+		moveq	#$D,d0
+.place:
+		move.b	d0,(a1,d3.w)
+		move.b	#2,(BSph_State+BSph_Outcome).l
+		rts
+
+BlueSpheres_Finish:
+		st	(BSph_State+BSph_Fade).l
+		moveq	#21,d6
+.fade:
+		move.w	d6,-(sp)
+		move.w	#Vint_BlueSpheres,(v_vbla_routine).w
+		jsr	(WaitForVint).l
+		jsr	(Pal_ToWhite).l
+		move.w	(sp)+,d6
+		dbf	d6,.fade
+		tst.b	(v_bsph_entry).w
+		bne.w	.debug
+		bsr.w	BlueSpheres_Award
+		move.w	(BSph_State+BSph_Rings).l,(v_rings).w
+		clr.w	(Level_Inactive_flag).w
+		move.w	#Level,(v_gamemode).w
+		bsr.w	BlueSpheres_ResetVDP
+		jmp	(BonusStage_Results).l
+.debug:
+		move.w	#TitleScreen,(v_gamemode).w
+BlueSpheres_Abort:
+		clr.b	(v_bsph_entry).w
+		bsr.w	BlueSpheres_ResetVDP
+		rts
+
+BlueSpheres_ResetVDP:
+		jsr	(ResetMusicTempo).l
+		disable_ints
+		move.w	(v_vdp_buffer1).w,d0
+		andi.b	#$BF,d0
+		move.w	d0,(vdp_control_port).l
+		move.w	#$8C81,(vdp_control_port).l
+		move.w	#$8700,(vdp_control_port).l
+		jsr	(ClearScreen).l
+		move.w	(v_vdp_buffer1).w,d0
+		ori.b	#$40,d0
+		move.w	d0,(vdp_control_port).l
+		enable_ints
+		rts
+
+BlueSpheres_Award:
+		clr.b	(v_ss_emerald_collected).w
+		tst.b	(BSph_State+BSph_Failed).l
+		bne.w	.return
+		tst.b	(BSph_State+BSph_Cleared).l
+		beq.w	.return
+		moveq	#0,d0
+		move.b	(BSph_State+BSph_StageIndex).l,d0
+		cmpi.w	#14,d0
+		bhs.w	.return
+		cmpi.w	#7,d0
+		bhs.w	.super
+		moveq	#0,d1
+		move.b	(v_emeralds).w,d1
+		cmpi.w	#7,d1
+		bhs.w	.return
+		lea	(v_emldlist).w,a1
+		move.w	d1,d2
+		beq.w	.award
+		subq.w	#1,d2
+.check:
+		cmp.b	(a1,d2.w),d0
+		beq.w	.return
+		dbf	d2,.check
+.award:
+		move.b	d0,(a1,d1.w)
+		addq.b	#1,(v_emeralds).w
+		st	(v_ss_emerald_collected).w
+		rts
+.super:
+		subq.w	#7,d0
+		bset	d0,(v_bsph_super_mask).w
+.return:
+		rts
+
+; S3&K V-int order: palette rotation, controller/palette/SAT DMA, then
+; perspective map updates. Only the first four horizontal-scroll bytes are
+; live in this mode. Do not overwrite the digit/shadow banks with scroll DMA.
+BlueSpheres_VBlank:
+		tst.b	(BSph_State+BSph_Fade).l
+		bne.w	.paletteReady
+		bsr.w	BlueSpheres_RotatePalette
+.paletteReady:
+		stopZ80
+		waitZ80
+		jsr	(ReadJoypads).l
+		writeCRAM	v_palette,0
+		writeVRAM	Sprite_Table,vram_sprites
+		dma68kToVDP v_hscrolltablebuffer,vram_hscroll,4,VRAM
+		jsr	(ProcessDMAQueue).l
+		startZ80
+		bsr.w	BlueSpheres_UpdateMap
+		rts
+
+BlueSpheres_RotatePalette:
+		move.w	(BSph_State+BSph_AnimFrame).l,d0
+		cmpi.w	#$10,d0
+		blo.w	.frame
+		tst.b	(BSph_State+BSph_Turning).l
+		bpl.w	.return
+		moveq	#0,d0
+		move.b	(BSph_State+BSph_PaletteFrame).l,d0
+.frame:
+		andi.w	#$E,d0
+		neg.w	d0
+		addi.w	#$10,d0
+		movea.l	(BSph_State+BSph_PalettePtr).l,a1
+		adda.w	d0,a1
+		lea	(v_palette+$70).w,a2
+		moveq	#3,d0
+.loop:
+		move.l	(a1)+,(a2)+
+		dbf	d0,.loop
+.return:
+		rts
+
+BlueSpheres_UpdateMap:
+		move.w	(BSph_State+BSph_AnimFrame).l,d0
+		cmp.b	(BSph_State+BSph_PrevFloor).l,d0
+		beq.w	.hud
+		move.b	d0,(BSph_State+BSph_PrevFloor).l
+		add.w	d0,d0
+		lea	BlueSpheres_FloorOffsets(pc),a1
+		move.w	(a1,d0.w),d0
+		lea	(BSph_FloorRAM).l,a3
+		adda.w	d0,a3
+		lea	(vdp_data_port).l,a6
+		lea	$10E(a3),a1
+		move.l	#vdpComm(vram_fg+$19E,VRAM,WRITE),(vdp_control_port).l
+		moveq	#9,d1
+.top:
+		move.w	(a1)+,(a6)
+		dbf	d1,.top
+		lea	$140(a3),a1
+		move.l	#vdpComm(vram_fg+$200,VRAM,WRITE),d0
+		moveq	#39,d1
+		moveq	#23,d2
+		jsr	(PlaneMapToVRAM_H40).l
+.hud:
+		move.w	(BSph_State+BSph_BlueLeft).l,d1
+		cmp.w	(BSph_State+BSph_LastBlue).l,d1
+		beq.w	.rings
+		move.w	d1,(BSph_State+BSph_LastBlue).l
+		move.l	#vdpComm(vram_fg+$86,VRAM,WRITE),d0
+		bsr.w	BlueSpheres_DrawNumber
+.rings:
+		move.w	(BSph_State+BSph_Rings).l,d1
+		cmpi.b	#BSph_StageCount,(BSph_State+BSph_StageIndex).l
+		blo.w	.number
+		move.w	(BSph_State+BSph_RingsLeft).l,d1
+.number:
+		cmp.w	(BSph_State+BSph_LastRings).l,d1
+		beq.w	.return
+		move.w	d1,(BSph_State+BSph_LastRings).l
+		move.l	#vdpComm(vram_fg+$BE,VRAM,WRITE),d0
+		bra.w	BlueSpheres_DrawNumber
+.return:
+		rts
+
+BlueSpheres_DrawNumber:
+		lea	(vdp_data_port).l,a6
+		lea	BlueSpheres_Decimal(pc),a2
+		lea	(BlueSpheres_NumberMap).l,a1
+		moveq	#2,d6
+.digit:
+		moveq	#0,d2
+		move.w	(a2)+,d3
+.divide:
+		sub.w	d3,d1
+		bcs.w	.remainder
+		addq.w	#1,d2
+		bra.w	.divide
+.remainder:
+		add.w	d3,d1
+		lsl.w	#2,d2
+		lea	(a1,d2.w),a3
+		move.l	d0,(vdp_control_port).l
+		move.l	(a3),(a6)
+		addi.l	#$800000,d0
+		move.l	d0,(vdp_control_port).l
+		move.l	$28(a3),(a6)
+		addi.l	#$800000,d0
+		move.l	d0,(vdp_control_port).l
+		move.l	$50(a3),(a6)
+		subi.l	#$FC0000,d0
+		dbf	d6,.digit
+		rts
+BlueSpheres_Decimal:
+		dc.w 100,10,1
+BlueSpheres_FloorOffsets:
+		dc.w 0,$8C0,0,$8C0,0,$8C0,0,$8C0
+		dc.w 0,$8C0,0,$8C0,0,$8C0,0,$8C0
+		dc.w 8*$8C0,7*$8C0,6*$8C0,5*$8C0,4*$8C0,3*$8C0,2*$8C0
+
+; Stage-local player mappings retain their original six-byte pieces.
+; Reserve SAT entries for the character(s) before the original sphere pass.
+BlueSpheres_Render:
+		lea	(Sprite_Table).w,a6
+		moveq	#0,d0
+		move.b	(v_spritecount).w,d0
+		cmpi.w	#Sprite_Table_Max-1,d0
+		bhs.w	.links
+		move.w	d0,d1
+		lsl.w	#3,d0
+		addq.b	#1,d1
+		move.b	d1,3(a6,d0.w)
+.links:
+		moveq	#Sprite_Table_Max-1,d7
+		bsr.w	BlueSpheres_DrawHUDIcons
+		bsr.w	BlueSpheres_PlayerFrame
+		bsr.w	BlueSpheres_PlayerY
+		cmpi.w	#PlayerMode_Tails,(Player_mode).w
+		beq.w	.tailsOnly
+		bsr.w	BlueSpheres_DrawSonic
+		tst.w	(Player_mode).w
+		bne.w	.charactersDone
+		addi.w	#16,(BSph_State+BSph_ScreenY).l
+.tailsOnly:
+		bsr.w	BlueSpheres_DrawTails
+.charactersDone:
+		moveq	#Sprite_Table_Max-1,d0
+		sub.w	d7,d0
+		move.b	d0,(v_spritecount).w
+		moveq	#0,d0
+		move.w	(BSph_State+BSph_Tick).l,d0
+		lsr.w	#3,d0
+		divu.w	#3,d0
+		swap	d0
+		lsl.w	#4,d0
+		move.b	d0,(BSph_State+BSph_ExtraSprites+4*8+7).l
+		jsr	(BlueSpheres_DrawBoard).l
+		tst.w	d7
+		bmi.w	.finish
+		; The fixed shadow is a priority sprite in S3&K's S/H mode.
+		move.w	#$116,(a6)+
+		move.b	#$F,(a6)+
+		addq.w	#1,a6
+		move.w	#make_art_tile(ArtTile_BSph_Shadow,3,1),(a6)+
+		move.w	#$110,(a6)+
+		subq.w	#1,d7
+.finish:
+		moveq	#Sprite_Table_Max-1,d0
+		sub.w	d7,d0
+		move.b	d0,(v_spritecount).w
+		tst.w	d7
+		bmi.w	.return
+		clr.w	(a6)
+		clr.b	3(a6)
+.return:
+		rts
+
+; HUD sprites have priority over the player and spheres. Original intro
+; parts slide outward after three seconds, then ordinary gameplay takes over.
+BlueSpheres_DrawHUDIcons:
+		moveq	#0,d0
+		lea	(Map_SSIcons_).l,a3
+		move.w	#make_art_tile(ArtTile_BSph_Icons,2,1),d6
+		move.w	#$120,d2
+		move.w	#$94,d3
+		bsr.w	BlueSpheres_DrawMapping
+		move.w	(BSph_State+BSph_Tick).l,d4
+		cmpi.w	#192,d4
+		bhs.w	.return
+		subi.w	#180,d4
+		bpl.w	.slide
+		moveq	#0,d4
+.slide:
+		lsl.w	#4,d4
+		moveq	#0,d0
+		lea	(Map_GetBlueSpheres_).l,a3
+		move.w	#make_art_tile(ArtTile_BSph_Intro,1,1),d6
+		move.w	#$120,d2
+		sub.w	d4,d2
+		move.w	#$E8,d3
+		bsr.w	BlueSpheres_DrawMapping
+		moveq	#1,d0
+		lea	(Map_GetBlueSpheres_).l,a3
+		move.w	#make_art_tile(ArtTile_BSph_Intro,1,1),d6
+		move.w	#$120,d2
+		add.w	d4,d2
+		move.w	#$E8,d3
+		bsr.w	BlueSpheres_DrawMapping
+.return:
+		rts
+
+BlueSpheres_PlayerFrame:
+		moveq	#12,d0
+		move.w	(BSph_State+BSph_Velocity).l,d1
+		beq.w	.frame
+		asr.w	#5,d1
+		add.w	d1,(BSph_State+BSph_RunPhase).l
+		moveq	#0,d0
+		move.b	(BSph_State+BSph_RunPhase).l,d0
+		ext.w	d0
+		bpl.w	.positive
+		addi.w	#12,d0
+		bra.w	.phase
+.positive:
+		cmpi.w	#12,d0
+		blo.w	.phase
+		subi.w	#12,d0
+.phase:
+		move.b	d0,(BSph_State+BSph_RunPhase).l
+.frame:
+		lea	BlueSpheres_RunFrames(pc),a1
+		tst.b	(BSph_State+BSph_Jumping).l
+		bpl.w	.lookup
+		lea	BlueSpheres_JumpFrames(pc),a1
+.lookup:
+		move.b	(a1,d0.w),d0
+		andi.w	#$FF,d0
+		move.w	d0,(BSph_State+BSph_DrawFrame).l
+		rts
+BlueSpheres_RunFrames:
+		dc.b 2,6,7,8,7,6,2,3,4,5,4,3,1,0
+BlueSpheres_JumpFrames:
+		dc.b 9,$B,$A,$B,9,$B,$A,$B,9,$B,$A,$B,$B,0
+		even
+
+; Original camera tilt E0, scalar = sin(45 degrees)*16384. All three
+; other scalar indices start at zero. This is the player's projection,
+; not the sphere LUT. x remains at 160+128.
+BlueSpheres_PlayerY:
+		move.l	(BSph_State+BSph_JumpHeight).l,d0
+		swap	d0
+		addi.w	#$180,d0
+		move.w	d0,d1
+		addi.w	#$100,d0
+		subi.w	#$100,d1
+		muls.w	#11585,d0
+		muls.w	#11585,d1
+		asr.l	#8,d0
+		asr.l	#6,d0
+		asr.l	#8,d1
+		asr.l	#6,d1
+		lsl.l	#8,d1
+		divs.w	d0,d1
+		addi.w	#$F0,d1
+		move.w	d1,(BSph_State+BSph_ScreenY).l
+		rts
+
+BlueSpheres_DrawSonic:
+		move.w	(BSph_State+BSph_DrawFrame).l,d0
+		lea	(BSph_State+BSph_SonicFrame).l,a0
+		lea	(PLC_SStageSonic).l,a2
+		move.l	#BlueSpheres_SonicArt,d6
+		move.w	#ArtTile_BSph_Sonic*tile_size,d4
+		bsr.w	BlueSpheres_DPLC
+		move.w	(BSph_State+BSph_DrawFrame).l,d0
+		lea	(Map_SStageSonic_).l,a3
+		move.w	#make_art_tile(ArtTile_BSph_Sonic,0,1),d6
+		move.w	#$120,d2
+		move.w	(BSph_State+BSph_ScreenY).l,d3
+		bra.w	BlueSpheres_DrawMapping
+
+BlueSpheres_DrawTails:
+		move.w	(BSph_State+BSph_DrawFrame).l,d0
+		lea	(BSph_State+BSph_TailsFrame).l,a0
+		lea	(PLC_SStageTails).l,a2
+		move.l	#BlueSpheres_TailsArt,d6
+		move.w	#ArtTile_BSph_Tails*tile_size,d4
+		bsr.w	BlueSpheres_DPLC
+		move.w	(BSph_State+BSph_DrawFrame).l,d0
+		lea	(Map_SStageTails_).l,a3
+		move.w	#make_art_tile(ArtTile_BSph_Tails,1,1),d6
+		move.w	#$120,d2
+		move.w	(BSph_State+BSph_ScreenY).l,d3
+		bsr.w	BlueSpheres_DrawMapping
+		moveq	#0,d0
+		move.w	(BSph_State+BSph_Tick).l,d0
+		lsr.w	#1,d0
+		divu.w	#14,d0
+		swap	d0
+		addq.w	#1,d0
+		move.w	d0,-(sp)
+		lea	(BSph_State+BSph_TailFrame).l,a0
+		lea	(PLC_SStageTailstails).l,a2
+		move.l	#BlueSpheres_TailArt,d6
+		move.w	#ArtTile_BSph_TailsTail*tile_size,d4
+		bsr.w	BlueSpheres_DPLC
+		move.w	(sp)+,d0
+		lea	(Map_SStageTailstails_).l,a3
+		move.w	#make_art_tile(ArtTile_BSph_TailsTail,1,1),d6
+		move.w	#$120,d2
+		move.w	(BSph_State+BSph_ScreenY).l,d3
+		bra.w	BlueSpheres_DrawMapping
+
+BlueSpheres_DPLC:
+		cmp.b	(a0),d0
+		beq.w	.return
+		move.b	d0,(a0)
+		add.w	d0,d0
+		adda.w	(a2,d0.w),a2
+		move.w	(a2)+,d5
+		subq.w	#1,d5
+		bmi.w	.return
+.next:
+		moveq	#0,d1
+		move.w	(a2)+,d1
+		move.w	d1,d3
+		lsr.w	#8,d3
+		andi.w	#$F0,d3
+		addi.w	#$10,d3
+		andi.w	#$FFF,d1
+		lsl.l	#5,d1
+		add.l	d6,d1
+		move.w	d4,d2
+		add.w	d3,d4
+		add.w	d3,d4
+		jsr	(QueueDMATransfer).l
+		dbf	d5,.next
+.return:
+		rts
+
+BlueSpheres_DrawMapping:
+		tst.w	d7
+		bmi.w	.return
+		add.w	d0,d0
+		adda.w	(a3,d0.w),a3
+		move.w	(a3)+,d1
+		subq.w	#1,d1
+		bmi.w	.return
+.piece:
+		move.b	(a3)+,d0
+		ext.w	d0
+		add.w	d3,d0
+		move.w	d0,(a6)+
+		move.b	(a3)+,(a6)+
+		addq.w	#1,a6
+		move.w	(a3)+,d0
+		add.w	d6,d0
+		move.w	d0,(a6)+
+		move.w	(a3)+,d0
+		add.w	d2,d0
+		andi.w	#$1FF,d0
+		bne.w	.x
+		moveq	#1,d0
+.x:
+		move.w	d0,(a6)+
+		subq.w	#1,d7
+		dbmi	d1,.piece
+.return:
+		rts
+
+; Original grid-aligned movement and bumper handling, with Mystic Island input.
+BlueSpheres_Move:
+		move.w	(BSph_State+BSph_X).l,d3
+		btst	#6,(BSph_State+BSph_Angle).l
+		bne.w	BSph_Move_loc_95BE
+		move.w	(BSph_State+BSph_Y).l,d3
+
+BSph_Move_loc_95BE:
+		moveq	#0,d2
+		move.b	(BSph_State+BSph_Turning).l,d1
+		beq.w	BSph_Move_loc_95F4
+		andi.w	#$E0,d3
+		bne.w	BSph_Move_loc_95F4
+		tst.b	(BSph_State+BSph_Jumping).l
+		bmi.w	BSph_Move_loc_9600
+		add.b	d1,(BSph_State+BSph_Angle).l
+		move.b	(BSph_State+BSph_Angle).l,d0
+		andi.b	#$3F,d0
+		bne.w	BSph_Move_locret_972C
+		move.b	#0,(BSph_State+BSph_Turning).l
+		tst.w	(BSph_State+BSph_Velocity).l
+		beq.w	BSph_Move_loc_95F4
+		move.b	#1,(BSph_State+BSph_TurnLock).l
+
+BSph_Move_loc_95F4:
+		andi.w	#$E0,d3
+		beq.w	BSph_Move_loc_9600
+		move.b	#0,(BSph_State+BSph_TurnLock).l
+
+BSph_Move_loc_9600:
+		move.b	(v_jpadhold1).w,d1
+		move.w	(BSph_State+BSph_Velocity).l,d2
+		tst.b	(BSph_State+BSph_Outcome).l
+		bne.w	BSph_Move_loc_96FA
+		tst.b	(BSph_State+BSph_BumperLock).l
+		bne.w	BSph_Move_loc_9658
+		btst	#bitUp,d1
+		beq.w	BSph_Move_loc_9628
+		move.b	#1,(BSph_State+BSph_Advancing).l
+		move.b	#1,(BSph_State+BSph_Started).l
+
+BSph_Move_loc_9628:
+		tst.b	(BSph_State+BSph_Advancing).l
+		bne.w	BSph_Move_loc_964A
+		tst.b	(BSph_State+BSph_Started).l
+		beq.w	BSph_Move_loc_9658
+		tst.w	d2
+		bpl.w	BSph_Move_loc_964A
+		move.w	(BSph_State+BSph_Rate).l,d3
+		neg.w	d3
+		subi.w	#$200,d2
+		cmp.w	d3,d2
+		bgt.w	BSph_Move_loc_9658
+		move.w	d3,d2
+		bra.w	BSph_Move_loc_9658
+; ---------------------------------------------------------------------------
+
+BSph_Move_loc_964A:
+		move.w	(BSph_State+BSph_Rate).l,d3
+		addi.w	#$200,d2
+		cmp.w	d3,d2
+		blt.w	BSph_Move_loc_9658
+		move.w	d3,d2
+
+BSph_Move_loc_9658:
+		tst.b	(BSph_State+BSph_TurnLock).l
+		bne.w	BSph_Move_loc_9676
+		btst	#bitL,d1
+		beq.w	BSph_Move_loc_966A
+		move.b	#4,(BSph_State+BSph_Turning).l
+
+BSph_Move_loc_966A:
+		btst	#bitR,d1
+		beq.w	BSph_Move_loc_9676
+		move.b	#-4,(BSph_State+BSph_Turning).l
+
+BSph_Move_loc_9676:
+		move.w	d2,(BSph_State+BSph_Velocity).l
+		tst.b	(BSph_State+BSph_BumperLock).l
+		beq.w	BSph_Move_loc_96FA
+		move.w	(BSph_State+BSph_X).l,d0
+		btst	#6,(BSph_State+BSph_Angle).l
+		bne.w	BSph_Move_loc_9690
+		move.w	(BSph_State+BSph_Y).l,d0
+
+BSph_Move_loc_9690:
+		andi.w	#$E0,d0
+		bne.w	BSph_Move_loc_96D4
+		move.w	(BSph_State+BSph_X).l,d0
+		addi.w	#$80,d0
+		lsr.w	#8,d0
+		andi.w	#$1F,d0
+		move.w	(BSph_State+BSph_Y).l,d1
+		addi.w	#$80,d1
+		lsr.w	#8,d1
+		andi.w	#$1F,d1
+		lsl.w	#5,d1
+		or.b	d0,d1
+		cmp.w	(BSph_State+BSph_Interact).l,d1
+		beq.w	BSph_Move_loc_96D4
+		move.b	#0,(BSph_State+BSph_BumperLock).l
+		move.w	(BSph_State+BSph_Rate).l,d2
+		tst.w	(BSph_State+BSph_Velocity).l
+		bmi.w	BSph_Move_loc_96CE
+		neg.w	d2
+
+BSph_Move_loc_96CE:
+		move.w	d2,(BSph_State+BSph_Velocity).l
+		rts
+; ---------------------------------------------------------------------------
+
+BSph_Move_loc_96D4:
+		move.w	(BSph_State+BSph_Velocity).l,d2
+		bne.w	BSph_Move_loc_96F8
+		move.b	#0,(BSph_State+BSph_BumperLock).l
+		move.b	#1,(BSph_State+BSph_Advancing).l
+		move.w	(BSph_State+BSph_Rate).l,d2
+		tst.w	(BSph_State+BSph_Velocity).l
+		bmi.w	BSph_Move_loc_96F2
+		neg.w	d2
+
+BSph_Move_loc_96F2:
+		move.w	d2,(BSph_State+BSph_Velocity).l
+		bra.w	BSph_Move_loc_96FA
+; ---------------------------------------------------------------------------
+
+BSph_Move_loc_96F8:
+		neg.w	d2
+
+BSph_Move_loc_96FA:
+		cmpi.b	#$81,(BSph_State+BSph_Jumping).l
+		bne.w	BSph_Move_loc_9704
+		add.w	d2,d2
+
+BSph_Move_loc_9704:
+		move.b	(BSph_State+BSph_Angle).l,d0
+		jsr	(CalcSine).l
+		muls.w	d2,d0
+		muls.w	d2,d1
+		swap	d0
+		sub.w	d0,(BSph_State+BSph_X).l
+		swap	d1
+		sub.w	d1,(BSph_State+BSph_Y).l
+		tst.b	(BSph_State+BSph_Jumping).l
+		bmi.w	BSph_Move_locret_972C
+		bsr.w	BlueSpheres_Contact
+
+BSph_Move_locret_972C:
+		rts
+
+BlueSpheres_SpriteTypes:
+		dc.l Map_SStageSphere_
+		dc.w make_art_tile(ArtTile_BSph_Sphere,0,1),$0
+		dc.l Map_SStageSphere_
+		dc.w make_art_tile(ArtTile_BSph_Sphere,0,1),$0
+		dc.l Map_SStageSphere_
+		dc.w make_art_tile(ArtTile_BSph_Sphere,2,1),$0
+		dc.l Map_SStageSphere_
+		dc.w make_art_tile(ArtTile_BSph_Sphere,1,1),$0
+		dc.l Map_SStageRing_
+		dc.w make_art_tile(ArtTile_BSph_Ring,2,1),$0
+		dc.l Map_SStageSphere_
+		dc.w make_art_tile(ArtTile_BSph_Sphere,3,1),$0
+		dc.l Map_SStageRing_
+		dc.w make_art_tile(ArtTile_BSph_Ring,2,1),$8030
+		dc.l Map_SStageRing_
+		dc.w make_art_tile(ArtTile_BSph_Ring,2,1),$8031
+		dc.l Map_SStageRing_
+		dc.w make_art_tile(ArtTile_BSph_Ring,2,1),$8032
+		dc.l Map_SStageRing_
+		dc.w make_art_tile(ArtTile_BSph_Ring,2,1),$8033
+		dc.l Map_SStageSphere_
+		dc.w make_art_tile(ArtTile_BSph_Sphere,2,1),$0
+		dc.l Map_SStageChaosEmerald_
+		dc.w make_art_tile(ArtTile_BSph_Emerald,3,1),$0
+		dc.l Map_SStageSphere_
+		dc.w make_art_tile(ArtTile_BSph_Sphere,2,1),$0
+		dc.l Map_SStageSuperEmerald_
+		dc.w make_art_tile(ArtTile_BSph_Emerald,3,1),$0
+
+BlueSpheres_PaletteIndex:
+		dc.l BlueSpheres_Pal0
+		dc.l BlueSpheres_Pal1
+		dc.l BlueSpheres_Pal2
+		dc.l BlueSpheres_Pal3
+		dc.l BlueSpheres_Pal4
+		dc.l BlueSpheres_Pal5
+		dc.l BlueSpheres_Pal6
+		dc.l BlueSpheres_Pal7
+		dc.l BlueSpheres_Pal8
+		dc.l BlueSpheres_Pal9
+		dc.l BlueSpheres_Pal10
+		dc.l BlueSpheres_Pal11
+		dc.l BlueSpheres_Pal12
+		dc.l BlueSpheres_Pal13
+		dc.l BlueSpheres_Pal14
+		dc.l BlueSpheres_Pal15
+BlueSpheres_PLC:
+		dc.w 9-1
+		dc.l BlueSpheres_NemLayout
+		dc.w ArtTile_BSph_Layout*tile_size
+		dc.l BlueSpheres_NemIntro
+		dc.w ArtTile_BSph_Intro*tile_size
+		dc.l BlueSpheres_NemIcons
+		dc.w ArtTile_BSph_Icons*tile_size
+		dc.l BlueSpheres_NemBG
+		dc.w ArtTile_BSph_BG*tile_size
+		dc.l BlueSpheres_NemRing
+		dc.w ArtTile_BSph_Ring*tile_size
+		dc.l BlueSpheres_NemSphere
+		dc.w ArtTile_BSph_Sphere*tile_size
+		dc.l BlueSpheres_NemArrow
+		dc.w ArtTile_BSph_Arrow*tile_size
+		dc.l BlueSpheres_NemDigits
+		dc.w ArtTile_BSph_Digits*tile_size
+		dc.l BlueSpheres_NemShadow
+		dc.w ArtTile_BSph_Shadow*tile_size
+
+		include "_inc/Blue Spheres Renderer.asm"
+		include "_inc/Blue Spheres.asm"
+BlueSpheres_NemLayout:
+		binclude "art/Bonus & Special Stage/Blue Spheres/Layout.nem"
+		even
+BlueSpheres_NemIntro:
+		binclude "art/Bonus & Special Stage/Blue Spheres/Get Blue Spheres.nem"
+		even
+BlueSpheres_NemIcons:
+		binclude "art/Bonus & Special Stage/Blue Spheres/Icons.nem"
+		even
+BlueSpheres_NemBG:
+		binclude "art/Bonus & Special Stage/Blue Spheres/BG.nem"
+		even
+BlueSpheres_NemRing:
+		binclude "art/Bonus & Special Stage/Blue Spheres/Ring.nem"
+		even
+BlueSpheres_NemSphere:
+		binclude "art/Bonus & Special Stage/Blue Spheres/Sphere.nem"
+		even
+BlueSpheres_NemArrow:
+		binclude "art/Bonus & Special Stage/Blue Spheres/Get Blue Spheres Arrow.nem"
+		even
+BlueSpheres_NemDigits:
+		binclude "art/Bonus & Special Stage/Blue Spheres/Digits.nem"
+		even
+BlueSpheres_NemShadow:
+		binclude "art/Bonus & Special Stage/Blue Spheres/Shadow.nem"
+		even
+BlueSpheres_BgMap:
+		binclude "tilemaps/Blue Spheres/BG.eni"
+		even
+BlueSpheres_FloorMap:
+		binclude "tilemaps/Blue Spheres/Layout.eni"
+		even
+BlueSpheres_HUDMap:
+		binclude "tilemaps/Blue Spheres/HUD.bin"
+		even
+BlueSpheres_NumberMap:
+		binclude "tilemaps/Blue Spheres/HUD Numbers.bin"
+		even
+BlueSpheres_MainPalette:
+		binclude "palette/Blue Spheres/Main.bin"
+		even
+BlueSpheres_EmeraldPalette:
+		binclude "palette/Blue Spheres/Emeralds.bin"
+		even
+BlueSpheres_ChaosArt:
+		binclude "art/Bonus & Special Stage/Blue Spheres/Chaos Emerald.kospm"
+		even
+BlueSpheres_SuperArt:
+		binclude "art/Bonus & Special Stage/Blue Spheres/Super Emerald.kospm"
+		even
+BlueSpheres_SonicArt:
+		binclude "art/Bonus & Special Stage/Blue Spheres/Sonic.unc"
+		even
+BlueSpheres_TailsArt:
+		binclude "art/Bonus & Special Stage/Blue Spheres/Tails.unc"
+		even
+BlueSpheres_TailArt:
+		binclude "art/Bonus & Special Stage/Blue Spheres/Tails tails.unc"
+		even
+BlueSpheres_PerspectiveFrames:
+		binclude "Bonus & Special Stages/Blue Spheres/Perspective Frames.bin"
+		even
+BlueSpheres_Pal0:
+		binclude "palette/Blue Spheres/Stage 1.bin"
+		even
+BlueSpheres_Pal1:
+		binclude "palette/Blue Spheres/Stage 2.bin"
+		even
+BlueSpheres_Pal2:
+		binclude "palette/Blue Spheres/Stage 3.bin"
+		even
+BlueSpheres_Pal3:
+		binclude "palette/Blue Spheres/Stage 4.bin"
+		even
+BlueSpheres_Pal4:
+		binclude "palette/Blue Spheres/Stage 5.bin"
+		even
+BlueSpheres_Pal5:
+		binclude "palette/Blue Spheres/Stage 6.bin"
+		even
+BlueSpheres_Pal6:
+		binclude "palette/Blue Spheres/Stage 7.bin"
+		even
+BlueSpheres_Pal7:
+		binclude "palette/Blue Spheres/Stage 8.bin"
+		even
+BlueSpheres_Pal8:
+		binclude "palette/Blue Spheres/Super 1.bin"
+		even
+BlueSpheres_Pal9:
+		binclude "palette/Blue Spheres/Super 2.bin"
+		even
+BlueSpheres_Pal10:
+		binclude "palette/Blue Spheres/Super 3.bin"
+		even
+BlueSpheres_Pal11:
+		binclude "palette/Blue Spheres/Super 4.bin"
+		even
+BlueSpheres_Pal12:
+		binclude "palette/Blue Spheres/Super 5.bin"
+		even
+BlueSpheres_Pal13:
+		binclude "palette/Blue Spheres/Super 6.bin"
+		even
+BlueSpheres_Pal14:
+		binclude "palette/Blue Spheres/Super 7.bin"
+		even
+BlueSpheres_Pal15:
+		binclude "palette/Blue Spheres/Super 8.bin"
+		even
+		include "mappings/sprite/Blue Spheres/Icons.asm"
+		include "mappings/sprite/Blue Spheres/Get Blue Spheres.asm"
+		include "mappings/sprite/Blue Spheres/Sphere.asm"
+		even
+		include "mappings/sprite/Blue Spheres/Ring.asm"
+		even
+		include "mappings/sprite/Blue Spheres/Chaos Emerald.asm"
+		even
+		include "mappings/sprite/Blue Spheres/Super Emerald.asm"
+		even
+		include "mappings/sprite/Blue Spheres/Sonic.asm"
+		even
+		include "mappings/sprite/Blue Spheres/Tails.asm"
+		even
+		include "mappings/sprite/Blue Spheres/Tails tails.asm"
+		even

@@ -15,6 +15,7 @@ TimeTravel		= 1	; enable era-specific data and player time travel
 	include	"_definitions/s2.macros.asm"
 	include	"_definitions/Mega CD Constants.asm"
 	include	"_definitions/s2.constants.asm"
+	include	"_definitions/Blue Spheres.asm"
 	include	"_definitions/Sprite Bounds.asm"
 	include	"_definitions/_smps2asm_inc.asm"
 	if	AdvancedHandler
@@ -267,6 +268,10 @@ MainGameLoop:
 		movea.w	(v_gamemode).w,a0	; jump to apt location in ROM
 		jsr	(a0)
 		bra.s	MainGameLoop	; loop indefinitely
+
+; The mode table stores sign-extended word addresses; keep a low-ROM entry.
+BlueSpheres:
+		jmp	(BlueSpheres_Run).l
 ; ===========================================================================
 ; vertical and horizontal interrupt handlers
 
@@ -395,6 +400,8 @@ Vint_Title:
 ; ===========================================================================
 ; loc_CD8: VintSub10:
 Vint_Pause:
+		cmpi.w	#BlueSpheres,(v_gamemode).w
+		beq.w	Vint_BlueSpheres
 		cmpi.w	#BonusStage,(v_gamemode).w
 		beq.w	Vint_S1SS
 ; loc_CE2: VintSub8:
@@ -456,6 +463,9 @@ Vint_CtrlDMA:
 		rts
 ; ===========================================================================
 ; loc_E02: VintSubA:
+Vint_BlueSpheres:
+		jmp	(BlueSpheres_VBlank).l
+
 Vint_S1SS:
 		stopZ80
 		waitZ80
@@ -2271,6 +2281,8 @@ PlayLevel:
 		move.l	d0,(v_time).w
 		move.l	d0,(v_score).w
 		move.b	d0,(v_lastbonus).w
+		move.b	d0,(v_bsph_super_mask).w
+		move.b	d0,(v_bsph_entry).w
 	;	move.b	d0,(v_lastspecial).w	; TODO
 		move.b	d0,(v_emeralds).w
 		move.l	d0,(v_emldlist).w
@@ -3630,13 +3642,16 @@ SS_FinLoop:
 loc_5214:
 		tst.w	(v_generictimer).w
 		bne.s	SS_FinLoop
+
+; Shared post-stage tally; both bonus and special stages arrive in Level mode.
+BonusStage_Results:
 		disable_ints
 		lea	(vdp_control_port).l,a6
 		move.w	#$8200+(vram_fg>>10),(a6) ; set foreground nametable address
 		move.w	#$8400+(vram_bg>>13),(a6) ; set background nametable address
 		move.w	#$9001,(a6)
 		bsr.w	ClearScreen
-		move.w	#Vint_SSResults,(v_vbla_routine).w
+		move.w	#Vint_TitleCard,(v_vbla_routine).w
 		bsr.w	WaitForVint
 		jsr	(HUD_Base).l
 		ResetDMAQueue
@@ -13357,6 +13372,7 @@ Art_SMZSmoke:	binclude	"art/uncompressed/SMZ Smoke.bin"
 		even
 
 		include		"_inc/DebugList.asm"
+		include		"_inc/Blue Spheres Scene.asm"
 
 ; Embed the separate CD-CPU program at its execution address. The MD loader
 ; copies this ROM image to CD PRG RAM before starting MCD_SubEntry.

@@ -278,6 +278,45 @@ MCD_CompressedAssets:
 	if defined(BS_7)
 	dc.l BS_7,BS_7+$1DD	; Bonus & Special Stages/7.kosp
 	endif
+	if defined(BlueSpheres_BgMap)
+	dc.l BlueSpheres_BgMap,BlueSpheres_BgMap+$120	; tilemaps/Blue Spheres/BG.eni
+	endif
+	if defined(BlueSpheres_ChaosArt)
+	dc.l BlueSpheres_ChaosArt,BlueSpheres_ChaosArt+$5AC	; art/Bonus & Special Stage/Blue Spheres/Chaos Emerald.kospm
+	endif
+	if defined(BlueSpheres_FloorMap)
+	dc.l BlueSpheres_FloorMap,BlueSpheres_FloorMap+$1864	; tilemaps/Blue Spheres/Layout.eni
+	endif
+	if defined(BlueSpheres_NemArrow)
+	dc.l BlueSpheres_NemArrow,BlueSpheres_NemArrow+$5C	; art/Bonus & Special Stage/Blue Spheres/Get Blue Spheres Arrow.nem
+	endif
+	if defined(BlueSpheres_NemBG)
+	dc.l BlueSpheres_NemBG,BlueSpheres_NemBG+$84	; art/Bonus & Special Stage/Blue Spheres/BG.nem
+	endif
+	if defined(BlueSpheres_NemDigits)
+	dc.l BlueSpheres_NemDigits,BlueSpheres_NemDigits+$16C	; art/Bonus & Special Stage/Blue Spheres/Digits.nem
+	endif
+	if defined(BlueSpheres_NemIcons)
+	dc.l BlueSpheres_NemIcons,BlueSpheres_NemIcons+$148	; art/Bonus & Special Stage/Blue Spheres/Icons.nem
+	endif
+	if defined(BlueSpheres_NemIntro)
+	dc.l BlueSpheres_NemIntro,BlueSpheres_NemIntro+$182	; art/Bonus & Special Stage/Blue Spheres/Get Blue Spheres.nem
+	endif
+	if defined(BlueSpheres_NemLayout)
+	dc.l BlueSpheres_NemLayout,BlueSpheres_NemLayout+$267E	; art/Bonus & Special Stage/Blue Spheres/Layout.nem
+	endif
+	if defined(BlueSpheres_NemRing)
+	dc.l BlueSpheres_NemRing,BlueSpheres_NemRing+$48C	; art/Bonus & Special Stage/Blue Spheres/Ring.nem
+	endif
+	if defined(BlueSpheres_NemShadow)
+	dc.l BlueSpheres_NemShadow,BlueSpheres_NemShadow+$42	; art/Bonus & Special Stage/Blue Spheres/Shadow.nem
+	endif
+	if defined(BlueSpheres_NemSphere)
+	dc.l BlueSpheres_NemSphere,BlueSpheres_NemSphere+$65C	; art/Bonus & Special Stage/Blue Spheres/Sphere.nem
+	endif
+	if defined(BlueSpheres_SuperArt)
+	dc.l BlueSpheres_SuperArt,BlueSpheres_SuperArt+$408	; art/Bonus & Special Stage/Blue Spheres/Super Emerald.kospm
+	endif
 	if defined(Eni_S3LevelSelect)
 	dc.l Eni_S3LevelSelect,Eni_S3LevelSelect+$1AC	; mappings/misc/S3 Level Select.eni
 	endif

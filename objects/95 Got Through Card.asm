@@ -154,7 +154,8 @@ Got_ChkSS:
 		clr.b	(v_lastlamp).w	; clear	lamppost counter
 		tst.b	(f_bigring).w	; has Sonic jumped into	a giant	ring?
 		beq.s	VBla_08A	; if not, branch
-		move.w	#BonusStage,(v_gamemode).w ; set game mode to Special Stage (10)
+		clr.b	(v_bsph_entry).w	; normal giant-ring progression
+		move.w	#BlueSpheres,(v_gamemode).w
 		bra.w	DisplaySprite
 ; ===========================================================================
 
