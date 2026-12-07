@@ -5,7 +5,7 @@ This is a CPU fixture, not an emulator/VDP timing test.
 from pathlib import Path
 import random
 import struct
-from native_test_core import Native, UC_M68K_REG_A6, UC_M68K_REG_D0, UC_M68K_REG_D1
+from native_test_core import Native, UC_M68K_REG_A6, UC_M68K_REG_D0, UC_M68K_REG_D1, UC_M68K_REG_A0, UC_HOOK_MEM_WRITE
 
 n = Native()
 s = n.s
@@ -81,6 +81,107 @@ call('TouchCell',5*32+5)
 assert all(board()[y*32+x]==4 for y in range(5,8) for x in range(5,8)), 'loop conversion'
 assert get('BlueLeft')==0 and get('Cleared',1)==255
 
+# Runtime contacts retain the original transient sphere and sparkle states.
+def set_cell(x, y):
+	put('X', x*256)
+	put('Y', y*256)
+
+cells=bytearray(1024)
+cells[100]=cells[200]=2
+reset(cells)
+set_cell(4,3)
+call('Contact')
+assert board()[100]==2 and get('Response',1)==2
+call('ProcessContacts')
+assert board()[100]==10 and get('BlueLeft')==1
+for _ in range(10):
+	call('ProcessContacts')
+assert board()[100]==10
+put('X',0x420)
+for _ in range(10):
+	call('ProcessContacts')
+assert board()[100]==1
+set_cell(4,3)
+call('Contact')
+assert get('Failed',1)==255 and get('ExitTimer')==60
+
+cells[100]=4
+reset(cells)
+set_cell(4,3)
+put('RingsLeft',1)
+call('Contact')
+assert get('Rings')==1 and get('RingsLeft')==0
+call('ProcessContacts')
+assert board()[100]==6
+for expected in (7,8,9,0):
+	for _ in range(6):
+		call('ProcessContacts')
+	assert board()[100]==expected, expected
+
+# Original actor-local projection and delayed Tails jump.
+reset(bytearray(1024))
+n.write('Player_mode',0,2)
+put('Rate',0x1000)
+call('InitActors')
+def actor(field, offset, size=2):
+	return int.from_bytes(n.cpu.mem_read(base+s['BSph_'+field]+offset,size),'big')
+assert actor('Primary',0x24)==160
+assert 150 <= actor('Primary',0x26) <= 190
+assert actor('Companion',0x26)>actor('Primary',0x26)
+assert actor('Tail',0x26)==actor('Companion',0x26)
+initial_y=actor('Primary',0x26)
+n.write('v_jpadpress1',s['btnA'])
+call('Jump')
+n.write('v_jpadpress1',0)
+assert get('Jumping',1)==0x80
+call('ProjectActors')
+assert actor('Primary',0x26)<initial_y
+for _ in range(9):
+	n.act('BlueSpheres_CompanionTick',regs={UC_M68K_REG_A0:base+s['BSph_Companion']})
+assert get('JumpingP2',1)==0x80
+
+# Original fly-away acceleration and queued emerald art / approach.
+reset(bytearray(1024))
+put('Outcome',1,1)
+for before,after in ((0,2),(0x3E,0x41),(0x7E,0x82)):
+	put('ClearTimer',before)
+	call('ClearStep')
+	assert get('ClearTimer')==after,(before,after)
+put('ClearTimer',0x100)
+put('StageIndex',7,1)
+put('Angle',0x4000)
+set_cell(16,3)
+call('ClearStep')
+assert get('Outcome',1)==2 and get('EmeraldTimer',1)==120
+assert board()[3*32+8]==13
+assert n.read('Kos_modules_left',2)>0
+n.write('Kos_modules_left',0,2)
+n.write('Kos_module_queue',0,4)
+for _ in range(120):
+	call('ClearStep')
+assert get('Outcome',1)==3 and get('ClearTimer')==0
+set_cell(8,3)
+call('ClearStep')
+assert get('Outcome',1)==4 and get('ExitTimer')==60
+
+# Check the actual VDP DMA command words emitted by the shared uploader.
+# Native fixture captures writes, not hardware DMA timing.
+commands=[]
+def capture_vdp(cpu, access, address, size, value, unused):
+	if size==4:
+		commands.extend(((value>>16)&65535,value&65535))
+	elif size==2:
+		commands.append(value&65535)
+hook=n.cpu.hook_add(UC_HOOK_MEM_WRITE,capture_vdp,begin=0xC00004,end=0xC00007)
+for mode,expected in ((0,4),(2,0x364),(3,0x380)):
+	commands.clear()
+	n.write('HScroll_Mode',mode)
+	n.act('HScroll_Upload')
+	lengths={word>>8:word&255 for word in commands if word>>8 in (0x93,0x94)}
+	assert (lengths[0x93]+256*lengths[0x94])*2==expected,(mode,commands)
+	assert 0x7000 in commands and 0x83 in commands,(mode,commands)
+n.cpu.hook_del(hook)
+
 # Render dense boards through all turn and straight perspective phases.
 sat=s['Sprite_Table'] & 0xFFFFFF
 for i in (0,7):
@@ -97,4 +198,4 @@ for i in (0,7):
 			end=n.cpu.reg_read(UC_M68K_REG_A6)&0xFFFFFF
 			assert sat<=end<=sat+80*8 and (end-sat)%8==0
 
-print(f'Blue Spheres: 14 fixed boards, {len(levels)} generated boards, contacts, loop conversion and 512 perspective frames passed.')
+print(f'Blue Spheres: 14 fixed boards, {len(levels)} generated boards, contact animation, loop conversion, actor projection, clear sequence, three DMA spans and 512 perspective frames passed.')

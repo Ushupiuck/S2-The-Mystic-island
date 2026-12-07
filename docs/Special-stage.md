@@ -52,11 +52,23 @@ table); the original digit/shadow graphics occupy the rest of that VRAM.
 The Sonic and Tails art banks follow the SAT, with the normal DPLC queue.
 The emerald art replaces the ring bank after the clear animation.
 
-The scene is newly integrated and needs an assembled ROM and emulator
-validation, including turn alignment, yellow springs, red-sphere loops,
-clear/fail transitions and results. The original source assets are retained
-where useful for reproducibility. No ordinary level palette remapping is
-applied.
+The original S3&K contact-response queue, sparkle frames, primary jump
+timing, player projection/scalar math, companion input history, tail
+animation, clear acceleration and emerald approach are now ported rather
+than approximated. The actor records use the original local scratch offsets
+and hand the projected coordinates and mapping frame to the local SAT/DPLC
+bridge. The scene's background scrolling and HUD number arithmetic already
+match the original. Engine-boundary differences include CD decompression,
+word sound IDs, shared scroll upload, normal level return and emerald
+ownership. The original Perfect and All Spheres jingles and standalone
+Blue Spheres results/progression presentation still need porting. The
+intro message is still a simplified version, and full emulator validation
+remains necessary. No ordinary level palette remapping is applied.
+
+`build_tools/check_blue_spheres.py` exercises assembled board generation,
+original contact timing, projection, companion jumps, emerald clear timing
+and DMA register output. It is a native 68000 fixture, not a VDP or Mega-CD
+bus-timing test.
 
 ## Background pipeline
 
