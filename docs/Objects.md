@@ -1145,9 +1145,10 @@ Y word. See [Levels](Levels.md#ring-layouts) for placed-ring records and
 The S1 special stage uses its own eight-byte item/update records.
 
 The retired state-buffer reservation has been reclaimed. `Error_Handler_Buffer`
-follows the stage's backdrop state (`v_ssbg_state_end`). The Debug snapshot
-immediately precedes `Object_Display_Lists`. Use the declared boundaries.
-Test-only object-course coverage uses `Free_RAM_Start` with a capacity
+follows the scroll scratch area (`v_ssbg_sines_end`); the Debug snapshot then
+immediately precedes
+`Object_Display_Lists`. Use the declared boundaries rather than old absolute
+addresses. Test-only object-course coverage uses `Free_RAM_Start` with a capacity
 check, and is absent from ordinary builds.
 
 ## Debug

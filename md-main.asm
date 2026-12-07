@@ -460,12 +460,13 @@ Vint_S1SS:
 		stopZ80
 		waitZ80
 		bsr.w	ReadJoypads
-		writeVRAM	Sprite_Table,vram_sprites
-		bsr.w	ProcessDMAQueue
-		bsr.w	S1SS_BgVBlank
 		writeCRAM	v_palette,0
-		bsr.w	S1SS_BgPalette
+		writeVRAM	Sprite_Table,vram_sprites
+		writeVRAM	v_hscrolltablebuffer,vram_hscroll
+		bsr.w	S1SS_BgVBlank
+		bsr.w	ProcessDMAQueue
 		startZ80
+		bsr.w	PalCycle_S1SS
 		moveq	#0,d0
 		move.b	(v_ssangle).l,d0	; get the Special Stage angle
 		lsr.b	#2,d0			; divide by four so it can be used as frame ID
@@ -539,7 +540,6 @@ Vint_SSResults:
 		waitZ80
 		bsr.w	ReadJoypads
 		writeCRAM	v_palette,0
-		bsr.w	S1SS_BgPalette		; retain the composite through the white fade
 		writeVRAM	Sprite_Table,vram_sprites
 		writeVRAM	v_hscrolltablebuffer,vram_hscroll
 		bsr.w	ProcessDMAQueue
@@ -2437,7 +2437,7 @@ Level_ClrRam:
 		clearRAM v_objspace,v_objend
 		clearRAM v_levelvariables,v_levelvariables_end
 		clearRAM v_misc_variables,v_misc_variables_end
-		clearRAM v_ssbg_state,v_ssbg_state_end	; shares storage with switch counts
+		clearRAM v_ssbg_sines,v_ssbg_sines_end	; f_switch_count shares it's pool with this
 		clearRAM v_timingvariables,v_timingvariables_end
 		move.b	d2,(Current_Timezone).w	; clearRAM only changes d0-d1/a1
 		jsr	(LCon_ResetWheels).l
@@ -3519,14 +3519,14 @@ BonusStage:
 		clr.w	(Collision_response_list).l
 		clearRAM v_levelvariables,v_levelvariables_end
 		clearRAM v_timingvariables,v_timingvariables_end
-		clearRAM v_ssbg_state,v_ssbg_state_end
+		clearRAM v_ssbg_sines,v_ssbg_sines_end
 		bsr.w	Pal_MakeFlash
 		disable_ints
 		lea	(vdp_control_port).l,a6
-		move.w	#$8B00,(a6)	; whole-plane pan; the wave is in the patterns
+		move.w	#$8B03,(a6)	; line scroll mode
 		move.w	#$8004,(a6)	; 8-colour mode
 		move.w	#$8A00+175,(v_hbla_hreg).w
-		move.w	#$9001,(a6)	; 64x32 planes with scenery on Plane B
+		move.w	#$9001,(a6)	; two live 64x32 background planes
 		move.w	#$8200+(vram_fg>>10),(a6)
 		move.w	#$8400+(vram_bg>>13),(a6)
 		move.w	(v_vdp_buffer1).w,d0
@@ -3541,7 +3541,8 @@ BonusStage:
 		bsr.w	QuickKosPLC
 		lea	(PLC_S1SpecialStage).l,a1
 		bsr.w	QuickPLC
-		; Finish transition art and the final DMA while the screen is blank.
+		; QuickKosPLC queues work. Finish its art and final DMA while blank;
+		; otherwise clouds arrive before the opaque transition during entry.
 		move.w	#Vint_CtrlDMA,(v_vbla_routine).w
 .load_background_art:
 		bsr.w	Process_Kos_Queue
@@ -3600,11 +3601,9 @@ SS_MainLoop:
 		jsr	(Render_Sprites).l
 		bsr.w	InitRingFrame
 		bsr.w	BS_ShowLayout
-		cmpi.w	#BonusStage,(v_gamemode).w
-		bne.s	.exit
-		bsr.w	S1SS_BgUpdate
-		bra.w	SS_MainLoop
-.exit:
+		bsr.w	S1SS_BgAnimate
+		cmpi.w	#BonusStage,(v_gamemode).w ; is game mode $10 (special stage)?
+		beq.w	SS_MainLoop	; if yes, branch
 		move.w	#Level,(v_gamemode).w ; set screen mode to $0C (level)
 		cmpi.w	#LevelCount<<8,(Current_ZoneAndAct).w ; is the zone outside $00-$0F?
 		blo.s	SS_Finish	; if not, branch
@@ -3622,6 +3621,7 @@ SS_FinLoop:
 		jsr	(ExecuteObjects).l
 		jsr	(Render_Sprites).l
 		bsr.w	BS_ShowLayout
+		bsr.w	S1SS_BgAnimate
 		subq.w	#1,(PalChangeSpeed).w
 		bpl.s	loc_5214
 		move.w	#2,(PalChangeSpeed).w
@@ -3631,7 +3631,6 @@ loc_5214:
 		tst.w	(v_generictimer).w
 		bne.s	SS_FinLoop
 		disable_ints
-		clr.w	(v_ssbg_display_pose).w
 		lea	(vdp_control_port).l,a6
 		move.w	#$8200+(vram_fg>>10),(a6) ; set foreground nametable address
 		move.w	#$8400+(vram_bg>>13),(a6) ; set background nametable address
@@ -3704,7 +3703,10 @@ PalCycle_S1SS:
 		bpl.s	locret_5424
 		move.w	(v_palbs_num).w,d0
 		addq.w	#1,(v_palbs_num).w
-		bsr.w	S1SS_BgCycleEntry
+		andi.w	#$1F,d0
+		lsl.w	#2,d0
+		lea	(S1SS_BgCycle).l,a0
+		adda.w	d0,a0
 		move.b	(a0)+,d0
 		bpl.s	loc_53D0
 		move.w	#$1FF,d0
@@ -3714,6 +3716,16 @@ loc_53D0:
 		moveq	#0,d0
 		move.b	(a0)+,d0
 		move.w	d0,(v_bsbganim).w
+		clr.w	(v_scrposy_vdp).w	; live FG frame starts at row zero
+		moveq	#0,d0
+		move.b	(a0)+,d0
+		cmp.w	(v_ssbg_bg_wanted).l,d0
+		beq.s	.samebackground
+		move.w	d0,(v_ssbg_bg_wanted).l
+		clr.w	(v_ssbg_bg_build_row).l
+.samebackground:
+		move.l	#$40000010,(vdp_control_port).l
+		move.l	(v_scrposy_vdp).w,(vdp_data_port).l
 		moveq	#0,d0
 		move.b	(a0)+,d0
 		bmi.s	loc_5426
@@ -3772,8 +3784,8 @@ loc_546C:
 ; End of function PalCycle_S1SS
 
 ; ---------------------------------------------------------------------------
-SSBGData:	macro time,anim,index,flag1,flag2
-		dc.b	(time), (anim)
+SSBGData:	macro time,anim,bg,index,flag1,flag2
+		dc.b	(time), (anim), (bg)
 	if flag1
 		dc.b	(index)|$80|(flag2)
 	else
@@ -3782,47 +3794,43 @@ SSBGData:	macro time,anim,index,flag1,flag2
 		endm
 
 S1SS_BgCycle:
-		; Time, checker pose, palette cycle index & flags
-		SSBGData  3,  0, 18, TRUE , FALSE
-		SSBGData  3,  0, 16, TRUE , FALSE
-		SSBGData  3,  0, 14, TRUE , FALSE
-		SSBGData  3,  0, 12, TRUE , FALSE
-		SSBGData  3,  0, 10, TRUE , TRUE
+		; Time, anim, BG layout (0 clouds/1 bubbles), palette cycle index & flags
+		SSBGData  3,  0, 1, 18, TRUE , FALSE
+		SSBGData  3,  0, 1, 16, TRUE , FALSE
+		SSBGData  3,  0, 1, 14, TRUE , FALSE
+		SSBGData  3,  0, 1, 12, TRUE , FALSE
+		SSBGData  3,  0, 1, 10, TRUE , TRUE
 
-		SSBGData  3,  0,  0, TRUE , FALSE
-		SSBGData  3,  0,  2, TRUE , FALSE
-		SSBGData  3,  0,  4, TRUE , FALSE
-		SSBGData  3,  0,  6, TRUE , FALSE
-		SSBGData  3,  0,  8, TRUE , FALSE
+		SSBGData  3,  0, 1,  0, TRUE , FALSE
+		SSBGData  3,  0, 1,  2, TRUE , FALSE
+		SSBGData  3,  0, 1,  4, TRUE , FALSE
+		SSBGData  3,  0, 1,  6, TRUE , FALSE
+		SSBGData  3,  0, 1,  8, TRUE , FALSE
 
-		SSBGData  7,  8,  0, FALSE, FALSE
-		SSBGData  7, 10,  1, FALSE, FALSE
-		SSBGData -1, 12,  2, FALSE, FALSE
-		SSBGData -1, 12,  2, FALSE, FALSE
-		SSBGData  7, 10,  1, FALSE, FALSE
-		SSBGData  7,  8,  0, FALSE, FALSE
-		SSBGData  3,  0,  8, TRUE , FALSE
-		SSBGData  3,  0,  6, TRUE , FALSE
-		SSBGData  3,  0,  4, TRUE , FALSE
-		SSBGData  3,  0,  2, TRUE , FALSE
-		SSBGData  3,  0,  0, TRUE , TRUE
+		SSBGData  7,  8, 1,  0, FALSE, FALSE
+		SSBGData  7, 10, 1,  1, FALSE, FALSE
+		SSBGData -1, 12, 1,  2, FALSE, FALSE
+		SSBGData -1, 12, 1,  2, FALSE, FALSE
+		SSBGData  7, 10, 1,  1, FALSE, FALSE
+		SSBGData  7,  8, 1,  0, FALSE, FALSE
+		SSBGData  3,  0, 0,  8, TRUE , FALSE
+		SSBGData  3,  0, 0,  6, TRUE , FALSE
+		SSBGData  3,  0, 0,  4, TRUE , FALSE
+		SSBGData  3,  0, 0,  2, TRUE , FALSE
+		SSBGData  3,  0, 0,  0, TRUE , TRUE
 
-		SSBGData  3,  0, 10, TRUE , FALSE
-		SSBGData  3,  0, 12, TRUE , FALSE
-		SSBGData  3,  0, 14, TRUE , FALSE
-		SSBGData  3,  0, 16, TRUE , FALSE
-		SSBGData  3,  0, 18, TRUE , FALSE
+		SSBGData  3,  0, 0, 10, TRUE , FALSE
+		SSBGData  3,  0, 0, 12, TRUE , FALSE
+		SSBGData  3,  0, 0, 14, TRUE , FALSE
+		SSBGData  3,  0, 0, 16, TRUE , FALSE
+		SSBGData  3,  0, 0, 18, TRUE , FALSE
 
-		SSBGData  7,  2,  3, FALSE, FALSE
-		SSBGData  7,  4,  4, FALSE, FALSE
-		SSBGData -1,  6,  5, FALSE, FALSE
-		SSBGData -1,  6,  5, FALSE, FALSE
-		SSBGData  7,  4,  4, FALSE, FALSE
-		SSBGData  7,  2,  3, FALSE, FALSE
-S1SS_BgCycle_End:
-	if S1SS_BgCycle_End-S1SS_BgCycle<>32*3
-		fatal "Special-stage palette clock must have 32 entries."
-	endif
+		SSBGData  7,  2, 0,  3, FALSE, FALSE
+		SSBGData  7,  4, 0,  4, FALSE, FALSE
+		SSBGData -1,  6, 0,  5, FALSE, FALSE
+		SSBGData -1,  6, 0,  5, FALSE, FALSE
+		SSBGData  7,  4, 0,  4, FALSE, FALSE
+		SSBGData  7,  2, 0,  3, FALSE, FALSE
 		even
 
 Pal_S1SSCyc1:	binclude	"palette/Cycle - Special Stage 1.bin"
@@ -3830,6 +3838,120 @@ Pal_S1SSCyc1:	binclude	"palette/Cycle - Special Stage 1.bin"
 Pal_S1SSCyc2:	binclude	"palette/Cycle - Special Stage 2.bin"
 		even
 
+; ---------------------------------------------------------------------------
+; Subroutine to	make the special stage background animated
+; ---------------------------------------------------------------------------
+
+; =============== S U B R O U T I N E =======================================
+
+
+S1SS_BgAnimate:
+		move.w	(v_bsbganim).w,d0
+		bne.s	loc_5634
+		clr.w	(Camera_BG_Y_pos).w
+		move.w	(Camera_BG_Y_pos).w,(v_bgscrposy_vdp).w
+
+loc_5634:
+		cmpi.w	#8,d0
+		bhs.s	loc_568C
+		cmpi.w	#6,d0
+		bne.s	loc_564E
+		addq.w	#1,(Camera_BG3_X_pos).w
+		addq.w	#1,(Camera_BG_Y_pos).w
+		move.w	(Camera_BG_Y_pos).w,(v_bgscrposy_vdp).w
+
+loc_564E:
+		lea	byte_5709(pc),a1
+		lea	(v_ssbg_sines).w,a3
+		moveq	#10-1,d3
+
+loc_5664:
+		move.w	2(a3),d0
+		bsr.w	CalcSine
+		move.w	(a1)+,d2
+		muls.w	d0,d2
+		swap	d2
+		move.w	d2,(a3)+
+		move.w	(a1)+,d2
+		add.w	d2,(a3)+
+		dbf	d3,loc_5664
+		lea	(v_ssbg_sines).w,a3
+		lea	byte_56F6(pc),a2
+		bra.s	loc_56BC
+; ---------------------------------------------------------------------------
+
+loc_568C:
+		cmpi.w	#$C,d0
+		bne.s	loc_56B2
+		subq.w	#1,(Camera_BG3_X_pos).w
+		lea	(v_ssscroll_buffer).l,a3
+		move.l	#$18000,d2
+		moveq	#7-1,d1
+
+loc_56A2:
+		move.l	(a3),d0
+		sub.l	d2,d0
+		move.l	d0,(a3)+
+		subi.l	#$2000,d2
+		dbf	d1,loc_56A2
+
+loc_56B2:
+		lea	(v_ssscroll_buffer).l,a3
+		lea	byte_5701(pc),a2
+
+loc_56BC:
+		lea	(v_hscrolltablebuffer).w,a1
+		move.w	(Camera_BG3_X_pos).w,d0
+		neg.w	d0
+		swap	d0
+		moveq	#0,d3
+		move.b	(a2)+,d3
+		move.w	(Camera_BG_Y_pos).w,d2
+		neg.w	d2
+		andi.w	#$FF,d2
+		add.w	d2,d2
+		add.w	d2,d2
+
+loc_56D8:
+		move.w	(a3),d0
+		addq.w	#4,a3
+		moveq	#0,d1
+		move.b	(a2)+,d1
+		subq.w	#1,d1
+
+loc_56E2:
+		move.l	d0,(a1,d2.w)
+		addq.w	#4,d2
+		andi.w	#$3FC,d2
+		dbf	d1,loc_56E2
+		dbf	d3,loc_56D8
+		bra.w	S1SS_BgPrepare
+; End of function S1SS_BgAnimate
+
+; ---------------------------------------------------------------------------
+byte_56F6:				; SStage_Scroll_Buffer2
+		dc.b 9, $28		; d3, d1
+		dc.b $18, $10
+		dc.b $28, $18
+		dc.b $10, $30
+		dc.b $18, 8
+		dc.b $10, 0
+byte_5701:				; SStage_Scroll_Buffer
+		dc.b 6, $30		; d3, d1
+		dc.b $30, $30
+		dc.b $28, $18
+		dc.b $18, $18
+byte_5709:
+		dc.w $800, 2		; sin, cos
+		dc.w $400, -1
+		dc.w $200, 3
+		dc.w $800, -1
+		dc.w $400, 2
+		dc.w $200, 3
+		dc.w $800, -3
+		dc.w $400, 2
+		dc.w $200, 3
+		dc.w $200, -1
 ; ---------------------------------------------------------------------------
 ; Rotating bonus-stage layout, following S3&K's Slots_RenderLayout.
 ; Its grid tiles use the S1 mapping ABI: byte count and five bytes per piece.
@@ -11478,20 +11600,10 @@ BS_7:		binclude	"Bonus & Special Stages/7.kosp"
 Art_SSWalls:		binclude	"art/Bonus & Special Stage/Bonus Stage Walls.bin" ; bonus stage walls
 Kospm_SSBgTransition:	binclude	"art/Bonus & Special Stage/Bonus BG Transition.kospm" ; opaque S1 background transition
 		even
-; Generated from the original editable scenery and art.
-SSBG_PlaneMaps:	binclude "level/layout/S1 Special Stage BG.bin"
-SSBG_PlaneMaps_End:
-	if SSBG_PlaneMaps_End-SSBG_PlaneMaps<>3*plane_size_64x32
-		fatal "Expected opaque and double-buffered Plane B tilemaps."
-	endif
-SSBG_StampData:	binclude "art/Bonus & Special Stage/S1 Special Stage Stamps.bin"
-SSBG_StampData_End:
-	if SSBG_StampData_End-SSBG_StampData>MCD_SSTrace-MCD_SSStampMaps
-		fatal "Stage stamp art exceeds its Word-RAM allocation."
-	endif
-	if (SSBG_StampData_End-SSBG_StampData)&3
-		fatal "Stage stamp data must copy as whole longwords."
-	endif
+Art_S1SSBGBirds:		binclude	"art/uncompressed/S1 Special Stage BG Animation.bin"
+Art_S1SSBGFish	= Art_S1SSBGBirds+3*$800
+		even
+Kospm_SSBgCloud:	binclude	"art/Bonus & Special Stage/Bonus Clouds.kospm" ; bonus stage clouds background
 		even
 Kospm_SSGhost:		binclude	"art/Bonus & Special Stage/Bonus Stage Ghost.kospm" ; bonus stage ghost block
 		even

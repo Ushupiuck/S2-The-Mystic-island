@@ -56,10 +56,6 @@ MCD_SubEntry:
 		rts
 ; ===========================================================================
 .returnRAM:
-		; No MD client can reclaim the Word-RAM source mid-render.
-		bsr.w	MCD_SubWaitStamp
-		bne.s	.unknown
-		andi.b	#~MCD_StampPriorityMask&$FF,(MCD_SubMemoryMode).w
 		bset	#0,(MCD_SubMemoryMode).w
 		moveq	#0,d0
 		rts
@@ -72,8 +68,7 @@ MCD_SubEntry:
 		dc.l	MCD_SubObjectsLoad,MCD_SubObjectState
 		dc.l	MCD_SubDecompress,MCD_SubDecompress
 		dc.l	MCD_SubDecompress,MCD_SubDecompress,MCD_SubArtFrame
-		dc.l	MCD_SubSSBg
-		rept	$20-MCD_CommandSSBg-1
+		rept	$20-19
 		dc.l	.unknown
 		endm
 		dc.l	MCD_SubTerrainObject,MCD_SubTerrainForward
@@ -170,4 +165,3 @@ MCD_SubRingTick:
 		include "_inc/Mega CD Objects.asm"
 
 		include "_inc/Mega CD Decompression.asm"
-		include "_inc/Mega CD Stamp Rendering.asm"

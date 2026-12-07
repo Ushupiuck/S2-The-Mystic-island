@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check rotating-stage parallax, shared ring/Tails art and the separate tail.
+"""Check rotating-stage entry, shared ring/Tails art and the separate tail.
 
 Direction/exit cases explicitly stage player state in an unchanged empty part
 of the real layout; ordinary entry and the first 180 gameplay frames use the
@@ -12,7 +12,7 @@ import json
 import struct
 
 from genesis_test_core import Genesis
-from convert_s1_ss_background import FAR_COLORS, checker, enigma, moduled_art, raster
+from convert_s1_ss_background import kosinski_plus_decode
 
 ROOT = Path(__file__).resolve().parents[1]
 p = argparse.ArgumentParser(description=__doc__)
@@ -25,114 +25,30 @@ a = p.parse_args()
 g = Genesis(a.core,a.rom,a.listing,a.output,a.pal,system_directory=a.system_directory)
 rom = a.rom.read_bytes()
 registers = (C.c_uint8*32).in_dll(g.core,'reg')
-art_dir = ROOT/'art/Bonus & Special Stage'
-transition = moduled_art(art_dir/'Bonus BG Transition.kospm')
-map_size = g.s['plane_size_64x32']
-maps = g.s['SSBG_PlaneMaps']
-page_maps = {g.s[key]: rom[maps+i*map_size:maps+(i+1)*map_size]
-	for i,key in enumerate(('vram_bg','SSBG_Plane0','SSBG_Plane1'))}
+clouds = kosinski_plus_decode((ROOT/'art/Bonus & Special Stage/Bonus Clouds.kospm').read_bytes()[2:])[0][:81*32]
+transition = kosinski_plus_decode((ROOT/'art/Bonus & Special Stage/Bonus BG Transition.kospm').read_bytes()[2:])[0]
 entry_checks = 0
 
 
 def vram(tile,length):
-	raw = C.string_at(C.addressof(g.vram)+tile*32,length)
-	pixels = bytearray(length)
-	pixels[::2],pixels[1::2] = raw[1::2],raw[::2]
-	return bytes(pixels)
+    return bytes(g.vram[(tile*32+i)^1] for i in range(length))
 
 
 def step(n=1):
-	global entry_checks
-	for _ in range(n):
-		g.run()
-		assert not g.read('v_errortype'),('CPU exception',g.frame)
-		if (not entry_checks and g.read('v_gamemode',2)==g.s['BonusStage'] and
-				g.read('v_palbs_num',2)==1 and registers[1]&0x40):
-			assert not g.read('Kos_module_queue',4),'Background modules still queued while the stage is visible'
-			assert vram(g.s['ArtTile_SS_Background_Transition'],len(transition))==transition
-			assert vram(0,32)==bytes(32),'Blank tile contains retained art'
-			for address,data in page_maps.items():
-				assert vram(address//32,map_size)==data,'Plane B map incomplete at entry'
-			entry_checks += 1
+    global entry_checks
+    for _ in range(n):
+        g.run()
+        assert not g.read('v_errortype'),('CPU exception',g.frame)
+        if (g.read('v_gamemode',2)==g.s['BonusStage'] and
+                g.read('v_ssbg_art_uploaded',2)==8 and registers[1]&0x40):
+            assert not g.read('Kos_module_queue',4),'Background modules still queued while the stage is visible'
+            assert vram(g.s['ArtTile_SS_Background_Transition'],len(transition))==transition,'Opaque entry tiles not loaded before display enable'
+            assert vram(g.s['ArtTile_SS_Background_Clouds'],len(clouds))==clouds,'Cloud art incomplete at entry'
+            entry_checks += 1
 
 
 def press(buttons):
     g.buttons=set(buttons);step(2);g.buttons=set();step(3)
-
-
-def check_background(entry):
-	g.restore(entry)
-	g.write('Debug_mode_flag',1)
-	press({0})
-	assert g.read('Debug_placement_mode',2)
-	# Holding the stage open lets the real VBlank and ASIC complete a cycle.
-	source_tiles = moduled_art(art_dir/'Bonus Clouds.kospm') + moduled_art(art_dir/'Bonus Birds & Fish.kospm')
-	frames = enigma((ROOT/'tilemaps/BS Background 1.eni').read_bytes(),0x4051)
-	far_colors = {0,*FAR_COLORS}
-	banks = {g.s['SSBG_Plane0']:g.s['SSBG_Pattern0'],
-		g.s['SSBG_Plane1']:g.s['SSBG_Pattern1']}
-	empty = bytes(map_size)
-	checked = {}
-	moving = set()
-	previous = None
-	first_phase = g.read('v_palbs_num',2)
-	active = None
-
-	def state():
-		return (g.read('v_ssbg_display_pose',2),(registers[4]&7)<<13,
-			g.read('v_ssbg_clock',2),g.read('v_palbs_time',2))
-
-	for _ in range(2300):
-		step()
-		pose,address = state()[:2]
-		assert g.read('v_gamemode',2)==g.s['BonusStage']
-		assert pose==g.read('v_bsbganim',2),'Palette cycle and checker pose diverged'
-		assert vram(g.s['vram_fg']//32,map_size)==empty,'Backdrop used Plane A'
-		page = 'SSBG_Plane1' if g.read('v_ssbg_front_page') else 'SSBG_Plane0'
-		assert address==g.s[page if pose else 'vram_bg']
-		if (pose,address)!=previous:
-			previous = (pose,address)
-			assert vram(address//32,map_size)==page_maps[address],'Visible Plane B map changed'
-			if pose and (pose not in checked or pose in (6,12) and pose not in moving):
-				image = vram(banks[address]//32,g.s['SSBG_ImageBytes'])
-				if pose in checked and checked[pose]==image:
-					continue
-				first = (pose//2+1)*64
-				near = checker(raster(source_tiles,frames[first:first+64],8),pose>=8)
-				far_visible = False
-				pixels = (value for byte in image for value in (byte>>4,byte&15))
-				for x in range(0,128,8):
-					for y in range(0,128,8):
-						for row in near[y:y+8]:
-							for value in row[x:x+8]:
-								drawn = next(pixels)
-								if value:
-									assert drawn==value,('Checker pixel changed',pose)
-								else:
-									assert drawn in far_colors,('Invalid far-layer pixel',pose)
-									far_visible |= drawn!=0
-				assert far_visible,('Missing far layer',pose)
-				if pose in checked:
-					moving.add(pose)
-				checked[pose] = image
-			elif not pose:
-				checked[0] = transition
-		if pose==12 and active is None:
-			press({3})
-			assert g.read('f_pause',2)==1
-			frozen = state()
-			step(20)
-			assert state()==frozen,'Backdrop advanced while paused'
-			press({3})
-			assert not g.read('f_pause',2) and state()!=frozen,'Backdrop stalled after pause'
-			active = g.save()
-		if g.read('v_palbs_num',2)-first_phase>=32:
-			break
-	else:
-		raise AssertionError('Palette cycle did not complete')
-	assert set(checked)=={0,2,4,6,8,10,12} and moving=={6,12}
-	assert active is not None
-	return active, sorted(checked)
 
 
 def cue(table,source,frame):
@@ -265,19 +181,8 @@ for buttons,kind in (({0},1),({0,8},2)):
     if a.player==2:
         assert tail_visible(),'Tail did not return after Debug'
 
-# Exercise the real goal exit while a composite is in flight.
-active,poses = check_background(entry)
-g.restore(active)
-press({0})
-assert not g.read('Debug_placement_mode',2)
-for _ in range(12):
-	if g.read('v_ssbg_job_state')==g.s['SSBG_RenderFar']:
-		break
-	step()
-else:
-	raise AssertionError('No active composite before goal exit')
-g.put('v_player','obRoutine',4)
-step(12)
+# Exercise the real accelerating goal exit, including the tail during fade.
+g.restore(entry);g.put('v_player','obRoutine',4);step(12)
 if a.player==2:assert tail_visible(),'Goal exit removed the tail too early'
 for _ in range(450):
     step()
@@ -286,12 +191,10 @@ for _ in range(450):
 else:
     raise AssertionError('Goal exit did not reach results')
 assert not g.get('v_player2tails','code'),'Tail leaked into the results scene'
-assert (registers[4]&7)<<13==g.s['vram_bg'],'Stage map leaked into results'
 report=dict(passed=True,player=name,pal=a.pal,visible_entry_checks=entry_checks,
             gameplay_frames=180,body_frames=sorted(body_frames),tail_frames=sorted(tail_frames),
             directional_families=sorted(groups) if a.player==2 else [],
-            stage_palette_matches_source=True,debug_modes=2,goal_exit=True,natural_playthrough=False,
-			plane_b_poses=poses,empty_plane_a=True,layer_pixels_checked=True,parallax_pause=True)
+            stage_palette_matches_source=True,debug_modes=2,goal_exit=True,natural_playthrough=False)
 (a.output/'report.json').write_text(json.dumps(report,indent=2)+'\n')
 print(report,flush=True)
 g.close()

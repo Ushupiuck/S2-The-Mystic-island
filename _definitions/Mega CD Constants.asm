@@ -108,16 +108,6 @@ MCD_DecompInputSize:		equ	$8000
 MCD_DecompOutputSize:		equ	$10000
 MCD_CommandPLCInit:		equ	17
 MCD_CommandArtFrame:		equ	18
-
-; Rotating-stage stamp command, registers and image geometry.
-MCD_CommandSSBg:			equ	19
-MCD_SubStampControl:		equ	$FF8058	; high byte bit 7 is graphics busy
-MCD_SubStampTraceBase:		equ	$FF8066
-MCD_StampPriorityMask:		equ	$18
-MCD_StampOverwrite:		equ	$10
-MCD_StampMapBytes:		equ	$200	; 256x256 map of sixteen-pixel stamps
-MCD_SSImageSide:		equ	128
-
 ; PLC decoding runs outside VBlank. Bound CPU time independently of the tile
 ; cap: simple art can exceed the old 3/9-tile limits without a complex asset
 ; monopolizing the shared terrain/object service. One final tile may overrun.

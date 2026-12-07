@@ -1095,17 +1095,9 @@ Sprite_Table:			ds.b	Sprite_Table_Max*8		; Sprite attribute table buffer
 Sprite_Table_end:
 System_Stack_Start:		ds.b	$200		; stack grows down from v_systemstack
 v_systemstack:
-f_switch_count	=		v_ssbg_state		; counts and S1 backdrop state have separate lifetimes
-v_ssbg_state:
-v_ssbg_display_pose:		ds.w	1
-v_ssbg_job_pose:		ds.w	1
-v_ssbg_ready_pose:		ds.w	1
-v_ssbg_clock:			ds.w	1
-v_ssbg_uploaded:		ds.w	1		; queued bytes in the hidden pattern bank
-v_ssbg_front_page:		ds.b	1
-v_ssbg_job_state:		ds.b	1
-				ds.b	40-(*-v_ssbg_state)
-v_ssbg_state_end:
+f_switch_count	=		v_ssbg_sines		; unused outside of special stages
+v_ssbg_sines:			ds.l	10		; S1 stage background: sine offset/phase word pairs
+v_ssbg_sines_end:
 
 Error_Handler_Buffer:		ds.b	$45		; register/SP/error-type overlay below
 				ds.b	1		; align the Debug snapshot after the error buffer
@@ -1650,7 +1642,9 @@ v_limittop2:=		Camera_Min_Y_pos
 v_limitbtm2:=		Camera_Max_Y_pos
 
 
-; The S1 rotating playfield overlays the normal chunk table in PRG RAM.
+; S1 bonus stage: background chunks, rotating playfield and plane buffers
+; all share the normal chunk table. The normal block table stays at v_16x16.
+SSBG_Chunk_RAM_Size	= $A00
 S1SS_LayoutWidth		= $40
 S1SS_LayoutHeight	= $40
 S1SS_LayoutStride	= $80
@@ -1669,7 +1663,7 @@ S1SS_GhostSwitchItem	= $4A
 S1SS_CyanItem		= $34	; recycled first ZONE block, decimal 52
 S1SS_CyanEmerald		= 6
 S1SS_StageCount		= (Bonus_LayoutIndex_End-Bonus_LayoutIndex)/4
-v_ssbuffer1		= Chunk_Table
+v_ssbuffer1		= Chunk_Table+SSBG_Chunk_RAM_Size
 v_ssblockbuffer		= v_ssbuffer1+$1020		; $1020 bytes -- layout padded from the top and sides
 v_ssblockbuffer_end	= v_ssblockbuffer+$80*$40	; ($2000 bytes)
 v_ssbuffer2		= v_ssblockbuffer_end
@@ -1691,11 +1685,22 @@ v_ssbuffer3		= v_ssitembuffer+$500
 	if v_ssring_coeff_end>v_ssbuffer3
 		fatal "Special-stage contact lists overlap the rotation grid."
 	endif
-v_ssangle		= v_ssbuffer3+$400
+v_ssscroll_buffer	= v_ssbuffer3+$400
+v_ssangle		= v_ssscroll_buffer+$300
 v_ssrotate		= v_ssangle+2
-v_ssboard_end		= v_ssrotate+2
+v_ssbg_fg_frame		= v_ssrotate+2		; frame prepared in RAM
+v_ssbg_fg_uploaded	= v_ssbg_fg_frame+2	; frame displayed in VRAM
+v_ssbg_bg_uploaded	= v_ssbg_fg_uploaded+2	; 0 = clouds, 1 = bubbles
+v_ssbg_bg_wanted		= v_ssbg_bg_uploaded+2
+v_ssbg_fg_build_row	= v_ssbg_bg_wanted+2	; next 16-pixel row to prepare
+v_ssbg_bg_build_row	= v_ssbg_fg_build_row+2
+v_ssbg_art_uploaded	= v_ssbg_bg_build_row+2	; animation 2,4,...12 in the shared tile bank
+v_ssbg_anim_counter	= v_ssbg_art_uploaded+2	; private counter for Dynamic_Normal
+v_ssbg_fg_buffer		= v_ssbg_anim_counter+2
+v_ssbg_bg_buffer		= v_ssbg_fg_buffer+plane_size_64x32
+v_ssbg_end		= v_ssbg_bg_buffer+plane_size_64x32
 
-	if v_ssboard_end>Chunk_Table_End
+	if v_ssbg_end>Chunk_Table_End
 		fatal "S1 special-stage RAM exceeds the chunk table."
 	endif
 
@@ -2071,9 +2076,10 @@ ArtTile_Try_Again_Emeralds:	equ $3C5
 ArtTile_Try_Again_Eggman:	equ $3E1
 
 ; Special Stage
+ArtTile_SS_Background_Clouds:	equ $000
 ArtTile_SS_Background_Transition:	equ $051
-; The rotating playfield keeps its established pattern addresses.
-ArtTile_SS_Wall:		equ $09A
+ArtTile_SS_Background_Animated:	equ ArtTile_SS_Background_Transition+9	; one 64-tile animation bank
+ArtTile_SS_Wall:		equ ArtTile_SS_Background_Animated+64
 ArtTile_SS_Bumper:		equ ArtTile_SS_Wall+16
 ArtTile_SS_Goal:		equ ArtTile_SS_Bumper+36
 ArtTile_SS_Up_Down:		equ ArtTile_SS_Goal+18
@@ -2088,27 +2094,6 @@ ArtTile_SS_Glass:		equ ArtTile_SS_W_Block+9
 ArtTile_SS_Emerald:		equ ArtTile_SS_Glass+9	; away from the live BG plane
 ArtTile_SS_Rings:		equ ArtTile_SS_Emerald+24 ; after the complete emerald sheet
 ArtTile_SS_Sparkles:		equ ArtTile_SS_Rings+4
-; Private Plane B patterns, map pages and transfer lengths for the ASIC image.
-SSBG_Pattern0:		equ $3000
-SSBG_Pattern1:		equ $5000
-SSBG_Plane0:		equ $8000
-SSBG_Plane1:		equ $A000
-SSBG_ImageBytes:		equ MCD_SSWordEnd-MCD_SSImage
-SSBG_UploadBytes:	equ $800	; limit main-bus stalls during dense gameplay
-SSBG_JobFrames:		equ 2+SSBG_ImageBytes/SSBG_UploadBytes
-SSBG_PrefetchLead:	equ 7
-	if SSBG_ImageBytes#SSBG_UploadBytes
-		fatal "Rotating-stage DMA must divide the image evenly."
-	endif
-SSBG_RenderFar:		equ 1
-SSBG_RenderNear:		equ 2
-SSBG_Upload:		equ 3
-	if ArtTile_SS_Sparkles*tile_size+4*tile_size>SSBG_Pattern0 || SSBG_Pattern0+SSBG_ImageBytes>SSBG_Pattern1 || SSBG_Pattern1+SSBG_ImageBytes>SSBG_Plane0
-		fatal "Rotating-stage patterns overlap Plane B storage."
-	endif
-	if SSBG_Plane0&$1FFF || SSBG_Plane1&$1FFF || SSBG_Plane0+plane_size_64x32>SSBG_Plane1 || SSBG_Plane1+plane_size_64x32>vram_fg
-		fatal "Invalid rotating-stage map page placement."
-	endif
 
 ; Special Stage Results
 ArtTile_SS_Results_Emeralds:	equ $500	; 28 private results tiles, below continue icons

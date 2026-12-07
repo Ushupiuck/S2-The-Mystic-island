@@ -1,8 +1,11 @@
-"""Bake the S1 scenery into stamp art/maps for the Mega-CD compositor.
+"""Convert the original S1 background sources to normal blocks and chunks.
 
-The Enigma maps and original packed art remain the editable sources. The
-near checker repeats every 128 pixels. Each far texture uses complete motifs
-from its authored map at the same scale, arranged on that same period.
+Run from any directory with Python 3. The two Enigma files remain the editable
+conversion sources; the game loads only the generated Kosinski+ files/layout.
+Blocks use four tile words (TL, TR, BL, BR), chunks use 8x8 block words, and
+each 512x256 layout is four by two chunk IDs. Tile palette/flip flags survive.
+Bird/fish frames become animated art for one 64-tile bank; only the opaque,
+bird and fish arrangements need foreground layouts.
 """
 from pathlib import Path
 import struct
@@ -169,103 +172,65 @@ def baked_tile(art, word):
     return bytes(row[x] << 4 | row[x + 1] for row in rows for x in range(0, 8, 2))
 
 
-# The ASIC stamp index addresses Word RAM in $80-byte units. The eight
-# 256x256 stamp maps occupy $1000-$1FFF, with the deduplicated art following.
-STAMP_ART_OFFSET = 0x2000
-STAMP_LIMIT = 0x9000
-FAR_COLORS = (13, 13, 14, 14, 15, 15)
-ART_BANKS = (0x3000, 0x5000)
-
-
-def raster(art, words, columns):
-	rows = [bytearray(columns*8) for _ in range(len(words)//columns*8)]
-	for i, word in enumerate(words):
-		x, y = i%columns*8, i//columns*8
-		tile = baked_tile(art, word)
-		for line in range(8):
-			rows[y+line][x:x+8] = bytes(p for b in tile[line*4:line*4+4] for p in (b>>4, b&15))
-	return rows
-
-
-def far_texture(rows, patches):
-	"""Place complete scenery motifs on a toroidal 128x128 texture."""
-	texture = [bytearray(128) for _ in range(128)]
-	colors = {0: 0, **dict(zip(range(7, 13), FAR_COLORS))}
-	for x, y, w, h, dst_x, dst_y in patches:
-		for dy, row in enumerate(rows[y:y+h]):
-			for dx, pixel in enumerate(row[x:x+w]):
-				if pixel:
-					dest = texture[(dst_y+dy)&127]
-					col = (dst_x+dx)&127
-					assert not dest[col], 'Far scenery patches overlap'
-					dest[col] = colors[pixel]
-	return texture
-
-
-def checker(rows, fish):
-	texture = [bytearray(128) for _ in range(128)]
-	for y in range(2):
-		x = y ^ fish
-		for line, row in enumerate(rows):
-			texture[y*64+line][x*64:x*64+64] = row
-	return texture
-
-
-def stamp(texture, x, y):
-	# The ASIC lays out the 8x8 cells in a stamp down each column.
-	return bytes(texture[row][col]<<4 | texture[row][col+1]
-		for cx in (x,x+8) for cy in (y,y+8)
-		for row in range(cy,cy+8) for col in range(cx,cx+8,2))
-
-
-def stamp_data(textures):
-	stamps = {bytes(128): 0}
-	patterns, maps = bytearray(), bytearray()
-	for texture in textures:
-		for y in range(0, 256, 16):
-			for x in range(0, 256, 16):
-				raw = stamp(texture, x&127, y&127)
-				if raw not in stamps:
-					stamps[raw] = (STAMP_ART_OFFSET+len(patterns))//128
-					patterns.extend(raw)
-				maps.extend(struct.pack('>H', stamps[raw]))
-	assert len(maps) == STAMP_ART_OFFSET-0x1000
-	assert STAMP_ART_OFFSET+len(patterns) <= STAMP_LIMIT
-	return maps+patterns
-
-
 def convert():
-	frames = enigma((ROOT/'tilemaps/BS Background 1.eni').read_bytes(),0x4051)
-	background = enigma((ROOT/'tilemaps/BS Background 2.eni').read_bytes(),0x4000)
-	assert len(frames) == 8*64 and len(background) == 4096
-	dir_art = ROOT/'art/Bonus & Special Stage'
-	art = moduled_art(dir_art/'Bonus Clouds.kospm') + moduled_art(dir_art/'Bonus Birds & Fish.kospm')
-	# Each rectangle names a complete source motif: x, y, width, height,
-	# then its destination in the repeating texture. Keep empty gaps.
-	far_patches = (
-		((0,0,35,76,4,5), (126,168,38,77,75,61), (112,16,17,23,63,15),
-			(174,100,19,19,49,83)),
-		((0,0,81,49,5,6), (177,147,73,32,51,77)),
-	)
-	textures = [far_texture(raster(art,background[i*2048:(i+1)*2048],64),far_patches[i])
-		for i in range(2)]
-	for i in range(6):
-		words = frames[(i+2)*64:(i+3)*64]
-		assert all(word & 0xE000 == 0x6000 for word in words)
-		textures.append(checker(raster(art,words,8),i>=3))
-	payload = stamp_data(textures)
-	(dir_art/'S1 Special Stage Stamps.bin').write_bytes(payload)
-	transition = art[0x51*32:0x5A*32]
-	assert all(byte>>4 and byte&15 for byte in transition)
-	(dir_art/'Bonus BG Transition.kospm').write_bytes(struct.pack('>H',len(transition))+kosinski_plus(transition))
-	maps = [frames[((x//8+y//8)&1 == 0)*64+(y&7)*8+(x&7)]
-		for y in range(32) for x in range(64)]
-	for bank in ART_BANKS:
-		# ASIC output is cell-column major: sixteen tile rows per column.
-		maps.extend(0x6000+bank//32+(x&15)*16+(y&15) for y in range(32) for x in range(64))
-	(ROOT/'level/layout/S1 Special Stage BG.bin').write_bytes(struct.pack('>'+str(len(maps))+'H',*maps))
-	print(f'{len(payload):#x} bytes of stamp maps/art and {len(maps)*2:#x} bytes of Plane B maps')
+    frames = enigma((ROOT / 'tilemaps/BS Background 1.eni').read_bytes(), 0x4051)
+    background = enigma((ROOT / 'tilemaps/BS Background 2.eni').read_bytes(), 0x4000)
+    assert len(frames) == 8 * 64 and len(background) == 4096
+    planes = []
+    for frame in range(7):
+        plane = [0] * 2048
+        for y in range(32):
+            for x in range(64):
+                alternate = ((x // 8 + y // 8) & 1) ^ (frame < 4)
+                if alternate or frame == 0:
+                    source = frame + 1 if alternate else 0
+                    plane[y * 64 + x] = frames[source * 64 + (y & 7) * 8 + (x & 7)]
+        planes.append(plane)
+    art = moduled_art(ROOT / 'art/Bonus & Special Stage/Bonus Clouds.kospm') + moduled_art(ROOT / 'art/Bonus & Special Stage/Bonus Birds & Fish.kospm')
+    animated = bytearray()
+    for frame in range(1, 7):
+        for y in range(8):
+            for x in range(8):
+                word = planes[frame][y * 64 + x + (8 if frame >= 4 else 0)]
+                assert word & 0xE000 == 0x6000
+                animated.extend(baked_tile(art, word))
+    # The transition tiles must cover the plane completely while maps/art load.
+    transition = art[0x51 * 32:0x5A * 32]
+    assert all(byte >> 4 and byte & 15 for byte in transition)
+    template = []
+    for fish in (False, True):
+        template.append([0 if (((x // 8 + y // 8) & 1) ^ fish) else
+                         0x605A + (y & 7) * 8 + (x & 7)
+                         for y in range(32) for x in range(64)])
+    planes = [planes[0], *template, background[:2048], background[2048:]]
+    blocks = [(0, 0, 0, 0)]
+    chunks = [(0,) * 64]
+    layouts = bytearray()
+    for plane in planes:
+        for cy in range(2):
+            for cx in range(4):
+                chunk = []
+                for by in range(8):
+                    for bx in range(8):
+                        index = (cy * 16 + by * 2) * 64 + cx * 16 + bx * 2
+                        block = tuple(plane[index:index + 2] + plane[index + 64:index + 66])
+                        if block not in blocks:
+                            blocks.append(block)
+                        chunk.append(blocks.index(block))
+                chunk = tuple(chunk)
+                if chunk not in chunks:
+                    chunks.append(chunk)
+                layouts.append(chunks.index(chunk))
+    assert len(blocks) <= 0x300 and len(chunks) * 128 <= 0xA00
+    block_data = b''.join(struct.pack('>4H', *block) for block in blocks)
+    chunk_data = b''.join(struct.pack('>64H', *chunk) for chunk in chunks)
+    (ROOT / 'mappings/16x16/S1 Special Stage BG.kosp').write_bytes(kosinski_plus(block_data))
+    (ROOT / 'mappings/128x128/S1 Special Stage BG.kosp').write_bytes(kosinski_plus(chunk_data))
+    (ROOT / 'level/layout/S1 Special Stage BG.bin').write_bytes(layouts)
+    (ROOT / 'art/Bonus & Special Stage/Bonus BG Transition.kospm').write_bytes(struct.pack('>H', len(transition)) + kosinski_plus(transition))
+    (ROOT / 'art/uncompressed/S1 Special Stage BG Animation.bin').write_bytes(animated)
+    print(f'{len(blocks)} blocks ({len(block_data):#x} bytes), {len(chunks)} chunks ({len(chunk_data):#x} bytes), {len(layouts)} layout bytes')
 
 
 if __name__ == '__main__':
-	convert()
+    convert()

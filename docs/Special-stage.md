@@ -10,30 +10,28 @@ background, overlays and free VRAM must not be treated as ordinary-level allocat
 
 ## Background pipeline
 
-Plane B draws the entire backdrop in 64x32 mode. The Mega-CD graphics ASIC
-renders a 128x128 repeating image into Word RAM in two passes. It samples
-the far texture along a wavering trace, then overlays the transparent
-fish or bird checker. The 68000 supplies the phases and trace vectors.
-Opaque checker tiles cover the family transitions while the first composite
-is prepared. Plane A starts with a blank map and a cleared tile zero.
+The background uses 163 ordinary `v_16x16` blocks (four tile words each) and
+20 chunks in the first `$A00` bytes of `Chunk_Table`. Each chunk is an 8x8 array
+of block-index words. Five 4x2 chunk layouts describe opaque foreground,
+bird/fish checkers, clouds and bubbles. No runtime block-definition patch runs.
 
-Two preloaded Plane B maps point to alternating groups of patterns. VBlank
-uploads up to 2 KiB per frame to the hidden group and presents it after the
-last DMA. During the long holds, a new composite takes six updates when the
-bus is available. Whole-plane horizontal scroll moves the checker one pixel
-per update, left for fish and right for birds. The background trace gives
-the bubbles their upward drift and the clouds their opposing horizontal
-motion. The palette clock retains the original pose order and durations.
-Entry drains transition art before enabling display. Pause freezes the
-visible map and scroll. The goal fade keeps the last complete composite
-until the results screen restores its normal maps.
+`S1SS_AnimateTiles` enters `Dynamic_Normal` with ordinary `zoneanimdecl` scripts
+and a private counter. Birds/fish share one 64-tile bank; the original palette
+clock determines frame timing and long holds. Foreground maps change only when
+entering/leaving checker arrangements. New background maps and the next family's
+first art frame are prepared under the opaque transition.
 
-The composite uses palette line 3 (zero-based). The checker retains its
-original palette indices. Three far shades use slots 13–15, drawn from
-line 2 slots 8, 10 and 12. The opaque transition uses its original colors.
-The background yields to a pending music load so the next cue can acquire
-Word RAM immediately. The ASIC and DMA share an explicit
-[Word RAM lifetime](Mega-CD.md#stamp-rendering).
+Entry drains the queued background modules and their final DMA while the
+display is blank, before the white fade. `QuickPLC` only queues those modules;
+enabling display immediately can expose incomplete black-filled clouds before
+the opaque transition tiles arrive.
+
+The main loop constructs four block rows per iteration; completed maps transfer
+in VBlank. Background-map and animated-art uploads never share a frame. Pause
+retains the displayed frame; exit fades use the frozen results VBlank.
+In Mode 1, `v_ssbg_sines` holds the ten offset/phase word pairs used by
+the sine scroll. It occupies 40 bytes of MD RAM, independently of the CD decoder
+tables; the former 512-byte Nemesis scratch allocation is no longer needed.
 
 ## Grid rendering
 
@@ -53,27 +51,19 @@ Ranges are **end exclusive**, during stage play before results PLCs load.
 
 | Bytes | Use |
 | --- | --- |
-| `$0000-$0020` | Blank tile for Plane A |
-| `$0020-$0A20` | Available |
+| `$0000-$0A20` | Clouds, 81 tiles |
 | `$0A20-$0B40` | Opaque transition, nine tiles |
-| `$0B40-$1340` | Available |
+| `$0B40-$1340` | Shared bird/fish animation, 64 tiles |
 | `$1340-$2A40` | Fixed stage art, including the complete emerald sheet |
 | `$2A40-$2AC0` | Shared ring art in the stage's ring bank |
 | `$2AC0-$2B40` | Shared ring sparkles in the stage's sparkle bank |
-| `$2B40-$3000` | Available |
-| `$3000-$5000` | Composite patterns for Plane B map 0 |
-| `$5000-$7000` | Composite patterns for Plane B map 1 |
-| `$7000-$8000` | Available |
-| `$8000-$9000` | Plane B map 0 |
-| `$9000-$A000` | Available |
-| `$A000-$B000` | Plane B map 1 |
-| `$B000-$C000` | Available |
-| `$C000-$D000` | Reserved blank Plane A map, 64x32 tiles |
+| `$2B40-$C000` | Free in this mode |
+| `$C000-$D000` | Live foreground map, 64x32 tiles |
 | `$D000-$D400` | Sonic allocation; rolling art uses its first `$200` bytes |
 | `$D400-$D600` | Tails rolling body, 16 tiles; unused with Sonic |
 | `$D600-$D6C0` | Tails directional tails, six tiles; unused with Sonic |
 | `$D6C0-$E000` | Free in this mode |
-| `$E000-$F000` | Plane B map for the opaque transition |
+| `$E000-$F000` | Live background map, 64x32 tiles |
 | `$F000-$F380` | Horizontal scroll table |
 | `$F380-$F780` | Carried shield, 32 tiles |
 | `$F780-$F800` | Free in this mode |
@@ -282,19 +272,21 @@ animation pool can also fill without making an ordinary ring award repeat.
 
 ## RAM and regeneration
 
-The rotating-stage board overlay starts at `Chunk_Table` (`$426000`).
-It holds the padded layout, item state, contact lists and transform grid.
-`v_ssboard_end` is `$429D24` (exclusive). The assembler checks it against
-the active 32 KiB chunk-table range. `v_ssbg_state` overlays the level
-switch counters in main RAM. The actual stamp tables, trace and composed
-pixels occupy Word RAM within `$601000-$60B3FF`.
+The rotating-stage overlay begins at `Chunk_Table+$A00`, keeping item updates,
+transform grid, layout and scroll state together. Two `$1000` plane buffers
+follow the animation state. `v_ssbg_end` is `Chunk_Table+$6A34`:
 
-Run `python build_tools/convert_s1_ss_background.py` to regenerate the stamp
-data, Plane B maps and transition art. The source remains the existing
-Enigma maps and compressed scenery art. The generator bakes the checker
-flips into the stamp pixels and places selected bubble and cloud motifs
-on their 128x128 repeats. Keep its pattern bases aligned with `SSBG_Pattern0`
-and `SSBG_Pattern1`.
+`Chunk_Table` is the banked CD address `$426000`; the overlay ends at
+`$42CA34` (exclusive).
+
+Assembly guards the active `Chunk_Table_End`, which remains a 32 KiB working
+range even though [CD physical storage](Mega-CD.md) is larger.
+
+Run `python build_tools/convert_s1_ss_background.py` to regenerate compressed
+blocks/chunks, layouts, transition art and six raw animation frames. Original
+Enigma maps and compressed cloud/bird/fish art remain conversion sources. The
+converter bakes original animated flips into pixels, preserves palette, and
+retains static tile-word attributes. Keep these indices aligned with constants.
 
 ## Debug and movement
 
