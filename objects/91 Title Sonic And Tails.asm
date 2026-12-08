@@ -16,11 +16,10 @@ TitleSonicTails:
 		bne.s	.main
 		bsr.w	TitleIntro_InitSprite
 		move.w	#$200,obPriority(a0)
-		move.b	#5,obFrame(a0)
+		move.b	#$5,obFrame(a0)
 		move.w	#$110,obScreenX(a0)
 		move.w	#$D0,obScreenY(a0)
 		move.l	#TitleIntro_FlashingStar,(v_titleflashstar).w
-		move.b	#2,ob2ndRout(a0)
 		move.w	#SndID_Sparkle,d0
 		bra.w	TitleIntro_PlaySound
 .main:
@@ -37,7 +36,6 @@ TitleSonicTails:
 		move.w	.index(pc,d0.w),d1
 		jmp	.index(pc,d1.w)
 .index:
-		dc.w TitleIntro_Display-.index
 		dc.w TitleIntro_FadeIn-.index
 		dc.w TitleIntro_SonicReveal-.index
 		dc.w TitleIntro_SonicMove-.index
@@ -82,7 +80,7 @@ TitleIntro_SonicMove:
 
 TitleIntro_SonicFinish:
 		addq.b	#2,ob2ndRout(a0)
-		move.b	#$12,obFrame(a0)
+		move.b	#$D,obFrame(a0)
 		move.l	#TitleIntro_SonicHand,(v_titlesonichand).w
 		bra.w	TitleIntro_Display
 
@@ -180,7 +178,7 @@ TitleIntro_SonicHand:
 		tst.b	obRoutine(a0)
 		bne.s	.main
 		bsr.w	TitleIntro_InitSprite
-		move.b	#9,obFrame(a0)
+		move.b	#$8,obFrame(a0)
 		move.w	#$100,obPriority(a0)
 		move.w	#$145,obScreenX(a0)
 		move.w	#$AF,obScreenY(a0)
@@ -196,7 +194,7 @@ TitleIntro_TailsHand:
 		tst.b	obRoutine(a0)
 		bne.s	.main
 		bsr.w	TitleIntro_InitSprite
-		move.b	#$13,obFrame(a0)
+		move.b	#$E,obFrame(a0)
 		move.w	#$100,obPriority(a0)
 		move.w	#$10F,obScreenX(a0)
 		move.w	#$C5,obScreenY(a0)
@@ -216,7 +214,7 @@ TitleIntro_FlashingStar:
 		move.w	#$80,obPriority(a0)
 		move.w	#$100,obScreenX(a0)
 		move.w	#$98,obScreenY(a0)
-		move.b	#$C,obFrame(a0)
+		move.b	#$9,obFrame(a0)
 		move.b	#2,obAnim(a0)
 		move.w	#4,TitleIntro_Counter(a0)
 		rts
@@ -254,7 +252,7 @@ TitleIntro_FallingStar:
 		tst.b	obRoutine(a0)
 		bne.s	.main
 		bsr.w	TitleIntro_InitSprite
-		move.b	#$14,obFrame(a0)
+		move.b	#$F,obFrame(a0)
 		move.w	#$280,obPriority(a0)
 		move.w	#$170,obScreenX(a0)
 		move.w	#$70,obScreenY(a0)
@@ -285,7 +283,7 @@ TitleIntro_Move:
 		bra.s	TitleIntro_Display
 .advance:
 		addq.b	#2,ob2ndRout(a0)
-		rts
+		bra.s	TitleIntro_Display	; keep the sprite queued on the transition frame
 
 TitleIntro_Animate:
 		lea	Ani_TitleIntro(pc),a1
@@ -322,8 +320,8 @@ TitleIntro_Skip:
 		andi.b	#$7F,(v_jpadpress1).w
 		andi.b	#$7F,(v_jpadpress2).w
 		st	TitleIntro_Complete(a0)
-		move.b	#$10,ob2ndRout(a0)
-		move.b	#$12,obFrame(a0)
+		move.b	#$E,ob2ndRout(a0)
+		move.b	#$D,obFrame(a0)
 		move.w	#$108,obScreenX(a0)
 		move.w	#$88,obScreenY(a0)
 		clr.w	TitleIntro_Path(a0)
@@ -348,7 +346,7 @@ TitleIntro_Skip:
 		move.l	#TitleIntro_SonicHand,code(a1)
 		bsr.w	TitleIntro_FinalChild
 		move.w	#$100,obPriority(a1)
-		move.b	#9,obFrame(a1)
+		move.b	#$8,obFrame(a1)
 		move.w	#$141,obScreenX(a1)
 		move.w	#$B1,obScreenY(a1)
 		lea	(v_titletails).w,a1
@@ -356,14 +354,14 @@ TitleIntro_Skip:
 		bsr.w	TitleIntro_FinalChild
 		move.b	#6,ob2ndRout(a1)
 		move.w	#$180,obPriority(a1)
-		move.b	#4,obFrame(a1)
+		move.b	#$4,obFrame(a1)
 		move.w	#$C8,obScreenX(a1)
 		move.w	#$90,obScreenY(a1)
 		lea	(v_titletailshand).w,a1
 		move.l	#TitleIntro_TailsHand,code(a1)
 		bsr.w	TitleIntro_FinalChild
 		move.w	#$100,obPriority(a1)
-		move.b	#$13,obFrame(a1)
+		move.b	#$E,obFrame(a1)
 		move.w	#$10D,obScreenX(a1)
 		move.w	#$C1,obScreenY(a1)
 		move.l	#TitleIntro_Mask,(v_titlemask).w
@@ -441,9 +439,9 @@ Ani_TitleIntro_Sonic:	dc.b 1,5,6,7,$FA
 		even
 Ani_TitleIntro_Tails:	dc.b 1,0,1,2,3,4,$FA
 		even
-Ani_TitleIntro_Flash:	dc.b 1,$C,$D,$E,$D,$C,$FA
+Ani_TitleIntro_Flash:	dc.b 1,$9,$A,$B,$A,$9,$FA
 		even
-Ani_TitleIntro_Fall:	dc.b 3,$14,$F,$FF
+Ani_TitleIntro_Fall:	dc.b 3,$F,$C,$FF
 		even
 TitleIntro_StarColors:
 		binclude "palette/Title Star Cycle.bin"

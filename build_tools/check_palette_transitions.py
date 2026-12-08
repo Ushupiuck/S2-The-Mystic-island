@@ -19,7 +19,7 @@ water = s['v_palette_water']
 target = s['v_palette_fading']
 update = s['PaletteTransition_Update']
 assert update not in m.object_codes
-assert m.object_codes[0x92] == s['ObjNull']
+assert m.object_codes[0x92] == s['TitleEmblem']
 
 
 def write(addr, values):

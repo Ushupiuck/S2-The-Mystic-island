@@ -36,15 +36,21 @@ assert len(pal) == 64
 assert pal[48:] == (0xC00,0,0xC00,0xE44,0xE66,0xE88,0x0EE,0x0AE,0x06A,0x026,0xEEE,0xEAA,0x00C,0x006,0x002,0x0E8)
 assert pal[32:48] == (0xE20,0xC00,0xE22,0xE44,0xE66,0xE88,0xEEE,0xAAA,0x888,0x666,0x24,0x248,0x8AE,0x68C,0,0)
 mapping = read('mappings/sprite/Sonic & Tails on the title screen.bin')
-assert blob_id(mapping) == '9043da60d1c1eebef36dd75b28c080ef4b1b2929'
-for i in range(21):
+assert blob_id(mapping) == '84c3a40c4f9ca9b296626447f7e8532be99f466d'
+assert struct.unpack_from('>H',mapping)[0] == 16*2
+seen = set()
+for i in range(16):
     off = struct.unpack_from('>H',mapping,2*i)[0]
     n = struct.unpack_from('>H',mapping,off)[0]
+    assert n > 0
+    frame = mapping[off:off+2+6*n]
+    assert frame not in seen
+    seen.add(frame)
     for j in range(n):
         y,size,tile,x = struct.unpack_from('>BBHH',mapping,off+2+6*j)
         assert (tile&0x7ff)+((size>>2&3)+1)*((size&3)+1) <= counts[1]
         assert tile>>13&3 in (1,2)
-        if i not in (15,20) and tile>>13&3 == 1:
+        if i not in (12,15) and tile>>13&3 == 1:
             a = (tile&0x7ff)*32
             b = a+((size>>2&3)+1)*((size&3)+1)*32
             assert all(14 not in (v>>4,v&15) for v in raw[1][a:b])
