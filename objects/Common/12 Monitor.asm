@@ -87,7 +87,7 @@ Monitor_Init:
 Monitor_Active:
 		tst.b	ob2ndRout(a0)
 		beq.s	Monitor_Solid
-		bsr.w	ObjectMoveAndFall
+		jsr	(ObjectMoveAndFall).l
 		jsr	(ObjHitFloor).l
 		bpl.s	Monitor_Solid
 		add.w	d1,obY(a0)
@@ -113,8 +113,10 @@ Monitor_SolidCharacter:
 		move.b	obSubtype(a0),d0
 		btst	#4,d0			; Object_FilterPath, high byte
 		beq.s	.matching
-		bsr.w	Object_MatchesPath.filtered
-		bne.w	ReleaseObjectRider
+		jsr	(Object_MatchesPath.filtered).l
+		beq.s	.far_continue_1
+		jmp	(ReleaseObjectRider).l
+.far_continue_1:
 .matching:
 		btst	d6,obStatus(a0)
 		beq.s	.contact
@@ -132,12 +134,16 @@ Monitor_SolidCharacter:
 		addi.w	#v_objspace,d0
 		move.w	a0,d5
 		cmp.w	d5,d0
-		beq.w	SolidObject_Always_SingleCharacter
+		bne.s	.far_continue_2
+		jmp	(SolidObject_Always_SingleCharacter).l
+.far_continue_2:
 .stale:		bclr	d6,obStatus(a0)
 .contact:	moveq	#Monitor_ContactWidth,d1
 		moveq	#Monitor_ContactHeight,d2
 		cmpi.b	#AniIDSonAni_Roll,obAnim(a1)
-		bne.w	SolidObject_cont
+		beq.s	.far_continue_3
+		jmp	(SolidObject_cont).l
+.far_continue_3:
 		; Charging stays solid. A released roll breaks through TouchResponse.
 .return:	rts
 
@@ -218,7 +224,7 @@ Monitor_Break:
 		adda.w	(a1,d0.w),a1
 		addq.w	#2,a1
 		move.l	a1,Monitor_Icon+obMap(a0)	; fallback before the cache is selected
-		bsr.w	FindFreeObj
+		jsr	(FindFreeObj).l
 		bne.s	.consume
 		move.l	#Explosion,code(a1)
 		addq.b	#2,obRoutine(a1)
@@ -256,13 +262,17 @@ Monitor_ShellAndIcon:
 
 Monitor_DrawShell:
 		out_of_range2	Monitor_Cull
-		bra.w	DisplaySprite
+		jmp	(DisplaySprite).l
 
 Monitor_Cull:
 		tst.b	Monitor_IconLive(a0)
-		beq.w	PlatformMount_CullChild
+		bne.s	.far_continue_4
+		jmp	(PlatformMount_CullChild).l
+.far_continue_4:
 		tst.w	Mount_parent(a0)
-		bne.w	DisplaySprite
+		beq.s	.far_continue_5
+		jmp	(DisplaySprite).l
+.far_continue_5:
 		rts				; keep the reward alive until it expires
 ; ---------------------------------------------------------------------------
 
@@ -312,7 +322,9 @@ Monitor_UpdateIcon:
 ; ---------------------------------------------------------------------------
 Monitor_Retire:
 		tst.b	Monitor_IconLive(a0)
-		beq.w	DeleteQueuedObject
+		bne.s	.far_continue_6
+		jmp	(DeleteQueuedObject).l
+.far_continue_6:
 		clr.w	Mount_parent(a0)
 		clr.w	respawn_addr(a0)	; the carrier releases the placement
 		clr.b	obFrame(a0)
@@ -326,7 +338,9 @@ Monitor_Retired:
 		beq.s	.return			; a former owner may already have updated it
 		bsr.w	Monitor_UpdateIcon
 		tst.b	Monitor_IconLive(a0)
-		beq.w	DeleteObject
+		bne.s	.far_continue_7
+		jmp	(DeleteObject).l
+.far_continue_7:
 .return:	rts
 
 Map_MonitorRetired:
