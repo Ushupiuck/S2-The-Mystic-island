@@ -24,14 +24,14 @@ TitleEmblem:
 Map_TitleEmblem:
 		dc.w .jp-Map_TitleEmblem,.export-Map_TitleEmblem
 .jp:		dc.w 4
-		dc.w $000C,E0F6,$FFB0
-		dc.w $0008,E0FA,$FFD0
-		dc.w $0008,E0FD,$0018
-		dc.w $000C,E100,$0030
+		dc.w $000C,$E0F6,$FFB0
+		dc.w $0008,$E0FA,$FFD0
+		dc.w $0008,$E0FD,$0018
+		dc.w $000C,$E100,$0030
 .export:	dc.w 5
-		dc.w $000C,E0F6,$FFB0
-		dc.w $0008,E0FA,$FFD0
-		dc.w $0008,E0FD,$0018
-		dc.w $000C,E100,$0030
-		dc.w $0804,E104,$0058
+		dc.w $000C,$E0F6,$FFB0
+		dc.w $0008,$E0FA,$FFD0
+		dc.w $0008,$E0FD,$0018
+		dc.w $000C,$E100,$0030
+		dc.w $0804,$E104,$0058
 		even
