@@ -2132,7 +2132,7 @@ TitleScreen:
 		move.w	#$9001,(a6)	; 64-cell hscroll size
 		move.w	#$9200,(a6)	; window vertical position
 		setHScrollMode HScroll_Line
-		move.w	#$8720,(a6)	; set background colour (palette line 2, entry 0)
+		move.w	#$8700,(a6)	; backdrop: terrain palette entry 0
 		sf	(f_wtr_state).w
 		move.w	#$8C00+$81,(a6)	; H res 40 cells, no interlace, S/H disabled
 		bsr.w	ClearScreen
@@ -2153,12 +2153,21 @@ TitleScreen:
 		jsr	(ExecuteObjects).l
 		jsr	(Render_Sprites).l
 		bsr.w	Pal_FadeFromBlack
+		; Credits reuse the title's art VRAM; retire them before overwriting it.
+		bsr.w	Pal_FadeToBlack
 		disable_ints
+		clearRAM v_sonicteam,v_sonicteam+object_size
+		jsr	(Init_SpriteTable).l
 		lea	(Kosp_Title).l,a0
 		lea	(Chunk_Table).l,a1
 		move.w	#tiles_to_bytes(ArtTile_Title_Foreground),a2
 		bsr.w	KosPlusArt_To_VDP
 		; Drain each upload before reusing the decompression staging buffer.
+		bsr.w	MCD_FlushDecodeDMA
+		lea	(Kosp_TitleCharacters).l,a0
+		lea	(Chunk_Table).l,a1
+		move.w	#tiles_to_bytes(ArtTile_Title_Sonic_And_Tails),a2
+		bsr.w	KosPlusArt_To_VDP
 		bsr.w	MCD_FlushDecodeDMA
 		lea	(Kosp_TitleBackgroundArt).l,a0
 		lea	(Chunk_Table).l,a1
@@ -2170,17 +2179,6 @@ TitleScreen:
 		move.w	#tiles_to_bytes(ArtTile_Title_Press_Start),a2
 		bsr.w	KosPlusArt_To_VDP
 		bsr.w	MCD_FlushDecodeDMA
-		lea	(Kosp_TitleCharacters).l,a0
-		lea	(Chunk_Table).l,a1
-		move.w	#tiles_to_bytes(ArtTile_Title_Sonic_And_Tails),a2
-		bsr.w	KosPlusArt_To_VDP
-		bsr.w	MCD_FlushDecodeDMA
-		lea	(vdp_data_port).l,a6
-		locVRAM	ArtTile_Level_Select_Font*tile_size,4(a6)
-		lea	(Art_Text).l,a5
-		move.w	#bytesToWcnt(Art_Text_End-Art_Text),d1
--		move.w	(a5)+,(a6)
-		dbf	d1,-
 
 		moveq	#0,d0
 		move.b	d0,(v_lastlamp).w
@@ -2189,7 +2187,6 @@ TitleScreen:
 		move.w	d0,(v_pcyc_time).w
 		move.b	d0,(Current_Timezone).w
 		move.w	#id_GHZ<<8,(Current_ZoneAndAct).w
-		bsr.w	Pal_FadeToBlack
 		disable_ints
 		lea	(Chunk_Table).l,a1
 		lea	(Eni_TitleMap).l,a0
@@ -2208,16 +2205,13 @@ TitleScreen:
 		bsr.w	PalLoad1
 		moveq	#palid_TitleForeground,d0
 		bsr.w	PalLoad1
-		move.w	#MusID_Title,d0
-		bsr.w	PlaySound_Special
+		clearRAM v_palette_fading_line_4,v_palette_fading_end
 		clr.b	(Debug_mode_flag).w
-		move.w	#376,(v_generictimer).w
-		clearRAM	v_sonicteam,v_sonicteam+object_size
-		move.l	#TitleEmblem,(v_titleemblem).w	; Final emblem rim
+		move.w	#640,(v_generictimer).w
+		clr.b	(v_jpadpress1).w
+		clr.b	(v_jpadpress2).w
+		move.l	#TitleEmblem,(v_titleemblem).w
 		move.l	#TitleSonicTails,(v_titlesonic).w
-		move.l	#TitleSonicTails,(v_titletails).w
-		move.l	#PressStartButton,(v_pressstart).w
-		move.b	#1,(v_titletails+obFrame).w
 		jsr	(ExecuteObjects).l
 		jsr	(Render_Sprites).l
 		moveq	#plcid_Main,d0
@@ -2238,6 +2232,7 @@ TitleScreen_Loop:
 		bsr.w	WaitForVint
 		jsr	(ExecuteObjects).l
 		jsr	(Render_Sprites).l
+		jsr	(TitleIntro_ApplyMask).l
 		bsr.w	Deform_TitleScreen
 	;	bsr.w	PalCycle_TitleScreen	; For reference, in case this is implemented
 		bsr.w	RunPLC_RAM
@@ -2287,7 +2282,11 @@ Title_Cheat_CountC:
 Title_Cheat_NoC:
 		tst.w	(v_generictimer).w
 		beq.w	PrepareDemo
-		andi.b	#btnStart,(v_jpadpress1).w
+		tst.b	(v_titlesonic+TitleIntro_Complete).w
+		beq.w	TitleScreen_Loop
+		move.b	(v_jpadpress1).w,d0
+		or.b	(v_jpadpress2).w,d0
+		andi.b	#btnStart,d0
 		beq.w	TitleScreen_Loop
 
 Title_CheckLvlSel:

@@ -1015,6 +1015,11 @@ v_titlesonic	= v_objspace+object_size*2		; object variable space for Sonic in th
 v_titletails	= v_objspace+object_size*3		; object variable space for Tails in the title screen (1 SST)
 v_titleemblem	= v_objspace+object_size*4		; Final title emblem upper rim (1 SST)
 v_ttlsonichide	= v_titleemblem			; legacy alias
+v_titleflashstar	= v_objspace+object_size*9
+v_titlesonichand	= v_objspace+object_size*10
+v_titletailshand	= v_objspace+object_size*11
+v_titlemask	= v_objspace+object_size*12
+v_titlefallstar	= v_objspace+object_size*13
 v_pressstart	= v_objspace+object_size*5		; object variable space for the "PRESS START BUTTON" text (1 SST)
 ; ---------------------------------------------------------------------------
 ; Reserved object slots
