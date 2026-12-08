@@ -114,9 +114,7 @@ Monitor_SolidCharacter:
 		btst	#4,d0			; Object_FilterPath, high byte
 		beq.s	.matching
 		jsr	(Object_MatchesPath.filtered).l
-		beq.s	.far_continue_1
-		jmp	(ReleaseObjectRider).l
-.far_continue_1:
+		jne	(ReleaseObjectRider).l
 .matching:
 		btst	d6,obStatus(a0)
 		beq.s	.contact
@@ -134,16 +132,12 @@ Monitor_SolidCharacter:
 		addi.w	#v_objspace,d0
 		move.w	a0,d5
 		cmp.w	d5,d0
-		bne.s	.far_continue_2
-		jmp	(SolidObject_Always_SingleCharacter).l
-.far_continue_2:
+		jeq	(SolidObject_Always_SingleCharacter).l
 .stale:		bclr	d6,obStatus(a0)
 .contact:	moveq	#Monitor_ContactWidth,d1
 		moveq	#Monitor_ContactHeight,d2
 		cmpi.b	#AniIDSonAni_Roll,obAnim(a1)
-		beq.s	.far_continue_3
-		jmp	(SolidObject_cont).l
-.far_continue_3:
+		jne	(SolidObject_cont).l
 		; Charging stays solid. A released roll breaks through TouchResponse.
 .return:	rts
 
@@ -266,13 +260,9 @@ Monitor_DrawShell:
 
 Monitor_Cull:
 		tst.b	Monitor_IconLive(a0)
-		bne.s	.far_continue_4
-		jmp	(PlatformMount_CullChild).l
-.far_continue_4:
+		jeq	(PlatformMount_CullChild).l
 		tst.w	Mount_parent(a0)
-		beq.s	.far_continue_5
-		jmp	(DisplaySprite).l
-.far_continue_5:
+		jne	(DisplaySprite).l
 		rts				; keep the reward alive until it expires
 ; ---------------------------------------------------------------------------
 
@@ -322,9 +312,7 @@ Monitor_UpdateIcon:
 ; ---------------------------------------------------------------------------
 Monitor_Retire:
 		tst.b	Monitor_IconLive(a0)
-		bne.s	.far_continue_6
-		jmp	(DeleteQueuedObject).l
-.far_continue_6:
+		jeq	(DeleteQueuedObject).l
 		clr.w	Mount_parent(a0)
 		clr.w	respawn_addr(a0)	; the carrier releases the placement
 		clr.b	obFrame(a0)
@@ -338,9 +326,7 @@ Monitor_Retired:
 		beq.s	.return			; a former owner may already have updated it
 		bsr.w	Monitor_UpdateIcon
 		tst.b	Monitor_IconLive(a0)
-		bne.s	.far_continue_7
-		jmp	(DeleteObject).l
-.far_continue_7:
+		jeq	(DeleteObject).l
 .return:	rts
 
 Map_MonitorRetired:
