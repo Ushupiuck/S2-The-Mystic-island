@@ -364,7 +364,7 @@ def main():
 		(d / '_definitions/Sound Bank Assets.asm').write_text('SoundBankAssets macro kind,bank,{GLOBALSYMBOLS}\n\tendm\n')
 		bank = d / 'sound/generated/dac-bank-1.gen.asm'
 		assert bank.read_text().count('BINCLUDE') == 1, 'Shared DAC file was stored twice'
-		dac_macro = re.search(r'^DACSample\tmacro\b.*?^\tendm$', (ROOT / 'md-main.asm').read_text(), re.M | re.S)[0]
+		dac_macro = re.search(r'^DACSample\tmacro\b.*?^\tendm$', (ROOT / '_inc/ROM Audio Banks.asm').read_text(), re.M | re.S)[0]
 		data = assemble(dac_macro + '\n\tinclude "_definitions/Sound Bank Assets.asm"\n'
 			'\tinclude "sound/dacinfo.gen.asm"\n\tinclude "sound/generated/dac-bank-1.gen.asm"\n')
 		assert data[:5] == bytes.fromhex('0100800300') and data[7:12] == bytes.fromhex('0101800200')
