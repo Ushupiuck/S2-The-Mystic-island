@@ -6,6 +6,7 @@ state and screenshots rather than accepting an active mode as proof of play.
 """
 import argparse
 import json
+import struct
 from pathlib import Path
 
 from genesis_test_core import Genesis
@@ -344,6 +345,201 @@ def check_results_loader(g, rom):
     raise AssertionError(('Blue Spheres results did not complete fade/animation', snapshot(g)))
 
 
+def check_debug_fade(g):
+	"""A+Start leaves a live stage running during its timed white fade."""
+	saved = g.save()
+	s = g.s
+	state = s['BSph_State']
+	def read(field, size=2):
+		return g.read(state+s['BSph_'+field], size)
+	def brightness():
+		colors = (g.read(s['v_palette']+i*2, 2) for i in range(64))
+		return sum((color >> shift) & 7 for color in colors for shift in (1, 5, 9))
+	try:
+		for already_paused in (False, True):
+			g.restore(saved)
+			g.write('f_debugcheat', 1)
+			g.write('f_slomocheat', 1)
+			g.write(state+s['BSph_Board'], 0, 0x400)
+			g.write(state+s['BSph_Velocity'], 0x1000, 2)
+			if already_paused:
+				g.buttons = {3}
+				g.run(3)
+				g.buttons = set()
+				g.run(3)
+				assert g.read('f_pause', 2)
+			start = brightness()
+			rewards = (g.read('v_emeralds'), g.read('v_score', 4), g.read('v_continues'))
+			g.buttons = {1} if already_paused else {1, 3}
+			for _ in range(8):
+				g.run()
+				if read('ExitTimer'):
+					break
+			else:
+				raise AssertionError('Debug exit skipped the live fade')
+			g.buttons = set()
+			first = read('ExitTimer')
+			assert 58 <= first <= 60, first
+			positions = set()
+			levels = []
+			for remaining in range(first, 0, -1):
+				assert read('ExitTimer') == remaining
+				assert g.read('v_gamemode', 2) == s['TitleScreen']
+				assert g.read('v_vbla_routine', 2) == s['Vint_BlueSpheres']
+				assert read('FadeTimer', 1) == 0
+				positions.add((read('X'), read('Y')))
+				levels.append(brightness())
+				if remaining in (first, 30, 2) and not already_paused:
+					g.video.save(g.output/f'debug-exit-{remaining:02}.png')
+				g.run()
+			assert len(positions) > 20
+			assert levels == sorted(levels) and levels[-1] >= 64*20 > start
+			assert rewards == (g.read('v_emeralds'), g.read('v_score', 4), g.read('v_continues'))
+			for _ in range(1500):
+				g.run()
+				if g.title_ready():
+					break
+			else:
+				raise AssertionError('White exit did not return to title')
+			assert g.read('v_bsph_entry') == 0
+	finally:
+		g.restore(saved)
+	print('Blue Spheres pause shortcuts render the 60-frame white exit and return to title', flush=True)
+
+
+def check_campaign_tally(g, rom):
+	"""Resolve real final-blue/red contacts and follow the tally into the next act."""
+	from import_ehz2_pp_background import nemesis
+
+	saved = g.save()
+	s = g.s
+	state = s['BSph_State']
+	def put(field, value, size=2):
+		g.write(state+s['BSph_'+field], value, size)
+	def read(field, size=2):
+		return g.read(state+s['BSph_'+field], size)
+	def vram_word(address):
+		return (g.vram[address^1] << 8) | g.vram[(address+1)^1]
+	def text(row, column, width):
+		address = s['vram_fg'] + row*128 + column*2
+		words = (vram_word(address+i*2)&2047 for i in range(width))
+		return ''.join(chr(0x20+tile-s['ArtTile_BSTally_Font']) if tile else ' ' for tile in words)
+	def sprites():
+		start = s['vram_sprites']
+		return {(vram_word(root+6), vram_word(root), vram_word(root+4)&0x7ff)
+			for root in range(start, start+8*g.read('v_spritecount'), 8)}
+
+	try:
+		for label, clear, rings, rings_left, owned in (
+				('clear', True, 52, 0, 0), ('miss', False, 17, 10, 0),
+				('seventh', True, 32, 12, 6)):
+			g.restore(saved)
+			assert not g.read('v_bsph_entry')
+			g.write('f_vramclear', int(not clear))
+			if owned:
+				g.write('v_emeralds', owned)
+				for gem in range(owned):
+					g.write(s['v_emldlist']+gem, gem)
+				put('Reward', owned+1, 1)
+			g.write(state+s['BSph_Board'], 0, 0x400)
+			g.write(state+s['BSph_Response'], 0, 0x100)
+			# At $400,$300 a single red/blue cell exercises the actual collision.
+			g.write(state+s['BSph_Board']+3*32+4, 2 if clear else 1)
+			for field, value in (('X', 0x400), ('Y', 0x300), ('Angle', 0),
+					('Velocity', 0), ('BlueLeft', 1), ('Rings', rings), ('RingsLeft', rings_left)):
+				put(field, value)
+			for field in ('Turning', 'TurnLock', 'Jumping', 'BumperLock'):
+				put(field, 0, 1)
+			initial = g.read('v_score', 4)
+			continues = g.read('v_continues')
+			emeralds = g.read('v_emeralds')
+			reward = read('Reward', 1)
+			next_act = g.read('Current_ZoneAndAct', 2)
+			assert reward
+			for _ in range(1000):
+				g.run()
+				if (read('TallyTimer') and read('TallySlide') == 0
+						and g.read('v_vbla_routine', 2) == s['Do_ControllerPal']):
+					break
+			else:
+				raise AssertionError(('Campaign tally did not open', label, snapshot(g)))
+			assert g.read('v_emeralds') == emeralds+int(clear)
+			assert bool(g.read('v_ss_emerald_collected')) == clear
+			if clear:
+				assert g.read(s['v_emldlist']+emeralds) == reward-1
+			assert not g.get('v_endcard', 'code'), 'Campaign entered the rotating-stage tally'
+			assert g.read('HScroll_Mode') == s['HScroll_Line']
+			g.run(2)  # The settled scroll and sprite table reach VRAM on VBlank.
+			label_column = s['BSphTally_LabelColumn']
+			value_column = s['BSphTally_ValueColumn']
+			for name, caption, value in (
+					('ScoreRow', 'SCORE', initial*10), ('RingRow', 'RING BONUS', rings*100),
+					('PerfectRow', 'PERFECT BONUS', 50000 if not rings_left else 0)):
+				row = s['BSphTally_'+name]
+				assert text(row,label_column,len(caption)) == caption
+				assert text(row,value_column,s['BSphTally_ValueDigits']).strip() == str(value)
+			check_archive(g, rom, 'Kospm_ResultEm', 'ArtTile_SS_Results_Emeralds', 896)
+			if clear:
+				# The owned emeralds use the shared mapping frames and staggered
+				# slots. Allow for the update where they all flicker off.
+				expected = set()
+				for gem in (*range(emeralds), reward-1):
+					pos = s['BlueSpheres_TallyGemPositions']+gem*4
+					x, y = struct.unpack_from('>HH', rom, pos)
+					expected.add((x-8, y-8, s['ArtTile_SS_Results_Emeralds']+gem*4))
+				for _ in range(6):
+					if expected <= sprites():
+						break
+					g.run()
+				else:
+					raise AssertionError('Owned emerald missing from the hardware sprite table')
+			g.video.save(g.output/f'campaign-tally-{label}.png')
+			continue_seen = super_seen = False
+			for _ in range(1500):
+				g.run()
+				phase = read('TallyPhase')
+				if phase == s['BSphTally_Continue'] and not continue_seen:
+					continue_seen = True
+					g.run(2)
+					tails = g.read('Player_mode', 2) == s['PlayerMode_Tails']
+					check_archive(g, rom, 'Kospm_ResultsContinueSonic', 'ArtTile_Mini_Sonic')
+					base = s['ArtTile_Mini_Sonic']+18
+					if tails:
+						check_archive(g, rom, 'Kospm_ResultsContinueTails', 'ArtTile_Mini_Tails')
+						base = s['ArtTile_Mini_Tails']
+					assert any(tile in (base, base+6) for _, _, tile in sprites())
+					g.video.save(g.output/'campaign-tally-continue.png')
+				if phase == s['BSphTally_Super'] and not super_seen:
+					super_seen = True
+					tails = g.read('Player_mode', 2) == s['PlayerMode_Tails']
+					assert read('TallyMap', 4) == s[f'Map_SSR_2_{int(tails)}']
+					g.run(2)
+					g.video.save(g.output/'campaign-tally-super.png')
+				if g.read('v_gamemode', 2) & 0x7fff == s['Level']:
+					break
+			else:
+				raise AssertionError(('Campaign tally did not return', label, snapshot(g)))
+			assert g.read('v_score', 4) == initial+rings*10+(5000 if not rings_left else 0)
+			assert continue_seen == (rings >= 50)
+			assert super_seen == (label == 'seventh')
+			assert g.read('v_continues') == continues
+			for _ in range(800):
+				g.run()
+				if g.read('f_timecount') and g.read('v_vbla_routine',2) == s['Vint_Level']:
+					break
+			else:
+				raise AssertionError(('Next act did not load', label, snapshot(g)))
+			assert g.read('Current_ZoneAndAct', 2) == next_act
+			assert g.read('v_emeralds') == emeralds+int(clear)
+			for source, bank in (('Nem_HUD', 'ArtTile_HUD'), ('Nem_Sparkles', 'ArtTile_Sparkles')):
+				raw = nemesis(rom[s[source]:])
+				start = s[bank]*32
+				assert raw == bytes(g.vram[(start+i)^1] for i in range(len(raw))), source
+			print(f'Campaign {label}: tally and next-act art verified', flush=True)
+	finally:
+		g.restore(saved)
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     for name in ('core', 'rom', 'listing', 'output'):
@@ -386,6 +582,7 @@ def main():
         await_playable(g, a.stage)
         g.video.save(a.output/'blue-spheres-playable.png')
         check_actor_sprite_order(g)
+        check_debug_fade(g)
         rom = a.rom.read_bytes()
         check_archive(g, rom, 'BlueSpheres_KosMLayout', 'ArtTile_BSph_Layout', 44000)
         if a.stage == 0:

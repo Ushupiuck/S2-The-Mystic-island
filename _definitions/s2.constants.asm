@@ -2135,6 +2135,10 @@ ArtTile_SS_Sparkles:		equ ArtTile_SS_Rings+4
 
 ; Special Stage Results
 ArtTile_SS_Results_Emeralds:	equ $500	; 28 private results tiles, below continue icons
+ArtTile_BSTally_Font:		equ $001	; menu font for the Blue Spheres campaign tally
+	if ArtTile_BSTally_Font+MenuFont_TileCount>ArtTile_SS_Results_Emeralds
+		fatal "Blue Spheres tally font overlaps the results emeralds."
+	endif
 
 ; Font
 ArtTile_Credits_Font:		equ $5A0

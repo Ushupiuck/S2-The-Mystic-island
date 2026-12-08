@@ -84,8 +84,10 @@ def main():
                     assert not g.read('v_errortype'), ('exception during stage route', step)
                     if (g.read('v_gamemode', 2) & 0x7FFF == g.s['BlueSpheres'] and
                             g.read('v_vbla_routine', 2) == g.s['Vint_BlueSpheres']):
-                        from check_blue_spheres_game import await_playable
+                        from check_blue_spheres_game import await_playable, check_campaign_tally, check_debug_fade
                         await_playable(g, 14)
+                        check_debug_fade(g)
+                        check_campaign_tally(g, args.rom.read_bytes())
                         row['results_to_special_stage'] = True
                         row['stage_route_frames'] = step + 1
                         g.video.save(args.output / 'special-stage.png')

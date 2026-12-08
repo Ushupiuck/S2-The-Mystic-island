@@ -3585,7 +3585,7 @@ loc_5214:
 		tst.w	(v_generictimer).w
 		bne.s	SS_FinLoop
 
-; Shared post-stage tally; both bonus and special stages arrive in Level mode.
+; The rotating bonus stage enters its tally in Level mode.
 BonusStage_Results:
 		disable_ints
 		lea	(vdp_control_port).l,a6

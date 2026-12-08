@@ -149,9 +149,14 @@ BlueSpheres_Run:
 		clr.b	(BSph_State+BSph_Fade).l
 
 BlueSpheres_MainLoop:
+		tst.w	(BSph_State+BSph_ExitTimer).l
+		bne.s	.frame
 		jsr	(PauseGame).l
 		cmpi.w	#BlueSpheres,(v_gamemode).w
-		bne.w	BlueSpheres_Abort
+		beq.s	.frame
+		; Pause chose the title. Keep rendering the board through the white fade.
+		bsr.w	BlueSpheres_BeginFade
+.frame:
 		move.w	#Vint_BlueSpheres,(v_vbla_routine).w
 		jsr	(Process_Kos_Queue).l
 		jsr	(Process_Kos_Module_Queue).l
@@ -382,6 +387,8 @@ BlueSpheres_Step:
 		bsr.w	BlueSpheres_UpdateActors
 		bsr.w	BlueSpheres_UpdateMessages
 		bsr.w	BlueSpheres_AnimateRings
+		tst.w	(BSph_State+BSph_ExitTimer).l
+		bne.s	.return	; the fade cannot collect rewards or restart the exit
 		bsr.w	BlueSpheres_ProcessContacts
 		tst.b	(BSph_State+BSph_Outcome).l
 		bne.w	.return
@@ -716,13 +723,17 @@ BlueSpheres_Scroll:
 BlueSpheres_Fail:
 		st	(BSph_State+BSph_Failed).l
 BlueSpheres_BeginExit:
-		move.b	#4,(BSph_State+BSph_Outcome).l
-		st	(BSph_State+BSph_Fade).l
-		move.b	#1,(BSph_State+BSph_FadeTimer).l
-		clr.b	(BSph_State+BSph_FadeDelay).l
-		move.w	#60,(BSph_State+BSph_ExitTimer).l
+		move.b	#1,(BSph_State+BSph_FadeTimer).l	; spin on natural exits
+		bsr.s	BlueSpheres_BeginFade
 		move.w	#SndID_Goal,d0
 		jmp	(PlaySound_Special).l
+
+BlueSpheres_BeginFade:
+		move.b	#4,(BSph_State+BSph_Outcome).l
+		st	(BSph_State+BSph_Fade).l
+		clr.b	(BSph_State+BSph_FadeDelay).l
+		move.w	#60,(BSph_State+BSph_ExitTimer).l
+		rts
 
 ; Original S3&K clear sequence: fly away, queue emerald graphics, wait for
 ; the emerald's approach, then exit at grid-centre contact. Only reward and
@@ -851,6 +862,8 @@ BSphClear_locret_9D1C:
 		rts
 
 BlueSpheres_Finish:
+		cmpi.w	#BlueSpheres,(v_gamemode).w
+		bne.s	BlueSpheres_Abort
 		tst.b	(BSph_State+BSph_StandaloneRules).l
 		beq.w	.normal
 		tst.b	(BSph_State+BSph_Failed).l
@@ -862,11 +875,7 @@ BlueSpheres_Finish:
 		tst.b	(v_bsph_entry).w
 		bne.w	.debug
 		bsr.w	BlueSpheres_Award
-		move.w	(BSph_State+BSph_Rings).l,(v_rings).w
-		clr.w	(Level_Inactive_flag).w
-		move.w	#Level,(v_gamemode).w
-		bsr.w	BlueSpheres_ResetVDP
-		jmp	(BonusStage_Results).l
+		bra.w	BlueSpheres_CampaignTally
 .debug:
 		move.w	#TitleScreen,(v_gamemode).w
 BlueSpheres_Abort:
@@ -2023,6 +2032,7 @@ BlueSpheres_PLC:
 		dc.w ArtTile_BSph_Shadow*tile_size
 
 		include "_inc/Blue Spheres Results.asm"
+		include "_inc/Blue Spheres Tally.asm"
 		include "_inc/Blue Spheres Renderer.asm"
 		include "_inc/Blue Spheres.asm"
 BlueSpheres_KosMLayout:

@@ -96,6 +96,12 @@ BSph_ResultDigits:	ds.b 11
 			ds.b 1
 BSph_ResultDigitX:	ds.w 11
 BSph_ResultWorkEnd:
+BSph_TallyTimer:	ds.w 1
+BSph_TallySlide:	ds.w 1
+BSph_TallyPhase:	ds.w 1
+BSph_TallyMap:		ds.l 1
+BSph_TallyBlink:	ds.b 1
+			ds.b 1
 BSph_StateSize:
 	dephase
 	!org 0			; record offsets must not advance the cartridge origin
@@ -132,6 +138,11 @@ ArtTile_BSph_Tails		equ $7EB
 		fatal "Blue Spheres Tails art exceeds VRAM."
 	endif
 
+
+; The campaign tally decodes its font over the retired board.
+	if MenuFont_TileCount*tile_size>BSph_Rings
+		fatal "Menu font staging overlaps the Blue Spheres tally inputs."
+	endif
 
 ; Procedural congratulations scene. Keep its logo palette on line 1 so the
 ; project's existing result emerald maps retain their original lines 2/3.

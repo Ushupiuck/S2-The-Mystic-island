@@ -817,6 +817,19 @@ fixture checks 49 rings rejected/50 admitted. Ring native checks also cover
 signed trajectories, independent lifetimes, all timers, collection and ordinary
 non-wrapping bottom culling. `--pal` changes region; `--probe` records old failures.
 
+## Blue Spheres
+
+| Runner | Useful cases / scope |
+| --- | --- |
+| `check_blue_spheres_game.py` | Level Select entry, official and procedural gameplay, standalone congratulations, both debug exit inputs, continued board movement and the 60-frame white fade to title |
+| `check_giant_ring_entry.py` | Actual giant-ring and signpost path, campaign debug exit, clear/miss and seventh-emerald tallies, score and Continue, emerald art in VRAM and next-act loading with HUD and sparkle art |
+
+The campaign tally fixtures arrange the last blue sphere or a red sphere
+under the player. The actual contact handler, fade, award, tally and next-act
+loader run in Genesis Plus GX. Use `--pal --player 2` for the solo Tails path
+in the giant-ring runner. See [the stage guide](Special-stage.md#blue-spheres)
+for the score rules and RAM/VRAM allocations.
+
 ## Cards and rotating stage
 
 | Runner | Useful cases / scope |

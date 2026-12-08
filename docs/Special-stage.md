@@ -43,10 +43,9 @@ clears; failures and debug attempts do not retire IDs. The history holds one
 ID per campaign act and its count is reset on new game. The displayed emerald
 palette and actual award use the same explicit reward. With all seven Chaos
 Emeralds owned, random attempts continue without requiring a new reward.
-Super Emerald progression is deferred until Hidden Palace; the existing
-Super mask is reserved. Campaign entries always use the shared score/emerald
-tally and advance to the next act. Procedural debug still previews the
-standalone congratulations screen.
+Super Emerald progression is deferred until Hidden Palace. Campaign
+entries advance to the next act after the Blue Spheres tally. Procedural
+debug can preview the standalone congratulations screen.
 
 The private board/DFS/BFS state and nine floor tilemaps overlay the CD chunk
 table while terrain is stopped. The decoded perspective records are ROM data:
@@ -73,21 +72,39 @@ and all four original mappings (including the arrows). Fixed private slots
 replace the upstream allocator; the scene's SAT pass replaces Draw_Sprite.
 Blue Spheres uses the original S3&K Special Stage song plus original
 Blue Sphere, All Spheres Collected and Perfect effects; the previous S2
-song and tally blip remain available for their own callers. Procedural debug clears enter the original congratulations presentation with
-its logo background, heading, level number, Sonic's victory pose and seven
-orbiting emeralds. The shared Mystic Island results emerald maps and art
-are reused; the logo palette is moved to line 1 to leave their palette lines
-2/3 intact. The existing normal giant-ring tally/level return and debug
-return are retained. The original standalone 12-digit
-password codec (both normal and progress flags, checksum and digit conversion)
-is ported independently of the scene. The title/password UI, difficulty
-celebration and progression rules remain separate work. Full emulator
-validation remains necessary. No ordinary level palette remapping is applied.
+song and tally blip remain available for their own callers. Procedural debug
+clears enter the standalone congratulations presentation with its logo
+background, heading, level number, Sonic's victory pose and seven orbiting
+emeralds. It uses the shared Mystic Island results emerald maps, art and
+palette lines 2 and 3. The standalone 12-digit password codec is ported
+independently of the scene, including normal and progress flags, checksum and
+digit conversion. The title/password UI, difficulty celebration and
+progression rules remain separate work.
 
 `build_tools/check_blue_spheres.py` exercises assembled board generation,
 original contact timing, projection, companion jumps, emerald clear timing,
 intro/PERFECT message timing and arrow mappings, and DMA register output. It is a native 68000 fixture, not a VDP or Mega-CD
 bus-timing test.
+
+### Campaign results and debug exit
+
+After a campaign clear or miss, the dedicated tally pays 100 points per ring
+and 50,000 points for collecting every ring. It shows owned Chaos Emeralds in
+the S3&K layout using Mystic Island's existing results art and palette.
+The Continue celebration at 50 rings shows the Continue already earned
+during the stage. The seventh Chaos Emerald has its own announcement before
+the next act loads. The tally shares the card and menu fonts, and reloads the
+resident HUD and sparkle graphics for the next act when VRAM Clear is off.
+
+With debug unlocked, A+Start or A while paused requests the title. The board
+and actors keep rendering during the 60-frame fade to white, which updates
+the palette every third frame. The shortcut skips scoring and emerald awards.
+
+[Testing](Testing.md#blue-spheres) lists the live emulator
+fixtures for both paths. See the S3&K disassembly for the
+[exit](https://github.com/sonicretro/skdisasm/blob/5ce792968973cdf6a5b4858a01d28af9d9f151b7/sonic3k.asm#L10774-L10842)
+and [tally](https://github.com/sonicretro/skdisasm/blob/5ce792968973cdf6a5b4858a01d28af9d9f151b7/sonic3k.asm#L63355-L63470)
+timing.
 
 ## Background pipeline
 
