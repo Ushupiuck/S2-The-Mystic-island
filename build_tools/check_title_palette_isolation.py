@@ -19,27 +19,27 @@ raw = [read(base+n+'.unc') for n in names]
 counts = [len(a)//32 for a in raw]
 assert counts == [271,667,141,14]
 assert raw[0][:32] == bytes(32)
-assert blob_id(raw[0]) == 'a17b8e7a7edb5fd7ea973af297547f162df5f0be'
+assert blob_id(raw[0]) == 'e303c2a145804970d8d6842b8fb23843d57c7e85'
 for n,a in zip(names,raw):
     assert len(a)%32 == 0 and decode(read(base+n+'.kosp')) == a
 assert sum(counts) == 0x445 and sum(counts) <= 0x600
 assert blob_id(raw[1]) == '55b54ae9fc95f80b85451fd7ccad59a4434e3c99'
 assert blob_id(raw[2]) == '2e1c905fd19dcee2e0d857341b2db2ee8d4c924a'
 assert blob_id(raw[3]) == '6121e1cc0d52fceef00516b9e0a5748819738777'
-assert blob_id(read('tilemaps/Title Emblem.eni')) == 'ca52a1b1d6db61739e07630210cf6c56f15e6b2d'
+assert blob_id(read('tilemaps/Title Emblem.eni')) == '3ee7f960635c587ae9a717da423a62f07d648e5c'
 plane = enigma(read('tilemaps/Title Emblem.eni'),0)
 assert len(plane) == 40*28
 assert all((tile&0x7ff)<counts[0] for tile in plane)
 assert all(not (tile&0x7ff) for tile in plane[22*40:28*40])
-assert 'dc.w $6106,$6107,$4108,$4109,$410A,$410B,$410C,$410D,$410E' in read('objects/91 Title Sonic And Tails.asm').decode()
+assert 'dc.w $4106,$4107,$4108,$4109,$410A,$410B,$410C,$410D,$410E' in read('objects/91 Title Sonic And Tails.asm').decode()
 pal = words(read('palette/Title Background.bin')+read('palette/Title Foreground.bin'))
 assert len(pal) == 64
 assert pal[:16] == (0xC00,0x800,0xA66,0xEA8,0xECA,0xEEE,0xE66,0xE22,0x80,0x60,0x48,0x6C,0xAE,0x4A0,0x6A4,0x68C)
-assert pal[48:] == (0xc00,0x0,0xc00,0x0,0xe66,0xe88,0xee,0xae,0x6a,0x0,0xeee,0x0,0xc,0x6,0x0,0x0)
-assert pal[32:48] == (0xe20,0xc00,0xe22,0xe44,0xe66,0xe88,0xeee,0xaaa,0x888,0x666,0x24,0x248,0x8ae,0x68c,0x0,0x0)
+assert pal[48:] == (0xc00,0x0,0x0,0x0,0xe66,0x0,0xee,0xae,0x6a,0x0,0xeee,0x0,0xc,0x6,0x0,0x0)
+assert pal[32:48] == (0xe20,0xc00,0xe22,0xe44,0xe66,0xe88,0xeee,0xaaa,0x888,0x666,0x24,0x248,0x8ae,0x68c,0x0,0xee)
 assert pal[31] == 0x026
-# Five palette-3 entries are reserved for the future SS4 import.
-reserved = {3, 9, 11, 14, 15}
+# Seven palette-3 entries are reserved for the future SS4 import.
+reserved = {2, 3, 5, 9, 11, 14, 15}
 assert all(pal[48+i] == 0 for i in reserved)
 def check_tile_palette(art, tile, line):
     indices = {n for v in art[tile*32:(tile+1)*32] for n in (v>>4, v&15)}
@@ -49,17 +49,23 @@ def check_tile_palette(art, tile, line):
         assert 14 not in indices  # character star cycle
     else:
         assert line == 2
-        assert 15 not in indices  # reclaimed Sonic slot
 for tile in plane:
     check_tile_palette(raw[0], tile&0x7ff, tile>>13&3)
-for tile in (0x6106,0x6107,0x4108,0x4109,0x410A,0x410B,0x410C,0x410D,0x410E):
+for tile in (0x4106,0x4107,0x4108,0x4109,0x410A,0x410B,0x410C,0x410D,0x410E):
     check_tile_palette(raw[0], tile&0x7ff, tile>>13&3)
 for tile in range(14):
     check_tile_palette(raw[3], tile, 3)
-# Rim and TM remain palette 3; only yellow lettering becomes white.
-for tile in range(246,262):
-    check_tile_palette(raw[0], tile, 3)
-assert all(n in (0,1,10) for v in raw[0][260*32:262*32] for n in (v>>4,v&15))
+# Rim pieces and white TM must use the palette in their sprite mappings.
+import re
+rim_source = read('objects/Title Emblem.asm').decode()
+for start, count in ((246,4),(250,3),(253,3),(256,4),(260,2)):
+    entries = [int(x,16) for x in re.findall(r'dc\.w\s+\$[0-9A-Fa-f]{4},\$([0-9A-Fa-f]{4}),\$[0-9A-Fa-f]{4}',rim_source) if int(x,16)&0x7ff == start]
+    assert entries and len(set(entries)) == 1
+    line = entries[0]>>13&3
+    for tile in range(start,start+count):
+        check_tile_palette(raw[0], tile, line)
+    if start == 260:
+        assert all(n == 0 or pal[line*16+n] in (0,0xEEE) for v in raw[0][260*32:262*32] for n in (v>>4,v&15))
 mapping = read('mappings/sprite/Sonic & Tails on the title screen.bin')
 assert blob_id(mapping) == '84c3a40c4f9ca9b296626447f7e8532be99f466d'
 assert struct.unpack_from('>H',mapping)[0] == 16*2
