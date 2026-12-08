@@ -7431,7 +7431,7 @@ Obj_Index:
 		dc.l ObjNull		; $8F
 		dc.l Credits		; $90 - "SONIC TEAM PRESENTS" screen and credits
 		dc.l TitleSonicTails		; $91 - Sonic and Tails from the title screen
-		dc.l TitlePaletteHandler		; $92 - TODO
+		dc.l ObjNull		; $92 - palette transitions are direct-code tasks
 		dc.l PressStartButton		; $93 - Press Start Button
 		dc.l TitleCards		; $94 - Level title card
 		dc.l GotThrough		; $95 - End of level results screen
