@@ -147,7 +147,8 @@ TitleIntro_CycleStar:
 		moveq	#0,d0
 .color:
 		move.w	d0,TitleIntro_Path(a0)
-		move.w	TitleIntro_StarColors(pc,d0.w),(v_palette_line_2+14*2).w
+		lea	TitleIntro_StarColors(pc),a1
+		move.w	(a1,d0.w),(v_palette_line_2+14*2).w
 		bra.w	TitleIntro_Display
 
 TitleIntro_Tails:
@@ -239,7 +240,9 @@ TitleIntro_FlashingStar:
 		move.w	#6,TitleIntro_Counter(a0)
 		move.w	TitleIntro_Path(a0),d0
 		cmpi.w	#36,d0
-		bhs.w	DeleteObject
+		blo.s	.more
+		jmp	(DeleteObject).l
+.more:
 		addq.w	#4,TitleIntro_Path(a0)
 		lea	TitleIntro_StarPath(pc),a1
 		move.w	(a1,d0.w),obScreenX(a0)
@@ -260,7 +263,9 @@ TitleIntro_FallingStar:
 		bra.w	TitleIntro_Display
 .main:
 		subq.w	#1,TitleIntro_Counter(a0)
-		bmi.w	DeleteObject
+		bpl.s	.fall
+		jmp	(DeleteObject).l
+.fall:
 		subq.w	#2,obScreenX(a0)
 		addq.w	#1,obScreenY(a0)
 		bra.w	TitleIntro_Animate

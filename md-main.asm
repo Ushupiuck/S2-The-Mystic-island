@@ -7172,7 +7172,6 @@ DynResize_SLZ4:
 		include	"objects/Bonus & Special Stages/7A Special Stage Entry.asm"
 		include	"objects/Bonus & Special Stages/7B Giant Ring.asm"
 		include	"objects/Bonus & Special Stages/7C Ring Flash.asm"
-		include	"objects/91 Title Sonic And Tails.asm"
 		include	"objects/Title Emblem.asm"
 		include	"objects/92 Title screen palette handler.asm"
 		include	"objects/93 Press Start Button.asm"
@@ -13297,7 +13296,10 @@ Map_Signpost:	binclude	"mappings/sprite/Signpost DPLC.bin"		; $7E
 Map_Credits:	binclude	"mappings/sprite/Sonic Team Presents.bin"	; $90
 		even
 
-Map_TitleST:	binclude "mappings/sprite/Sonic & Tails on the title screen.bin"; $92
+; Title-only code is reached by absolute pointers. Keep it outside the
+; main object-to-engine branch range.
+		include	"objects/91 Title Sonic And Tails.asm"
+Map_TitleST:	binclude "mappings/sprite/Sonic & Tails on the title screen.bin"; $91
 		even
 Map_PSB:	binclude "mappings/sprite/press start button.bin"
 		even
