@@ -654,13 +654,16 @@ MCD_CompressedAssets:
 	dc.l Kosp_SMZ2,Kosp_SMZ2+$1D7A	; art/kosinski/level/8x8 - SMZ2.kosp
 	endif
 	if defined(Kosp_Title)
-	dc.l Kosp_Title,Kosp_Title+$166C	; art/kosinski/level/8x8 - Title.kosp
+	dc.l Kosp_Title,Kosp_Title+$15CB	; art/kosinski/level/8x8 - Title.kosp
 	endif
 	if defined(Kosp_TitleBg1)
 	dc.l Kosp_TitleBg1,Kosp_TitleBg1+$1C6	; tilemaps/Title Background - 1.kosp
 	endif
 	if defined(Kosp_TitleBg2)
 	dc.l Kosp_TitleBg2,Kosp_TitleBg2+$142	; tilemaps/Title Background - 2.kosp
+	endif
+	if defined(Kosp_TitlePressStart)
+	dc.l Kosp_TitlePressStart,Kosp_TitlePressStart+$B3	; art/kosinski/level/Press Start Button.kosp
 	endif
 	if defined(Kospm_ARZBossWeapons)
 	dc.l Kospm_ARZBossWeapons,Kospm_ARZBossWeapons+$A05	; art/moduled kosinski/ARZ boss weapons.kospm

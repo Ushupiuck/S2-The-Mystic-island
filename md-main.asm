@@ -2156,6 +2156,10 @@ TitleScreen:
 		lea	(Chunk_Table).l,a1
 		move.w	#tiles_to_bytes(ArtTile_Title_Foreground),a2
 		bsr.w	KosPlusArt_To_VDP
+		; Separate prompt art, using the next free byte of the decode buffer.
+		lea	(Kosp_TitlePressStart).l,a0
+		move.w	#tiles_to_bytes(ArtTile_Title_Press_Start),a2
+		bsr.w	KosPlusArt_To_VDP
 		move.w	#ArtTile_Title_Sonic_And_Tails*tile_size,d2
 		; Title art retains its Nemesis format; decoding executes on CD.
 		lea	(Nem_TitleSonicTails).l,a0
@@ -10956,6 +10960,9 @@ Nem_SegaLogo:	binclude "art/nemesis/Sega Logo (JP1).nem"
 Nem_HUD:	binclude "art/nemesis/HUD.nem"
 		even
 Kosp_Title:		binclude	"art/kosinski/level/8x8 - Title.kosp"
+		even
+Kosp_TitlePressStart:	binclude	"art/kosinski/level/Press Start Button.kosp"
+		even
 Nem_TitleSonicTails:	binclude	"art/nemesis/Title Sonic and Tails.nem"
 			even
 ; ---------------------------------------------------------------------------

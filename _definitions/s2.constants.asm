@@ -2066,7 +2066,7 @@ ArtTile_Sega_Tiles:		equ $000
 
 ; Title Screen
 ArtTile_Title_Foreground:	equ $000
-ArtTile_Title_Press_Start:	equ $18C
+ArtTile_Title_Press_Start:	equ $580 ; standalone 14-tile prompt; title screen only
 ArtTile_SonicTeamPresents:	equ $19A
 ArtTile_Title_Sonic_And_Tails:	equ $200
 ArtTile_Title_Sonic:		equ $300
