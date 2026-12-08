@@ -1,5 +1,6 @@
 ; ---------------------------------------------------------------------------
-; Sonic 2 Final title emblem upper rim, separate from the foreground tilemap.
+; Sonic 2 Final title emblem upper rim and numeral 2, separate from the foreground tilemap.
+; Numeral uses Sonic palette; backing reconstructed from Sonic 1 title emblem.
 ; Both the plane and sprite art share ArtTile_Title_Foreground, tile zero blank.
 ; Includes Final's two low-priority masking pieces for the character intro.
 ; Reuse the four matching character tiles rather than duplicate their art.
@@ -23,18 +24,28 @@ TitleEmblem:
 
 Map_TitleEmblem:
 		dc.w .jp-Map_TitleEmblem,.export-Map_TitleEmblem
-.jp:		dc.w 6
+.jp:		dc.w 11
 		dc.w $000C,$E0F6,$FFB0
 		dc.w $0008,$E0FA,$FFD0
 		dc.w $0008,$E0FD,$0018
 		dc.w $000C,$E100,$0030
+		dc.w $2F0B,$C0DE,$FFEC	; numeral 2
+		dc.w $2F07,$C0EA,$0004	; numeral 2
+		dc.w $4F08,$C0F2,$FFEC	; numeral 2
+		dc.w $4F00,$C0F3,$0004	; numeral 2
+		dc.w $4F00,$C0F5,$000C	; numeral 2
 		dc.w $000C,$4000+ArtTile_Title_Sonic_And_Tails+$10,$FFE8	; low-priority mask, Sonic palette (line 3)
 		dc.w $0004,$4000+ArtTile_Title_Sonic_And_Tails+$10,$0008
-.export:	dc.w 7
+.export:	dc.w 12
 		dc.w $000C,$E0F6,$FFB0
 		dc.w $0008,$E0FA,$FFD0
 		dc.w $0008,$E0FD,$0018
 		dc.w $000C,$E100,$0030
+		dc.w $2F0B,$C0DE,$FFEC	; numeral 2
+		dc.w $2F07,$C0EA,$0004	; numeral 2
+		dc.w $4F08,$C0F2,$FFEC	; numeral 2
+		dc.w $4F00,$C0F3,$0004	; numeral 2
+		dc.w $4F00,$C0F5,$000C	; numeral 2
 		dc.w $000C,$4000+ArtTile_Title_Sonic_And_Tails+$10,$FFE8	; low-priority mask, Sonic palette (line 3)
 		dc.w $0004,$4000+ArtTile_Title_Sonic_And_Tails+$10,$0008
 		dc.w $0804,$E104,$0058

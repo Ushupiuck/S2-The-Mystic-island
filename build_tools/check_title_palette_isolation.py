@@ -19,14 +19,14 @@ raw = [read(base+n+'.unc') for n in names]
 counts = [len(a)//32 for a in raw]
 assert counts == [271,667,141,14]
 assert raw[0][:32] == bytes(32)
-assert blob_id(raw[0]) == 'e303c2a145804970d8d6842b8fb23843d57c7e85'
+assert blob_id(raw[0]) == 'fb878aa8561214a338e8e38bc9f9c76141fddcef'
 for n,a in zip(names,raw):
     assert len(a)%32 == 0 and decode(read(base+n+'.kosp')) == a
 assert sum(counts) == 0x445 and sum(counts) <= 0x600
 assert blob_id(raw[1]) == '55b54ae9fc95f80b85451fd7ccad59a4434e3c99'
 assert blob_id(raw[2]) == '2e1c905fd19dcee2e0d857341b2db2ee8d4c924a'
 assert blob_id(raw[3]) == '6121e1cc0d52fceef00516b9e0a5748819738777'
-assert blob_id(read('tilemaps/Title Emblem.eni')) == '3ee7f960635c587ae9a717da423a62f07d648e5c'
+assert blob_id(read('tilemaps/Title Emblem.eni')) == 'd6c649f3b67678584c19b3eea6b9a220aab190fc'
 plane = enigma(read('tilemaps/Title Emblem.eni'),0)
 assert len(plane) == 40*28
 assert all((tile&0x7ff)<counts[0] for tile in plane)
@@ -66,6 +66,13 @@ for start, count in ((246,4),(250,3),(253,3),(256,4),(260,2)):
         check_tile_palette(raw[0], tile, line)
     if start == 260:
         assert all(n == 0 or pal[line*16+n] in (0,0xEEE) for v in raw[0][260*32:262*32] for n in (v>>4,v&15))
+# The numeral uses Sonic's palette (opaque black is index 14).
+number_pieces = [[222,12],[234,8],[242,3],[243,1],[245,1]]
+for start,n in number_pieces:
+    assert start+n <= 246
+    for tile in range(start,start+n):
+        assert all(n in (0,1,2,3,4,5,6,14) for v in raw[0][tile*32:(tile+1)*32] for n in (v>>4,v&15))
+assert rim_source.count('; numeral 2') == 10
 mapping = read('mappings/sprite/Sonic & Tails on the title screen.bin')
 assert blob_id(mapping) == '84c3a40c4f9ca9b296626447f7e8532be99f466d'
 assert struct.unpack_from('>H',mapping)[0] == 16*2
