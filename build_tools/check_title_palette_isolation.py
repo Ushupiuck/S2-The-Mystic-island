@@ -17,14 +17,14 @@ base = 'art/kosinski/level/'
 names = ['8x8 - Title','Title Sonic and Tails','8x8 - Title Background','Menu Font']
 raw = [read(base+n+'.unc') for n in names]
 counts = [len(a)//32 for a in raw]
-assert counts == [271,667,141,70]
+assert counts == [271,667,268,70]
 assert raw[0][:32] == bytes(32)
 assert blob_id(raw[0]) == '3eac08edfdd7c2bcaf40351707411bfeaf26cd9a'
 for n,a in zip(names,raw):
     assert len(a)%32 == 0 and decode(read(base+n+'.kosp')) == a
-assert sum(counts) == 0x47D and sum(counts) <= 0x600
+assert sum(counts) == 0x4FC and sum(counts) <= 0x600
 assert blob_id(raw[1]) == '6cc346e1e2447429893a4f29de77d1fa07bd61d8'
-assert blob_id(raw[2]) == '2e1c905fd19dcee2e0d857341b2db2ee8d4c924a'
+assert blob_id(raw[2]) == '58213472ea7341e66c10e9773407fcb49e78d932'
 assert blob_id(raw[3]) == '33fda2026f565305bb51d2ec520e7a8220747868'
 assert blob_id(read('tilemaps/Title Emblem.eni')) == 'b1ba62376414986ee20b4d2566ac0f9b9724dbda'
 plane = enigma(read('tilemaps/Title Emblem.eni'),0)
@@ -43,10 +43,10 @@ assert 'lea\t(v_palette_fading_line_4).w,a2' in main
 assert 'Kosp_TitleEmblemExtra' not in main
 pal = words(read('palette/Title Background.bin')+read('palette/Title Foreground.bin'))
 assert len(pal) == 64
-assert pal[:16] == (0xC00,0x800,0xA66,0xEA8,0xECA,0xEEE,0xE66,0xE22,0x80,0x60,0x48,0x6C,0xAE,0x4A0,0x6A4,0x68C)
+assert pal[:16] == (0xe20,0,0xeee,0x8ee,0x4ae,0x48c,0x468,0x424,0xec6,0xcc4,0x666,0x20,0x42,0x84,0x2a6,0xaaa)
 assert pal[16:32] == (0xe20,0,0xc00,0xa66,0xea8,0xeca,0xeee,0xae,0x8e,0x6c,0x8ce,0xeec,0x4a,6,0xc,2)
 assert pal[32:48] == (0xe20,0xc00,0xe22,0xe44,0xe66,0xe88,0xeee,0xaaa,0x888,0x666,0x24,0x248,0x8ae,0x68c,0,0xeaa)
-assert pal[48:] == (0xc00,0,0,0,0,0,0xeee,0xee,0xae,0x6a,0,0,0,0,0,0)
+assert pal[48:] == (0xc00,0,0xeee,0,0,0,0xeee,0xee,0xae,0x6a,0,0,0xe20,0xe42,0xe84,0xec4)
 prompt_indices = {n for v in raw[3] for n in (v>>4,v&15)}
 assert prompt_indices == {0,1,6,7,8,9}
 # Shared font's grayscale/gold palette indices must remain aligned.
@@ -78,7 +78,10 @@ for i in range(pieces):
         letters[x+8*j] = chr(tile+j+0x20)
 assert ''.join(letters.get(x,' ') for x in range(0,144,8)) == 'PRESS START BUTTON'
 reserved = set(range(1,16))-prompt_indices
-assert len(reserved) == 10 and all(pal[48+i] == 0 for i in reserved)
+water_slots = {2,12,13,14,15}
+assert water_slots <= reserved
+assert not water_slots & {3,4,5,6,11}
+assert all(pal[48+i] == 0 for i in reserved-water_slots)
 rim = read('objects/Title Emblem.asm').decode()
 for word in ('$A0F6','$A0FA','$A0FD','$A100'):
     assert rim.count(word) == 2
@@ -146,11 +149,24 @@ for i in range(16):
             assert line in (1,2)
             if line==1: assert not (indices & {2,14,15})
             if line==2: assert 15 not in indices
+# Source SS4 palette line 3 is now line 1, water line 2 is remapped
+# to five unused indices on line 4; no font or star slot is touched.
+seen = set()
 for part in (1,2):
     path = f'tilemaps/Title Background - {part}.kosp'
     tiles = words(decode(read(path)))
-    assert blob_id(read(path)) == ('6f229fdb952caedb82e9588fc43a6c77dcf58723','af9491990e120bb16c68397aa3b400fcf54445e3')[part-1]
     assert len(tiles)==32*28
-    assert all(0x3AA <= (tile&0x7ff)<0x437 for tile in tiles)
-    assert all(tile>>13&3 == 0 for tile in tiles)
-print('Shared emblem palette, temporary sparkle palette, red ramp, numeral and VRAM verified.')
+    for i, tile in enumerate(tiles):
+        if tile == 0:
+            continue
+        t, line = tile & 0x7ff, tile >> 13 & 3
+        assert 0x3AA <= t < 0x4B6
+        seen.add(t)
+        assert line == (3 if i//32 >= 25 else 0)
+        art = raw[2][(t-0x3AA)*32:(t-0x3AA+1)*32]
+        if line == 3:
+            assert {n for v in art for n in (v>>4,v&15)} <= water_slots | {0}
+assert seen == set(range(0x3AA,0x4B6))
+assert 'ArtTile_Title_Background+TitleBackground_TileCount' in read('_definitions/s2.constants.asm').decode()
+assert 'moveq\t#72-1,d1' in main and 'moveq\t#88-1,d1' in main and 'moveq\t#64-1,d1' in main
+print('Shared emblem, SS4 background, font, palettes and chained VRAM verified.')

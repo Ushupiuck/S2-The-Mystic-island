@@ -299,6 +299,7 @@ TitleIntro_RestoreEmblem:
 		bra.s	TitleIntro_CopyPalette
 
 TitleIntro_RestorePrompt:
+		move.w	#-36,(v_bgscroll_buffer).w	; allow background flash to finish
 		lea	(Pal_TitleForeground+$20).l,a1
 		lea	(v_palette_line_4).w,a2
 TitleIntro_CopyPalette:

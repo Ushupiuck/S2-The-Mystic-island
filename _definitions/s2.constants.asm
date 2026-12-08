@@ -2075,7 +2075,8 @@ ArtTile_Title_Foreground:	equ $000 ; emblem, rim, copyright and blank tile
 ArtTile_Title_Sonic_And_Tails:	equ ArtTile_Title_Foreground+$10F
 ArtTile_Title_Background:	equ ArtTile_Title_Sonic_And_Tails+$29B
 MenuFont_TileCount:	equ $46 ; ASCII $20-$60, then five extra symbols
-ArtTile_Title_MenuFont:	equ ArtTile_Title_Background+$8D
+TitleBackground_TileCount:	equ $10C ; Sonic CD SS4, remapped Plane B bands
+ArtTile_Title_MenuFont:	equ ArtTile_Title_Background+TitleBackground_TileCount
 ArtTile_Title_End:	equ ArtTile_Title_MenuFont+MenuFont_TileCount
 ArtTile_LevelSelect_MenuFont:	equ $00B ; after the blank tile and ten animated background tiles
 	if ArtTile_LevelSelect_MenuFont+MenuFont_TileCount>vram_fg/tile_size

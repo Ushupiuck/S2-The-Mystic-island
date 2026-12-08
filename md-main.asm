@@ -2207,15 +2207,14 @@ TitleScreen:
 		bsr.w	PalLoad1
 		moveq	#palid_TitleForeground,d0
 		bsr.w	PalLoad1
-		; Opening flashing stars use temporary line 4, leaving Tails/emblem
-		; black until their shared reveal. Restore line 4 for Press Start later.
+		; Opening stars borrow only their five colors from Tails. Keep the
+		; SS4 water bank and the background black until the intro reveal.
 		clearRAM v_palette_fading,v_palette_fading_end
 		lea	(Pal_TitleBackground+$20).l,a1
 		lea	(v_palette_fading_line_4).w,a2
-		moveq	#7,d0
-.titleStarPalette:
-		move.l	(a1)+,(a2)+
-		dbf	d0,.titleStarPalette
+		move.l	6(a1),6(a2)	; indices 3,4
+		move.l	10(a1),10(a2)	; indices 5,6
+		move.w	22(a1),22(a2)	; index B
 		clr.b	(Debug_mode_flag).w
 		move.w	#640,(v_generictimer).w
 		clr.b	(v_jpadpress1).w
@@ -5276,20 +5275,69 @@ loc_6026:
 ; ---------------------------------------------------------------------------
 
 Deform_TitleScreen:
-		clr.b	(Starpost_BonusActive).l ; abandoning a stage starts a new run
-		move.w	(Camera_BG_Y_pos).w,(v_bgscrposy_vdp).w
-		move.w	(Camera_RAM).w,d0
-		cmpi.w	#$1C00,d0
-		bhs.s	loc_60B6
-		addq.w	#8,d0
-
-loc_60B6:
-		move.w	d0,(Camera_RAM).w
-		lea	(v_hscrolltablebuffer).w,a1
+		clr.b	(Starpost_BonusActive).l
+		clr.w	(v_bgscrposy_vdp).w
+		clr.w	(v_scrposy_vdp).w
+		; Keep Plane A stationary. SS4's independent scenery bands repeat
+		; at 512 pixels, with quarter/half/full-pixel frame velocities.
 		move.w	(Camera_RAM).w,d2
-		neg.w	d2
-		clr.w	d0
-		bra.s	+
+		addq.w	#1,d2
+		andi.w	#$7FF,d2
+		move.w	d2,(Camera_RAM).w
+		lea	(v_hscrolltablebuffer).w,a1
+		moveq	#0,d0
+		move.w	d2,d0
+		lsr.w	#2,d0
+		neg.w	d0
+		moveq	#72-1,d1
+.islands:
+		move.l	d0,(a1)+
+		dbf	d1,.islands
+		move.w	d2,d0
+		lsr.w	#1,d0
+		neg.w	d0
+		moveq	#88-1,d1
+.mountain:
+		move.l	d0,(a1)+
+		dbf	d1,.mountain
+		move.w	d2,d0
+		neg.w	d0
+		moveq	#64-1,d1
+.lower:
+		move.l	d0,(a1)+
+		dbf	d1,.lower
+		; Both cycles start only after the intro's 35-frame white flash.
+		tst.b	(v_titlesonic+TitleIntro_Complete).w
+		beq.s	.return
+		addq.w	#1,(v_bgscroll_buffer).w
+		bmi.s	.return
+		cmpi.w	#144,(v_bgscroll_buffer).w
+		blo.s	.phase
+		clr.w	(v_bgscroll_buffer).w
+.phase:
+		moveq	#0,d0
+		move.w	(v_bgscroll_buffer).w,d0
+		divu.w	#12,d0
+		andi.w	#3,d0
+		lsl.w	#3,d0
+		lea	(v_palette_line_4).w,a1
+		move.l	.water(pc,d0.w),24(a1)
+		move.l	.water+4(pc,d0.w),28(a1)
+		moveq	#0,d0
+		move.w	(v_bgscroll_buffer).w,d0
+		divu.w	#9,d0
+		andi.w	#7,d0
+		add.w	d0,d0
+		move.w	.falls(pc,d0.w),(v_palette+16).w
+.return:
+		rts
+.water:
+		dc.w	$E20,$E42,$E84,$EC4
+		dc.w	$EC4,$E20,$E42,$E84
+		dc.w	$E84,$EC4,$E20,$E42
+		dc.w	$E42,$E84,$EC4,$E20
+.falls:
+		dc.w	$EC6,$EE8,$EEA,$EEC,$EEE,$EEC,$EEA,$EE8
 ; ---------------------------------------------------------------------------
 
 Deform_EHZ:
