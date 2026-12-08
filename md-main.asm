@@ -2213,6 +2213,7 @@ TitleScreen:
 		clr.b	(Debug_mode_flag).w
 		move.w	#376,(v_generictimer).w
 		clearRAM	v_sonicteam,v_sonicteam+object_size
+		move.l	#TitleEmblem,(v_ttlsonichide).w	; Final emblem rim
 		move.l	#TitleSonicTails,(v_titlesonic).w
 		move.l	#TitleSonicTails,(v_titletails).w
 		move.l	#PressStartButton,(v_pressstart).w
@@ -7173,6 +7174,7 @@ DynResize_SLZ4:
 		include	"objects/Bonus & Special Stages/7B Giant Ring.asm"
 		include	"objects/Bonus & Special Stages/7C Ring Flash.asm"
 		include	"objects/91 Title Sonic And Tails.asm"
+		include	"objects/Title Emblem.asm"
 		include	"objects/92 Title screen palette handler.asm"
 		include	"objects/93 Press Start Button.asm"
 		include	"objects/94 Title Cards.asm"
@@ -10972,7 +10974,10 @@ Nem_SegaLogo:	binclude "art/nemesis/Sega Logo (JP1).nem"
 		even
 Nem_HUD:	binclude "art/nemesis/HUD.nem"
 		even
-Kosp_Title:		binclude	"art/kosinski/level/8x8 - Title.kosp"
+Kosp_Title:		binclude	"art/kosinski/level/8x8 - Title.kosp"	; S2 Final emblem, rim and retained copyright
+		if ArtTile_Title_Foreground+$10F>ArtTile_Title_Sonic_And_Tails
+			fatal "Title emblem art overlaps character art"
+		endif
 		even
 Kosp_TitlePressStart:	binclude	"art/kosinski/level/Press Start Button.kosp"
 		even

@@ -1,0 +1,37 @@
+; ---------------------------------------------------------------------------
+; Sonic 2 Final title emblem upper rim, separate from the foreground tilemap.
+; Both the plane and sprite art share ArtTile_Title_Foreground, tile zero blank.
+; The original intro's two low-priority masking pieces are not needed by our
+; static character setup. The four visible rim pieces and regional TM remain.
+; ---------------------------------------------------------------------------
+TitleEmblem:
+		tst.b	obRoutine(a0)
+		bne.s	.display
+		addq.b	#2,obRoutine(a0)
+		move.w	#$120,obScreenX(a0)
+		move.w	#$E8,obScreenY(a0)
+		move.l	#Map_TitleEmblem,obMap(a0)
+		move.w	#ArtTile_Title_Foreground,obGfx(a0)
+		move.b	#8,height_pixels(a0)
+		clr.w	obPriority(a0)	; rim must precede the character sprites
+		move.b	#0,obFrame(a0)
+		tst.b	(v_megadrive).w
+		bpl.s	.display	; Japanese consoles omit TM
+		move.b	#1,obFrame(a0)
+.display:
+		jmp	(DisplaySprite).l
+
+Map_TitleEmblem:
+		dc.w .jp-Map_TitleEmblem,.export-Map_TitleEmblem
+.jp:		dc.w 4
+		dc.w $000C,E0F6,$FFB0
+		dc.w $0008,E0FA,$FFD0
+		dc.w $0008,E0FD,$0018
+		dc.w $000C,E100,$0030
+.export:	dc.w 5
+		dc.w $000C,E0F6,$FFB0
+		dc.w $0008,E0FA,$FFD0
+		dc.w $0008,E0FD,$0018
+		dc.w $000C,E100,$0030
+		dc.w $0804,E104,$0058
+		even
