@@ -10975,7 +10975,7 @@ Nem_SegaLogo:	binclude "art/nemesis/Sega Logo (JP1).nem"
 Nem_HUD:	binclude "art/nemesis/HUD.nem"
 		even
 Kosp_Title:		binclude	"art/kosinski/level/8x8 - Title.kosp"	; S2 Final emblem, rim and retained copyright
-		if ArtTile_Title_Foreground+$10F>ArtTile_Title_Sonic_And_Tails
+		if ArtTile_Title_Foreground+$113>ArtTile_Title_Sonic_And_Tails
 			fatal "Title emblem art overlaps character art"
 		endif
 		even
