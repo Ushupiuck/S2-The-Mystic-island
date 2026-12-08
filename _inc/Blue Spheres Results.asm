@@ -384,30 +384,6 @@ BlueSpheres_ResultRender:
 
 ; The four source pose frames B0-B3, exact S3&K six-byte mappings and
 ; DPLC words rebased from source tile D76 into the imported pose sheet.
-BlueSpheres_ResultPoseMap:
-		dc.w .B0-BlueSpheres_ResultPoseMap,.B1-BlueSpheres_ResultPoseMap,.B2-BlueSpheres_ResultPoseMap,.B3-BlueSpheres_ResultPoseMap
-.B0:	dc.w 2
-		dc.b $EC,$D,0,0,$FF,$EA
-		dc.b $FC,$A,0,8,$FF,$F2
-.B1:	dc.w 3
-		dc.b $EC,8,0,0,$FF,$EF
-		dc.b $F4,$D,0,3,$FF,$EF
-		dc.b 4,9,0,$B,$FF,$EF
-.B2:	dc.w 3
-		dc.b $EC,8,0,0,$FF,$EF
-		dc.b $F4,$D,0,3,$FF,$EF
-		dc.b 4,9,0,$B,$FF,$EF
-.B3:	dc.w 3
-		dc.b $EC,8,0,0,$FF,$EF
-		dc.b $F4,$D,0,3,$FF,$EF
-		dc.b 4,9,0,$B,$FF,$EF
-BlueSpheres_ResultPoseDPLC:
-		dc.w .B0-BlueSpheres_ResultPoseDPLC,.B1-BlueSpheres_ResultPoseDPLC,.B2-BlueSpheres_ResultPoseDPLC,.B3-BlueSpheres_ResultPoseDPLC
-.B0:	dc.w 2,$7000,$8008
-.B1:	dc.w 3,$2011,$7014,$501C
-.B2:	dc.w 3,$2011,$7022,$501C
-.B3:	dc.w 3,$2011,$702A,$501C
-
 BlueSpheres_ResultPLC:
 		dc.w 4-1
 		dc.l Kospm_ResultEm
@@ -435,10 +411,6 @@ BlueSpheres_ResultBGMap:
 		even
 BlueSpheres_ResultPalette:
 		binclude "palette/Blue Spheres/Results.bin"
-		even
-		include "mappings/sprite/Blue Spheres/Results Text.asm"
-		even
-		include "mappings/sprite/Blue Spheres/Results Numbers.asm"
 		even
 
 BlueSpheres_ResultCongratulations:

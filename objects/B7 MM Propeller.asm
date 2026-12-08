@@ -17,7 +17,7 @@ MM_Propeller:
 		beq.w	.settle
 		move.l	prop_x_step(a0),d0
 		add.l	d0,obX(a0)
-		jsr	(ObjHitFloor).l
+		bsr.w	ObjHitFloor
 		add.w	d1,obY(a0)
 		subq.w	#1,prop_timer(a0)
 		bne.s	.range
@@ -89,7 +89,7 @@ MM_Propeller:
 		bra.w	.range
 .land:
 		addq.w	#1,obY(a0)
-		jsr	(ObjHitFloor).l
+		bsr.w	ObjHitFloor
 		bpl.s	.landed
 		add.w	d1,obY(a0)
 		move.b	#4,obRoutine(a0)
@@ -200,10 +200,4 @@ Ani_MM_PropellerBlade:
 		dc.w	.blade-Ani_MM_PropellerBlade
 .blade:
 		dc.b	2,0,1,2,3,4,5,$FF
-		even
-Map_MM_PropellerBase:
-		binclude	"mappings/sprite/MM Propeller base.bin"
-		even
-Map_MM_PropellerBlade:
-		binclude	"mappings/sprite/MM Propeller blade.bin"
 		even

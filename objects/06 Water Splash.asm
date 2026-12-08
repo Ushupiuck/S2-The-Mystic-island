@@ -62,7 +62,7 @@ Spla_Display:	; Routine 2
 		beq.s	Spla_Delete
 		moveq	#0,d0
 		move.b	obFrame(a0),d0
-		lea	DPLC_Splash(pc),a2
+		lea	(DPLC_Splash).l,a2
 		move.w	objoff_40(a0),d4
 		moveq	#WaterArt_Splash,d5
 		move.l	#Art_WaterSplash,d6
@@ -79,5 +79,3 @@ Spla_Delete:	; Routine 4
 Ani_Splash:	dc.w byte_129C2-Ani_Splash
 byte_129C2:	dc.b 3,1,2,3,4,5,6,7,8,9,afRoutine
 		even
-DPLC_Splash:
-		include "mappings/spriteDPLC/Water splash.asm"

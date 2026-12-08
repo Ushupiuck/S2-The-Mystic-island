@@ -52,7 +52,7 @@ Render_Sprites:
 		bne.s	.hud_frame
 		addq.w	#1,d0
 .hud_frame:
-		lea	Map_obj21(pc),a1
+		lea	(Map_obj21).l,a1
 		cmpi.w	#PlayerMode_Tails,(Player_mode).w
 		bne.s	.hud_character
 		addq.w	#4,d0
@@ -92,7 +92,7 @@ Render_Sprites:
 		movea.w	(Ring_end_addr).w,a4
 		cmpa.l	a0,a4
 		beq.w	Render_Sprites_Queues
-		lea	MapUnc_Rings(pc),a2
+		lea	(MapUnc_Rings).l,a2
 .ring:
 		tst.w	(a0)
 		bmi.s	.next_ring

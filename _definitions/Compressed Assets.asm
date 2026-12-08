@@ -336,7 +336,7 @@ MCD_CompressedAssets:
 	dc.l Eni_SegaLogo,Eni_SegaLogo+$FA	; tilemaps/Sega Logo (JP1).eni
 	endif
 	if defined(Eni_TitleMap)
-	dc.l Eni_TitleMap,Eni_TitleMap+$1C2	; tilemaps/Title Emblem.eni
+	dc.l Eni_TitleMap,Eni_TitleMap+$1BC	; tilemaps/Title Emblem.eni
 	endif
 	if defined(GKosp_CPZ)
 	dc.l GKosp_CPZ,GKosp_CPZ+$28DA	; art/kosinski/level/8x8 - CPZ.kosp
@@ -657,7 +657,7 @@ MCD_CompressedAssets:
 	dc.l Kosp_SMZ2,Kosp_SMZ2+$1C2C	; art/kosinski/level/8x8 - SMZ2.kosp
 	endif
 	if defined(Kosp_Title)
-	dc.l Kosp_Title,Kosp_Title+$E2A	; art/kosinski/level/8x8 - Title.kosp
+	dc.l Kosp_Title,Kosp_Title+$EB9	; art/kosinski/level/8x8 - Title.kosp
 	endif
 	if defined(Kosp_TitleBackgroundArt)
 	dc.l Kosp_TitleBackgroundArt,Kosp_TitleBackgroundArt+$1B02	; art/kosinski/level/8x8 - Title Background.kosp
@@ -669,7 +669,7 @@ MCD_CompressedAssets:
 	dc.l Kosp_TitleBg2,Kosp_TitleBg2+$E2	; tilemaps/Title Background - 2.kosp
 	endif
 	if defined(Kosp_TitleCharacters)
-	dc.l Kosp_TitleCharacters,Kosp_TitleCharacters+$26AE	; art/kosinski/level/Title Sonic and Tails.kosp
+	dc.l Kosp_TitleCharacters,Kosp_TitleCharacters+$293F	; art/kosinski/level/Title Sonic and Tails.kosp
 	endif
 	if defined(Kospm_ARZBossWeapons)
 	dc.l Kospm_ARZBossWeapons,Kospm_ARZBossWeapons+$9A0	; art/moduled kosinski/ARZ boss weapons.kospm

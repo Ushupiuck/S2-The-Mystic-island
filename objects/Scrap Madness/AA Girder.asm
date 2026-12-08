@@ -93,5 +93,3 @@ SMZ_Gird_Settings:	; X-speed, Y-speed, duration, (unused)
 		dc.w	    0,	-$100,	24,	0	; up
 
 ; ===========================================================================
-
-Map_SMZ_Gird: binclude "mappings/sprite/SMZ Gird.bin"

@@ -1687,91 +1687,6 @@ PalLoad4_Water:
 
 		include	"_inc/Palette Pointers.asm"
 
-; ---------------------------------------------------------------------------
-; Palette data
-; ---------------------------------------------------------------------------
-Pal_SegaBG:	binclude	"palette/Sega Background.bin"
-		even
-Pal_Title:
-Pal_TitleBackground:	binclude	"palette/Title Background.bin"
-Pal_TitleForeground:	binclude	"palette/Title Foreground.bin"
-		even
-Pal_LevelSel:	binclude	"palette/Level Select.bin"
-		even
-Pal_SonicTails:	binclude	"palette/SonicAndTails.bin"
-		even
-; Loaded with Pal_SonicTails for title cards, as Sonic 2 loads two lines.
-; Only the ACT-number yellow is needed before the level palette is available.
-Pal_TitleCardYellow:
-		dc.l	0,0,0,0,0,0
-		dc.w	0,$0EE,$088,$044
-		if Pal_TitleCardYellow-Pal_SonicTails<>palette_line_size
-			fatal "Title-card palette must follow the player palette"
-		endif
-Pal_MechaSonic:	binclude	"palette/Mecha Sonic.bin"
-		even
-Pal_GHZ:	binclude	"palette/GHZ.bin"
-		even
-Pal_LZ:		binclude	"palette/LZ.bin"
-		even
-Pal_CPZ:	binclude	"palette/CPZ.bin"
-		even
-Pal_EHZ:	binclude	"palette/EHZ.bin"
-		even
-Pal_EHZ2_PP:	binclude "palette/EHZ2 PP.bin"
-		even
-Pal_HPZ:	binclude	"palette/HPZ.bin"
-		even
-Pal_HTZ:	binclude	"palette/HTZ.bin"
-		even
-Pal_MTZ:	binclude	"palette/MTZ.bin"
-		even
-Pal_LZ4:	binclude	"palette/LZ4.bin"
-		even
-Pal_MMZ2_Present:	binclude "palette/MMZ2 Present.bin"
-		even
-Pal_MMZ2_Past:	binclude "palette/MMZ2 Past.bin"
-		even
-Pal_MMZ2_GoodFuture:	binclude "palette/MMZ2 Good Future.bin"
-		even
-Pal_MMZ2_BadFuture:	binclude "palette/MMZ2 Bad Future.bin"
-		even
-Pal_MMZ1_Present:	binclude	"palette/MMZ1 Present.bin"
-		even
-Pal_MMZ1_Past:	binclude	"palette/MMZ1 Past.bin"
-		even
-Pal_MMZ1_GoodFuture:	binclude	"palette/MMZ1 Good Future.bin"
-		even
-Pal_MMZ1_BadFuture:	binclude	"palette/MMZ1 Bad Future.bin"
-		even
-Pal_SMZ1:	binclude	"palette/SMZ1.bin"
-		even
-Pal_SMZ2:	binclude	"palette/SMZ2.bin"
-		even
-Pal_LZ4Water:	binclude	"palette/LZ4 Underwater.bin"
-		even
-Pal_GHZ4Water:	binclude	"palette/GHZ4 Underwater.bin"
-		even
-Pal_GHZ4WaterCyc: binclude "palette/GHZ4 Underwater Cycle.bin"
-		even
-Pal_LZWater:	binclude "palette/LZ Underwater.bin"
-		even
-Pal_HPZWater:	binclude	"palette/HPZ Underwater.bin"
-		even
-Pal_HPZSonWat:	binclude	"palette/HPZ Sonic Underwater.bin"
-		even
-Pal_LZSonWater:	binclude	"palette/LZ Sonic Underwater.bin"
-		even
-Pal_SBZSonWat:	binclude	"palette/LZ4 Sonic Underwater.bin"
-		even
-Pal_Special:	binclude	"palette/Special Stage.bin"
-		even
-Pal_SSResult:	binclude	"palette/Special Stage Results.bin"
-		even
-Pal_S1Continue:	binclude	"palette/Continue Screen.bin"
-		even
-Pal_S1Ending:	binclude	"palette/Ending.bin"
-		even
 ; ===========================================================================
 		include	"_inc/PaletteCycle.asm"
 ; ---------------------------------------------------------------------------
@@ -2235,7 +2150,7 @@ TitleScreen_Loop:
 		move.w	#Vint_Title,(v_vbla_routine).w
 		bsr.w	WaitForVint
 		jsr	(ExecuteObjects).l
-		bsr.w	Deform_TitleScreen
+		jsr	(Deform_TitleScreen).l
 		jsr	(Render_Sprites).l
 		jsr	(TitleIslands_Append).l
 		jsr	(TitleIntro_ApplyMask).l
@@ -2557,8 +2472,8 @@ Level_SkipTtlCard:
 		bsr.w	PalLoad1
 		jsr	(LoadPlayerEffectArt).l	; rebuild RAM sources after any scene overlay
 		bsr.w	InitRingFrame
-		bsr.w	LevelSizeLoad
-		bsr.w	DeformBGLayer
+		jsr	(LevelSizeLoad).l
+		jsr	(DeformBGLayer).l
 		bset	#2,(Scroll_flags).w
 		bsr.w	LoadZone
 		bsr.w	LoadCollisionIndexes
@@ -2741,7 +2656,7 @@ Level_MainLoop:
 		bhs.s	Level_SkipScroll
 
 Level_DoScroll:
-		bsr.w	DeformBGLayer
+		jsr	(DeformBGLayer).l
 
 Level_SkipScroll:
 		bsr.w	ChangeWaterSurfacePos
@@ -3595,7 +3510,7 @@ BonusStage:
 		clr.w	(Level_Inactive_flag).w
 		moveq	#palid_Special,d0
 		bsr.w	PalLoad1		; load special stage palette
-		bsr.w	BonusStage_Load		; load SS layout data
+		jsr	(BonusStage_Load).l		; load SS layout data
 		moveq	#0,d0
 		move.l	d0,(Camera_X_pos).w
 		move.l	d0,(Camera_Y_pos).w
@@ -3639,7 +3554,7 @@ SS_MainLoop:
 		jsr	(ExecuteObjects).l
 		jsr	(Render_Sprites).l
 		bsr.w	InitRingFrame
-		bsr.w	BS_ShowLayout
+		jsr	(BS_ShowLayout).l
 		bsr.w	S1SS_BgAnimate
 		cmpi.w	#BonusStage,(v_gamemode).w ; is game mode $10 (special stage)?
 		beq.w	SS_MainLoop	; if yes, branch
@@ -3649,7 +3564,7 @@ SS_MainLoop:
 		clr.w	(Current_ZoneAndAct).w	; set to GHZ1
 
 SS_Finish:
-		bsr.w	S1SS_SaveShield
+		jsr	(S1SS_SaveShield).l
 		move.w	#60,(v_generictimer).w ; set delay time to 1 second
 		move.w	#$3F,(v_pfade_start).w
 		clr.w	(PalChangeSpeed).w
@@ -3659,7 +3574,7 @@ SS_FinLoop:
 		bsr.w	WaitForVint
 		jsr	(ExecuteObjects).l
 		jsr	(Render_Sprites).l
-		bsr.w	BS_ShowLayout
+		jsr	(BS_ShowLayout).l
 		bsr.w	S1SS_BgAnimate
 		subq.w	#1,(PalChangeSpeed).w
 		bpl.s	loc_5214
@@ -3994,6 +3909,11 @@ byte_5709:
 		dc.w $400, 2
 		dc.w $200, 3
 		dc.w $200, -1
+; Keep the Z80 banks at the first available $8000 boundary. The scene
+; entry points and their short absolute addresses are all above this line.
+; Keep the ROM palette payloads with the other art to leave room here.
+		include "_inc/ROM Audio Banks.asm"
+
 ; ---------------------------------------------------------------------------
 ; Rotating bonus-stage layout, following S3&K's Slots_RenderLayout.
 ; Its grid tiles use the S1 mapping ABI: byte count and five bytes per piece.
@@ -4434,7 +4354,7 @@ SS_AniEmeraldSparks:
 		clr.l	4(a0)
 		move.b	#4,(v_objspace+obRoutine).w
 		move.w	#SndID_Goal,d0
-		bra.w	PlaySound_Special
+		jmp	(PlaySound_Special).w
 ; ---------------------------------------------------------------------------
 SS_Ani1UpData:	dc.b $46, $47, $48, $49, 0
 SS_AniRevData:	dc.b $2B, $31, $2B, $31, 0
@@ -4518,7 +4438,7 @@ S1SS_LoadData:
 		; Load layout data
 		movea.l	Bonus_LayoutIndex(pc,d0.w),a0
 		lea	(v_ssbuffer2).l,a1
-		bsr.w	KosPlusDec
+		jsr	(KosPlusDec).w
 		; Clear everything from v_ssbuffer1 to v_ssbuffer2
 		lea	(v_ssbuffer1).l,a1
 		move.w	#bytesToLcnt(v_ssbuffer2-v_ssbuffer1),d0
@@ -4538,7 +4458,7 @@ S1SS_ClrRAM3:
 		dbf	d1,--
 
 		lea	(v_ssblocktypes+8).l,a1
-		lea	S1SS_MapIndex(pc),a0
+		lea	(S1SS_MapIndex).l,a0
 		moveq	#bytesToXcnt(S1SS_MapIndex_End-S1SS_MapIndex,6),d1
 -		move.l	(a0)+,(a1)+
 		clr.w	(a1)+
@@ -4561,20 +4481,6 @@ S1SS_ClrRAM3:
 Bonus_StartLoc:	include	"_inc/Start Location Array - Bonus Stages.asm"
 		even
 ; ---------------------------------------------------------------------------
-S1SS_MapIndex:	include	"_inc/Special Stage Mappings & VRAM Pointers.asm"
-S1SS_MapIndex_End:
-; ---------------------------------------------------------------------------
-; These mappings use Sonic 1's format. The backbone of sprite rotation
-; ---------------------------------------------------------------------------
-Map_SSWalls:	binclude	"mappings/sprite/S1/SS Walls.bin"
-Map_SS_R:	binclude	"mappings/sprite/S1/SS R Block.bin"
-Map_SS_Glass:	binclude	"mappings/sprite/S1/SS Glass Block.bin"
-Map_SS_Up:	binclude	"mappings/sprite/S1/SS UP Block.bin"
-Map_SS_Down:	binclude	"mappings/sprite/S1/SS DOWN Block.bin"
-Map_SS_Ring:	binclude	"mappings/sprite/S1/SS Rings.bin"
-Map_SS_Bump:	binclude	"mappings/sprite/S1/SS Bumper.bin"
-		even
-		include	"mappings/sprite/S1/SS Chaos Emeralds.asm"
 		include	"objects/Bonus & Special Stages/04 Player in Bonus Stage.asm"
 ; ---------------------------------------------------------------------------
 LevelSizeLoad:
@@ -6378,7 +6284,7 @@ loc_7672:
 		move.w	#boss_ghz_y-$80,obY(a1)
 
 		move.w	#MusID_Boss,d0
-		bsr.w	PlaySound
+		jsr	(PlaySound).w
 		move.b	#1,(f_lockscreen).w
 		addq.b	#2,(Dynamic_Resize_Routine).w
 		moveq	#plcid_GHZBoss,d0
@@ -6427,7 +6333,7 @@ DynResize_LZ3:
 		moveq	#7,d1
 		jsr	(Layout_Write).l
 		move.w	#SndID_Rumbling,d0
-		bsr.w	PlaySound_Special
+		jsr	(PlaySound_Special).w
 
 loc_76EA:
 		tst.b	(Dynamic_Resize_Routine).w
@@ -6441,7 +6347,7 @@ loc_76EA:
 		move.l	#ObjNull,code(a1)	; Load Labyrinth Zone's boss (No longer exists)
 
 +		move.w	#MusID_Boss,d0
-		bsr.w	PlaySound
+		jsr	(PlaySound).w
 		move.b	#1,(f_lockscreen).w
 		addq.b	#2,(Dynamic_Resize_Routine).w
 		moveq	#plcid_Boss,d0
@@ -6596,7 +6502,7 @@ DynResize_EHZ2_Routine3:
 		move.b	#1,(f_lockscreen).w	; keep power-up music changes on the boss track
 		addq.b	#2,(Dynamic_Resize_Routine).w ; => DynResize_EHZ2_Routine4
 		move.w	#MusID_Boss,d0
-		bra.w	PlaySound
+		jmp	(PlaySound).w
 ; ---------------------------------------------------------------------------
 
 DynResize_EHZ2_Routine4:
@@ -6679,7 +6585,7 @@ DynResize_SYZ3_Boss:
 
 loc_7A64:
 		move.w	#MusID_Boss,d0
-		bsr.w	PlaySound
+		jsr	(PlaySound).w
 		move.b	#1,(f_lockscreen).w
 		moveq	#plcid_Boss,d0
 		jmp	(LoadPLC).l
@@ -7067,7 +6973,7 @@ DynResize_MZ3Boss:
 		move.w	#$22C,obY(a1)
 +
 		move.w	#MusID_Boss,d0
-		bsr.w	PlaySound	; play boss music
+		jsr	(PlaySound).w	; play boss music
 		move.b	#1,(f_lockscreen).w ; lock screen
 		addq.b	#2,(Dynamic_Resize_Routine).w
 		moveq	#plcid_Boss,d0
@@ -7133,7 +7039,7 @@ loc_79AA:
 		move.l	#SpecialStageEntry,code(a1)	; load object 7A
 +
 		move.w	#MusID_Boss,d0
-		bsr.w	PlaySound
+		jsr	(PlaySound).w
 		move.b	#1,(f_lockscreen).w
 		addq.b	#2,(Dynamic_Resize_Routine).w
 		moveq	#plcid_Boss,d0
@@ -7151,6 +7057,19 @@ DynResize_SLZ4:
 		include	"objects/Common/Platform Mounts.asm"
 		include	"objects/0E Animals.asm"
 		include	"objects/Common/17 Swinging Platforms.asm"
+; Fireballs and badniks near movement, rendering and terrain queries.
+		include	"objects/C0 & C1 Fireballs.asm"
+		include	"objects/Enemies/B8 Mecha-Bu.asm"
+		include	"objects/Enemies/BA Dango.asm"
+		include	"objects/Metallic Madness/B9 Time Generator.asm"
+		include	"objects/Metallic Madness/Twin Walker.asm"
+		include	"objects/Enemies/Poh Bee.asm"
+		include	"objects/Enemies/AE Bomb.asm"
+		include	"objects/Enemies/B2 PP Mosqui.asm"
+		include	"objects/Enemies/B3 PP Pata-Bata.asm"
+		include	"objects/Enemies/B4 PP Taga-Taga.asm"
+		include	"objects/Enemies/B5 PP Tamabboh.asm"
+
 		include	"objects/Common/18 Platforms.asm"
 		include	"objects/D9 Hanging Surface.asm"
 		include	"objects/Common/1A Collapsing Platforms.asm"
@@ -7158,6 +7077,7 @@ DynResize_SLZ4:
 		include	"objects/1C Scenery.asm"
 		include	"objects/1D Bridge.asm"
 		include	"objects/1E HPZ Waterfall.asm"
+
 		include	"objects/Enemies/21 Ball Hog.asm"
 		include	"objects/Common/12 Monitor.asm"
 		include	"objects/Common/Collapsing Fragments.asm"
@@ -7983,10 +7903,6 @@ Anim_End:	rts
 
 ; ===========================================================================
 ; ---------------------------------------------------------------------------
-; Sprite mappings - level HUD
-; ---------------------------------------------------------------------------
-Map_obj21:	include	"mappings/sprite/obj21.asm"
-
 ; =============== S U B R O U T I N E =======================================
 
 
@@ -8330,7 +8246,6 @@ RingsMgr_SortRings:
 ; End of function RingsManager_Setup
 
 ; ---------------------------------------------------------------------------
-MapUnc_Rings:	include	"mappings/sprite/Ring.asm"
 
 ; ===========================================================================
 		include	"_inc/Objects Manager.asm"
@@ -8460,9 +8375,36 @@ loc_12310:
 
 		include "_inc/Mega CD Terrain Jobs.asm"
 
+
+		include	"objects/S1/5E See-Saw.asm"
+
+; Moving terrain and hazards use these shared actor and collision routines.
+		include	"objects/Scrap Madness/A1 Running Disc.asm"
+		include	"objects/A2 Conveyor Belt.asm"
+		include	"objects/Scrap Madness/A3 Spinning Platforms.asm"
+		include	"objects/Common/Platform Groups.asm"
+		include	"objects/Common/1B Collapsing Floors.asm"
+		include	"objects/Metallic Madness/Seesaw.asm"
+		include	"objects/Metallic Madness/Spike Crusher.asm"
+		include	"objects/Metallic Madness/Size Laser.asm"
+		include	"objects/Scrap Madness/A4 Saws.asm"
+		include	"objects/Scrap Madness/A5 Stomper.asm"
+		include	"objects/Common/A6 Vanishing Platforms.asm"
+		include	"objects/Scrap Madness/A7 Flamethrower.asm"
+		include	"objects/Scrap Madness/A8 Electrocuter.asm"
+		include	"objects/Scrap Madness/A9 Spin Conveyor.asm"
+		include	"objects/Scrap Madness/AA Girder.asm"
+		include	"objects/Common/54 & AC Invisible Blocks.asm"
+		include	"objects/Scrap Madness/AD Moving Blocks.asm"
+		include	"objects/Scrap Madness/A0 Junction.asm"
+		include	"_inc/Automatic Paths.asm"
+		include	"objects/Scrap Madness/AB Teleporter.asm"
+		include	"objects/Common/AF Button.asm"
+		include	"objects/B0 Wheel Carrier.asm"
+		include	"objects/B7 MM Propeller.asm"
+
 		include	"objects/S1/1F LZ Conveyor.asm"
 		include	"objects/47 Bumper.asm"
-		include	"objects/S1/5E See-Saw.asm"
 		include	"objects/79 Lamppost.asm"
 		include	"objects/S1/7D Hidden Bonuses.asm"
 		include	"objects/7E Signpost.asm"
@@ -10976,8 +10918,7 @@ Snd_Driver:
 
 Snd_Driver_End:
 ; ---------------------------------------------------------------------------
-; Level metadata and ordinary art use the space before the first aligned
-; audio bank. Its address is determined by the current ROM layout.
+; Level metadata and ordinary art.
 ; ---------------------------------------------------------------------------
 		include	"_inc/LevelHeaders.asm"
 	if	TimeTravel=1
@@ -10986,11 +10927,6 @@ Snd_Driver_End:
 		include	"_inc/LevelHeaders_BF.asm"
 	endif
 		include	"_inc/Pattern Load Cues.asm"
-; ---------------------------------------------------------------------------
-; Asset placement before the first Z80 SFX bank.
-; ---------------------------------------------------------------------------
-	include "_definitions/Sound Bank Assets.asm"
-
 Nem_SegaLogo:	binclude "art/nemesis/Sega Logo (JP1).nem"
 		even
 Nem_HUD:	binclude "art/nemesis/HUD.nem"
@@ -11075,13 +11011,6 @@ Nem_Seesaw:		binclude	"art/nemesis/Seesaw.nem"
 ; ---------------------------------------------------------------------------
 ; Scrap Madness Zone stage assets
 ; ---------------------------------------------------------------------------
-Map_MechaSonic:	binclude "mappings/sprite/Mecha Sonic.bin"
-		even
-Map_MechaEffects:	binclude "mappings/sprite/Mecha Sonic effects.bin"
-		even
-Map_MechaSignDebris:	binclude "mappings/sprite/Mecha signpost debris.bin"
-		even
-		include "mappings/spriteDPLC/Mecha Sonic.asm"
 Art_MechaSonic:	binclude "art/uncompressed/Mecha Sonic.unc"
 		even
 Kospm_MechaEffects:	binclude "art/moduled kosinski/Mecha Sonic effects.kospm"
@@ -11089,113 +11018,103 @@ Kospm_MechaEffects:	binclude "art/moduled kosinski/Mecha Sonic effects.kospm"
 Nem_Swing2:		binclude	"art/nemesis/SLZ Swinging Platform.nem"
 			even
 
-zSoundIndexEntry macro pointer, priority
-	rom_ptr_z80	pointer
-	dc.b	priority
-	endm
-
-; ------------------------------------------------------------------------------
-; Sound effect bank
-; ------------------------------------------------------------------------------
-SndSFX1_Start:	startBank
-
-	include "sound/sfxbank.gen.asm"
-	include "sound/PSG Envelopes.asm"
-
-; Shared FM patches live in the same ROM bank as SFX; no Z80 RAM copy.
-		smpsHeaderStartSong 2
-UniversalVoiceBank:
-		include "sound/UniBank.asm"
-UniversalVoiceBank_End:
-UniversalVoice_Count = (UniversalVoiceBank_End-UniversalVoiceBank)/25
-		if UniversalVoice_Count*25<>UniversalVoiceBank_End-UniversalVoiceBank
-			fatal "Universal FM voices must be 25-byte patches."
-		endif
-		if UniversalVoice_Count>256
-			fatal "Universal voice indices are bytes."
-		endif
-
-; DAC playlist entry: ROM bank, Z80 address, byte count, delay and flags.
-; A sample can start partway through a stored file shared by other entries.
-DACSample	macro	pPtr,pDelay,pFlags,pStartOffset
-	if "pStartOffset"=""
-dacSampleAddress	set	pPtr
-	else
-dacSampleAddress	set	pPtr+pStartOffset
-	endif
-dacSampleLength	set	pPtr_End-dacSampleAddress
-	dc.b	dacSampleAddress/$8000
-	dc.b	(z80_ptr(dacSampleAddress)&$FF00)>>8
-	dc.b	z80_ptr(dacSampleAddress)&$FF
-	dc.b	dacSampleLength&$FF
-	dc.b	(dacSampleLength&$FF00)>>8
-
-	; Lemme explain what's going on here: the Z80 is clocked at 3579545Hz.
-	; 1Hz means 1 cycle per second. So, we divide the clock by the playback speed
-	; we want. This gets us a kind of delta: the amount of cycles the Z80 needs to occupy
-	; itself before sending the next sample, to get the correct playback speed.
-	; Our way of controlling playback speed is through a 'djnz' instruction, so we need to
-	; get a djnz counter from this delta. First, we subtract the number of cycles the actual
-	; update loop takes - which, in the case of the PCM loop, is 70 - that will leave us
-	; with the cycles that really matter: these are the 'spare' cycles, ones that won't
-	; otherwise be used by the normal update loop. Instead, we artificially use them with
-	; the aforementioned djnz loop. To get the djnz loop counter, we divide our remaining
-	; cycles by the amount of cycles one djnz loop takes, which is 13. We also add 1,
-	; because 1 to a djnz instruction technically means 0 (and 0 means 255, so we obviously
-	; can't use that).
-	; We use '*2' in the DPCM converter a couple of times because the DPCM loop updates
-	; the sample twice (one for each nibble in a byte of sample data).
-	; An extra thing we do is perform rounding, to get more-accurate conversions, hence
-	; the '*10's and '+5'.
-	if pFlags&1
-		; PCM
-		dc.b	((((((3579545*10)/pDelay)-(70*10))/13)+5)/10)+1
-	else
-		; DPCM
-		dc.b	(((((((3579545*10)*2)/pDelay)-(176*10))/(13*2))+5)/10)+1
-	endif
-
-	dc.b	pFlags
-	endm
-
-	include "sound/dacinfo.gen.asm"
-
-	even
-
-	SoundBankAssets SFX,1
-	finishBank
-
-; -------------------------------------------------------------------------------
-; Sega Intro Sound
-; 8-bit unsigned raw audio at 16Khz
-; -------------------------------------------------------------------------------
-; loc_F1E8C:
-Snd_Sega:		binclude	"sound/PCM/SEGA.bin"
-Snd_Sega_End:		even
-
-	if Snd_Sega_End - Snd_Sega > $8000
-		fatal "Sega sound must fit within $8000 bytes, but you have a $\{Snd_Sega_End-Snd_Sega} byte Sega sound."
-	endif
-	if Snd_Sega_End - Snd_Sega > Size_of_SEGA_sound
-		fatal "Size_of_SEGA_sound = $\{Size_of_SEGA_sound}, but you have a $\{Snd_Sega_End-Snd_Sega} byte Sega sound."
-	endif
-; Ordinary art also uses the free tail after SFX and the Sega sample.
 Nem_MorphingPlatform:	binclude	"art/nemesis/Morphing Orbs.nem"
 			even
-Kospm_BallhogV:	binclude	"art/moduled kosinski/Enemy Ballhog (Vertical).kospm"
+; ---------------------------------------------------------------------------
+; Palette data
+; ---------------------------------------------------------------------------
+Pal_SegaBG:	binclude	"palette/Sega Background.bin"
+		even
+Pal_Title:
+Pal_TitleBackground:	binclude	"palette/Title Background.bin"
+Pal_TitleForeground:	binclude	"palette/Title Foreground.bin"
+		even
+Pal_LevelSel:	binclude	"palette/Level Select.bin"
+		even
+Pal_SonicTails:	binclude	"palette/SonicAndTails.bin"
+		even
+; Loaded with Pal_SonicTails for title cards, as Sonic 2 loads two lines.
+; Only the ACT-number yellow is needed before the level palette is available.
+Pal_TitleCardYellow:
+		dc.l	0,0,0,0,0,0
+		dc.w	0,$0EE,$088,$044
+		if Pal_TitleCardYellow-Pal_SonicTails<>palette_line_size
+			fatal "Title-card palette must follow the player palette"
+		endif
+Pal_MechaSonic:	binclude	"palette/Mecha Sonic.bin"
+		even
+Pal_GHZ:	binclude	"palette/GHZ.bin"
+		even
+Pal_LZ:		binclude	"palette/LZ.bin"
+		even
+Pal_CPZ:	binclude	"palette/CPZ.bin"
+		even
+Pal_EHZ:	binclude	"palette/EHZ.bin"
+		even
+Pal_EHZ2_PP:	binclude "palette/EHZ2 PP.bin"
+		even
+Pal_HPZ:	binclude	"palette/HPZ.bin"
+		even
+Pal_HTZ:	binclude	"palette/HTZ.bin"
+		even
+Pal_MTZ:	binclude	"palette/MTZ.bin"
+		even
+Pal_LZ4:	binclude	"palette/LZ4.bin"
+		even
+Pal_MMZ2_Present:	binclude "palette/MMZ2 Present.bin"
+		even
+Pal_MMZ2_Past:	binclude "palette/MMZ2 Past.bin"
+		even
+Pal_MMZ2_GoodFuture:	binclude "palette/MMZ2 Good Future.bin"
+		even
+Pal_MMZ2_BadFuture:	binclude "palette/MMZ2 Bad Future.bin"
+		even
+Pal_MMZ1_Present:	binclude	"palette/MMZ1 Present.bin"
+		even
+Pal_MMZ1_Past:	binclude	"palette/MMZ1 Past.bin"
+		even
+Pal_MMZ1_GoodFuture:	binclude	"palette/MMZ1 Good Future.bin"
+		even
+Pal_MMZ1_BadFuture:	binclude	"palette/MMZ1 Bad Future.bin"
+		even
+Pal_SMZ1:	binclude	"palette/SMZ1.bin"
+		even
+Pal_SMZ2:	binclude	"palette/SMZ2.bin"
+		even
+Pal_LZ4Water:	binclude	"palette/LZ4 Underwater.bin"
+		even
+Pal_GHZ4Water:	binclude	"palette/GHZ4 Underwater.bin"
+		even
+Pal_GHZ4WaterCyc: binclude "palette/GHZ4 Underwater Cycle.bin"
+		even
+Pal_LZWater:	binclude "palette/LZ Underwater.bin"
+		even
+Pal_HPZWater:	binclude	"palette/HPZ Underwater.bin"
+		even
+Pal_HPZSonWat:	binclude	"palette/HPZ Sonic Underwater.bin"
+		even
+Pal_LZSonWater:	binclude	"palette/LZ Sonic Underwater.bin"
+		even
+Pal_SBZSonWat:	binclude	"palette/LZ4 Sonic Underwater.bin"
+		even
+Pal_Special:	binclude	"palette/Special Stage.bin"
+		even
+Pal_SSResult:	binclude	"palette/Special Stage Results.bin"
+		even
+Pal_S1Continue:	binclude	"palette/Continue Screen.bin"
+		even
+Pal_S1Ending:	binclude	"palette/Ending.bin"
 		even
 Pal_MechaFlash1:	binclude "palette/Mecha Sonic Flash 1.bin"
 		even
 Pal_MechaFlash2:	binclude "palette/Mecha Sonic Flash 2.bin"
 		even
 
-; ---------------------------------------------------------------------------
-; DAC samples
-; ---------------------------------------------------------------------------
-	include "sound/dacbanks.gen.asm"
-		even
 	include "sound/musicinfo.gen.asm"
 	include "sound/musicdata.gen.asm"
+
+; Any compressed art left after the early bank gaps uses ordinary ROM space.
+	PackSoundBankArt 0
 ; ---------------------------------------------------------------------------
 ; Compressed misc. graphics - Level placeholders
 ; ---------------------------------------------------------------------------
@@ -11204,127 +11123,17 @@ Pal_MechaFlash2:	binclude "palette/Mecha Sonic Flash 2.bin"
 ; Compressed graphics - enemies
 ; ---------------------------------------------------------------------------
 		; Keep each independently addressed module archive word aligned.
-Kospm_BallhogH:	binclude	"art/moduled kosinski/Enemy Ballhog (Horizontal).kospm"
-		even
-Kospm_Chopper:	binclude	"art/moduled kosinski/Enemy Chopper.kospm"
-		even
-; Shared fire art follows the final audio bank, avoiding bank-alignment padding.
-		include	"objects/C0 & C1 Fireballs.asm"
-
+; Shared fireball art.
 Kospm_Fireballs:	binclude	"art/moduled kosinski/Fireballs.kospm"
 			even
-		include "mappings/sprite/Fireballs.asm"
-Kospm_FireballMaker:	binclude "art/moduled kosinski/Fireball maker.kospm"
-			even
-Map_FireballMaker:	binclude "mappings/sprite/Fireball maker.bin"
-			even
-Kospm_Motobug:	binclude	"art/moduled kosinski/Enemy Motobug.kospm"
-		even
 Kospm_Anton:	binclude "art/moduled kosinski/Anton.kospm"
 		even
 Art_BadnikSmoke:	binclude "art/uncompressed/Badnik Smoke.unc"
 		even
-Kospm_Crabmeat:	binclude	"art/moduled kosinski/Enemy Crabmeat.kospm"
-		even
-		include "objects/Scrap Madness/A1 Running Disc.asm"
-		include "objects/A2 Conveyor Belt.asm"
-		include "objects/Scrap Madness/A3 Spinning Platforms.asm"
-		include "objects/Common/Platform Groups.asm"
-		include "objects/Common/1B Collapsing Floors.asm"
-		include "objects/Enemies/B8 Mecha-Bu.asm"
-		include "objects/Enemies/BA Dango.asm"
-		include "objects/Metallic Madness/B9 Time Generator.asm"
-		include	"objects/Metallic Madness/Twin Walker.asm"
-		include	"objects/Metallic Madness/Seesaw.asm"
-		include	"objects/Metallic Madness/Spike Crusher.asm"
-		include	"objects/Enemies/Poh Bee.asm"
-		include	"objects/Metallic Madness/Size Laser.asm"
-		include "objects/Scrap Madness/A4 Saws.asm"
-		include "objects/Scrap Madness/A5 Stomper.asm"
-		include "objects/Common/A6 Vanishing Platforms.asm"
-		include "objects/Scrap Madness/A7 Flamethrower.asm"
-		include "objects/Scrap Madness/A8 Electrocuter.asm"
-		include "objects/Scrap Madness/A9 Spin Conveyor.asm"
-		include "objects/Scrap Madness/AA Girder.asm"
-		include "objects/Common/54 & AC Invisible Blocks.asm"
-		include "objects/Scrap Madness/AD Moving Blocks.asm"
-		include "objects/Enemies/AE Bomb.asm"
-		include "objects/Scrap Madness/A0 Junction.asm"
-		include "_inc/Automatic Paths.asm"
-		include "objects/Scrap Madness/AB Teleporter.asm"
-		include "objects/Common/AF Button.asm"
-		include "objects/B0 Wheel Carrier.asm"
-		; Anton code and mappings are included with Wanderers.
-		include "objects/Enemies/B2 PP Mosqui.asm"
-		include "objects/Enemies/B3 PP Pata-Bata.asm"
-		include "objects/Enemies/B4 PP Taga-Taga.asm"
-		include "objects/Enemies/B5 PP Tamabboh.asm"
-		include "objects/B7 MM Propeller.asm"
 
-
-Kospm_Buzz:	binclude	"art/moduled kosinski/Enemy Buzz Bomber.kospm"
-		even
-Kospm_Newtron:	binclude	"art/moduled kosinski/Enemy Newtron.kospm"
-		even
-Kospm_Burrobot:	binclude	"art/moduled kosinski/Enemy Burrobot.kospm"
-		even
-Kospm_Jaws:	binclude	"art/moduled kosinski/Enemy Jaws.kospm"
-		even
-Kospm_Yadrin:	binclude	"art/moduled kosinski/Enemy Yadrin.kospm"
-		even
-Kospm_Basaran:	binclude	"art/moduled kosinski/Enemy Basaran.kospm"
-		even
-Kospm_Splats:	binclude	"art/moduled kosinski/Enemy Splats.kospm"
-		even
-Kospm_Bomb:	binclude	"art/moduled kosinski/Enemy Bomb.kospm"
-		even
-Kospm_Orbinaut:	binclude	"art/moduled kosinski/Enemy Orbinaut.kospm"
-		even
-Kospm_Cater:	binclude	"art/moduled kosinski/Enemy Caterkiller.kospm"
-		even
-Kospm_BBat:	binclude	"art/moduled kosinski/Enemy BBat.kospm"
-		even
-Kospm_Rhinobot:	binclude	"art/moduled kosinski/Enemy Rhinobot.kospm"
-		even
-Nem_Gator:	binclude	"art/nemesis/Enemy Gator.nem"
-		even
-Nem_Buzzer:	binclude	"art/nemesis/Enemy Buzzer.nem"
-		even
-Nem_Octus:	binclude	"art/nemesis/Enemy Octus.nem"
-		even
-Nem_BFish:	binclude	"art/nemesis/Enemy BFish.nem"
-		even
-Nem_Aquis:	binclude	"art/nemesis/Enemy Aquis.nem"
-		even
-Nem_MBubbler:	binclude	"art/nemesis/Enemy Bubbler's Mother.nem"
-		even
-Nem_Bubbler:	binclude	"art/nemesis/Enemy Bubbler.nem"
-		even
-Nem_Crawl:	binclude	"art/nemesis/Enemy Crawl.nem"
-		even
-Nem_Masher:	binclude	"art/nemesis/Enemy Masher.nem"
-		even
-Nem_PP_Mosqui:	binclude	"art/nemesis/PP Mosqui.nem"
-		even
-Nem_PP_PataBata:
-		binclude	"art/nemesis/PP Pata-Bata.nem"
-		even
-Nem_PP_TagaTaga:
-		binclude	"art/nemesis/PP Taga-Taga.nem"
-		even
-Nem_PP_Tamabboh:
-		binclude	"art/nemesis/PP Tamabboh.nem"
-		even
-; ---------------------------------------------------------------------------
-; Compressed graphics - various
-; ---------------------------------------------------------------------------
-Nem_SpecialStageBumper:	binclude "art/nemesis/Special stage bumper.nem"
-		even
 Nem_Sparkles:	binclude	"art/nemesis/Ring Sparkles.nem"
 		even
 Kospm_MonitorBodies:	binclude "art/moduled kosinski/Monitor bodies.kospm"
-		even
-Kospm_StarpostStars:	binclude "art/moduled kosinski/Starpost Stars 1.kospm"
 		even
 Nem_Lamppost:	binclude	"art/nemesis/Lamppost.nem"
 		even
@@ -11391,36 +11200,7 @@ Art_Water_Surface:	binclude	"art/uncompressed/Water Surface.unc"
 Nem_WaterBubbles:
 		binclude	"art/nemesis/Water bubbles.nem"
 		even
-Kospm_Bonus:	binclude "art/moduled kosinski/Hidden bonus.kospm"
-		even
 Nem_GameOver:	binclude	"art/nemesis/Game Over.nem"
-		even
-; ---------------------------------------------------------------------------
-; Compressed graphics - animals
-; ---------------------------------------------------------------------------
-Nem_Flicky:	binclude	"art/nemesis/Flicky/Flicky.nem"
-		even
-Nem_Squirrel:	binclude	"art/nemesis/Flicky/Squirrel.nem"
-		even
-Nem_Mouse:	binclude	"art/nemesis/Flicky/Mouse.nem"
-		even
-Nem_Chicken:	binclude	"art/nemesis/Flicky/Chicken.nem"
-		even
-Nem_Monkey:	binclude	"art/nemesis/Flicky/Monkey.nem"
-		even
-Nem_Eagle:	binclude	"art/nemesis/Flicky/Eagle.nem"
-		even
-Nem_Pig:	binclude	"art/nemesis/Flicky/Pig.nem"
-		even
-Nem_Seal:	binclude	"art/nemesis/Flicky/Seal.nem"
-		even
-Nem_Penguin:	binclude	"art/nemesis/Flicky/Penguin.nem"
-		even
-Nem_Turtle:	binclude	"art/nemesis/Flicky/Turtle.nem"
-		even
-Nem_Bear:	binclude	"art/nemesis/Flicky/Bear.nem"
-		even
-Nem_Bunny:	binclude	"art/nemesis/Flicky/Rabbit.nem"
 		even
 ; ---------------------------------------------------------------------------
 ; Compressed graphics - Bosses and explosions
@@ -11456,31 +11236,6 @@ Pal_CNZBossWeaponsCycle1:	binclude "palette/CNZ Boss Weapons Cycle 1.bin"
 Pal_CNZBossWeaponsCycle2:	binclude "palette/CNZ Boss Weapons Cycle 2.bin"
 Pal_CNZBossWeaponsCycle3:	binclude "palette/CNZ Boss Weapons Cycle 3.bin"
 		even
-		; Prepared attachments only; their controllers and act loads are deferred.
-		; S2 arenas may reuse attachment tiles for the capsule after retiring
-		; the weapon. Keep the shared exhaust and monitors outside that range.
-		include "mappings/sprite/CPZ Boss.asm"
-		include "mappings/sprite/ARZ Boss.asm"
-		include "mappings/sprite/CNZ Boss.asm"
-		include "mappings/sprite/MCZ Boss.asm"
-		include "mappings/sprite/MTZ Boss.asm"
-		include "mappings/spriteDPLC/MCZ boss drills.asm"
-		if (MOMPASS>1)&&(ArtTile_BossWeapons+CPZBoss_WeaponTiles>ArtTile_Eggman_Exhaust)
-			fatal "Prepared CPZ weapons overlap the shared exhaust"
-		endif
-		if (MOMPASS>1)&&(ArtTile_BossWeapons+ARZBoss_WeaponTiles>ArtTile_Eggman_Exhaust)
-			fatal "Prepared ARZ weapons overlap the shared exhaust"
-		endif
-		if (MOMPASS>1)&&(ArtTile_BossWeapons+CNZBoss_WeaponTiles>ArtTile_Eggman_Exhaust)
-			fatal "Prepared CNZ weapons overlap the shared exhaust"
-		endif
-		if (MOMPASS>1)&&(ArtTile_BossWeapons+MCZBoss_WeaponTiles>ArtTile_Eggman_Exhaust)
-			fatal "Prepared MCZ weapons overlap the shared exhaust"
-		endif
-		if (MOMPASS>1)&&(ArtTile_BossWeapons+MTZBoss_WeaponTiles>ArtTile_Eggman_Exhaust)
-			fatal "Prepared MTZ weapons overlap the shared exhaust"
-		endif
-
 Kospm_CPZBossWeapons:	binclude "art/moduled kosinski/CPZ boss weapons.kospm"
 		even
 Kospm_ARZBossWeapons:	binclude "art/moduled kosinski/ARZ boss weapons.kospm"
@@ -11498,8 +11253,6 @@ Kospm_MCZBossDebris:	binclude "art/moduled kosinski/MCZ boss debris.kospm"
 Kos_MCZBossDrills:	binclude "art/kosinski/MCZ boss drills.kosp"
 		even
 Nem_HangingSurface:	binclude "art/nemesis/Hanging surface.nem"
-		even
-Kospm_Explosion:	binclude "art/moduled kosinski/Explosion.kospm"
 		even
 Kospm_BossExplosion:	binclude "art/moduled kosinski/Large explosion.kospm"
 		even
@@ -11529,11 +11282,7 @@ Art_Sonic:	binclude	"art/uncompressed/Sonic's art.unc"
 		even
 Art_SpecialStageSonic:	binclude "art/uncompressed/Special stage Sonic.unc"
 		even
-DPLC_SpecialStageSonic:	binclude "mappings/spriteDPLC/Special stage Sonic.bin"
-		even
 Art_SpecialStageTailsTail:	binclude "art/uncompressed/Special stage Tails tails.unc"
-		even
-DPLC_SpecialStageTailsTail:	binclude "mappings/spriteDPLC/Special stage Tails tails.bin"
 		even
 Art_HangingSonic:	binclude "art/uncompressed/Sonic hanging.unc"
 	;	align $100
@@ -11558,8 +11307,6 @@ Art_LConWheels_End:
 Art_Points:		binclude	"art/uncompressed/Points.unc"
 Art_Points_End:
 Nem_Shield_Dynamic:	binclude "art/nemesis/Shield Dynamic.nem"
-		even
-Nem_Invincibility:	binclude "art/nemesis/Invincibility.nem"
 		even
 		if (Art_Invincibility_End-Art_Invincibility)>((ArtTile_Points-ArtTile_Invincibility)*tile_size)
 			fatal "Invincibility art exceeds the primary effect bank."
@@ -13122,118 +12869,6 @@ RingPos_Data_End:
 SpriteTerminator:
 		ObjectLayoutBoundary
 ; -------------------------------------------------------------------------------
-; sprite mappings
-; -------------------------------------------------------------------------------
-Map_Sonic:	binclude	"mappings/sprite/Sonic Mappings.bin"
-		even
-SonicDynPLC:	binclude	"mappings/spriteDPLC/Sonic DPLCs.bin"
-		even
-Map_Tails:	include		"mappings/sprite/Tails.asm"
-Map_Tails_Tail:	include "mappings/sprite/Tails tails.asm"
-TailsDynPLC:	include		"mappings/spriteDPLC/Tails.asm"
-TailsTailsDynPLC:	include "mappings/spriteDPLC/Tails tails.asm"
-Map_MiniSonic:	binclude	"mappings/sprite/Mini Sonic.bin"
-Map_MiniTails:	binclude	"mappings/sprite/Mini Tails.bin"
-Map_MiniTailsTail:	binclude	"mappings/sprite/Mini Tails tails.bin"
-MiniSonicDynPLC:	binclude	"mappings/spriteDPLC/Mini Sonic.bin"
-MiniTailsDynPLC:	binclude	"mappings/spriteDPLC/Mini Tails.bin"
-MiniTailsTailDynPLC:	binclude	"mappings/spriteDPLC/Mini Tails tails.bin"
-Map_Obj03:	binclude	"mappings/sprite/Patch switcher.bin"
-		even
-Map_Obj07:	binclude	"mappings/sprite/Water surface.bin"
-		even
-Map_Splash:	include	"mappings/sprite/Water splash.asm"
-		even
-Map_Bubbles:	include	"mappings/sprite/Bubbles.asm"
-		even
-		even
-Map_Obj0B:	binclude	"mappings/sprite/Tilting Platform.bin"		; $0B
-		even
-Map_Flap:	binclude	"mappings/sprite/Flapping Door.bin"		; $0C
-		even
-Map_Animals1:	binclude	"mappings/sprite/Map - Chicken Flicky Eagle.bin"
-		even
-Map_Animals2:	binclude	"mappings/sprite/Map - Bear Pig Squirrel Mouse Monkey.bin"
-		even
-Map_Animals3:	binclude	"mappings/sprite/Map - Turtle.bin"
-		even
-Map_Animals4:	binclude	"mappings/sprite/Map - Seal.bin"
-		even
-Map_Animals5:	binclude	"mappings/sprite/Map - Rabbit Penguin.bin"	; $0D
-		even
-Map_Obj16:	binclude	"mappings/sprite/HTZ Descending lift.bin"
-		even
-Map_SwingRail: binclude "mappings/sprite/Swinging platform rail.bin"
-Map_SwingRail_SLZ: binclude "mappings/sprite/SLZ Swinging Platform rail.bin"
-Map_SwingRail_SMZ: binclude "mappings/sprite/SMZ Swing rail.bin"
-Map_Obj17:	binclude	"mappings/sprite/Swinging platform.bin"
-		even
-Map_Obj17_SLZ:	binclude	"mappings/sprite/SLZ Swinging Platform.bin"
-		even
-Map_Obj18_GHZ:	binclude	"mappings/sprite/18 - GHZ platform mappings.bin"
-		even
-Map_Obj18_EHZ:	binclude	"mappings/sprite/18 - EHZ platform mappings.bin"
-		even
-Map_Obj19:	binclude	"mappings/sprite/CPZ platform.bin"
-		even
-Map_Obj1A:	binclude	"mappings/sprite/GHZ Collapsing Ledge.bin"
-		even
-Map_Obj1A_HPZ:	binclude	"mappings/sprite/HPZ Collapsing platform.bin"
-		even
-Map_Obj1B:	binclude	"mappings/sprite/Collapsing Floors.bin"
-		even
-Map_HPZ_Orb:	binclude	"mappings/sprite/HPZ Pulsing Orb.bin"		; $1C
-		even
-Map_GHZ_Bridge:	binclude	"mappings/sprite/obj1D_GHZ.bin"			; $1D
-		even
-Map_EHZ_Bridge:	binclude	"mappings/sprite/obj1D_EHZ.bin"
-		even
-Map_HPZ_Bridge:	binclude	"mappings/sprite/obj1D_HPZ.bin"
-		even
-Map_Waterfall2:	binclude	"mappings/sprite/HPZ Waterfall.bin"		; $1E
-		even
-		include	"mappings/sprite/LZ conveyor.asm"		; $1F
-		even
-Map_Mplat:	binclude	"mappings/sprite/Morphing Platform.bin"		; $20
-		even
-Map_BallHogV:	binclude	"mappings/sprite/Vertical Ballhog.bin"		; $21
-		even
-Map_BallHogH:	binclude	"mappings/sprite/Horizontal Ballhog.bin"	; $1C
-		even
-Map_obj22:	binclude	"mappings/sprite/Buzz Bomber.bin"
-		even
-Map_obj23:	binclude	"mappings/sprite/Buzz Bomber Missile.bin"
-		even
-Map_Ring:	binclude	"mappings/sprite/Ring.bin"			; $25
-		even
-		include "mappings/sprite/Monitor.asm"
-MonitorArt_Maps:	dc.l Map_Obj26,Map_MonitorSlot1,Map_MonitorSlot2,Map_MonitorSlot3
-DPLC_MonitorIcons:	binclude "mappings/spriteDPLC/Monitor.bin"
-		even
-Map_Obj2B:	binclude	"mappings/sprite/GHZ Chopper.bin"
-		even
-Map_obj2B_1:	binclude	"mappings/sprite/EHZ Chopper.bin"
-		even
-Map_Jaws:	binclude	"mappings/sprite/Jaws.bin"
-		even
-Map_Obj30:	binclude	"mappings/sprite/SBZ Door.bin"
-		even
-Map_Obj36:	binclude	"mappings/sprite/Spikes.bin"
-		even
-Map_obj38:	binclude	"mappings/sprite/Shield.bin"
-DPLC_Shield:	binclude	"mappings/spriteDPLC/Shield.bin"
-Map_InstaShield:	binclude "mappings/sprite/Insta-Shield.bin"
-Map_FireShield:	binclude "mappings/sprite/Fire Shield.bin"
-Map_LightningShield:	binclude "mappings/sprite/Lightning Shield.bin"
-Map_BubbleShield:	binclude "mappings/sprite/Bubble Shield.bin"
-		include "mappings/spriteDPLC/Insta-Shield.asm"
-		include "mappings/spriteDPLC/Fire Shield.asm"
-		include "mappings/spriteDPLC/Lightning Shield.asm"
-		include "mappings/spriteDPLC/Bubble Shield.asm"
-		include "mappings/sprite/Insta-Shield animation.asm"
-		include "mappings/sprite/Fire Shield animation.asm"
-		include "mappings/sprite/Lightning Shield animation.asm"
-		include "mappings/sprite/Bubble Shield animation.asm"
 Art_InstaShield:	binclude "art/uncompressed/Insta-Shield.unc"
 Art_InstaShield_End:
 Art_FireShield:	binclude "art/uncompressed/Fire Shield.unc"
@@ -13250,152 +12885,7 @@ Art_S1SS_LightningShield = Art_S1SS_FireShield+(Art_FireShield_End-Art_FireShiel
 Art_S1SS_BubbleShield = Art_S1SS_LightningShield+(Art_LightningShield_End-Art_LightningShield)
 Art_S1SS_InstaShield = Art_S1SS_BubbleShield+(Art_BubbleShield_End-Art_BubbleShield)
 		even
-Map_PRock:	binclude	"mappings/sprite/Purple Rock.bin"		; $3B
-		even
-Map_Emerald:	binclude	"mappings/sprite/HPZ Emerald.bin"
-		even
-Map_Obj3C:	binclude	"mappings/sprite/Breakable wall.bin"
-		even
-Map_Pri:	binclude	"mappings/sprite/Prison Capsule.bin"
-		even
-Map_obj40:	binclude	"mappings/sprite/Motobug.bin"
-		even
-Map_Anton:	binclude "mappings/sprite/Anton.bin"
-		even
-Map_Yad:	binclude "mappings/sprite/Yadrin.bin"
-		even
-Map_BadnikSmoke:binclude "mappings/sprite/Badnik Smoke.bin"
-		even
-Map_obj41:	binclude	"mappings/sprite/Spring.bin"
-		even
-Map_obj41a:	binclude	"mappings/sprite/Spring (Yellow).bin"
-		even
-Map_MovSpring:	binclude	"mappings/sprite/Wheel for the moving spring.bin"
-		even
-Map_Newtron:	include		"mappings/sprite/Newtron.asm"			; $42
-		even
-Map_obj44:	include		"mappings/sprite/GHZ Edge Walls.asm"
-		even
-Map_Bump:	binclude	"mappings/sprite/Bumper.bin"			; $47
-		even
-Map_GBall:	binclude	"mappings/sprite/Giant Ball.bin"		; $48
-		even
-Map_Waterfall1:	binclude	"mappings/sprite/EHZ Waterfall.bin"		; $49
-		even
-Map_Buzzer:	binclude	"mappings/sprite/obj4B.bin"
-		even
-Map_Rhinobot:	binclude	"mappings/sprite/Rhinobot.bin"			; $4D
-		even
-Map_Splats:	binclude	"mappings/sprite/Splats.bin"			; $4F
-		even
-Map_Piranha:	binclude	"mappings/sprite/Piranha.bin"			; $52
-		even
-Map_obj5E:	binclude	"mappings/sprite/obj5E_a.bin"
-		even
-Map_obj5Eb:	binclude	"mappings/sprite/obj5E_b.bin"
-		even
-Map_Crab:	binclude	"mappings/sprite/Crabmeat.bin"			; $61
-		even
-Map_Bas:	binclude	"mappings/sprite/Basaran.bin"			; $62
-		even
-Map_Octus:	binclude	"mappings/sprite/Octus.bin"			; $63
-		even
-Map_Cat:	binclude	"mappings/sprite/Caterkiller.bin"		; $78
-		even
-Map_Kemusi:	binclude	"mappings/sprite/Kemusi.bin"
-		even
-Map_CheckpointStars: binclude "mappings/sprite/Checkpoint Stars.bin"
-DPLC_CheckpointStars: binclude "mappings/spriteDPLC/Checkpoint Stars.bin"
-Map_Obj79:	binclude	"mappings/sprite/Checkpoint.bin"
-		even
-Map_SpecialWarp:binclude	"mappings/sprite/Special Stage Warp.bin"
-		even
-Map_GiantRing:	binclude	"mappings/sprite/GiantRing.bin"
-		even
-Map_Obj7D:	binclude	"mappings/sprite/Hidden Bonuses.bin"
-		even
-Map_Signpost:	binclude	"mappings/sprite/Signpost DPLC.bin"		; $7E
-		even
-Map_Credits:	binclude	"mappings/sprite/Sonic Team Presents.bin"	; $90
-		even
 
-; Title-only code is reached by absolute pointers. Keep it outside the
-; main object-to-engine branch range.
-		include	"objects/91 Title Sonic And Tails.asm"
-Map_TitleST:	binclude "mappings/sprite/Sonic & Tails on the title screen.bin"; $91
-		even
-Map_PSB:	binclude "mappings/sprite/press start button.bin"
-		even
-Map_Card:	include		"mappings/sprite/Title_Cards.asm"		; $94
-Map_Got:	include		"mappings/sprite/Got_Through.asm"		; $95
-Map_SSR:	include		"mappings/sprite/SSResults.asm"			; $96
-Map_SSRE:	binclude	"mappings/sprite/SSR Emeralds.bin"		; $97
-		even
-Map_Over:	include		"mappings/sprite/Game_Over.asm"			; $98
-		even
-Map_SMZ_Bomb:	binclude	"mappings/sprite/SMZ Bomb.bin"
-		even
-Map_Bigbom:	binclude	"mappings/sprite/MMZ BigBom 1.bin"
-		even
-Map_BigbomFuse:	binclude	"mappings/sprite/MMZ BigBom 2.bin"
-		even
-Map_BigbomDebris:
-		binclude	"mappings/sprite/MMZ BigBom 3.bin"
-		even
-Map_PP_Mosqui1:	binclude	"mappings/sprite/PP Mosqui Normal.bin"		; $B2
-		even
-Map_PP_Mosqui2:	binclude	"mappings/sprite/PP Mosqui Damaged.bin"
-		even
-Map_PP_PataBata1:								; $B3
-		binclude	"mappings/sprite/PP Pata-Bata Normal.bin"
-		even
-Map_PP_PataBata2:
-		binclude	"mappings/sprite/PP Pata-Bata Damaged.bin"
-		even
-Map_PP_TagaTaga1:								; $B4
-		binclude	"mappings/sprite/PP Taga-Taga Normal.bin"
-		even
-Map_PP_TagaTaga2:
-		binclude	"mappings/sprite/PP Taga-Taga Damaged.bin"
-		even
-Map_PP_Tamabboh1:								; $B5
-		binclude	"mappings/sprite/PP Tamabboh Normal.bin"
-		even
-Map_PP_Tamabboh2:
-		binclude	"mappings/sprite/PP Tamabboh Damaged.bin"
-		even
-Map_PP_TamabbohMissile:
-		binclude	"mappings/sprite/PP Tamabboh Missile.bin"
-		even
-Map_MMZ_MechaBu:binclude	"mappings/sprite/MMZ MechaBu.bin"			; $B8
-		even
-Map_MMZ_MechaBuSaw:
-		binclude	"mappings/sprite/MMZ MechaBu Saw.bin"
-		even
-Map_MMZ_PohBee:	binclude	"mappings/sprite/MMZ PohBee.bin"			; $BE
-		even
-Map_MMZ_PohBeeSlow:
-		binclude	"mappings/sprite/MMZ PohBee Alternate.bin"
-		even
-
-Map_Explosion:	binclude	"mappings/sprite/Explosion.bin"			; $FC
-		even
-Map_FExplosion:	binclude	"mappings/sprite/Fiery Explosion.bin"		; $FD
-		even
-Map_GExplosion:	binclude	"mappings/sprite/Ground Explosion.bin"		; $FE
-		even
-		include		"mappings/spriteDPLC/Cards.asm"
-		include		"mappings/spriteDPLC/Signpost.asm"
-
-Map_Points:	include		"mappings/sprite/Points.asm"	; $FF, S3&K mappings
-DPLC_Points:	include		"mappings/spriteDPLC/Points.asm"
-		even
-Map_SMZ_Floor:	binclude	"mappings/sprite/SMZ Floor.bin"
-		even
-Map_SMZ_Door:	binclude	"mappings/sprite/SMZ Door.bin"
-		even
-Map_SMZ_Swing:	binclude	"mappings/sprite/SMZ Swing.bin"
-		even
 Kospm_SMZAtlas:	binclude	"art/moduled kosinski/SMZ Sprite Atlas.kospm"
 		even
 Kospm_SpinPlatform:	binclude "art/moduled kosinski/Spinning Platform.kospm"
@@ -13405,8 +12895,6 @@ Kospm_IndustrialFloor:	binclude "art/moduled kosinski/Collapsing Floor (Industri
 Kospm_SwingSpikeball:	binclude "art/moduled kosinski/Swinging Spikeball.kospm"
 		even
 Kospm_IndustrialBlock:	binclude "art/moduled kosinski/Moving Block (Industrial).kospm"
-		even
-Nem_Kemusi:	binclude	"art/nemesis/Enemy Kemusi.nem"
 		even
 
 Eni_S3LevelSelect:
@@ -13425,8 +12913,10 @@ Art_MMZ2Animated:
 
 Art_SMZSmoke:	binclude	"art/uncompressed/SMZ Smoke.bin"
 		even
-
 		include		"_inc/DebugList.asm"
+
+; Title-only code is reached by absolute pointers, outside the main object code.
+		include		"objects/91 Title Sonic And Tails.asm"
 		include		"_inc/Blue Spheres Scene.asm"
 
 ; Embed the separate CD-CPU program at its execution address. The MD loader
@@ -13450,17 +12940,819 @@ MCD_SubProgramEnd:
 	include	"SampleDebugger.asm"
 	include	"ErrorHandler.asm"
 
-; ---------------------------------------------------------------------------
-; WARNING!
-;	DO NOT put any data from now on! DO NOT use ROM padding!
-;	Symbol data should be appended here after ROM is compiled
-;	by ConvSym utility, otherwise debugger modules won't be able
-;	to resolve symbol names.
-; ---------------------------------------------------------------------------
 	else
 	;	align	$2FFFFF			; Pad to 3MB
 		even
 	endif
+; ---------------------------------------------------------------------------
+; Sprite mappings and DPLCs
+; Keep this block after code and bank-aligned data. Use Obj_Index order.
+; Sprite animation scripts live with their object code.
+; ---------------------------------------------------------------------------
+
+; Shared screen and prepared boss mappings
+Map_obj21:	include	"mappings/sprite/obj21.asm"
+		even
+		; Prepared attachments only; their controllers and act loads are deferred.
+		; S2 arenas may reuse attachment tiles for the capsule after retiring
+		; the weapon. Keep the shared exhaust and monitors outside that range.
+		include "mappings/sprite/CPZ Boss.asm"
+		include "mappings/sprite/ARZ Boss.asm"
+		include "mappings/sprite/CNZ Boss.asm"
+		include "mappings/sprite/MCZ Boss.asm"
+		include "mappings/sprite/MTZ Boss.asm"
+		include "mappings/spriteDPLC/MCZ boss drills.asm"
+		if (MOMPASS>1)&&(ArtTile_BossWeapons+CPZBoss_WeaponTiles>ArtTile_Eggman_Exhaust)
+			fatal "Prepared CPZ weapons overlap the shared exhaust"
+		endif
+		if (MOMPASS>1)&&(ArtTile_BossWeapons+ARZBoss_WeaponTiles>ArtTile_Eggman_Exhaust)
+			fatal "Prepared ARZ weapons overlap the shared exhaust"
+		endif
+		if (MOMPASS>1)&&(ArtTile_BossWeapons+CNZBoss_WeaponTiles>ArtTile_Eggman_Exhaust)
+			fatal "Prepared CNZ weapons overlap the shared exhaust"
+		endif
+		if (MOMPASS>1)&&(ArtTile_BossWeapons+MCZBoss_WeaponTiles>ArtTile_Eggman_Exhaust)
+			fatal "Prepared MCZ weapons overlap the shared exhaust"
+		endif
+		if (MOMPASS>1)&&(ArtTile_BossWeapons+MTZBoss_WeaponTiles>ArtTile_Eggman_Exhaust)
+			fatal "Prepared MTZ weapons overlap the shared exhaust"
+		endif
+		even
+
+; Blue Spheres scene sprites use private slots outside Obj_Index.
+		include "mappings/sprite/Blue Spheres/Icons.asm"
+		include "mappings/sprite/Blue Spheres/Get Blue Spheres.asm"
+		include "mappings/sprite/Blue Spheres/Sphere.asm"
+		even
+		include "mappings/sprite/Blue Spheres/Ring.asm"
+		even
+		include "mappings/sprite/Blue Spheres/Chaos Emerald.asm"
+		even
+		include "mappings/sprite/Blue Spheres/Super Emerald.asm"
+		even
+		include "mappings/sprite/Blue Spheres/Sonic.asm"
+		even
+		include "mappings/sprite/Blue Spheres/Tails.asm"
+		even
+		include "mappings/sprite/Blue Spheres/Tails tails.asm"
+		even
+		include "mappings/sprite/Blue Spheres/Results Text.asm"
+		even
+		include "mappings/sprite/Blue Spheres/Results Numbers.asm"
+		even
+BlueSpheres_ResultPoseMap:
+		dc.w .B0-BlueSpheres_ResultPoseMap,.B1-BlueSpheres_ResultPoseMap,.B2-BlueSpheres_ResultPoseMap,.B3-BlueSpheres_ResultPoseMap
+.B0:	dc.w 2
+		dc.b $EC,$D,0,0,$FF,$EA
+		dc.b $FC,$A,0,8,$FF,$F2
+.B1:	dc.w 3
+		dc.b $EC,8,0,0,$FF,$EF
+		dc.b $F4,$D,0,3,$FF,$EF
+		dc.b 4,9,0,$B,$FF,$EF
+.B2:	dc.w 3
+		dc.b $EC,8,0,0,$FF,$EF
+		dc.b $F4,$D,0,3,$FF,$EF
+		dc.b 4,9,0,$B,$FF,$EF
+.B3:	dc.w 3
+		dc.b $EC,8,0,0,$FF,$EF
+		dc.b $F4,$D,0,3,$FF,$EF
+		dc.b 4,9,0,$B,$FF,$EF
+BlueSpheres_ResultPoseDPLC:
+		dc.w .B0-BlueSpheres_ResultPoseDPLC,.B1-BlueSpheres_ResultPoseDPLC,.B2-BlueSpheres_ResultPoseDPLC,.B3-BlueSpheres_ResultPoseDPLC
+.B0:	dc.w 2,$7000,$8008
+.B1:	dc.w 3,$2011,$7014,$501C
+.B2:	dc.w 3,$2011,$7022,$501C
+.B3:	dc.w 3,$2011,$702A,$501C
+
+; $01 Sonic
+Map_Sonic:	binclude	"mappings/sprite/Sonic Mappings.bin"
+		even
+Map_MiniSonic:	binclude	"mappings/sprite/Mini Sonic.bin"
+		even
+SonicDynPLC:	binclude	"mappings/spriteDPLC/Sonic DPLCs.bin"
+		even
+MiniSonicDynPLC:	binclude	"mappings/spriteDPLC/Mini Sonic.bin"
+		even
+
+; $02 Tails
+Map_Tails:	include		"mappings/sprite/Tails.asm"
+		even
+Map_MiniTails:	binclude	"mappings/sprite/Mini Tails.bin"
+		even
+TailsDynPLC:	include		"mappings/spriteDPLC/Tails.asm"
+		even
+MiniTailsDynPLC:	binclude	"mappings/spriteDPLC/Mini Tails.bin"
+		even
+
+; $03 Tails' tails
+Map_Tails_Tail:	include "mappings/sprite/Tails tails.asm"
+		even
+Map_MiniTailsTail:	binclude	"mappings/sprite/Mini Tails tails.bin"
+		even
+TailsTailsDynPLC:	include "mappings/spriteDPLC/Tails tails.asm"
+		even
+MiniTailsTailDynPLC:	binclude	"mappings/spriteDPLC/Mini Tails tails.bin"
+		even
+
+; $04 Rotating special stage
+S1SS_MapIndex:	include	"_inc/Special Stage Mappings & VRAM Pointers.asm"
+S1SS_MapIndex_End:
+; ---------------------------------------------------------------------------
+; These mappings use Sonic 1's format. The backbone of sprite rotation
+; ---------------------------------------------------------------------------
+Map_SSWalls:	binclude	"mappings/sprite/S1/SS Walls.bin"
+Map_SS_R:	binclude	"mappings/sprite/S1/SS R Block.bin"
+Map_SS_Glass:	binclude	"mappings/sprite/S1/SS Glass Block.bin"
+Map_SS_Up:	binclude	"mappings/sprite/S1/SS UP Block.bin"
+Map_SS_Down:	binclude	"mappings/sprite/S1/SS DOWN Block.bin"
+Map_SS_Ring:	binclude	"mappings/sprite/S1/SS Rings.bin"
+Map_SS_Bump:	binclude	"mappings/sprite/S1/SS Bumper.bin"
+		even
+		include	"mappings/sprite/S1/SS Chaos Emeralds.asm"
+		even
+; Use the same 16x16 ring and flipped four-tile pickup sparkle as the
+; rotating grid, but in the ordinary six-byte-piece object mapping format.
+Map_S1SSMagneticRing:
+		dc.w .ring-Map_S1SSMagneticRing,.spark1-Map_S1SSMagneticRing,.spark2-Map_S1SSMagneticRing,.spark3-Map_S1SSMagneticRing,.spark4-Map_S1SSMagneticRing
+.ring:		dc.w 1
+		dc.b -8,5
+		dc.w 0,-8
+.spark1:	dc.w 1
+		dc.b -8,5
+		dc.w ArtTile_SS_Sparkles-ArtTile_SS_Rings,-8
+.spark2:	dc.w 1
+		dc.b -8,5
+		dc.w $1800+(ArtTile_SS_Sparkles-ArtTile_SS_Rings),-8
+.spark3:	dc.w 1
+		dc.b -8,5
+		dc.w $0800+(ArtTile_SS_Sparkles-ArtTile_SS_Rings),-8
+.spark4:	dc.w 1
+		dc.b -8,5
+		dc.w $1000+(ArtTile_SS_Sparkles-ArtTile_SS_Rings),-8
+		even
+DPLC_SpecialStageSonic:	binclude "mappings/spriteDPLC/Special stage Sonic.bin"
+		even
+DPLC_SpecialStageTailsTail:	binclude "mappings/spriteDPLC/Special stage Tails tails.bin"
+		even
+
+; $05 Spindash dust
+Map_SpindashDust:
+		include "mappings/sprite/Spindash Dust.asm"
+		even
+DPLC_SpindashDust:
+		include "mappings/spriteDPLC/Spindash Dust.asm"
+		even
+
+; $06 Water splash
+Map_Splash:	include	"mappings/sprite/Water splash.asm"
+		even
+DPLC_Splash:
+		include "mappings/spriteDPLC/Water splash.asm"
+		even
+
+; $07-$08 Bubbles and air countdown
+Map_Bubbles:	include	"mappings/sprite/Bubbles.asm"
+		even
+DPLC_AirCountdown:
+		dc.w .empty-DPLC_AirCountdown
+		dc.w .runs+0*4-DPLC_AirCountdown,.runs+1*4-DPLC_AirCountdown
+		dc.w .runs+2*4-DPLC_AirCountdown,.runs+3*4-DPLC_AirCountdown
+		dc.w .runs+4*4-DPLC_AirCountdown,.runs+5*4-DPLC_AirCountdown
+		dc.w .runs+6*4-DPLC_AirCountdown,.runs+7*4-DPLC_AirCountdown
+		dc.w .runs+8*4-DPLC_AirCountdown,.runs+9*4-DPLC_AirCountdown
+.empty:	dc.w 0
+.runs:
+		dc.w 1,$5000+0*6,1,$5000+1*6,1,$5000+2*6,1,$5000+3*6,1,$5000+4*6
+		dc.w 1,$5000+5*6,1,$5000+6*6,1,$5000+7*6,1,$5000+8*6,1,$5000+9*6
+		even
+
+; $09 Water surface
+Map_Obj07:	binclude	"mappings/sprite/Water surface.bin"
+		even
+DPLC_Water_Surface:
+		include	"mappings/spriteDPLC/Water Surface.asm"
+		even
+
+; $0A Collision switcher and revolving door
+Map_Obj03:	binclude	"mappings/sprite/Patch switcher.bin"
+		even
+Map_MMZ_RevolveDoor:
+		binclude "mappings/sprite/MMZ RevolveDoor.bin"
+		even
+
+; $0C Tilting platform
+Map_Obj0B:	binclude	"mappings/sprite/Tilting Platform.bin"
+		even
+
+; $0D Labyrinth flapdoor
+Map_Flap:	binclude	"mappings/sprite/Flapping Door.bin"
+		even
+
+; $0E Animals
+Map_Animals1:	binclude	"mappings/sprite/Map - Chicken Flicky Eagle.bin"
+		even
+Map_Animals2:	binclude	"mappings/sprite/Map - Bear Pig Squirrel Mouse Monkey.bin"
+		even
+Map_Animals3:	binclude	"mappings/sprite/Map - Turtle.bin"
+		even
+Map_Animals4:	binclude	"mappings/sprite/Map - Seal.bin"
+		even
+Map_Animals5:	binclude	"mappings/sprite/Map - Rabbit Penguin.bin"
+		even
+
+; $0F-$11 Rings
+Map_Ring:	binclude	"mappings/sprite/Ring.bin"
+		even
+MapUnc_Rings:	include	"mappings/sprite/Ring.asm"
+		even
+
+; $12 Monitor
+		include "mappings/sprite/Monitor.asm"
+		even
+MonitorArt_Maps:	dc.l Map_Obj26,Map_MonitorSlot1,Map_MonitorSlot2,Map_MonitorSlot3
+		even
+DPLC_MonitorIcons:	binclude "mappings/spriteDPLC/Monitor.bin"
+		even
+Map_MonitorRetired:
+		dc.w	2,0
+		even
+
+; $14 Springs
+Map_obj41:	binclude	"mappings/sprite/Spring.bin"
+		even
+Map_obj41a:	binclude	"mappings/sprite/Spring (Yellow).bin"
+		even
+Map_MovSpring:	binclude	"mappings/sprite/Wheel for the moving spring.bin"
+		even
+
+; $15 Spikes
+Map_Obj36:	binclude	"mappings/sprite/Spikes.bin"
+		even
+
+; $16 Descending lift
+Map_Obj16:	binclude	"mappings/sprite/HTZ Descending lift.bin"
+		even
+
+; $17 Swinging platforms
+Map_SwingRail: binclude "mappings/sprite/Swinging platform rail.bin"
+		even
+Map_SwingRail_SLZ: binclude "mappings/sprite/SLZ Swinging Platform rail.bin"
+		even
+Map_SwingRail_SMZ: binclude "mappings/sprite/SMZ Swing rail.bin"
+		even
+Map_Obj17:	binclude	"mappings/sprite/Swinging platform.bin"
+		even
+Map_Obj17_SLZ:	binclude	"mappings/sprite/SLZ Swinging Platform.bin"
+		even
+Map_SMZ_Swing:	binclude	"mappings/sprite/SMZ Swing.bin"
+		even
+
+; $18 Moving platforms
+Map_Obj18_GHZ:	binclude	"mappings/sprite/18 - GHZ platform mappings.bin"
+		even
+Map_Obj18_EHZ:	binclude	"mappings/sprite/18 - EHZ platform mappings.bin"
+		even
+
+; $19 Chemical Plant platform
+Map_Obj19:	binclude	"mappings/sprite/CPZ platform.bin"
+		even
+
+; $1A Collapsing platforms
+Map_Obj1A:	binclude	"mappings/sprite/GHZ Collapsing Ledge.bin"
+		even
+Map_Obj1A_HPZ:	binclude	"mappings/sprite/HPZ Collapsing platform.bin"
+		even
+
+; $1B Collapsing floors
+Map_Obj1B:	binclude	"mappings/sprite/Collapsing Floors.bin"
+		even
+Map_SMZ_Floor:	binclude	"mappings/sprite/SMZ Floor.bin"
+		even
+Map_MMZ_Floor:	binclude "mappings/sprite/MMZ Floor.bin"
+		even
+
+; $1C Scenery
+Map_HPZ_Orb:	binclude	"mappings/sprite/HPZ Pulsing Orb.bin"
+		even
+
+; $1D Bridges
+Map_GHZ_Bridge:	binclude	"mappings/sprite/obj1D_GHZ.bin"
+		even
+Map_EHZ_Bridge:	binclude	"mappings/sprite/obj1D_EHZ.bin"
+		even
+Map_HPZ_Bridge:	binclude	"mappings/sprite/obj1D_HPZ.bin"
+		even
+
+; $1E Hidden Palace waterfall
+Map_Waterfall2:	binclude	"mappings/sprite/HPZ Waterfall.bin"
+		even
+
+; $1F Labyrinth conveyor
+		include	"mappings/sprite/LZ conveyor.asm"
+		even
+; S3&K DPLC format: one 16-tile run for each source wheel frame.
+DPLC_LConWheels:
+		dc.w .frame0-DPLC_LConWheels, .frame1-DPLC_LConWheels
+		dc.w .frame2-DPLC_LConWheels, .frame3-DPLC_LConWheels
+.frame0:	dc.w 1, $F000
+.frame1:	dc.w 1, $F010
+.frame2:	dc.w 1, $F020
+.frame3:	dc.w 1, $F030
+		even
+
+; $20 Morphing platform
+Map_Mplat:	binclude	"mappings/sprite/Morphing Platform.bin"
+		even
+
+; $21 Ball Hog
+Map_BallHogV:	binclude	"mappings/sprite/Vertical Ballhog.bin"
+		even
+Map_BallHogH:	binclude	"mappings/sprite/Horizontal Ballhog.bin"
+		even
+
+; $22 Buzz Bomber
+Map_obj22:	binclude	"mappings/sprite/Buzz Bomber.bin"
+		even
+
+; $23 Buzz Bomber missile
+Map_obj23:	binclude	"mappings/sprite/Buzz Bomber Missile.bin"
+		even
+
+; $2B Chopper
+Map_Obj2B:	binclude	"mappings/sprite/GHZ Chopper.bin"
+		even
+Map_obj2B_1:	binclude	"mappings/sprite/EHZ Chopper.bin"
+		even
+
+; $2C Jaws
+Map_Jaws:	binclude	"mappings/sprite/Jaws.bin"
+		even
+
+; $30 Vertical doors
+Map_Obj30:	binclude	"mappings/sprite/SBZ Door.bin"
+		even
+Map_SMZ_Door:	binclude	"mappings/sprite/SMZ Door.bin"
+		even
+Map_MMZ_Door1:	binclude "mappings/sprite/MMZ Door 1.bin"
+		even
+Map_MMZ_Door2:	binclude "mappings/sprite/MMZ Door 2.bin"
+		even
+Map_MMZ_Door3:	binclude "mappings/sprite/MMZ Door 3.bin"
+		even
+Map_MMZ_TubeDoor:	binclude "mappings/sprite/MMZ TubeDoor.bin"
+		even
+
+; $35 Invincibility stars
+Map_InvincibilityStars:
+		include	"mappings/sprite/Invincibility Stars.asm"
+		even
+
+; $38 Shields
+Map_obj38:	binclude	"mappings/sprite/Shield.bin"
+		even
+DPLC_Shield:	binclude	"mappings/spriteDPLC/Shield.bin"
+		even
+Map_InstaShield:	binclude "mappings/sprite/Insta-Shield.bin"
+		even
+Map_FireShield:	binclude "mappings/sprite/Fire Shield.bin"
+		even
+Map_LightningShield:	binclude "mappings/sprite/Lightning Shield.bin"
+		even
+Map_BubbleShield:	binclude "mappings/sprite/Bubble Shield.bin"
+		even
+		include "mappings/spriteDPLC/Insta-Shield.asm"
+		even
+		include "mappings/spriteDPLC/Fire Shield.asm"
+		even
+		include "mappings/spriteDPLC/Lightning Shield.asm"
+		even
+		include "mappings/spriteDPLC/Bubble Shield.asm"
+		even
+
+; $3B Purple rock and Hidden Palace emerald
+Map_PRock:	binclude	"mappings/sprite/Purple Rock.bin"
+		even
+Map_Emerald:	binclude	"mappings/sprite/HPZ Emerald.bin"
+		even
+
+; $3C Breakable wall
+Map_Obj3C:	binclude	"mappings/sprite/Breakable wall.bin"
+		even
+
+; $3D Green Hill boss and shared boss children
+		include "mappings/sprite/GHZ Boss Hull.asm"
+		even
+		include "mappings/spriteDPLC/Boss heads.asm"
+		include "mappings/sprite/GHZ Boss Cockpit.asm"
+		include "mappings/sprite/EHZ Boss Cockpit.asm"
+		include "mappings/sprite/Boss exhaust.asm"
+		even
+
+; $3E Prison capsule
+Map_Pri:	binclude	"mappings/sprite/Prison Capsule.bin"
+		even
+
+; $40 Wanderers and smoke
+Map_obj40:	binclude	"mappings/sprite/Motobug.bin"
+		even
+Map_Anton:	binclude "mappings/sprite/Anton.bin"
+		even
+Map_Yad:	binclude "mappings/sprite/Yadrin.bin"
+		even
+Map_BadnikSmoke:binclude "mappings/sprite/Badnik Smoke.bin"
+		even
+
+; $42 Newtron
+Map_Newtron:	include		"mappings/sprite/Newtron.asm"
+		even
+
+; $44 Green Hill breakable wall
+Map_obj44:	include		"mappings/sprite/GHZ Edge Walls.asm"
+		even
+
+; $47 Bumper
+Map_Bump:	binclude	"mappings/sprite/Bumper.bin"
+		even
+
+; $48 Eggman's swinging ball and boss weapons
+Map_GBall:	binclude	"mappings/sprite/Giant Ball.bin"
+		even
+		include "mappings/sprite/Boss Items.asm"
+		even
+
+; $49 Emerald Hill waterfall
+Map_Waterfall1:	binclude	"mappings/sprite/EHZ Waterfall.bin"
+		even
+
+; $4B Buzzer
+Map_Buzzer:	binclude	"mappings/sprite/obj4B.bin"
+		even
+
+; $4C BBat
+		include "mappings/sprite/BBat.asm"
+		even
+
+; $4D Rhinobot
+Map_Rhinobot:	binclude	"mappings/sprite/Rhinobot.bin"
+		even
+
+; $4E Gator
+		include "mappings/sprite/Gator.asm"
+		even
+
+; $4F Splats
+Map_Splats:	binclude	"mappings/sprite/Splats.bin"
+		even
+
+; $50-$51 Aquis and Skyhorse
+		include "mappings/sprite/Aquis and Skyhorse.asm"
+		even
+
+; $52 Piranha
+Map_Piranha:	binclude	"mappings/sprite/Piranha.bin"
+		even
+
+; $55 Emerald Hill boss
+; ----------------------------------------------------------------------------
+; sprite mappings
+; ----------------------------------------------------------------------------
+	include "mappings/sprite/EHZ Boss Ground.asm"
+	; ground vehicle
+	; frame 0 = vehicle itself
+	; frame 1-3 = spike
+	; frame 4-5 = foreground wheel
+	; frame 6-7 = background wheel
+
+; ----------------------------------------------------------------------------
+; sprite mappings
+; ----------------------------------------------------------------------------
+	include "mappings/sprite/EHZ Boss Vehicle.asm"
+	; flying vehicle
+	; frame 0 = bottom
+	; frame 1-2 = top, normal
+	; frame 3-4 = top, laughter
+	; frame 5 = top, when hit
+	; frame 6 = top, when flying off
+		even
+
+; $58 Boss explosion
+		include "mappings/sprite/Boss Explosion.asm"
+		even
+
+; $5E See-Saw
+Map_obj5E:	binclude	"mappings/sprite/obj5E_a.bin"
+		even
+Map_obj5Eb:	binclude	"mappings/sprite/obj5E_b.bin"
+		even
+
+; $60 Caterkillers
+Map_Cat:	binclude	"mappings/sprite/Caterkiller.bin"
+		even
+Map_Kemusi:	binclude	"mappings/sprite/Kemusi.bin"
+		even
+
+; $61 Crabmeat
+Map_Crab:	binclude	"mappings/sprite/Crabmeat.bin"
+		even
+
+; $62 Basaran
+Map_Bas:	binclude	"mappings/sprite/Basaran.bin"
+		even
+
+; $63 Octus
+Map_Octus:	binclude	"mappings/sprite/Octus.bin"
+		even
+
+; $78 Staircase
+		include		"mappings/sprite/Staircase.asm"
+		even
+
+; $79 Checkpoint and stars
+Map_Obj79:	binclude	"mappings/sprite/Checkpoint.bin"
+		even
+Map_CheckpointStars: binclude "mappings/sprite/Checkpoint Stars.bin"
+		even
+DPLC_CheckpointStars: binclude "mappings/spriteDPLC/Checkpoint Stars.bin"
+		even
+
+; $7A Special stage warp
+Map_SpecialWarp:binclude	"mappings/sprite/Special Stage Warp.bin"
+		even
+
+; $7B Giant ring
+Map_GiantRing:	binclude	"mappings/sprite/GiantRing.bin"
+		even
+
+; $7D Hidden bonus
+Map_Obj7D:	binclude	"mappings/sprite/Hidden Bonuses.bin"
+		even
+
+; $7E Signpost and its Mecha Sonic encounter
+Map_Signpost:	binclude	"mappings/sprite/Signpost DPLC.bin"
+		even
+		include		"mappings/spriteDPLC/Signpost.asm"
+		even
+Map_MechaSonic:	binclude "mappings/sprite/Mecha Sonic.bin"
+		even
+Map_MechaEffects:	binclude "mappings/sprite/Mecha Sonic effects.bin"
+		even
+Map_MechaSignDebris:	binclude "mappings/sprite/Mecha signpost debris.bin"
+		even
+		include "mappings/spriteDPLC/Mecha Sonic.asm"
+		even
+
+; $90 Credits
+Map_Credits:	binclude	"mappings/sprite/Sonic Team Presents.bin"
+		even
+
+; $91 Title Sonic and Tails
+Map_TitleST:	binclude "mappings/sprite/Sonic & Tails on the title screen.bin"
+		even
+
+Map_TitleIntroMask:
+		dc.w .frame-Map_TitleIntroMask
+.frame:
+		dc.w 4
+		dc.w $0003,0,8
+		dc.w $0003,0,0
+		dc.w $2003,0,8
+		dc.w $2003,0,0
+		even
+
+; $92 Title emblem and scenery sprites
+		include "mappings/sprite/Title Emblem.asm"
+		include "mappings/sprite/Title Islands.asm"
+		even
+
+; $93 Press Start
+Map_PSB:	binclude "mappings/sprite/press start button.bin"
+		even
+
+; $94 Title cards and shared card DPLCs
+Map_Card:	include		"mappings/sprite/Title_Cards.asm"
+		even
+		include		"mappings/spriteDPLC/Cards.asm"
+		even
+
+; $95 Level results
+Map_Got:	include		"mappings/sprite/Got_Through.asm"
+		even
+
+; $96 Special stage results
+Map_SSR:	include		"mappings/sprite/SSResults.asm"
+		even
+
+; $97 Special stage result emeralds
+Map_SSRE:	binclude	"mappings/sprite/SSR Emeralds.bin"
+		even
+
+; $98 Game Over
+Map_Over:	include		"mappings/sprite/Game_Over.asm"
+		even
+
+; $A0 Junction
+Map_SMZ_Jun: binclude "mappings/sprite/SMZ Jun.bin"
+		even
+DPLC_SMZ_Junction: include "mappings/spriteDPLC/SMZ Junction.asm"
+		even
+
+; $A1 Running disc
+Map_SMZ_Disc: binclude "mappings/sprite/SMZ Disc.bin"
+		even
+
+; $A3 Spinning platforms
+Map_SMZ_Trap: binclude "mappings/sprite/SMZ Trap.bin"
+		even
+Map_SMZ_Spin: binclude "mappings/sprite/SMZ Spin.bin"
+		even
+
+; $A4 Saws
+Map_SMZ_Saw:		binclude "mappings/sprite/SMZ Saw.bin"
+		even
+Map_MMZ_Saw:		binclude "mappings/sprite/MMZ Saw.bin"
+		even
+Map_MMZ_SawHandle:	binclude "mappings/sprite/MMZ Saw Handle.bin"
+		even
+
+; $A5 Stompers
+Map_SMZ_Stomp: binclude "mappings/sprite/SMZ Stomp.bin"
+		even
+Map_MMZ_Crusher:	binclude "mappings/sprite/MMZ Crusher.bin"
+		even
+
+; $A6 Vanishing platforms
+Map_SMZ_VanP:	binclude "mappings/sprite/SMZ VanP.bin"
+		even
+Map_MMZ_Vanish:	binclude "mappings/sprite/MMZ Vanish.bin"
+		even
+
+; $A7 Flamethrower
+Map_SMZ_Flame: binclude "mappings/sprite/SMZ Flame.bin"
+		even
+
+; $A8 Electrocuter
+Map_SMZ_Elec: binclude "mappings/sprite/SMZ Elec.bin"
+		even
+
+; $A9 Spin conveyor
+Map_MMZ_Spin:	binclude "mappings/sprite/MMZ Spin.bin"
+		even
+
+; $AA Girder
+Map_SMZ_Gird: binclude "mappings/sprite/SMZ Gird.bin"
+		even
+
+; $AC Invisible barrier debug marker
+Map_SMZ_Invis: binclude "mappings/sprite/SMZ Invis.bin"
+		even
+
+; $AD Moving block
+Map_SMZ_MBlock: binclude "mappings/sprite/SMZ MBlock.bin"
+		even
+Map_IndustrialMovingBlock: binclude "mappings/sprite/Moving Block (Industrial).bin"
+		even
+
+; $AE Bomb and Bigbom
+Map_SMZ_Bomb:	binclude	"mappings/sprite/SMZ Bomb.bin"
+		even
+Map_Bigbom:	binclude	"mappings/sprite/MMZ BigBom 1.bin"
+		even
+Map_BigbomFuse:	binclude	"mappings/sprite/MMZ BigBom 2.bin"
+		even
+Map_BigbomDebris:
+		binclude	"mappings/sprite/MMZ BigBom 3.bin"
+		even
+
+; $AF Platform buttons
+Map_PlatformButton:	binclude	"mappings/sprite/Platform button.bin"
+		even
+
+; $B2 Mosqui
+Map_PP_Mosqui1:	binclude	"mappings/sprite/PP Mosqui Normal.bin"
+		even
+Map_PP_Mosqui2:	binclude	"mappings/sprite/PP Mosqui Damaged.bin"
+		even
+
+; $B3 Pata-Bata
+Map_PP_PataBata1:
+		binclude	"mappings/sprite/PP Pata-Bata Normal.bin"
+		even
+Map_PP_PataBata2:
+		binclude	"mappings/sprite/PP Pata-Bata Damaged.bin"
+		even
+
+; $B4 Taga-Taga
+Map_PP_TagaTaga1:
+		binclude	"mappings/sprite/PP Taga-Taga Normal.bin"
+		even
+Map_PP_TagaTaga2:
+		binclude	"mappings/sprite/PP Taga-Taga Damaged.bin"
+		even
+
+; $B5-$B6 Tamabboh and missile
+Map_PP_Tamabboh1:
+		binclude	"mappings/sprite/PP Tamabboh Normal.bin"
+		even
+Map_PP_Tamabboh2:
+		binclude	"mappings/sprite/PP Tamabboh Damaged.bin"
+		even
+Map_PP_TamabbohMissile:
+		binclude	"mappings/sprite/PP Tamabboh Missile.bin"
+		even
+
+; $B7 Metallic Madness propeller
+Map_MM_PropellerBase:
+		binclude	"mappings/sprite/MM Propeller base.bin"
+		even
+Map_MM_PropellerBlade:
+		binclude	"mappings/sprite/MM Propeller blade.bin"
+		even
+
+; $B8 Mecha-Bu
+Map_MMZ_MechaBu:binclude	"mappings/sprite/MMZ MechaBu.bin"
+		even
+Map_MMZ_MechaBuSaw:
+		binclude	"mappings/sprite/MMZ MechaBu Saw.bin"
+		even
+
+; $B9 Time generator
+Map_TimeGenerator:
+		binclude "mappings/sprite/MMZ Generator.bin"
+		even
+
+; $BA Dango
+Map_MMZ_Dango:	binclude "mappings/sprite/MMZ Dango 1.bin"
+		even
+Map_MMZ_DangoSlow:	binclude "mappings/sprite/MMZ Dango 2.bin"
+		even
+
+; $BB Twin Walker
+Map_MMZ_TwinWalker:	binclude "mappings/sprite/MMZ TwinWalker.bin"
+		even
+DPLC_MMZ_TwinWalker:	binclude "mappings/spriteDPLC/MMZ TwinWalker.bin"
+		even
+
+; $BC Metallic Madness See-Saw
+Map_MMZ_Seesaw:
+		binclude "mappings/sprite/MMZ Seesaw.bin"
+		even
+
+; $BD Spike crusher
+Map_MMZ_SpikeCrusher:
+		binclude "mappings/sprite/MMZ SpikeCrusher.bin"
+		even
+
+; $BE Poh Bee
+Map_MMZ_PohBee:	binclude	"mappings/sprite/MMZ PohBee.bin"
+		even
+Map_MMZ_PohBeeSlow:
+		binclude	"mappings/sprite/MMZ PohBee Alternate.bin"
+		even
+
+; $BF Size laser
+Map_MMZ_Laser1:	binclude	"mappings/sprite/MMZ Laser 1.bin"
+		even
+Map_MMZ_Laser2:	binclude	"mappings/sprite/MMZ Laser 2.bin"
+		even
+
+; $C0-$C1 Fireballs and spawner
+		include "mappings/sprite/Fireballs.asm"
+		even
+Map_FireballMaker:	binclude "mappings/sprite/Fireball maker.bin"
+			even
+
+; $D9 Hanging surface and player
+		include "mappings/sprite/Sonic hanging.asm"
+
+Map_HangingSurface:
+		binclude "mappings/sprite/Hanging surface.bin"
+		include "mappings/spriteDPLC/Sonic hanging.asm"
+		even
+
+; $DA Pull chain
+Map_PullChain:
+		binclude "mappings/sprite/Pull chain.bin"
+		even
+
+; $FC Explosion
+Map_Explosion:	binclude	"mappings/sprite/Explosion.bin"
+		even
+
+; $FD Fiery explosion
+Map_FExplosion:	binclude	"mappings/sprite/Fiery Explosion.bin"
+		even
+
+; $FE Ground explosion
+Map_GExplosion:	binclude	"mappings/sprite/Ground Explosion.bin"
+		even
+
+; $FF Points
+Map_Points:	include		"mappings/sprite/Points.asm"
+		even
+DPLC_Points:	include		"mappings/spriteDPLC/Points.asm"
+		even
+
+; ConvSym appends debugger symbols immediately after this last data block.
 EndOfRom:
 	if (EndOfRom>$400000)
 		fatal "Mode 1 cartridge overlaps the Mega-CD mapping above $400000"

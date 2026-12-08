@@ -127,6 +127,6 @@ Conv_WallDistance:
 		move.w	#$400,d6
 .probe:
 		lea	(Primary_Angle).w,a4
-		jsr	(FindWall).l
+		bsr.w	FindWall
 		movea.l	(sp)+,a1
 		rts

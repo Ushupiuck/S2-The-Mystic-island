@@ -242,8 +242,3 @@ Ani_SpindashDust:
 .skid:
 		dc.b 3,8,9,10,11,afRoutine
 		even
-
-Map_SpindashDust:
-		include "mappings/sprite/Spindash Dust.asm"
-DPLC_SpindashDust:
-		include "mappings/spriteDPLC/Spindash Dust.asm"

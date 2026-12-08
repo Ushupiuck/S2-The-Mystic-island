@@ -51,7 +51,7 @@ WheelCarrier:
 		jsr	(ObjectMoveAndFall).l
 		bsr.w	.wall
 		bmi.s	.reverse
-		jsr	(ObjHitFloor).l
+		bsr.w	ObjHitFloor
 		bpl.s	.mount
 		add.w	d1,obY(a0)
 		clr.w	obVelY(a0)
@@ -70,7 +70,7 @@ WheelCarrier:
 .probe_roll:
 		bsr.w	.wall
 		bmi.s	.reverse
-		jsr	(ObjHitFloor).l
+		bsr.w	ObjHitFloor
 		moveq	#12,d0
 		add.w	d1,d0
 		cmpi.w	#24,d0
@@ -187,11 +187,11 @@ WheelCarrier:
 		moveq	#8,d3
 		tst.w	obVelX(a0)
 		bmi.s	.leftwall
-		jsr	(ObjHitWallRight).l
+		bsr.w	ObjHitWallRight
 		bra.s	.walltested
 .leftwall:
 		not.w	d3
-		jsr	(ObjHitWallLeft).l
+		bsr.w	ObjHitWallLeft
 .walltested:
 		addq.w	#8,obY(a0)
 		tst.w	d1

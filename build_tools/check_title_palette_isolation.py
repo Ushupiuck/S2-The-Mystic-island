@@ -86,7 +86,7 @@ water_slots = {2,12,13,14,15}
 assert water_slots <= reserved
 assert not water_slots & {3,4,5,6,11}
 assert all(pal[48+i] == 0 for i in reserved-water_slots)
-rim = read('objects/Title Emblem.asm').decode()
+rim = read('mappings/sprite/Title Emblem.asm').decode()
 for word in ('$A0F6','$A0FA','$A0FD','$A100'):
     assert rim.count(word) == 2
 assert rim.count('$A104') == 1

@@ -87,7 +87,7 @@ SMZ_Junction:
 		lea	smz_jun_loaded(a0),a3
 		move.w	#ArtTile_SMZ_Junction_Gap*tile_size,d4
 		move.l	#Art_SMZ_Junction_Gap,d6
-		jmp	(Load_DynamicPLC).l
+		bra.w	Load_DynamicPLC
 .actor:
 		tst.b	(a3)
 		bne.s	.captured
@@ -173,11 +173,7 @@ SMZ_Junction:
 		dc.b	-$20,0,-$1E,$E,-$18,$18,-$E,$1E,0,$20,$E,$1E,$18,$18,$1E,$E
 		dc.b	$20,0,$1E,-$E,$18,-$18,$E,-$1E,0,-$20,-$E,-$1E,-$18,-$18,-$1E,-$E
 		even
-Map_SMZ_Jun: binclude "mappings/sprite/SMZ Jun.bin"
-		even
 ; Junction placements have non-overlapping loading windows. Only the changing
 ; edge streams; the centre/ring remain resident and actor timing stays above.
-DPLC_SMZ_Junction: include "mappings/spriteDPLC/SMZ Junction.asm"
-		even
 Art_SMZ_Junction_Gap: binclude "art/uncompressed/SMZ Junction Gap.unc"
 		even

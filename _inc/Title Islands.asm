@@ -16,7 +16,7 @@ TitleIslands_Append:
 		lsl.w	#3,d1
 		adda.w	d1,a2
 		move.w	(Camera_RAM).w,d0
-		lea	TitleIsland_Pieces(pc),a1
+		lea	(TitleIsland_Pieces).l,a1
 		moveq	#TitleIsland_PieceCount-1,d4
 .loop:
 		move.w	(a1),d1
@@ -51,4 +51,3 @@ TitleIslands_Append:
 		move.b	d3,(v_spritecount).w
 .return:
 		rts
-		include "mappings/sprite/Title Islands.asm"

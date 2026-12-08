@@ -283,7 +283,7 @@ See_Spring:
 		move.b	#$10,obAnim(a2)
 		move.b	#2,obRoutine(a2)
 		move.w	#SndID_Spring,d0
-		jmp	(PlaySound_Special).l
+		jmp	(PlaySound_Special).w
 
 loc_14FA8:
 		lea	(v_player2).w,a2
@@ -299,7 +299,7 @@ loc_14FA8:
 		move.b	#$10,obAnim(a2)
 		move.b	#2,obRoutine(a2)
 		move.w	#SndID_Spring,d0
-		jmp	(PlaySound_Special).l
+		jmp	(PlaySound_Special).w
 
 loc_14FB6:
 		; obVelX & obVelY are adjacent in ObjectRAM, so they can be cleared in one go

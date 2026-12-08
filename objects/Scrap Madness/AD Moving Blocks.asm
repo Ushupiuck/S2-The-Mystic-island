@@ -136,7 +136,7 @@ SMZ_MBlock_NextWhenStoodOn:
 SMZ_MBlock_Right_StopOnWall:
 		moveq	#0,d3					; clear d3
 		move.b	obActWid(a0),d3				; use platform half-width as pixels to look ahead
-		jsr (ObjHitWallRight).l				; get distance to platform right edge and nearest wall
+		bsr.w ObjHitWallRight				; get distance to platform right edge and nearest wall
 		bmi.s	.stopPlatform				; if yes, branch
 		addq.w	#1,obX(a0)				; move platform to the right at 1px/frame
 		move.w	obX(a0),SMZ_mblock_origX(a0)		; update initial X-position as platform moves
@@ -152,7 +152,7 @@ SMZ_MBlock_Right_StopOnWall:
 SMZ_MBlock_Right_FallOnWall:
 		moveq	#0,d3					; clear d3
 		move.b	obActWid(a0),d3				; use platform half-width as pixels to look ahead
-		jsr (ObjHitWallRight).l				; get distance to platform right edge and nearest wall
+		bsr.w ObjHitWallRight				; get distance to platform right edge and nearest wall
 		bmi.s	.fallDown				; if yes, branch
 		addq.w	#1,obX(a0)				; move platform to the right at 1px/frame
 		move.w	obX(a0),SMZ_mblock_origX(a0)		; update initial X-position as platform moves
@@ -169,7 +169,7 @@ SMZ_MBlock_FallingDown:
 		jsr (SpeedToPos).l				; update platform position as it falls down
 		addi.w	#$18,obVelY(a0)				; make the platform fall faster
 
-		jsr (ObjHitFloor).l				; get distance to floor
+		bsr.w ObjHitFloor				; get distance to floor
 		bpl.w	.return					; if not, branch
 		add.w	d1,obY(a0)				; align platform to floor
 		clr.w	obVelY(a0)				; stop platform falling
@@ -259,9 +259,3 @@ SMZ_MBlock_SlideFast:
 ; End of function SMZ_MBlock_Move
 
 ; ===========================================================================
-
-Map_SMZ_MBlock: binclude "mappings/sprite/SMZ MBlock.bin"
-		even
-Map_IndustrialMovingBlock: binclude "mappings/sprite/Moving Block (Industrial).bin"
-		even
-

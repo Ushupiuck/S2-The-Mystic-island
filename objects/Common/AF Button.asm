@@ -50,7 +50,7 @@ SMZ_Button_Behavior:
 		bset	#0,(a1,d0.w)
 
 		move.w	#SndID_Blip,d0
-		jsr	(PlaySound_Special).l
+		jsr	(PlaySound_Special).w
 
 .on_display:
 		tst.w	Mount_parent(a0)
@@ -79,5 +79,3 @@ SMZ_Button_Behavior:
 .ordinary:
 		jmp	(RememberState).l
 ; ===========================================================================
-
-Map_PlatformButton:	binclude	"mappings/sprite/Platform button.bin"

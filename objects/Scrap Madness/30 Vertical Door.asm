@@ -234,12 +234,6 @@ Ani_MMZDoor:
 		dc.b 2,0,1,$FF
 		even
 
-Map_MMZ_Door1:	binclude "mappings/sprite/MMZ Door 1.bin"
-		even
-Map_MMZ_Door2:	binclude "mappings/sprite/MMZ Door 2.bin"
-		even
-Map_MMZ_Door3:	binclude "mappings/sprite/MMZ Door 3.bin"
-		even
 
 ; A single pipe cover owns both static lips and the two retracting plates.
 ; Either player can open it from underneath. A pressed button opens it from
@@ -347,6 +341,3 @@ TubeCover_Top:
 		jmp	(PlatformObject_SingleCharacter).l
 .return:
 		rts
-
-Map_MMZ_TubeDoor:	binclude "mappings/sprite/MMZ TubeDoor.bin"
-		even

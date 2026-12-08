@@ -142,7 +142,7 @@ PP_Mosqui_Dive:
 	tst.b	obRender(a0)
 	bpl.s	.End
 	move.w	#SndID_Smash,d0
-	jsr	(PlaySound_Special).l
+	jsr	(PlaySound_Special).w
 
 .End:
 	rts

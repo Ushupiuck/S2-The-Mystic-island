@@ -2136,19 +2136,3 @@ BlueSpheres_Pal14:
 BlueSpheres_Pal15:
 		binclude "palette/Blue Spheres/Super 8.bin"
 		even
-		include "mappings/sprite/Blue Spheres/Icons.asm"
-		include "mappings/sprite/Blue Spheres/Get Blue Spheres.asm"
-		include "mappings/sprite/Blue Spheres/Sphere.asm"
-		even
-		include "mappings/sprite/Blue Spheres/Ring.asm"
-		even
-		include "mappings/sprite/Blue Spheres/Chaos Emerald.asm"
-		even
-		include "mappings/sprite/Blue Spheres/Super Emerald.asm"
-		even
-		include "mappings/sprite/Blue Spheres/Sonic.asm"
-		even
-		include "mappings/sprite/Blue Spheres/Tails.asm"
-		even
-		include "mappings/sprite/Blue Spheres/Tails tails.asm"
-		even

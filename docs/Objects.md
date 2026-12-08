@@ -8,17 +8,18 @@ is adapted from S3&K `Load_Sprites`, using skdisasm
 `73de97c6b55055bcb8089c1d55d006b02136f163`. `ObjectsManager` and `Load_Sprites`
 name the same entry. Execution continues after the primary character dies.
 
-Object implementations live under `objects/`; `md-main.asm` retains the pointer
-index and shared execution, allocation, lifetime, collision and ring-manager
-services. The former inline `$49` waterfall, `$4C` BBat, `$4E` Gator, `$50/$51`
-Aquis/Skyhorse and `$90` credits implementations have their own files, including
-their local animation/mapping tables. Shared pilot/exhaust logic and hull/item
-mappings live in `objects/Common/Boss Children.asm`; ledge/floor breakup and its
-delay/slope tables live in `objects/Common/Collapsing Fragments.asm`. Diagonal
-spring slope data belongs to `objects/Common/14 Springs.asm`. Includes retain the
-original assembly order and labels. Binary mapping/art declarations remain in
-the central asset sections where applicable; SonLVL's ASM mapping references
-point to the physical source files containing those labels.
+Object implementations live under `objects/` alongside their sprite animation
+scripts for PC-relative lookup. `md-main.asm` groups code near the shared
+rendering, movement, collision and allocation routines it calls. Keep sprite
+mappings and DPLCs together at the end of `md-main.asm` in `Obj_Index` order,
+including mappings for objects whose code lives in an include. Blue Spheres
+uses private scene slots, so its mappings precede the numbered objects. SonLVL reads
+the physical mapping source under `mappings/sprite/`.
+
+Shared pilot and exhaust logic lives in `objects/Common/Boss Children.asm`.
+Ledge and floor breakup and its delay and slope tables live in
+`objects/Common/Collapsing Fragments.asm`. Diagonal spring slope data belongs to
+`objects/Common/14 Springs.asm`.
 
 ## Core object IDs
 

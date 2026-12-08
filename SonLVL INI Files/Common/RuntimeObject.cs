@@ -99,7 +99,7 @@ namespace MysticIsland.ObjectDefinitions
 					byte[] hullArt = ObjectHelper.OpenArtFile("../art/moduled kosinski/Old Eggpod.kospm", CompressionType.KosinskiPlusM);
 					string bodyMap = Setting("bodymap", "");
 					byte[] hullMap = bodyMap.Length == 0
-						? LevelData.ASMToBin("../objects/Common/Boss Children.asm", "Map_Eggman", EngineVersion.S3K)
+						? LevelData.ASMToBin("../mappings/sprite/GHZ Boss Hull.asm", "Map_Eggman", EngineVersion.S3K)
 						: LevelData.ASMToBin(bodyMap, EngineVersion.S3K);
 					alternate = Render(hullArt, hullMap, 0, null, EngineVersion.S2, 1);
 					break;
@@ -295,7 +295,7 @@ namespace MysticIsland.ObjectDefinitions
 					break;
 				case "MMZCrusher":
 					routes = ReadByteTable("../objects/Scrap Madness/A5 Stomper.asm", "MMZ_Crusher_Height32", "MMZ_Crusher_Height48");
-					groups = ReadByteTable("../objects/Scrap Madness/A5 Stomper.asm", "MMZ_Crusher_Height48", "Map_MMZ_Crusher");
+					groups = ReadByteTable("../objects/Scrap Madness/A5 Stomper.asm", "MMZ_Crusher_Height48", "MMZ_Crusher_Height48_End");
 					Bits("Body", 0, 3, "Tall crushers pause at both extremes and launch standing riders while rising.", "Small", "Tall launcher", "Small (alternate)");
 					Bits("Speed / pause", 2, 3, "Small: four increasing phase rates. Tall: slow/fast, with the high setting bit selecting 90 instead of 60 pause updates.", "Slow / short pause", "Medium / short pause", "Fast / long pause", "Fastest / long pause");
 					Bits("Initial phase", 4, 3, "Quarter-cycle phase; both body types are positioned from the placement origin.", "Center, moving down", "Bottom", "Center, moving up", "Top");
@@ -312,7 +312,7 @@ namespace MysticIsland.ObjectDefinitions
 						"Full sequence", "Wave 2: narrow left panel", "Wave 3: narrow right panel", "Wave 4: narrow left panel", "Wave 5: wide end panels");
 					break;
 				case "MMZSpin":
-					groups = ReadByteTable("../objects/Scrap Madness/A9 Spin Conveyor.asm", "MMZ_SpinC_Path", "Map_MMZ_Spin");
+					groups = ReadByteTable("../objects/Scrap Madness/A9 Spin Conveyor.asm", "MMZ_SpinC_Path", "MMZ_SpinC_Path_End");
 					Bits("Movement", 0, 1, "The moving form creates five independently phased platforms on a rounded relative path.", "Fixed flipper", "Five-platform conveyor");
 					Bits("Fixed group", 1, 1, "Fixed form only; the second platform is 32 pixels to the right.", "Single", "Pair");
 					break;

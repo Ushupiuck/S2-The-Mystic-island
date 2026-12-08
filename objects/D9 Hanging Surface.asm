@@ -710,9 +710,3 @@ Hanging_ReleaseAll:
 		beq.w	Hanging_Drop
 .return:
 		rts
-
-		include "mappings/sprite/Sonic hanging.asm"
-
-Map_HangingSurface:
-		binclude "mappings/sprite/Hanging surface.bin"
-		include "mappings/spriteDPLC/Sonic hanging.asm"

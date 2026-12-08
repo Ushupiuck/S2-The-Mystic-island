@@ -22,7 +22,7 @@ SMZ_SpinConvey:
 		beq.s	.prepare
 		moveq	#7,d6
 .prepare:
-		jsr	(PlatformGroup_Preflight).l
+		bsr.w	PlatformGroup_Preflight
 		bne.w	.return
 		lea	SMZ_SpinC_Placements(pc),a2
 		lea	SMZ_SpinC_InitialMotion(pc),a4
@@ -81,13 +81,13 @@ SMZ_SpinConvey:
 .art:
 		move.l	a4,-(sp)		; preserve the initial-motion cursor
 		lea	SMZ_SpinC_Move(pc),a4
-		jsr	(PlatformGroup_InitMember).l
+		bsr.w	PlatformGroup_InitMember
 		movea.l	(sp)+,a4
 		dbf	d6,.allocate
 .return:
 		rts
 .allocate:
-		jsr	(PlatformGroup_Allocate).l
+		bsr.w	PlatformGroup_Allocate
 		bra.w	.make_platform
 
 Spin_RectangleProfile:
@@ -221,7 +221,7 @@ MMZ_SpinC_Init:
 		moveq	#4,d6
 .make:
 		lea	Spin_TimedProfile(pc),a5
-		jsr	(PlatformGroup_Create).l
+		bsr.w	PlatformGroup_Create
 		bne.s	.return
 		move.w	obSubtype(a0),d0
 		btst	#0,d0
@@ -239,7 +239,7 @@ MMZ_SpinC_Init:
 		dbf	d5,.next
 		movea.l	a5,a0
 .draw:
-		jmp	(PlatformGroup_Draw).l
+		bra.w	PlatformGroup_Draw
 .next:
 		movea.w	(a3)+,a0
 		bra.s	.position
@@ -374,5 +374,4 @@ MMZ_SpinC_Path:
 		dc.b $F1,$DE,$F2,$DE,$F3,$DF,$F4,$DF,$F5,$E0,$F6,$E0,$F7,$E1,$F8,$E1
 		dc.b $F9,$E2,$FA,$E2,$FB,$E3,$FC,$E3,$FD,$E4,$FE,$E4,$FF,$E5
 		even
-Map_MMZ_Spin:	binclude "mappings/sprite/MMZ Spin.bin"
-		even
+MMZ_SpinC_Path_End:

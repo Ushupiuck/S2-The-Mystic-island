@@ -1509,26 +1509,6 @@ S1SS_ProjectRing:
 		move.w	d5,obY(a0)
 		rts
 
-; Use the same 16x16 ring and flipped four-tile pickup sparkle as the
-; rotating grid, but in the ordinary six-byte-piece object mapping format.
-Map_S1SSMagneticRing:
-		dc.w .ring-Map_S1SSMagneticRing,.spark1-Map_S1SSMagneticRing,.spark2-Map_S1SSMagneticRing,.spark3-Map_S1SSMagneticRing,.spark4-Map_S1SSMagneticRing
-.ring:		dc.w 1
-		dc.b -8,5
-		dc.w 0,-8
-.spark1:	dc.w 1
-		dc.b -8,5
-		dc.w ArtTile_SS_Sparkles-ArtTile_SS_Rings,-8
-.spark2:	dc.w 1
-		dc.b -8,5
-		dc.w $1800+(ArtTile_SS_Sparkles-ArtTile_SS_Rings),-8
-.spark3:	dc.w 1
-		dc.b -8,5
-		dc.w $0800+(ArtTile_SS_Sparkles-ArtTile_SS_Rings),-8
-.spark4:	dc.w 1
-		dc.b -8,5
-		dc.w $1000+(ArtTile_SS_Sparkles-ArtTile_SS_Rings),-8
-
 ; Sonic and Tails's separate tails still need stage-specific color indices.
 ; Tails's rolling body uses the normal DPLC/art with palette line 2.
 SpecialStagePlayer_Animate:

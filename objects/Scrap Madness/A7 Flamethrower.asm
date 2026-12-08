@@ -58,7 +58,7 @@ SMZ_Flame_Action:	; Routine 2
 
 		move.w	SMZ_flame_firetime(a0),SMZ_flame_timer(a0)	; flamethrower is expanding again, begin flaming time
 		move.w	#SndID_FireBurn,d0			; set flamethrower sound
-		jsr	(PlaySound_Special).l				; play it
+		jsr	(PlaySound_Special).w				; play it
 
 SMZ_Flame_Animate:
 		lea	(SMZ_Ani_Flame).l,a1			; load animation scripts
@@ -108,5 +108,3 @@ SMZ_Ani_Flame_valve2:	dc.b 0
 		dc.b $B
 		dc.b afBack, 1
 		even
-
-Map_SMZ_Flame: binclude "mappings/sprite/SMZ Flame.bin"

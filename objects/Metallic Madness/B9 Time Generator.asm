@@ -139,7 +139,3 @@ Ani_TimeGenerator:
 		dc.w .on-Ani_TimeGenerator
 .on:		dc.b 3,3,4,5,6,$FF
 		even
-
-Map_TimeGenerator:
-		binclude "mappings/sprite/MMZ Generator.bin"
-		even

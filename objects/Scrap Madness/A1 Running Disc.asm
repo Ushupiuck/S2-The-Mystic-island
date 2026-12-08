@@ -232,7 +232,7 @@ SMZ_Disc_MoveSpot:
 		move.w	SMZ_disc_spot_speed(a0),d0
 		add.w	d0,obAngle(a0)
 		move.b	obAngle(a0),d0
-		jsr	(CalcSine).l
+		jsr	(CalcSine).w
 		moveq	#0,d4
 		move.b	SMZ_disc_spot_radius_y(a0),d4
 		moveq	#0,d5
@@ -246,5 +246,3 @@ SMZ_Disc_MoveSpot:
 		move.w	d4,obY(a0)
 		move.w	d5,obX(a0)
 		rts
-
-Map_SMZ_Disc: binclude "mappings/sprite/SMZ Disc.bin"

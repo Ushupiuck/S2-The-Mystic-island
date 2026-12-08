@@ -119,7 +119,7 @@ MMZ_TwinWalker_Arc:
 		addi.w	#twin_stride,twin_angle(a0)
 		moveq	#0,d0
 		move.b	twin_angle(a0),d0
-		jsr	(CalcSine).l
+		jsr	(CalcSine).w
 		asl.w	#6,d0
 		asl.w	#6,d1
 		ext.l	d0
@@ -217,15 +217,13 @@ MMZ_TwinWalker_LoadArt:
 		tst.b	(TwinWalker_ArtFrame).w
 		beq.s	.return
 		moveq	#0,d0
-		lea	DPLC_MMZ_TwinWalker(pc),a2
+		lea	(DPLC_MMZ_TwinWalker).l,a2
 		lea	(TwinWalker_ArtFrame).w,a3
 		move.w	#ArtTile_MMZ2_TwinWalker*tile_size,d4
 		move.l	#Art_TwinWalker,d6
 		jmp	(Load_DynamicPLC).l
 .return:	rts
 
-DPLC_MMZ_TwinWalker:	binclude "mappings/spriteDPLC/MMZ TwinWalker.bin"
-		even
 
 ; The allocator records reciprocal links. Never act on a recycled part.
 MMZ_TwinWalker_OwnsPart:
@@ -267,6 +265,3 @@ MMZ_TwinWalker_Unload:
 .root:
 		jsr	(ReleaseObjectRiders).l
 		jmp	(UnloadObject).l
-
-Map_MMZ_TwinWalker:	binclude "mappings/sprite/MMZ TwinWalker.bin"
-		even

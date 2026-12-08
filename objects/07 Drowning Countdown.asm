@@ -354,7 +354,7 @@ MouthBubbles_LoadArt:
 		cmpi.w	#$13,d0
 		bhs.s	.return
 		subq.w	#8,d0
-		lea	DPLC_AirCountdown(pc),a2
+		lea	(DPLC_AirCountdown).l,a2
 		move.w	#ArtTile_Sonic_Dust*tile_size,d4
 		cmpi.w	#v_player2,obParent(a0)
 		bne.s	.load
@@ -366,18 +366,6 @@ MouthBubbles_LoadArt:
 .return:
 		andi.b	#$FE,ccr
 		rts
-
-DPLC_AirCountdown:
-		dc.w .empty-DPLC_AirCountdown
-		dc.w .runs+0*4-DPLC_AirCountdown,.runs+1*4-DPLC_AirCountdown
-		dc.w .runs+2*4-DPLC_AirCountdown,.runs+3*4-DPLC_AirCountdown
-		dc.w .runs+4*4-DPLC_AirCountdown,.runs+5*4-DPLC_AirCountdown
-		dc.w .runs+6*4-DPLC_AirCountdown,.runs+7*4-DPLC_AirCountdown
-		dc.w .runs+8*4-DPLC_AirCountdown,.runs+9*4-DPLC_AirCountdown
-.empty:	dc.w 0
-.runs:
-		dc.w 1,$5000+0*6,1,$5000+1*6,1,$5000+2*6,1,$5000+3*6,1,$5000+4*6
-		dc.w 1,$5000+5*6,1,$5000+6*6,1,$5000+7*6,1,$5000+8*6,1,$5000+9*6
 
 Ani_Obj0A:
 		include "animations/Drowning countdown.asm"

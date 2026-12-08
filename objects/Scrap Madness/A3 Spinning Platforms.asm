@@ -73,7 +73,7 @@ SMZ_Spin_Trapdoor:	; Routine 2
 		tst.b	obRender(a0)				; was trapdoor on screen as it toggled?
 		bpl.s	.animate				; if not, branch
 		move.w	#SndID_Trapdoor,d0				; set flapping door sound
-		jsr	(PlaySound_Special).l				; play it
+		jsr	(PlaySound_Special).w				; play it
 
 	.animate:
 		move.b	obFrame(a0),SMZ_trap_prevframe(a0)
@@ -104,7 +104,7 @@ SMZ_Spin_Trapdoor:	; Routine 2
 		; resolves a shallow edge overlap as a wall. Keep underside solidity.
 		movem.l	d1-d4,-(sp)
 		move.w	d2,d3				; initial top; the ride offset includes the extra pixel
-		jsr	(PlatformObject).l
+		bsr.w	PlatformObject
 		movem.l	(sp)+,d1-d4
 		jsr (SolidObject).l				; make trapdoor solid
 
@@ -112,7 +112,7 @@ SMZ_Spin_Trapdoor:	; Routine 2
 ; ---------------------------------------------------------------------------
 
 .notSolid:
-		jsr	(ReleaseObjectRiders).l
+		bsr.w	ReleaseObjectRiders
 		jmp	(RememberState).l
 
 ; Only the first closed frame gets this extra overlap resolution. Ordinary
@@ -144,7 +144,7 @@ SMZ_Trapdoor_CloseActor:
 		bhs.s	.return
 		sub.w	d2,obY(a1)
 		subq.w	#1,obY(a1)
-		jmp	(RideObject_SetRide).l
+		bra.w	RideObject_SetRide
 .return:
 		rts
 
@@ -180,7 +180,7 @@ SMZ_Spin_Spinner:	; Routine 4
 ; ---------------------------------------------------------------------------
 
 .notSolid:
-		jsr	(ReleaseObjectRiders).l
+		bsr.w	ReleaseObjectRiders
 		jmp	(RememberState).l
 
 SMZ_Ani_Spin:	dc.w SMZ_Ani_Spin_trapopen-SMZ_Ani_Spin
@@ -217,6 +217,3 @@ SMZ_Ani_Spin_spin2:		dc.b 1
 		dc.b 0
 		dc.b afBack, 1
 		even
-
-Map_SMZ_Trap: binclude "mappings/sprite/SMZ Trap.bin"
-Map_SMZ_Spin: binclude "mappings/sprite/SMZ Spin.bin"

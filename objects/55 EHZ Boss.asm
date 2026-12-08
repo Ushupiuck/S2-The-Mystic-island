@@ -881,26 +881,6 @@ EHZBoss_byte_2FA53:
 	dc.b   1,  6,  7,$FF	; background wheel
 	even
 
-; ----------------------------------------------------------------------------
-; sprite mappings
-; ----------------------------------------------------------------------------
-	include "mappings/sprite/EHZ Boss Ground.asm"
-	; ground vehicle
-	; frame 0 = vehicle itself
-	; frame 1-3 = spike
-	; frame 4-5 = foreground wheel
-	; frame 6-7 = background wheel
-
-; ----------------------------------------------------------------------------
-; sprite mappings
-; ----------------------------------------------------------------------------
-	include "mappings/sprite/EHZ Boss Vehicle.asm"
-	; flying vehicle
-	; frame 0 = bottom
-	; frame 1-2 = top, normal
-	; frame 3-4 = top, laughter
-	; frame 5 = top, when hit
-	; frame 6 = top, when flying off
 ; ===========================================================================
 
 ; Local branch targets avoid indirect jump trampolines in every child update.

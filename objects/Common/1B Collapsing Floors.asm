@@ -71,7 +71,7 @@ Floor_InitColumns:
 		beq.w	Floor_Draw
 		move.w	#$80,obPriority(a0)
 		move.l	#Floor_Static,code(a0)
-		jsr	(Object_PathPriority).l
+		bsr.w	Object_PathPriority
 		bra.w	Floor_Draw
 
 Floor_Wait:
@@ -96,7 +96,7 @@ Floor_Wait:
 .save:
 		move.w	d0,floor_step(a0)
 		move.w	#SndID_Smash,d0
-		jsr	(PlaySound_Special).l
+		jsr	(PlaySound_Special).w
 Floor_Draw:
 		out_of_range.s	.check_spawn,floor_origin(a0)
 .visible:
@@ -121,7 +121,7 @@ Floor_Static:
 		moveq	#16,d2
 		moveq	#17,d3
 		move.w	obX(a0),d4
-		jsr	(SolidObject_OnPath).l
+		bsr.w	SolidObject_OnPath
 		bra.s	Floor_Draw
 
 Floor_TopSupport:
@@ -217,6 +217,3 @@ FloorPiece_Run:
 		tst.b	obRender(a0)
 		jpl	(UnloadObject).l
 		jmp	(DisplaySprite).l
-
-Map_MMZ_Floor:	binclude "mappings/sprite/MMZ Floor.bin"
-		even

@@ -86,7 +86,7 @@ InvisibleHazard_Touch:
 		bne.w	.return
 .bounds:
 		exg	a0,a1
-		jsr	(Player_TouchBounds).l
+		bsr.w	Player_TouchBounds
 		exg	a0,a1
 		moveq	#0,d0
 		move.b	obActWid(a0),d0
@@ -109,7 +109,7 @@ InvisibleHazard_Touch:
 		bhs.s	.return
 		move.l	a0,-(sp)
 		exg	a0,a1			; Touch_Hurt expects actor a0, hazard a1
-		jsr	(Touch_Hurt).l		; ordinary invincibility/flashing and ring/shield handling
+		bsr.w	Touch_Hurt		; ordinary invincibility/flashing and ring/shield handling
 		movea.l	(sp)+,a0
 .return:	rts
 
@@ -132,5 +132,3 @@ InvisibleBlock_Setup:
 		lsl.w	#3,d1				; multiply by 8 ($10px per setting, obHeight is halved)
 		move.b	d1,obHeight(a0)			; set object height
 		rts
-
-Map_SMZ_Invis: binclude "mappings/sprite/SMZ Invis.bin"

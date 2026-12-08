@@ -3,19 +3,19 @@
 
 MMZ_Seesaw:
 		moveq	#2,d6
-		jsr	(PlatformGroup_Preflight).l
+		bsr.w	PlatformGroup_Preflight
 		bne.s	.return
 		lea	MMZ_Seesaw_Base(pc),a4
 		lea	.profiles(pc),a5
 		movea.l	a0,a1
-		jsr	(PlatformGroup_InitMember).l
+		bsr.w	PlatformGroup_InitMember
 		move.b	#1,platgroup_dwell(a0)
-		jsr	(PlatformGroup_Allocate).l
+		bsr.w	PlatformGroup_Allocate
 		lea	MMZ_Seesaw_BallWait(pc),a4
 		lea	12(a5),a5
 		bsr.s	.member
 		move.b	#5,obFrame(a1)
-		jsr	(PlatformGroup_Allocate).l
+		bsr.w	PlatformGroup_Allocate
 		lea	MMZ_Seesaw_Cap(pc),a4
 		lea	12(a5),a5
 		bsr.s	.member
@@ -23,13 +23,13 @@ MMZ_Seesaw:
 		move.w	obY(a0),d0
 		subi.w	#44,d0
 		move.w	d0,obY(a1)
-		jmp	(PlatformGroup_Run).l
+		bra.w	PlatformGroup_Run
 .return:	rts
 
 .member:
 		move.l	obX(a0),obX(a1)
 		move.l	obY(a0),obY(a1)
-		jmp	(PlatformGroup_InitMember).l
+		bra.w	PlatformGroup_InitMember
 
 .profiles:
 		dc.l	Map_MMZ_Seesaw
@@ -145,7 +145,3 @@ MMZ_Seesaw_BallFlight:
 
 MMZ_Seesaw_Idle:
 		rts
-
-Map_MMZ_Seesaw:
-		binclude "mappings/sprite/MMZ Seesaw.bin"
-		even

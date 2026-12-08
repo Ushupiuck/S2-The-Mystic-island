@@ -114,7 +114,7 @@ MMZ_PohBee_Move:
 		add.w	d0,poh_bob_phase(a0)
 		moveq	#0,d0
 		move.b	poh_bob_phase(a0),d0
-		jsr	(CalcSine).l
+		jsr	(CalcSine).w
 		swap	d0
 		clr.w	d0
 		move.w	poh_bob_shift(a0),d1
@@ -164,7 +164,7 @@ MMZ_PohBee_Pendulum:
 .angle:
 		moveq	#0,d0
 		move.b	poh_tip_angle(a4),d0
-		jsr	(CalcSine).l
+		jsr	(CalcSine).w
 		move.w	d1,d2
 		move.w	d0,d3
 		swap	d2

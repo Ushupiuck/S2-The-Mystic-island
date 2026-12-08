@@ -470,7 +470,3 @@ CollisionSwitcher_RevolveUnload:
 .skip:
 		dbf	d5,.next
 		jmp	(UnloadObject).l
-
-Map_MMZ_RevolveDoor:
-		binclude "mappings/sprite/MMZ RevolveDoor.bin"
-		even

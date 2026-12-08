@@ -289,7 +289,6 @@ SMZ_Sto_Stomper_UpAndDown:
 ; .type05:
 SMZ_Sto_AncientLift:
 		rts
-Map_SMZ_Stomp: binclude "mappings/sprite/SMZ Stomp.bin"
 
 ; ---------------------------------------------------------------------------
 ; Sinusoidal motion for the stomper and its launch-capable body. Height tables
@@ -449,5 +448,4 @@ MMZ_Crusher_Height48:
 		dc.b -34,-33,-33,-32,-31,-30,-29,-28,-27,-26,-25,-24,-23,-22,-21,-20
 		dc.b -19,-18,-17,-15,-14,-13,-12,-11,-10,-9,-7,-6,-5,-4,-3,-2
 		even
-Map_MMZ_Crusher:	binclude "mappings/sprite/MMZ Crusher.bin"
-		even
+MMZ_Crusher_Height48_End:

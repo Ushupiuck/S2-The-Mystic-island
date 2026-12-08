@@ -10,7 +10,7 @@ spikecrusher_next = objoff_49
 
 MMZ_SpikeCrusher:
 		moveq	#4,d6
-		jsr	(PlatformGroup_Preflight).l
+		bsr.w	PlatformGroup_Preflight
 		bne.w	.return
 		moveq	#0,d0
 		move.b	obSubtype+1(a0),d0
@@ -30,22 +30,22 @@ MMZ_SpikeCrusher:
 		lea	.groups(pc,d1.w),a2
 		movea.l	a0,a1
 		bsr.w	.panel
-		jsr	(PlatformGroup_Allocate).l
+		bsr.w	PlatformGroup_Allocate
 		bsr.w	.panel
 		move.l	#MMZ_SpikeCrusher_Center,platgroup_state(a1)
-		jsr	(PlatformGroup_Allocate).l
+		bsr.w	PlatformGroup_Allocate
 		bsr.w	.panel
 		move.l	#MMZ_SpikeCrusher_End,platgroup_state(a1)
 		move.w	a1,d5
-		jsr	(PlatformGroup_Allocate).l
+		bsr.w	PlatformGroup_Allocate
 		movea.l	a0,a2
 		bsr.w	.underside
-		jsr	(PlatformGroup_Allocate).l
+		bsr.w	PlatformGroup_Allocate
 		movea.w	d5,a2
 		bsr.w	.underside
 		move.b	#1,spikecrusher_next(a0)
 		move.w	#300,platgroup_timer(a0)
-		jmp	(PlatformGroup_Run).l
+		bra.w	PlatformGroup_Run
 .return:	rts
 
 .wave_groups:	dc.b	0,12,24,12,0,0
@@ -59,7 +59,7 @@ MMZ_SpikeCrusher:
 .panel:
 		lea	MMZ_SpikeCrusher_Controller(pc),a4
 		lea	.panel_profile(pc),a5
-		jsr	(PlatformGroup_InitMember).l
+		bsr.w	PlatformGroup_InitMember
 		move.b	(a2)+,obFrame(a1)
 		moveq	#0,d0
 		move.b	(a2)+,d0
@@ -148,7 +148,7 @@ MMZ_SpikeCrusher_MovePanel:
 		bmi.s	.return
 		move.w	spikecrusher_depth(a0),d0
 		add.w	d0,obY(a0)
-		jsr	(ObjHitFloor).l
+		bsr.w	ObjHitFloor
 		move.w	spikecrusher_depth(a0),d0
 		sub.w	d0,obY(a0)
 		tst.w	d1
@@ -244,7 +244,3 @@ MMZ_SpikeCrusher_Touch:
 		clr.w	(a1,d1.w)
 .delete:
 		jmp	(DeleteObject).l
-
-Map_MMZ_SpikeCrusher:
-		binclude "mappings/sprite/MMZ SpikeCrusher.bin"
-		even

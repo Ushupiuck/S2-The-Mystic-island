@@ -329,9 +329,6 @@ Monitor_Retired:
 		jeq	(DeleteObject).l
 .return:	rts
 
-Map_MonitorRetired:
-		dc.w	2,0
-
 ; ---------------------------------------------------------------------------
 ; Select the reward once using the icon's type. The state callbacks above
 ; manage its ascent and hold independently of the effect.

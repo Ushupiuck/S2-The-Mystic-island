@@ -370,7 +370,7 @@ MMZ_Dango_Touch:
 .anim:
 		move.b	#4,obAnim(a1)
 		move.w	#SndID_SmallBumpers,d0
-		jmp	(PlaySound).l
+		jmp	(PlaySound).w
 
 ; ---------------------------------------------------------------------------
 ; Animation scripts for the normal and slow variants. Moving and redirected
@@ -397,9 +397,3 @@ Ani_MMZ_DangoSlow:
 .bounce:	dc.b 9,2,3,afEnd
 .uncurl:	dc.b 9,5,4,4,afRoutine
 		even
-
-Map_MMZ_Dango:	binclude "mappings/sprite/MMZ Dango 1.bin"
-		even
-Map_MMZ_DangoSlow:	binclude "mappings/sprite/MMZ Dango 2.bin"
-		even
-

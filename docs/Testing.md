@@ -83,7 +83,9 @@ the legacy handler. The bundled MD Debugger 2.6 is distributed as preassembled
 data in `ErrorHandler.asm`; `_definitions/Debugger.asm` configures it, and
 `SampleDebugger.asm` owns its game-state page. That page reads Sonic's frame
 as a byte and displays the SST's actual code pointers as six-digit, 24-bit
-addresses, five slots per row so the complete pool fits on the page.
+addresses, five slots per row so the complete pool fits on the page. The debugger
+reads its appended symbol table through the `EndOfRom` pointer. This keeps
+symbol lookup working with the sprite mappings at the end of the ROM.
 
 For an address error, record the first page's **Address** (bad memory access)
 and **Offset** (stacked exception PC), including the symbol names. A opens

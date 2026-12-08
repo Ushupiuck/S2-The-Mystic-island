@@ -62,7 +62,7 @@ WaterSurface_Display:
 		moveq	#0,d0
 		move.b	obFrame(a0),d0
 		addq.w	#1,d0
-		lea	DPLC_Water_Surface(pc),a2
+		lea	(DPLC_Water_Surface).l,a2
 		lea	(v_watersurface1+surf_loaded).w,a3
 		move.w	#ArtTile_Water_Surface*tile_size,d4
 		move.l	#Art_Water_Surface,d6
@@ -72,8 +72,6 @@ WaterSurface_Display:
 .return:
 		rts
 ; ===========================================================================
-DPLC_Water_Surface:
-		include	"mappings/spriteDPLC/Water Surface.asm"
 ; ===========================================================================
 ; water sprite animation 'script' (custom format for this object)
 Obj07_FrameData:

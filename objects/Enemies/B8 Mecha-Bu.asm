@@ -87,7 +87,7 @@ MMZ_MechaBu_Walk:
 		andi.w	#$1F,d0
 		bne.s	.move
 		move.w	#SndID_LaserBeam,d0
-		jsr	(PlaySound_Special).l
+		jsr	(PlaySound_Special).w
 .move:
 		move.l	MMZ_bu_speed(a0),d0
 		add.l	d0,obX(a0)

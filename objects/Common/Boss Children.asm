@@ -44,7 +44,7 @@ BossFace_Draw:
 		moveq	#0,d0
 		move.b	obFrame(a0),d0
 		move.b	d0,BossFace_DesiredFrame(a0)
-		lea	DPLC_BossHeads(pc),a2
+		lea	(DPLC_BossHeads).l,a2
 		lea	BossFace_LoadedFrame(a0),a3
 		move.w	#ArtTile_EggmanFace*tile_size,d4
 		move.l	BossFace_Source(a0),d6
@@ -126,57 +126,3 @@ Ani_BossExhaust:
 .cruise:	dc.b 3,0,1,afEnd
 .escape:	dc.b 2,1,0,2,3,2,3,1,0,afBack,2
 		even
-		include "mappings/spriteDPLC/Boss heads.asm"
-		include "mappings/sprite/GHZ Boss Cockpit.asm"
-		include "mappings/sprite/EHZ Boss Cockpit.asm"
-		include "mappings/sprite/Boss exhaust.asm"
-
-; GHZ vehicle body; pilot and exhaust use their shared mapping families.
-Map_Eggman:
-	dc.w Map_Eggman_Frame0-Map_Eggman
-Map_Eggman_Frame0:	dc.w 6
-	dc.b -20,$01
-	dc.w $0000,-28
-	dc.b -20,$05
-	dc.w $0002,12
-	dc.b -4,$0E
-	dc.w $2006,-28
-	dc.b -4,$0E
-	dc.w $2012,4
-	dc.b 20,$0C
-	dc.w $201E,-20
-	dc.b 20,$00
-	dc.w $2022,12
-	even
-Map_BossItems:	dc.w word_19458-Map_BossItems
-		dc.w word_19462-Map_BossItems
-		dc.w word_19474-Map_BossItems
-		dc.w word_1947E-Map_BossItems
-		dc.w word_19488-Map_BossItems
-		dc.w word_19492-Map_BossItems
-		dc.w word_194B4-Map_BossItems
-		dc.w word_194C6-Map_BossItems
-word_19458:	dc.w 1
-		dc.w $F805, 0, $FFF8
-word_19462:	dc.w 2
-		dc.w $FC04, 4, $FFF8
-		dc.w $F805, 0, $FFF8
-word_19474:	dc.w 1
-		dc.w $FC00, 6, $FFFC
-word_1947E:	dc.w 1
-		dc.w $1409, 7, $FFF4
-word_19488:	dc.w 1
-		dc.w $1405, $D, $FFF8
-word_19492:	dc.w 4
-		dc.w $F004, $11, $FFF8
-		dc.w $F801, $13, $FFF8
-		dc.w $F801, $813, 0
-		dc.w  $804, $15, $FFF8
-word_194B4:	dc.w 2
-		dc.w	 5, $17, 0
-		dc.w	 0, $1B, $10
-word_194C6:	dc.w 2
-		dc.w $1804, $201C, 0	; yellow claws use palette line 2
-		dc.w	$B, $201E, $10
-
-; ---------------------------------------------------------------------------

@@ -73,7 +73,7 @@ PP_PataBata_Main:
 	move.w	objoff_3C(a0),d0
 	add.w	d0,objoff_3A(a0)
 	move.b	objoff_3A(a0),d0
-	jsr	(CalcSine).l
+	jsr	(CalcSine).w
 	swap	d0
 	move.w	objoff_3E(a0),d1
 	asr.l	d1,d0

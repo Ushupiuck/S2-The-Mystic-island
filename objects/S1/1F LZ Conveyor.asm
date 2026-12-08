@@ -233,21 +233,13 @@ LCon_UpdateWheels:
 .load:
 		moveq	#0,d0
 		move.b	(v_lcon_wheel_frame).w,d0
-		lea	DPLC_LConWheels(pc),a2
+		lea	(DPLC_LConWheels).l,a2
 		lea	(v_lcon_wheel_artframe).w,a3
 		move.w	#ArtTile_LZ_Conveyor_Belt*tile_size,d4
 		move.l	#Art_LConWheels,d6
 		jmp	(Load_DynamicPLC).l
 .return:
 		rts
-; S3&K DPLC format: one 16-tile run for each source wheel frame.
-DPLC_LConWheels:
-		dc.w .frame0-DPLC_LConWheels, .frame1-DPLC_LConWheels
-		dc.w .frame2-DPLC_LConWheels, .frame3-DPLC_LConWheels
-.frame0:	dc.w 1, $F000
-.frame1:	dc.w 1, $F010
-.frame2:	dc.w 1, $F020
-.frame3:	dc.w 1, $F030
 ; ---------------------------------------------------------------------------
 LCon_Move:
 		tst.b	(f_switch+$E).w

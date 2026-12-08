@@ -566,3 +566,8 @@ Shield_TouchProjectiles:
 		clr.b	obColType(a1)
 		movem.l	(sp)+,d6/a4
 		rts
+
+		include "mappings/sprite/Insta-Shield animation.asm"
+		include "mappings/sprite/Fire Shield animation.asm"
+		include "mappings/sprite/Lightning Shield animation.asm"
+		include "mappings/sprite/Bubble Shield animation.asm"

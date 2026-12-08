@@ -63,6 +63,8 @@ ErrorExcept:
 ; MD Debugger blob
 ; ---------------------------------------------------------------
 
+ErrorHandler_SymbolTable:	dc.l EndOfRom
+
 ErrorHandler:
 
 	dc.l	$46FC2700, $4FEFFFF0, $48E7FFFE, $4EBA0242, $49EF004C, $4E682F08, $47EF0040, $4EBA0124
@@ -117,11 +119,14 @@ ErrorHandler:
 	dc.l	$6060F000, $00007CC0, $7C067C00, $3030FC30, $30361C00, $0000CCCC, $CCCC7600, $0000C6C6
 	dc.l	$6C381000, $0000C6C6, $D6FE6C00, $0000C66C, $386CC600, $0000C6C6, $CE76067C, $0000FC98
 	dc.l	$3064FC00, $0E181870, $18180E00, $18181800, $18181800, $7018180E, $18187000, $76DC0000
-	dc.l	$00000000, $43FA090A, $0C59DEB2, $667270FE, $D05974FC, $76004841, $024100FF, $D241D241
+	dc.l	$00000000
+	movea.l	ErrorHandler_SymbolTable(pc),a1
+	dc.l	$0C59DEB2, $667270FE, $D05974FC, $76004841, $024100FF, $D241D241
 	dc.l	$B240625C, $675E2031, $10006758, $47F10800, $48417000, $301BB253, $654C43F3, $08FE45E9
 	dc.l	$FFFCE248, $C042B273, $00006514, $6204D6C0, $601A47F3, $0004200A, $908B6AE6, $594B600C
 	dc.l	$45F300FC, $200A908B, $6AD847D2, $925B7400, $341BD3C2, $48414241, $4841D283, $70004E75
-	dc.l	$70FF4E75, $48417000, $3001D680, $5283323C, $FFFF4841, $59416A8E, $70FF4E75, $47FA0872
+	dc.l	$70FF4E75, $48417000, $3001D680, $5283323C, $FFFF4841, $59416A8E, $70FF4E75
+	movea.l	ErrorHandler_SymbolTable(pc),a3
 	dc.l	$0C5BDEB2, $664AD6D3, $78007200, $740045D3, $51CC0006, $16197807, $D603D341, $5242B252
 	dc.l	$620A65EC, $B42A0002, $671265E4, $584AB252, $62FA65DC, $B42A0002, $65D666F0, $10EA0003
 	dc.l	$670A51CF, $FFC64E94, $64C04E75, $53484E75, $70004E75, $4EFA0024, $4EFA0018, $760F3401
@@ -242,11 +247,3 @@ MDDBG__VSync: equ ErrorHandler+$E26
 MDDBG__ErrorHandler_ExtraDebuggerList: equ ErrorHandler+$E60
 MDDBG__Debugger_AddressRegisters: equ ErrorHandler+$E6C
 MDDBG__Debugger_Backtrace: equ ErrorHandler+$EB8
-
-; ---------------------------------------------------------------
-; WARNING!
-;	DO NOT put any data from now on! DO NOT use ROM padding!
-;	Symbol data should be appended here after ROM is compiled
-;	by ConvSym utility, otherwise debugger modules won't be able
-;	to resolve symbol names.
-; ---------------------------------------------------------------

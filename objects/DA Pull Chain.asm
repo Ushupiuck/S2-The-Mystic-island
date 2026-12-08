@@ -190,6 +190,3 @@ PullChain_Unload:
 		movea.l	(sp)+,a0
 .delete:
 		jmp	(UnloadObject).l
-
-Map_PullChain:
-		binclude "mappings/sprite/Pull chain.bin"

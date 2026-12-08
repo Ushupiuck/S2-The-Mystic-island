@@ -248,7 +248,7 @@ Bomb_BigDetonate:
 		move.w	#40,Bomb_timer(a1)
 .next:
 		move.w	#SndID_BossExplosion,d0
-		jsr	(PlaySound_Special).l
+		jsr	(PlaySound_Special).w
 		move.l	#Bomb_BigScatter,code(a0)
 		bra.w	Bomb_Draw
 Bomb_BigScatter:

@@ -40,13 +40,13 @@ SMZ_VanishPlatform:
 		move.w	d0,vanish_sync_offset(a0)
 		subq.w	#1,d1
 		move.w	d1,vanish_sync_mask(a0)
-		jmp	(PlatformGroup_Run).l
+		bra.w	PlatformGroup_Run
 
 Vanish_Init:
 		move.w	obX(a0),platgroup_x(a0)
 		move.w	obY(a0),platgroup_y(a0)
 		movea.l	a0,a1
-		jmp	(PlatformGroup_InitMember).l
+		bra.w	PlatformGroup_InitMember
 
 Vanish_ClassicSync:
 		move.w	(v_framecount).w,d0
@@ -83,12 +83,12 @@ Vanish_Cycle:
 		move.b	obFrame(a0),d0
 		tst.l	platgroup_script(a0)
 		beq.s	.support
-		jsr	(PlatformGroup_Animate).l
+		bsr.w	PlatformGroup_Animate
 .support:
 		cmp.b	vanish_contact(a0),d0
 		bhs.s	.release
 		move.w	obX(a0),d4
-		jsr	(PlatformGroup_TopSupport).l
+		bsr.w	PlatformGroup_TopSupport
 		tst.b	vanish_contact+1(a0)
 		beq.s	.return
 		tst.w	platgroup_timer(a0)
@@ -133,8 +133,6 @@ Vanish_ClassicFade:
 Vanish_ClassicAppear:
 		dc.b 7,3,7,2,7,1,$FF,0
 
-Map_SMZ_VanP:	binclude "mappings/sprite/SMZ VanP.bin"
-		even
 
 Vanish_DelayedInit:
 		lea	Vanish_Cycle(pc),a4
@@ -146,7 +144,7 @@ Vanish_DelayedInit:
 		move.w	d0,platgroup_timer(a0)
 		move.w	#Vanish_PhaseDelayedAppear-Vanish_Phases,platgroup_phase(a0)
 		move.b	#6,obFrame(a0)
-		jmp	(PlatformGroup_Draw).l
+		bra.w	PlatformGroup_Draw
 
 Vanish_DelayedProfile:
 		dc.l Map_MMZ_Vanish
@@ -191,6 +189,4 @@ Vanish_DelayedDisappear:
 		dc.b 2,7
 		dc.b 4,1
 		dc.b $FF,0
-		even
-Map_MMZ_Vanish:	binclude "mappings/sprite/MMZ Vanish.bin"
 		even

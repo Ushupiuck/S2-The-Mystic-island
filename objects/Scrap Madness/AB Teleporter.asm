@@ -128,14 +128,14 @@ SMZ_Teleport_Main:
 		bne.s	.begin_direct
 .sound:
 		move.w	#SndID_Roll,d0
-		jmp	(PlaySound_Special).l
+		jmp	(PlaySound_Special).w
 .wait_direction:
 		move.b	#3,smz_pipe_state(a3)
 		bra.s	.hide
 .begin_direct:
 		move.b	#2,smz_pipe_state(a3)
 		move.w	#$1000,d2
-		jsr	(AutoTunnel_CalcSpeed).l
+		bsr.w	AutoTunnel_CalcSpeed
 .hide:
 		bclr	#7,obGfx(a1)
 		bra.s	.sound
@@ -174,7 +174,7 @@ SMZ_Teleport_Main:
 		moveq	#0,d0
 		move.b	smz_pipe_bump(a3),d0
 		addq.b	#2,smz_pipe_bump(a3)
-		jsr	(CalcSine).l
+		jsr	(CalcSine).w
 		asr.w	#5,d0
 		move.w	obY(a0),d2
 		sub.w	d0,d2
@@ -185,7 +185,7 @@ SMZ_Teleport_Main:
 		bsr.w	AutoTunnel_CalcSpeed
 		move.b	#2,smz_pipe_state(a3)
 		move.w	#SndID_SpindashRelease,d0
-		jmp	(PlaySound_Special).l
+		jmp	(PlaySound_Special).w
 .travel:
 		subq.b	#1,autopath_time(a3)
 		bpl.s	.move
@@ -200,7 +200,7 @@ SMZ_Teleport_Main:
 		movea.l	smz_pipe_data(a0),a2
 		adda.w	d1,a2
 		move.w	#$1000,d2
-		jmp	(AutoTunnel_GetPath).l
+		bra.w	AutoTunnel_GetPath
 .move:
 		move.w	obVelX(a1),d0
 		ext.l	d0

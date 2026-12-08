@@ -202,8 +202,8 @@ TimeWarp_ResolveEntry:
 		clr.w	(TimeWarp_Inertia).l
 		clr.b	(TimeWarp_Status).l
 		move.w	#$0C0D,(TimeWarp_Path).l
-		bsr.w	LevelSize_StartLoc
-		bsr.w	DeformBGLayer
+		jsr	(LevelSize_StartLoc).l
+		jsr	(DeformBGLayer).l
 		bset	#2,(Scroll_flags).w
 .return:
 		rts

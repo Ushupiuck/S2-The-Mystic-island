@@ -121,7 +121,7 @@ PlatformGroup_Draw:
 		jmp	(DisplaySprite).l
 
 PlatformGroup_Delete:
-		jsr	(ReleaseObjectRiders).l
+		bsr.w	ReleaseObjectRiders
 		jmp	(DeleteObject).l
 
 PlatformGroup_Unload:
@@ -145,13 +145,13 @@ PlatformGroup_Unload:
 		subq.w	#2,d1
 		cmp.w	platgroup_link(a0),d1
 		bne.s	.next
-		jsr	(ReleaseObjectRiders).l
+		bsr.w	ReleaseObjectRiders
 		jsr	(DeleteQueuedObject).l	; an earlier member may already have drawn
 .next:
 		dbf	d5,.member
 		movea.l	a4,a0
 .root:
-		jsr	(ReleaseObjectRiders).l
+		bsr.w	ReleaseObjectRiders
 		jmp	(UnloadObject).l
 
 ; Timed frames use (duration-1,frame); a negative duration holds that frame.
@@ -192,7 +192,7 @@ PlatformGroup_TimedSolid:
 		move.l	#PlatformGroup_TimedTransition,platgroup_state(a0)
 		move.l	platgroup_sequence(a0),platgroup_script(a0)
 		clr.b	platgroup_dwell(a0)
-		jmp	(ReleaseObjectRiders).l
+		bra.w	ReleaseObjectRiders
 .return:
 		rts
 

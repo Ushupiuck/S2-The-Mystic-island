@@ -362,15 +362,6 @@ TitleIntro_ApplyMask:
 .return:
 		rts
 
-Map_TitleIntroMask:
-		dc.w .frame-Map_TitleIntroMask
-.frame:
-		dc.w 4
-		dc.w $0003,0,8
-		dc.w $0003,0,0
-		dc.w $2003,0,8
-		dc.w $2003,0,0
-
 TitleIntro_SonicPath:
 		dc.w $108,$C0,$100,$B0,$F8,$A0,$F6,$96
 		dc.w $FA,$8E,$100,$8A,$104,$89,$108,$88

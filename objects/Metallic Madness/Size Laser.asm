@@ -52,7 +52,7 @@ MMZ_Laser:
 		beq.s	.sound
 		move.w	#SndID_LaserBeam,d0
 .sound:
-		jsr	(PlaySound_Special).l
+		jsr	(PlaySound_Special).w
 		bra.s	.draw
 .retry:
 		move.b	#1,obTimeFrame(a0)
@@ -75,7 +75,7 @@ MMZ_LaserPulse:
 		bhs.s	.floor
 		addq.b	#1,obAnim(a0)
 .floor:
-		jsr	(ObjHitFloor).l
+		bsr.w	ObjHitFloor
 		bpl.s	.active
 		addq.w	#1,d1			; probe stops one row above the floor
 		add.w	d1,obY(a0)
@@ -199,7 +199,7 @@ MMZ_LaserContact:
 		eori.b	#1,d0
 		move.l	a0,-(sp)
 		movea.l	a1,a0
-		jsr	(Player_ChangeSize).l
+		bsr.w	Player_ChangeSize
 		bcs.s	.restore
 		movea.l	(sp),a1
 		bsr.s	MMZ_LaserRecoil
@@ -241,10 +241,6 @@ MMZ_LaserRecoil:
 		move.b	#AniIDSonAni_Hurt,obAnim(a0)
 		cmpi.b	#CharacterID_Tails,character_id(a0)
 		bne.s	.return
-		jmp	(Tails_ReleaseCarry).l
+		bra.w	Tails_ReleaseCarry
 .return:
 		rts
-
-Map_MMZ_Laser1:	binclude	"mappings/sprite/MMZ Laser 1.bin"
-Map_MMZ_Laser2:	binclude	"mappings/sprite/MMZ Laser 2.bin"
-		even

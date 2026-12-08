@@ -220,7 +220,7 @@ Saw_Trigger:
 		move.b	saw_hitbox(a0),obColType(a0)
 		move.b	saw_bare_frame(a0),obFrame(a0)
 		move.w	#SndID_LaserBeam,d0
-		jsr	(PlaySound_Special).l
+		jsr	(PlaySound_Special).w
 		bra.w	Saw_Cull			; first visible on the next moving update
 
 Saw_Projectile:
@@ -427,7 +427,7 @@ Saw_BoundedAnimate:
 Saw_BuzzDraw:
 		; The laser-loop effect is marked non-interruptible by itself.
 		move.w	#SndID_LaserBeam,d0
-		jsr	(PlaySound_Special).l
+		jsr	(PlaySound_Special).w
 Saw_Draw:
 		out_of_range2	Saw_Unload,saw_origin_x(a0)
 		jmp	(DisplaySprite).l
@@ -473,10 +473,3 @@ Saw_Unload:
 		jsr	(DeleteQueuedObject2).l
 .delete:
 		jmp	(UnloadObject).l
-
-Map_SMZ_Saw:		binclude "mappings/sprite/SMZ Saw.bin"
-		even
-Map_MMZ_Saw:		binclude "mappings/sprite/MMZ Saw.bin"
-		even
-Map_MMZ_SawHandle:	binclude "mappings/sprite/MMZ Saw Handle.bin"
-		even

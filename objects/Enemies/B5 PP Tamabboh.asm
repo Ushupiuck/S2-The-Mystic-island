@@ -182,7 +182,7 @@ PP_Tamabboh_Fire:
 	tst.b	obRender(a0)
 	bpl.s	.SkipSound
 	move.w	#SndID_FireBurn,d0
-	jsr	(PlaySound_Special).l
+	jsr	(PlaySound_Special).w
 
 .SkipSound:
 	bsr.s	PP_Tamabboh_InitMissile

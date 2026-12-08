@@ -234,7 +234,6 @@ Obj78_AdvanceNegative:
 .return:	rts
 ; ===========================================================================
 
-		include		"mappings/sprite/Staircase.asm"
 Kospm_Staircase:
 		binclude	"art/moduled kosinski/Staircase.kospm"
 		even

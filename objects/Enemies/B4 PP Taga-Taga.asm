@@ -86,7 +86,7 @@ PP_TagaTaga_Jump:
 	tst.b	obRender(a0)
 	bpl.s	PP_TagaTaga_Main
 	move.w	#SndID_Spring,d0
-	jsr	(PlaySound_Special).l
+	jsr	(PlaySound_Special).w
 ; End of function PP_TagaTaga_Jump
 
 ; -------------------------------------------------------------------------
@@ -103,7 +103,7 @@ PP_TagaTaga_Main:
 	tst.b	obRender(a0)
 	bpl.s	PP_TagaTaga_DoAnim
 	move.w	#SndID_Spring,d0
-	jsr	(PlaySound_Special).l
+	jsr	(PlaySound_Special).w
 
 PP_TagaTaga_DoAnim:
 	movea.l	objoff_42(a0),a1

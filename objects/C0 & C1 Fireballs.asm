@@ -132,7 +132,7 @@ S1Fireball:
 		move.l	#S1Fireball_Left,code(a0)
 .begin:
 		move.w	#SndID_FireBurn,d0
-		jsr	(PlaySound_Special).l
+		jsr	(PlaySound_Special).w
 		movea.l	code(a0),a1
 		jmp	(a1)
 

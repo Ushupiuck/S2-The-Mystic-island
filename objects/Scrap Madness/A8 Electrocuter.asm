@@ -44,7 +44,7 @@ SMZ_Elec_Shock:	; Routine 2
 		tst.b	obRender(a0)				; is zapper on screen?
 		bpl.s	.animate				; if not, don't play sound
 		move.w	#SndID_Zap,d0			; set electricity sound
-		jsr	(PlaySound_Special).l				; play it
+		jsr	(PlaySound_Special).w				; play it
 
 	.animate:
 		lea	(SMZ_Ani_Elec).l,a1				; load animation script
@@ -75,5 +75,3 @@ SMZ_Ani_Elec_discharge:	dc.b 0
 		dc.b 1, 1, 1, 2, 3, 3, 4, 4, 4, 5, 5, 5, 0
 		dc.b afChange, 0
 		even
-
-Map_SMZ_Elec: binclude "mappings/sprite/SMZ Elec.bin"

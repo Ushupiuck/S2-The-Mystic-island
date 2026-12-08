@@ -379,13 +379,24 @@ while the MD prepares a different score.
 
 ## Reusing bank padding
 
-`_definitions/Sound Bank Assets.asm` supplies the optional `SoundBankAssets
-kind,bank` hook after audio and before `finishBank`. Use `DAC` or `SFX` and
-a one-based bank number. `finishBank` checks that the audio and hook fit
-the aligned bank. Ordinary data may follow a bank directly. The music table
-records actual ROM addresses and needs no bank padding. Mecha's two flash
-palettes occupy the SFX tail alongside ordinary art, keeping the first bank
-from moving when the streaming code grows.
+The SFX bank starts at `$8000` and the three DAC banks follow at `$10000`,
+`$18000` and `$20000`. The Sega PCM sample follows the last DAC bank.
+`_inc/ROM Audio Banks.asm` assembles this block after the low-address scene
+entry points. Palette payloads live with the later assets so they leave room
+for those entry points to grow. Compressed music uses full ROM pointers.
+
+Add independently addressed Nemesis or moduled Kosinski Plus archives to
+`_definitions/Sound Bank Art.txt` to make them eligible for packing. The ROM
+build reads their file sizes and emits the placement list and CD decompression
+spans from that catalog. The assembler fills the gap before the first bank and
+each tail before a subsequent bank, using the largest remaining archive that
+fits. Remaining art assembles with the ordinary assets. Sprite mappings
+assemble at the end of `md-main.asm` in object ID order.
+
+The `SoundBankAssets kind,bank` hook runs before `finishBank` checks the audio
+and art together. The packer reserves any alignment byte along with the
+archive, so changes to the generated audio banks can shift the art between
+tails without delaying the next bank.
 
 ## Cache and failures
 

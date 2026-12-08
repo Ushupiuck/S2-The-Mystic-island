@@ -463,4 +463,3 @@ BossExplosion_Delete:
 BossExplosion_Delays:	dc.b 1,1,2,2,2,3,3
 BossExplosion_Delays_End:
 		even
-		include "mappings/sprite/Boss Explosion.asm"
