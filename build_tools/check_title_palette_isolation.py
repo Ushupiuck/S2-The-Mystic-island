@@ -19,7 +19,7 @@ raw = [read(base+n+'.unc') for n in names]
 counts = [len(a)//32 for a in raw]
 assert counts == [271,667,141,14]
 assert raw[0][:32] == bytes(32)
-assert blob_id(raw[0]) == '10470215419e35e7c7a97c460be8be09d585eff5'
+assert blob_id(raw[0]) == 'f4c54e664a5048a55dc35c13f64bc90201888056'
 for n,a in zip(names,raw):
     assert len(a)%32 == 0 and decode(read(base+n+'.kosp')) == a
 assert sum(counts) == 0x445 and sum(counts) <= 0x600
@@ -71,6 +71,17 @@ def pixel(tile,x,y):
     v=raw[0][t*32+y*4+x//2]
     n=v&15 if x&1 else v>>4
     return pal[line*16+n] if n else 0xffff
+# Eight engraved stars retain the original silhouette and warm shading.
+star_centers = ((147,26),(172,26),(127,36),(192,36),(112,52),(207,52),(106,74),(213,74))
+star_pattern = ("....6....","...686...","...888...","c6668666c",".c98889c.","..68c86..",".66c.c66.",".6c...c6.",".c.....c.")
+# Check just the star pixels, not the varying gold field behind them.
+# The complete composite hash below also covers the blue bevel.
+for cx,cy in star_centers:
+    for dy,row in enumerate(star_pattern):
+        for dx,s in enumerate(row):
+            if s == '.': continue
+            x,y = cx+dx-4,cy+dy
+            assert pixel(plane[(y//8)*40+x//8],x&7,y&7) == pal[16+int(s,16)]
 for x,y,cols,rows,start in pieces:
     size=((y-88)&255)<<8 | (cols-1)<<2 | (rows-1)
     assert rim.count(f'dc.w ${size:04X},${0xc000|start:04X},${(x-160)&65535:04X}') == 2
@@ -87,7 +98,7 @@ for y in range(224):
                 if q!=0xffff: c=q
         for b in (c>>8,c&255):
             h=((h^b)*16777619)&0xffffffff
-assert h == 0xc6e9ee5f
+assert h == 0xaaba650f
 mapping = read('mappings/sprite/Sonic & Tails on the title screen.bin')
 assert blob_id(mapping) == 'bd34e00ad0df9893847ea68b4cc9956c2b99bffb'
 assert struct.unpack_from('>H',mapping)[0] == 16*2
