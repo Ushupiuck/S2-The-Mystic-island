@@ -44,7 +44,7 @@ TitleSonicTails:
 		dc.w TitleIntro_SpawnTails-.index
 		dc.w TitleIntro_FlashBackground-.index
 		dc.w TitleIntro_SpawnFalling-.index
-		dc.w TitleIntro_CycleStar-.index
+		dc.w TitleIntro_Display-.index	; falling star animates its frames, not shared ribbon colours
 
 TitleIntro_FadeIn:
 		cmpi.w	#56,TitleIntro_Frame(a0)
@@ -53,8 +53,8 @@ TitleIntro_FadeIn:
 		moveq	#16,d0
 		moveq	#3,d1
 		moveq	#21,d2
-		lea	(v_palette_line_4).w,a2
-		lea	(Pal_TitleForeground+$20).l,a3
+		lea	(v_palette_line_2).w,a2
+		lea	(Pal_TitleBackground+$20).l,a3
 		lea	(Pal_AddColor).l,a4
 		jsr	(PaletteTransition_Start).l
 		bne.s	.music
@@ -98,6 +98,7 @@ TitleIntro_FlashBackground:
 		addq.b	#2,ob2ndRout(a0)
 		st	TitleIntro_Complete(a0)
 		clr.w	TitleIntro_Path(a0)
+		bsr.w	TitleIntro_RestorePrompt	; opening star palette no longer needed
 		move.l	#PressStartButton,(v_pressstart).w
 		; Plane B uses this palette exclusively, so the entire scenery flashes.
 		lea	(v_palette).w,a1
@@ -133,21 +134,6 @@ TitleIntro_SpawnFalling:
 		move.l	#TitleIntro_FallingStar,(v_titlefallstar).w
 		lea	(v_titlemask).w,a1
 		jsr	(DeleteObject2).l
-		bra.w	TitleIntro_Display
-
-TitleIntro_CycleStar:
-		move.b	(Vint_runcount+3).w,d0
-		andi.b	#7,d0
-		bne.w	TitleIntro_Display
-		move.w	TitleIntro_Path(a0),d0
-		addq.w	#2,d0
-		cmpi.w	#TitleIntro_StarColors_End-TitleIntro_StarColors,d0
-		blo.s	.color
-		moveq	#0,d0
-.color:
-		move.w	d0,TitleIntro_Path(a0)
-		lea	TitleIntro_StarColors(pc),a1
-		move.w	(a1,d0.w),(v_palette_line_2+14*2).w
 		bra.w	TitleIntro_Display
 
 TitleIntro_Tails:
@@ -308,8 +294,14 @@ TitleIntro_PlaySound:
 		rts
 
 TitleIntro_RestoreEmblem:
+		lea	(Pal_TitleBackground+$20).l,a1
+		lea	(v_palette_line_2).w,a2
+		bra.s	TitleIntro_CopyPalette
+
+TitleIntro_RestorePrompt:
 		lea	(Pal_TitleForeground+$20).l,a1
 		lea	(v_palette_line_4).w,a2
+TitleIntro_CopyPalette:
 		moveq	#7,d0
 .copy:
 		move.l	(a1)+,(a2)+
@@ -331,7 +323,7 @@ TitleIntro_RevealSonic:
 		jmp	(QueueDMATransfer).l
 
 TitleIntro_Copyright:
-		dc.w $6106,$6107,$6108,$6109,$610A,$610B,$610C,$610D,$610E
+		dc.w $4106,$4107,$4108,$4109,$410A,$410B,$410C,$410D,$410E
 
 ; First Start skips the animation. A fresh press begins the game.
 TitleIntro_Skip:
@@ -353,6 +345,7 @@ TitleIntro_Skip:
 		clr.w	TitleIntro_FadeTask(a0)
 		bsr.w	TitleIntro_RestoreEmblem
 		bsr.w	TitleIntro_RevealSonic
+		bsr.w	TitleIntro_RestorePrompt
 		lea	(Pal_TitleBackground).l,a1
 		lea	(v_palette).w,a2
 		moveq	#7,d0
@@ -467,8 +460,4 @@ Ani_TitleIntro_Tails:	dc.b 1,0,1,2,3,4,$FA
 Ani_TitleIntro_Flash:	dc.b 1,$9,$A,$B,$A,$9,$FA
 		even
 Ani_TitleIntro_Fall:	dc.b 3,$F,$C,$FF
-		even
-TitleIntro_StarColors:
-		binclude "palette/Title Star Cycle.bin"
-TitleIntro_StarColors_End:
 		even

@@ -1,7 +1,7 @@
 ; ---------------------------------------------------------------------------
 ; Sonic 2 Final title emblem upper rim and numeral 2, separate from the foreground tilemap.
 ; Numeral uses Sonic palette, with the original full blue ramp.
-; The deepest lower ribbon shadow uses Tails palette; no overlays across characters.
+; The complete emblem and rim use Tails palette (line 2); numeral uses Sonic's line 3.
 ; Both the plane and sprite art share ArtTile_Title_Foreground, tile zero blank.
 ; Includes Final's two low-priority masking pieces for the character intro.
 ; Reuse the four matching character tiles rather than duplicate their art.
@@ -25,35 +25,27 @@ TitleEmblem:
 
 Map_TitleEmblem:
 		dc.w .jp-Map_TitleEmblem,.export-Map_TitleEmblem
-.jp:		dc.w 14
-		dc.w $000C,$E0F6,$FFB0
-		dc.w $0008,$E0FA,$FFD0
-		dc.w $0008,$E0FD,$0018
-		dc.w $000C,$E100,$0030
+.jp:		dc.w 10
+		dc.w $000C,$A0F6,$FFB0
+		dc.w $0008,$A0FA,$FFD0
+		dc.w $0008,$A0FD,$0018
+		dc.w $000C,$A100,$0030
 		dc.w $2F0F,$C0DD,$FFEC	; numeral 2
 		dc.w $2F03,$C0ED,$000C	; numeral 2
 		dc.w $4F0C,$C0F1,$FFEC	; numeral 2
 		dc.w $4F00,$C0F5,$000C	; numeral 2
-		dc.w $3005,$A000+ArtTile_Title_EmblemExtra+$0000,$FFB0	; ribbon shade
-		dc.w $3005,$A000+ArtTile_Title_EmblemExtra+$0004,$0040	; ribbon shade
-		dc.w $2800,$A000+ArtTile_Title_EmblemExtra+$0008,$FFB8	; ribbon shade
-		dc.w $2800,$A000+ArtTile_Title_EmblemExtra+$0009,$0040	; ribbon shade
 		dc.w $000C,$4000+ArtTile_Title_Sonic_And_Tails+$10,$FFE8	; low-priority mask, Sonic palette (line 3)
 		dc.w $0004,$4000+ArtTile_Title_Sonic_And_Tails+$10,$0008
-.export:	dc.w 15
-		dc.w $000C,$E0F6,$FFB0
-		dc.w $0008,$E0FA,$FFD0
-		dc.w $0008,$E0FD,$0018
-		dc.w $000C,$E100,$0030
+.export:	dc.w 11
+		dc.w $000C,$A0F6,$FFB0
+		dc.w $0008,$A0FA,$FFD0
+		dc.w $0008,$A0FD,$0018
+		dc.w $000C,$A100,$0030
 		dc.w $2F0F,$C0DD,$FFEC	; numeral 2
 		dc.w $2F03,$C0ED,$000C	; numeral 2
 		dc.w $4F0C,$C0F1,$FFEC	; numeral 2
 		dc.w $4F00,$C0F5,$000C	; numeral 2
-		dc.w $3005,$A000+ArtTile_Title_EmblemExtra+$0000,$FFB0	; ribbon shade
-		dc.w $3005,$A000+ArtTile_Title_EmblemExtra+$0004,$0040	; ribbon shade
-		dc.w $2800,$A000+ArtTile_Title_EmblemExtra+$0008,$FFB8	; ribbon shade
-		dc.w $2800,$A000+ArtTile_Title_EmblemExtra+$0009,$0040	; ribbon shade
 		dc.w $000C,$4000+ArtTile_Title_Sonic_And_Tails+$10,$FFE8	; low-priority mask, Sonic palette (line 3)
 		dc.w $0004,$4000+ArtTile_Title_Sonic_And_Tails+$10,$0008
-		dc.w $0804,$E104,$0058
+		dc.w $0804,$A104,$0058
 		even
