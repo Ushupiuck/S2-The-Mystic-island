@@ -2066,7 +2066,6 @@ ArtTile_Results_Card:	equ ArtTile_Bonuses+9 ; scene glyphs follow the bonus digi
 ArtTile_Sega_Tiles:		equ $000
 
 ; Title Screen
-TitleEmblem_YShift:	equ $10 ; two tile rows; move character and rim sprites with the plane
 ArtTile_Title_Foreground:	equ $000 ; foreground art, CRAM lines 3-4
 ArtTile_Title_Background:	equ $400 ; independent background, CRAM lines 1-2
 ArtTile_Title_Press_Start:	equ $580 ; standalone 14-tile prompt; title screen only
