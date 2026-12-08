@@ -5,6 +5,9 @@ LevelSelect_BonusItem = 33
 LevelSelect_SoundItem = 34
 LevelSelect_VRAMItem = 35
 LevelSelect_BlueItem = 36
+; Legacy flat font: retain yellow highlight on line 3 until the new
+; Press Start-style font uses line 4's white/gold ramp (indices 6-9).
+LevelSelect_LegacyHighlight = $4000
 
 LevelSelect_Init:
 		bsr.w	Pal_FadeToBlack
@@ -287,7 +290,7 @@ LevelSelect_TextLoad:
 		lsr.w	#2,d0
 		cmp.w	d7,d0
 		bne.w	.normal
-		move.w	#$6000,d3
+		move.w	#LevelSelect_LegacyHighlight,d3
 .normal:
 		movea.l	(a5)+,a1
 		bsr.w	LevelSelect_WriteString
@@ -307,7 +310,7 @@ LevelSelect_TextLoad:
 		add.w	d2,d0
 		cmp.b	(v_levselitem+1).w,d0
 		bne.w	.actNormal
-		move.w	#$6000,d3
+		move.w	#LevelSelect_LegacyHighlight,d3
 .actNormal:
 		move.w	d2,d0
 		addi.w	#17,d0
@@ -391,7 +394,7 @@ LevelSelect_TextLoad:
 		moveq	#0,d3
 		cmp.b	(v_levselitem+1).w,d2
 		bne.w	.optionNormal
-		move.w	#$6000,d3
+		move.w	#LevelSelect_LegacyHighlight,d3
 .optionNormal:
 		; Fall through.
 LevelSelect_WriteString:

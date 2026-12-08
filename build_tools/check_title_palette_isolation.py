@@ -19,13 +19,13 @@ raw = [read(base+n+'.unc') for n in names]
 counts = [len(a)//32 for a in raw]
 assert counts == [271,667,141,14]
 assert raw[0][:32] == bytes(32)
-assert blob_id(raw[0]) == '72f3a1886b0258a3881b840e81b02eb04d930a72'
+assert blob_id(raw[0]) == '3eac08edfdd7c2bcaf40351707411bfeaf26cd9a'
 for n,a in zip(names,raw):
     assert len(a)%32 == 0 and decode(read(base+n+'.kosp')) == a
 assert sum(counts) == 0x445 and sum(counts) <= 0x600
 assert blob_id(raw[1]) == '6cc346e1e2447429893a4f29de77d1fa07bd61d8'
 assert blob_id(raw[2]) == '2e1c905fd19dcee2e0d857341b2db2ee8d4c924a'
-assert blob_id(raw[3]) == '42374d392abc7eca474f335b854f259a018d62c3'
+assert blob_id(raw[3]) == '2f5c6acf3b19ba1a1722e2e0d0b73a5869065196'
 assert blob_id(read('tilemaps/Title Emblem.eni')) == 'b1ba62376414986ee20b4d2566ac0f9b9724dbda'
 plane = enigma(read('tilemaps/Title Emblem.eni'),0)
 assert len(plane) == 40*28
@@ -46,9 +46,17 @@ assert len(pal) == 64
 assert pal[:16] == (0xC00,0x800,0xA66,0xEA8,0xECA,0xEEE,0xE66,0xE22,0x80,0x60,0x48,0x6C,0xAE,0x4A0,0x6A4,0x68C)
 assert pal[16:32] == (0xe20,0,0xc00,0xa66,0xea8,0xeca,0xeee,0xae,0x8e,0x6c,0x8ce,0xeec,0x4a,6,0xc,2)
 assert pal[32:48] == (0xe20,0xc00,0xe22,0xe44,0xe66,0xe88,0xeee,0xaaa,0x888,0x666,0x24,0x248,0x8ae,0x68c,0,0xeaa)
-assert pal[48:] == (0xc00,0,0xee,0xae,0x6a,0xeee,0,0,0,0,0,0,0,0,0,0)
+assert pal[48:] == (0xc00,0,0,0,0,0,0xeee,0xee,0xae,0x6a,0,0,0,0,0,0)
 prompt_indices = {n for v in raw[3] for n in (v>>4,v&15)}
-assert prompt_indices == {0,1,2,3,4,5}
+assert prompt_indices == {0,1,6,7,8,9}
+# Keep the future level-select font's grayscale/gold palette indices aligned.
+level_pal = words(read('palette/Level Select.bin'))
+assert tuple(level_pal[i] for i in (1,6,7,8,9)) == (0,0xeee,0xaaa,0x888,0x444)
+assert all(level_pal[48+i] == pal[48+i] for i in (1,6,7,8,9))
+assert level_pal[32+6] == 0xee  # legacy flat-font selection
+level_select = read('_inc/LevelSelect.asm').decode()
+assert 'LevelSelect_LegacyHighlight = $4000' in level_select
+assert level_select.count('move.w\t#LevelSelect_LegacyHighlight,d3') == 3
 reserved = set(range(1,16))-prompt_indices
 assert len(reserved) == 10 and all(pal[48+i] == 0 for i in reserved)
 rim = read('objects/Title Emblem.asm').decode()
@@ -98,7 +106,7 @@ for y in range(224):
                 if q!=0xffff: c=q
         for b in (c>>8,c&255):
             h=((h^b)*16777619)&0xffffffff
-assert h == 0x90fad5df
+assert h == 0xf6bfe36f
 mapping = read('mappings/sprite/Sonic & Tails on the title screen.bin')
 assert blob_id(mapping) == 'bd34e00ad0df9893847ea68b4cc9956c2b99bffb'
 assert struct.unpack_from('>H',mapping)[0] == 16*2
