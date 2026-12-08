@@ -2076,7 +2076,7 @@ ArtTile_Title_Foreground:	equ $000 ; emblem, rim, copyright and blank tile
 ArtTile_Title_Sonic_And_Tails:	equ ArtTile_Title_Foreground+$10F
 ArtTile_Title_Background:	equ ArtTile_Title_Sonic_And_Tails+$29B
 MenuFont_TileCount:	equ $46 ; ASCII $20-$60, then five extra symbols
-TitleBackground_PlaneTiles:	equ $E9
+TitleBackground_PlaneTiles:	equ $EB
 ArtTile_Title_Islands:	equ ArtTile_Title_Background+TitleBackground_PlaneTiles
 TitleBackground_TileCount:	equ TitleBackground_PlaneTiles+$2E ; plane and sprite art, one compressed bank
 ArtTile_Title_MenuFont:	equ ArtTile_Title_Background+TitleBackground_TileCount
