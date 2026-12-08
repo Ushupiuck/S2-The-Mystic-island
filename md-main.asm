@@ -1692,7 +1692,9 @@ PalLoad4_Water:
 ; ---------------------------------------------------------------------------
 Pal_SegaBG:	binclude	"palette/Sega Background.bin"
 		even
-Pal_Title:	binclude	"palette/Title Screen.bin"
+Pal_Title:
+Pal_TitleBackground:	binclude	"palette/Title Background.bin"
+Pal_TitleForeground:	binclude	"palette/Title Foreground.bin"
 		even
 Pal_LevelSel:	binclude	"palette/Level Select.bin"
 		even
@@ -2130,7 +2132,7 @@ TitleScreen:
 		move.w	#$9001,(a6)	; 64-cell hscroll size
 		move.w	#$9200,(a6)	; window vertical position
 		setHScrollMode HScroll_Line
-		move.w	#$8720,(a6)	; set background colour (palette line 2, entry 0)
+		move.w	#$8700,(a6)	; backdrop: terrain palette entry 0
 		sf	(f_wtr_state).w
 		move.w	#$8C00+$81,(a6)	; H res 40 cells, no interlace, S/H disabled
 		bsr.w	ClearScreen
@@ -2151,21 +2153,37 @@ TitleScreen:
 		jsr	(ExecuteObjects).l
 		jsr	(Render_Sprites).l
 		bsr.w	Pal_FadeFromBlack
+		moveq	#30-1,d4	; hold the fully visible credit for half a second (NTSC)
+.creditHold:
+		move.w	#Vint_Fade,(v_vbla_routine).w
+		bsr.w	WaitForVint
+		dbf	d4,.creditHold
+		; Credits reuse the title's art VRAM; retire them before overwriting it.
+		bsr.w	Pal_FadeToBlack
 		disable_ints
+		clearRAM v_sonicteam,v_sonicteam+object_size
+		jsr	(Init_SpriteTable).l
 		lea	(Kosp_Title).l,a0
 		lea	(Chunk_Table).l,a1
 		move.w	#tiles_to_bytes(ArtTile_Title_Foreground),a2
 		bsr.w	KosPlusArt_To_VDP
-		move.w	#ArtTile_Title_Sonic_And_Tails*tile_size,d2
-		; Title art retains its Nemesis format; decoding executes on CD.
-		lea	(Nem_TitleSonicTails).l,a0
-		bsr.w	NemDec
-		lea	(vdp_data_port).l,a6
-		locVRAM	ArtTile_Level_Select_Font*tile_size,4(a6)
-		lea	(Art_Text).l,a5
-		move.w	#bytesToWcnt(Art_Text_End-Art_Text),d1
--		move.w	(a5)+,(a6)
-		dbf	d1,-
+		; Drain each upload before reusing the decompression staging buffer.
+		bsr.w	MCD_FlushDecodeDMA
+		lea	(Kosp_TitleCharacters).l,a0
+		lea	(Chunk_Table).l,a1
+		move.w	#tiles_to_bytes(ArtTile_Title_Sonic_And_Tails),a2
+		bsr.w	KosPlusArt_To_VDP
+		bsr.w	MCD_FlushDecodeDMA
+		lea	(Kosp_TitleBackgroundArt).l,a0
+		lea	(Chunk_Table).l,a1
+		move.w	#tiles_to_bytes(ArtTile_Title_Background),a2
+		bsr.w	KosPlusArt_To_VDP
+		bsr.w	MCD_FlushDecodeDMA
+		lea	(Kosp_TitlePressStart).l,a0
+		lea	(Chunk_Table).l,a1
+		move.w	#tiles_to_bytes(ArtTile_Title_Press_Start),a2
+		bsr.w	KosPlusArt_To_VDP
+		bsr.w	MCD_FlushDecodeDMA
 
 		moveq	#0,d0
 		move.b	d0,(v_lastlamp).w
@@ -2174,7 +2192,6 @@ TitleScreen:
 		move.w	d0,(v_pcyc_time).w
 		move.b	d0,(Current_Timezone).w
 		move.w	#id_GHZ<<8,(Current_ZoneAndAct).w
-		bsr.w	Pal_FadeToBlack
 		disable_ints
 		lea	(Chunk_Table).l,a1
 		lea	(Eni_TitleMap).l,a0
@@ -2189,17 +2206,25 @@ TitleScreen:
 		lea	(Kosp_TitleBg2).l,a0
 		bsr.w	KosPlusDec
 		copyTilemap	Chunk_Table,vram_bg+64,32,28
-		moveq	#palid_Title,d0
+		moveq	#palid_TitleBackground,d0
 		bsr.w	PalLoad1
-		move.w	#MusID_Title,d0
-		bsr.w	PlaySound_Special
+		moveq	#palid_TitleForeground,d0
+		bsr.w	PalLoad1
+		; Opening flashing stars use temporary line 4, leaving Tails/emblem
+		; black until their shared reveal. Restore line 4 for Press Start later.
+		clearRAM v_palette_fading,v_palette_fading_end
+		lea	(Pal_TitleBackground+$20).l,a1
+		lea	(v_palette_fading_line_4).w,a2
+		moveq	#7,d0
+.titleStarPalette:
+		move.l	(a1)+,(a2)+
+		dbf	d0,.titleStarPalette
 		clr.b	(Debug_mode_flag).w
-		move.w	#376,(v_generictimer).w
-		clearRAM	v_sonicteam,v_sonicteam+object_size
+		move.w	#640,(v_generictimer).w
+		clr.b	(v_jpadpress1).w
+		clr.b	(v_jpadpress2).w
+		move.l	#TitleEmblem,(v_titleemblem).w
 		move.l	#TitleSonicTails,(v_titlesonic).w
-		move.l	#TitleSonicTails,(v_titletails).w
-		move.l	#PressStartButton,(v_pressstart).w
-		move.b	#1,(v_titletails+obFrame).w
 		jsr	(ExecuteObjects).l
 		jsr	(Render_Sprites).l
 		moveq	#plcid_Main,d0
@@ -2220,6 +2245,7 @@ TitleScreen_Loop:
 		bsr.w	WaitForVint
 		jsr	(ExecuteObjects).l
 		jsr	(Render_Sprites).l
+		jsr	(TitleIntro_ApplyMask).l
 		bsr.w	Deform_TitleScreen
 	;	bsr.w	PalCycle_TitleScreen	; For reference, in case this is implemented
 		bsr.w	RunPLC_RAM
@@ -2269,7 +2295,11 @@ Title_Cheat_CountC:
 Title_Cheat_NoC:
 		tst.w	(v_generictimer).w
 		beq.w	PrepareDemo
-		andi.b	#btnStart,(v_jpadpress1).w
+		tst.b	(v_titlesonic+TitleIntro_Complete).w
+		beq.w	TitleScreen_Loop
+		move.b	(v_jpadpress1).w,d0
+		or.b	(v_jpadpress2).w,d0
+		andi.b	#btnStart,d0
 		beq.w	TitleScreen_Loop
 
 Title_CheckLvlSel:
@@ -7155,7 +7185,7 @@ DynResize_SLZ4:
 		include	"objects/Bonus & Special Stages/7A Special Stage Entry.asm"
 		include	"objects/Bonus & Special Stages/7B Giant Ring.asm"
 		include	"objects/Bonus & Special Stages/7C Ring Flash.asm"
-		include	"objects/91 Title Sonic And Tails.asm"
+		include	"objects/Title Emblem.asm"
 		include	"objects/92 Title screen palette handler.asm"
 		include	"objects/93 Press Start Button.asm"
 		include	"objects/94 Title Cards.asm"
@@ -7431,7 +7461,7 @@ Obj_Index:
 		dc.l ObjNull		; $8F
 		dc.l Credits		; $90 - "SONIC TEAM PRESENTS" screen and credits
 		dc.l TitleSonicTails		; $91 - Sonic and Tails from the title screen
-		dc.l ObjNull		; $92 - palette transitions are direct-code tasks
+		dc.l TitleEmblem		; $92 - Sonic 2 Final title emblem upper rim
 		dc.l PressStartButton		; $93 - Press Start Button
 		dc.l TitleCards		; $94 - Level title card
 		dc.l GotThrough		; $95 - End of level results screen
@@ -10955,8 +10985,13 @@ Nem_SegaLogo:	binclude "art/nemesis/Sega Logo (JP1).nem"
 		even
 Nem_HUD:	binclude "art/nemesis/HUD.nem"
 		even
-Kosp_Title:		binclude	"art/kosinski/level/8x8 - Title.kosp"
-Nem_TitleSonicTails:	binclude	"art/nemesis/Title Sonic and Tails.nem"
+Kosp_Title:		binclude	"art/kosinski/level/8x8 - Title.kosp"	; S2 Final emblem, rim and retained copyright
+		even
+Kosp_TitlePressStart:	binclude	"art/kosinski/level/Press Start Button.kosp"
+		even
+Kosp_TitleBackgroundArt:	binclude	"art/kosinski/level/8x8 - Title Background.kosp"
+		even
+Kosp_TitleCharacters:	binclude	"art/kosinski/level/Title Sonic and Tails.kosp"
 			even
 ; ---------------------------------------------------------------------------
 ; Misc. compressed data - Tilemaps
@@ -13274,7 +13309,10 @@ Map_Signpost:	binclude	"mappings/sprite/Signpost DPLC.bin"		; $7E
 Map_Credits:	binclude	"mappings/sprite/Sonic Team Presents.bin"	; $90
 		even
 
-Map_TitleST:	binclude "mappings/sprite/Sonic & Tails on the title screen.bin"; $92
+; Title-only code is reached by absolute pointers. Keep it outside the
+; main object-to-engine branch range.
+		include	"objects/91 Title Sonic And Tails.asm"
+Map_TitleST:	binclude "mappings/sprite/Sonic & Tails on the title screen.bin"; $91
 		even
 Map_PSB:	binclude "mappings/sprite/press start button.bin"
 		even

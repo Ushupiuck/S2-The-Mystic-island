@@ -50,6 +50,10 @@ ptr_Pal_MMZ2_Present:	palptr Pal_MMZ2_Present,v_palette+$20,$18
 ptr_Pal_MMZ2_Past:	palptr Pal_MMZ2_Past,v_palette+$20,$18
 ptr_Pal_MMZ2_GoodFuture:	palptr Pal_MMZ2_GoodFuture,v_palette+$20,$18
 ptr_Pal_MMZ2_BadFuture:	palptr Pal_MMZ2_BadFuture,v_palette+$20,$18
+ptr_Pal_TitleBackground:	palptr	Pal_TitleBackground,v_palette,$10
+ptr_Pal_TitleForeground:	palptr	Pal_TitleForeground,v_palette+$40,$10
+palid_TitleBackground:	equ (ptr_Pal_TitleBackground-PalPointers)/8
+palid_TitleForeground:	equ (ptr_Pal_TitleForeground-PalPointers)/8
 palid_MMZ2_Present:	equ (ptr_Pal_MMZ2_Present-PalPointers)/8
 palid_MMZ2_Past:	equ (ptr_Pal_MMZ2_Past-PalPointers)/8
 palid_MMZ2_GoodFuture:	equ (ptr_Pal_MMZ2_GoodFuture-PalPointers)/8

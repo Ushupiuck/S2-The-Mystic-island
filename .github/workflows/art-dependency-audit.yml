@@ -9,6 +9,9 @@ on:
       - 'build_tools/optimize_smz_ballhog.py'
       - 'mappings/sprite/**'
       - 'build_tools/check_smz_sprite_split.py'
+      - 'build_tools/check_title_palette_isolation.py'
+      - 'palette/Title*.bin'
+      - 'tilemaps/Title*'
       - '.github/workflows/art-dependency-audit.yml'
 permissions:
   contents: read
@@ -24,6 +27,10 @@ jobs:
         run: |
           git fetch --depth=1 origin 12737a27eed5b68f1f0e96a62ddd5ba2ce57b43d
           python build_tools/check_smz_sprite_split.py --reference 12737a27eed5b68f1f0e96a62ddd5ba2ce57b43d
+      - name: Verify independent title foreground and background
+        run: |
+          git fetch --depth=1 origin 282a4bc5407596937292724e50e0d4b852944f10
+          python build_tools/check_title_palette_isolation.py
       - name: Inventory art and literal references
         run: python build_tools/audit_art_dependencies.py --output test-results/art-dependency-audit.json
       - uses: actions/upload-artifact@v7

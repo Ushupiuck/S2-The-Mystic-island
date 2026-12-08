@@ -1013,7 +1013,13 @@ v_objspace_end:
 v_sonicteam	= v_objspace+object_size*1		; object variable space for the "SONIC TEAM PRESENTS" text (1 SST)
 v_titlesonic	= v_objspace+object_size*2		; object variable space for Sonic in the title screen (1 SST)
 v_titletails	= v_objspace+object_size*3		; object variable space for Tails in the title screen (1 SST)
-v_ttlsonichide	= v_objspace+object_size*4		; object variable space for hiding part of Sonic (1 SST)
+v_titleemblem	= v_objspace+object_size*4		; Final title emblem upper rim (1 SST)
+v_ttlsonichide	= v_titleemblem			; legacy alias
+v_titleflashstar	= v_objspace+object_size*9
+v_titlesonichand	= v_objspace+object_size*10
+v_titletailshand	= v_objspace+object_size*11
+v_titlemask	= v_objspace+object_size*12
+v_titlefallstar	= v_objspace+object_size*13
 v_pressstart	= v_objspace+object_size*5		; object variable space for the "PRESS START BUTTON" text (1 SST)
 ; ---------------------------------------------------------------------------
 ; Reserved object slots
@@ -2065,11 +2071,15 @@ ArtTile_Results_Card:	equ ArtTile_Bonuses+9 ; scene glyphs follow the bonus digi
 ArtTile_Sega_Tiles:		equ $000
 
 ; Title Screen
-ArtTile_Title_Foreground:	equ $000
-ArtTile_Title_Press_Start:	equ $18C
+ArtTile_Title_Foreground:	equ $000 ; emblem, rim, copyright and blank tile
+ArtTile_Title_Sonic_And_Tails:	equ ArtTile_Title_Foreground+$10F
+ArtTile_Title_Background:	equ ArtTile_Title_Sonic_And_Tails+$29B
+ArtTile_Title_Press_Start:	equ ArtTile_Title_Background+$8D
+ArtTile_Title_End:	equ ArtTile_Title_Press_Start+14
+	if ArtTile_Title_End>vram_fg/tile_size
+		fatal "Title art overlaps the foreground plane"
+	endif
 ArtTile_SonicTeamPresents:	equ $19A
-ArtTile_Title_Sonic_And_Tails:	equ $200
-ArtTile_Title_Sonic:		equ $300
 ArtTile_Level_Select_Font:	equ $680
 
 ; Continue Screen

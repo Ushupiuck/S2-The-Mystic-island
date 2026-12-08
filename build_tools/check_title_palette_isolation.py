@@ -1,0 +1,136 @@
+#!/usr/bin/env python3
+"""Verify the chained title art, Final mappings and shared emblem palette."""
+from pathlib import Path
+import hashlib
+import struct
+from convert_s1_ss_background import enigma, kosinski_plus_decode
+
+ROOT = Path(__file__).resolve().parents[1]
+def read(path): return (ROOT / path).read_bytes()
+def words(data): return struct.unpack('>'+'H'*(len(data)//2),data)
+def blob_id(data): return hashlib.sha1(f'blob {len(data)}\0'.encode()+data).hexdigest()
+def decode(data):
+    raw,end = kosinski_plus_decode(data)
+    assert data[end:] in (b'', b'\0')  # compressor may word-align
+    return raw
+base = 'art/kosinski/level/'
+names = ['8x8 - Title','Title Sonic and Tails','8x8 - Title Background','Press Start Button']
+raw = [read(base+n+'.unc') for n in names]
+counts = [len(a)//32 for a in raw]
+assert counts == [271,667,141,14]
+assert raw[0][:32] == bytes(32)
+assert blob_id(raw[0]) == '3eac08edfdd7c2bcaf40351707411bfeaf26cd9a'
+for n,a in zip(names,raw):
+    assert len(a)%32 == 0 and decode(read(base+n+'.kosp')) == a
+assert sum(counts) == 0x445 and sum(counts) <= 0x600
+assert blob_id(raw[1]) == '6cc346e1e2447429893a4f29de77d1fa07bd61d8'
+assert blob_id(raw[2]) == '2e1c905fd19dcee2e0d857341b2db2ee8d4c924a'
+assert blob_id(raw[3]) == '2f5c6acf3b19ba1a1722e2e0d0b73a5869065196'
+assert blob_id(read('tilemaps/Title Emblem.eni')) == 'b1ba62376414986ee20b4d2566ac0f9b9724dbda'
+plane = enigma(read('tilemaps/Title Emblem.eni'),0)
+assert len(plane) == 40*28
+assert all((tile&0x7ff)<counts[0] for tile in plane)
+assert all(not (tile&0x7ff) for tile in plane[22*40:28*40])
+assert all(tile>>13&3 == 1 for tile in plane)
+assert all((tile&0x7ff) < 221 for tile in plane)
+intro = read('objects/91 Title Sonic And Tails.asm').decode()
+main = read('md-main.asm').decode()
+assert 'dc.w $4106,$4107,$4108,$4109,$410A,$410B,$410C,$410D,$410E' in intro
+assert 'TitleIntro_CycleStar' not in intro
+assert 'TitleIntro_StarColors' not in intro
+assert intro.count('bsr.w\tTitleIntro_RestorePrompt') == 2
+assert 'lea\t(v_palette_fading_line_4).w,a2' in main
+assert 'Kosp_TitleEmblemExtra' not in main
+pal = words(read('palette/Title Background.bin')+read('palette/Title Foreground.bin'))
+assert len(pal) == 64
+assert pal[:16] == (0xC00,0x800,0xA66,0xEA8,0xECA,0xEEE,0xE66,0xE22,0x80,0x60,0x48,0x6C,0xAE,0x4A0,0x6A4,0x68C)
+assert pal[16:32] == (0xe20,0,0xc00,0xa66,0xea8,0xeca,0xeee,0xae,0x8e,0x6c,0x8ce,0xeec,0x4a,6,0xc,2)
+assert pal[32:48] == (0xe20,0xc00,0xe22,0xe44,0xe66,0xe88,0xeee,0xaaa,0x888,0x666,0x24,0x248,0x8ae,0x68c,0,0xeaa)
+assert pal[48:] == (0xc00,0,0,0,0,0,0xeee,0xee,0xae,0x6a,0,0,0,0,0,0)
+prompt_indices = {n for v in raw[3] for n in (v>>4,v&15)}
+assert prompt_indices == {0,1,6,7,8,9}
+# Keep the future level-select font's grayscale/gold palette indices aligned.
+level_pal = words(read('palette/Level Select.bin'))
+assert tuple(level_pal[i] for i in (1,6,7,8,9)) == (0,0xeee,0xaaa,0x888,0x444)
+assert all(level_pal[48+i] == pal[48+i] for i in (1,6,7,8,9))
+assert level_pal[32+6] == 0xee  # legacy flat-font selection
+level_select = read('_inc/LevelSelect.asm').decode()
+assert 'LevelSelect_LegacyHighlight = $4000' in level_select
+assert level_select.count('move.w\t#LevelSelect_LegacyHighlight,d3') == 3
+reserved = set(range(1,16))-prompt_indices
+assert len(reserved) == 10 and all(pal[48+i] == 0 for i in reserved)
+rim = read('objects/Title Emblem.asm').decode()
+for word in ('$A0F6','$A0FA','$A0FD','$A100'):
+    assert rim.count(word) == 2
+assert rim.count('$A104') == 1
+assert all(n in (0,1,6) for v in raw[0][260*32:262*32] for n in (v>>4,v&15))
+assert pal[16+6] == 0xeee
+assert pal[16+1] == 0
+assert 'EmblemExtra' not in rim
+# Independent pixel check of the corrected white/gold emblem and separate numeral.
+# The emblem uses Tails' existing white and four distinct warm shades.
+assert pal[16+6] == 0xEEE
+assert tuple(pal[16+i] for i in (7,8,9,12)) == (0x0AE,0x08E,0x06C,0x04A)
+pieces = [[140,135,4,4,221],[172,135,1,4,237],[140,167,4,1,241],[172,167,1,1,245]]
+def pixel(tile,x,y):
+    t,line=tile&0x7ff,tile>>13&3
+    if tile&0x800: x=7-x
+    if tile&0x1000: y=7-y
+    v=raw[0][t*32+y*4+x//2]
+    n=v&15 if x&1 else v>>4
+    return pal[line*16+n] if n else 0xffff
+# Eight silver stars retain the original silhouette and use Tails' tail highlights.
+star_centers = ((147,26),(172,26),(127,36),(192,36),(112,52),(207,52),(106,74),(213,74))
+star_pattern = ("....6....","...656...","...555...","366656663",".3455543.","..65356..",".663.366.",".63...36.",".3.....3.")
+# Check just the star pixels, not the varying gold field behind them.
+# The complete composite hash below also covers the silver bevel.
+for cx,cy in star_centers:
+    for dy,row in enumerate(star_pattern):
+        for dx,s in enumerate(row):
+            if s == '.': continue
+            x,y = cx+dx-4,cy+dy
+            assert pixel(plane[(y//8)*40+x//8],x&7,y&7) == pal[16+int(s,16)]
+for x,y,cols,rows,start in pieces:
+    size=((y-88)&255)<<8 | (cols-1)<<2 | (rows-1)
+    assert rim.count(f'dc.w ${size:04X},${0xc000|start:04X},${(x-160)&65535:04X}') == 2
+    for t in range(start,start+cols*rows):
+        assert all(n in (0,1,2,3,4,5,6,14,15) for v in raw[0][t*32:(t+1)*32] for n in (v>>4,v&15))
+h=2166136261
+for y in range(224):
+    for x in range(320):
+        c=pixel(plane[(y//8)*40+x//8],x&7,y&7)
+        for sx,sy,cols,rows,start in pieces:
+            dx,dy=x-sx,y-sy
+            if 0<=dx<cols*8 and 0<=dy<rows*8:
+                q=pixel(0x4000|(start+(dx//8)*rows+dy//8),dx&7,dy&7)
+                if q!=0xffff: c=q
+        for b in (c>>8,c&255):
+            h=((h^b)*16777619)&0xffffffff
+assert h == 0xf6bfe36f
+mapping = read('mappings/sprite/Sonic & Tails on the title screen.bin')
+assert blob_id(mapping) == 'bd34e00ad0df9893847ea68b4cc9956c2b99bffb'
+assert struct.unpack_from('>H',mapping)[0] == 16*2
+for i in range(16):
+    off=struct.unpack_from('>H',mapping,2*i)[0]
+    n=struct.unpack_from('>H',mapping,off)[0]
+    assert n>0
+    for j in range(n):
+        y,size,tile,x=struct.unpack_from('>BBHH',mapping,off+2+6*j)
+        count=((size>>2&3)+1)*((size&3)+1)
+        t,line=tile&0x7ff,tile>>13&3
+        assert t+count<=counts[1]
+        indices={n for v in raw[1][t*32:(t+count)*32] for n in (v>>4,v&15)}
+        if i in (9,10,11):
+            assert line==3 and indices <= {0,3,4,5,6,11}
+        else:
+            assert line in (1,2)
+            if line==1: assert not (indices & {2,14,15})
+            if line==2: assert 15 not in indices
+for part in (1,2):
+    path = f'tilemaps/Title Background - {part}.kosp'
+    tiles = words(decode(read(path)))
+    assert blob_id(read(path)) == ('6f229fdb952caedb82e9588fc43a6c77dcf58723','af9491990e120bb16c68397aa3b400fcf54445e3')[part-1]
+    assert len(tiles)==32*28
+    assert all(0x3AA <= (tile&0x7ff)<0x437 for tile in tiles)
+    assert all(tile>>13&3 == 0 for tile in tiles)
+print('Shared emblem palette, temporary sparkle palette, red ramp, numeral and VRAM verified.')

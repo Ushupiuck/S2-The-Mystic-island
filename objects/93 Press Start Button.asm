@@ -15,7 +15,7 @@ PSB_Index:	dc.w PSB_Main-PSB_Index
 PSB_Main:	; Routine 0
 	;	addq.b	#2,obRoutine(a0)
 		move.w	#$D8,obX(a0)
-		move.w	#$130,obScreenY(a0)
+		move.w	#$138,obScreenY(a0)	; 184 px, below raised emblem
 		move.l	#Map_PSB,obMap(a0)
 		move.b	#Map_PSB_height,height_pixels(a0)
 		move.w	#make_art_tile(ArtTile_Title_Press_Start,3,0),obGfx(a0)
