@@ -67,9 +67,23 @@ def native(a):
 				assert len(groups) == int(rings >= 20 and not full), (rings, actor, full)
 				assert m.read('v_lastlamp') == 1
 				thresholds += 1
-	# Compare every star in the complete lifetime with S3&K's source arithmetic.
-	r = reset()
+	# The last free slot goes to the stars. The seated orb still flashes.
+	r = reset(full=True)
+	m.put(pool[1], 'code', 0)
 	group, = activate(r)
+	assert m.get(r, 'code') == s['Pole_Active'] and m.get(r, 'obFrame') == 1
+	m.put(group, 'StarpostStars_age', 3, 2)
+	m.act('Checkpoint_Stars', group)
+	assert m.get(r, 'obFrame') == 2
+
+	# The same portal phase colors the orbiting ball. Keep the configured yellow
+	# first phase and test that expiration restores red even from yellow.
+	r = reset()
+	m.put(r, 'obSubtype', 1|s['Pole_Yellow'], 2)
+	group, = activate(r)
+	ball = m.get(r, 'Pole_child', 2)|0xFF0000
+	assert m.get(ball, 'obFrame') == 5
+	# Compare every star in the complete lifetime with S3&K's source arithmetic.
 	sines = struct.unpack_from('>256h', rom, s['Sine_Data'])
 	def source_position(phase, age):
 		y = sines[phase&255] >> 5
@@ -96,6 +110,7 @@ def native(a):
 		assert m.cpu.reg_read(UC_M68K_REG_D7) == 0x12345678
 		assert m.get(group, 'code') == s['Checkpoint_Stars']
 		assert m.get(group, 'mainspr_childsprites') == 4
+		assert m.get(ball, 'obFrame') == (4 if age&4 else 5)
 		for i in range(4):
 			p = group+s['subspr_data']+i*6
 			actual = struct.unpack('>HH', m.cpu.mem_read(p&0xFFFFFF, 4))
@@ -103,7 +118,8 @@ def native(a):
 		poses.add(m.read('StarpostStars_ArtFrame'))
 	assert poses == {1, 2, 3}
 	m.act('Checkpoint_Stars', group)
-	assert not m.get(group, 'code')
+	assert not m.get(group, 'code') and not m.get(r, 'Checkpoint_StarGroup', 2)
+	assert m.get(ball, 'obFrame') == 4
 
 	# No touch before expansion; only the primary may enter, including solo Tails.
 	contacts = 0
@@ -146,13 +162,26 @@ def native(a):
 	m.put(other, 'StarpostStars_age', 180, 2)
 	m.write('StarpostStars_ArtFrame', 255)
 	m.uploads.clear()
+	ball = m.get(r, 'Pole_child', 2)|0xFF0000
 	m.act('Checkpoint_Stars', group)
-	m.act('Checkpoint_Stars', other)
+	assert m.get(ball, 'obFrame') == 4
+	m.act('Checkpoint_Stars', other) # copied backlink, but not the parent's portal
+	assert m.get(ball, 'obFrame') == 4
 	assert len(m.uploads) == 1, m.uploads
 	m.uploads.clear()
 	m.write('Camera_X_pos_coarse_back', 0x1000, 2)
 	m.act('Checkpoint_Stars', group)
 	assert not m.get(group, 'code') and not m.uploads, 'Offscreen groups must retire before uploading/drawing'
+	assert not m.get(r, 'Checkpoint_StarGroup', 2) and m.get(ball, 'obFrame') == 4
+	# A reused checkpoint slot can still carry old fields while its new state
+	# runs. Expiration may only update a live checkpoint.
+	r = reset()
+	group, = activate(r)
+	m.put(r, 'code', s['Ring'])
+	m.put(r, 'obFrame', 7)
+	m.put(group, 'StarpostStars_age', 512, 2)
+	m.act('Checkpoint_Stars', group)
+	assert not m.get(group, 'code') and m.get(r, 'obFrame') == 7
 	# Suspend only real live placement owners. Retired bit-7 state must survive,
 	# including an enemy still displaying its explosion and aliases in composites.
 	m.start()
@@ -434,6 +463,7 @@ def game(a):
 				assert (850 < inv <= 900) if power&2 else inv == 0
 				assert (1050 < shoes <= 1100) if power&4 else shoes == 0
 			assert not any(g.get(q, 'code') == s['Checkpoint_Stars'] for q in pool)
+			assert g.get(owner(post_index), 'obFrame') == 1
 			g.video.save(g.output/f'return-player{player}-era{era}.png')
 			if combined_power&2:
 				# Stagger natural expiry so one player ending the effect cannot

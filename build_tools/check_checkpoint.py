@@ -20,7 +20,7 @@ ROOT=Path(__file__).resolve().parents[1]
 def native(a):
 	m=Native(a.rom,a.listing);rom=a.rom.read_bytes();s=m.s
 	pool=list(range(s['v_lvlobjspace'],s['v_lvlobjend'],s['object_size']))
-	states=('Obj79','Checkpoint_Main','Checkpoint_WaitBall','Checkpoint_Ball','Checkpoint_Active','TimePole_Main','TimePole_Spin','Pole_Active')
+	states=('Obj79','Checkpoint_Main','Checkpoint_WaitBall','Checkpoint_Ball','TimePole_Main','TimePole_Spin','Pole_Active')
 	def tick(obj):
 		label=next(n for n in states if s[n]==m.get(obj,'code'))
 		m.act(label,obj,regs={UC_M68K_REG_D7:0x13572468})
@@ -42,26 +42,27 @@ def native(a):
 		for yellow in (0,0x400):
 			for handle in (0,1):
 				for full in (False,True):
-					r=setup(1|yellow,handle,full=full);contact(r,who)
+					r=setup(1|yellow,handle,full=full)
+					assert m.get(r,'obFrame')==0
+					m.write('v_rings',19,2)
+					contact(r,who)
 					assert m.read('v_lastlamp')==1 and m.read('v_lamp_xpos',2)==240 and m.read('v_lamp_ypos',2)==240
 					assert m.placement_read()==(0x81 if handle else 0x80)
 					if not full:
 						child=m.get(r,'Pole_child',2)|0xFF0000;assert child and m.get(child,'Pole_child',2)==r&65535
 						positions=set()
 						for _ in range(64):
+							assert m.get(child,'obFrame')==4
 							tick(r);tick(child);positions.add((m.get(child,'obX',2),m.get(child,'obY',2)))
 						assert not m.get(child,'code') and len(positions)>=24
 						visible = positions - {(0,0)}
 						assert min(y for x,y in visible) == 240-32
 						assert max(y for x,y in visible) == 240-16
 						assert {(240-8,240-24),(240+8,240-24)} <= visible
-					first = 2 if yellow else 1
-					assert m.get(r,'code')==s['Checkpoint_Active']
-					colors = [m.get(r,'obFrame')]
-					for _ in range(7):
+					assert m.get(r,'code')==s['Pole_Active']
+					for _ in range(8):
+						assert m.get(r,'obFrame')==1
 						tick(r)
-						colors.append(m.get(r,'obFrame'))
-					assert colors == [first]*4 + [first^3]*4
 					cases+=1
 	# A consumed sign is still visible but cannot arm another trip or touch any
 	# of the existing checkpoint snapshot, even in a different era.
@@ -79,9 +80,9 @@ def native(a):
 					assert m.read('v_lastlamp')==5 and m.read('v_lamp_xpos',2)==0x9876 and m.read('v_lamp_time',4)==0x12345678
 					m.write('TimeWarp_Direction',0);tick(r);assert m.read('TimeWarp_Direction')==0
 					assert m.placement_read()==(0x81 if handle else 0x80);cases+=1
-	for kind,frame in ((1,1),(0x401,2),(0x100,7),(0x200,9)):
+	for kind,frame in ((1,1),(0x401,1),(0x100,7),(0x200,9)):
 		r=setup(kind,state=0x81);assert m.get(r,'obFrame')==frame
-		assert m.get(r,'code')==s['Checkpoint_Active' if frame < 3 else 'Pole_Active']
+		assert m.get(r,'code')==s['Pole_Active']
 		assert not m.read('TimeWarp_Direction')
 		m.act('UnloadObject',r);assert m.placement_read()==1;cases+=1
 	# Every proximity boundary and both independent actor paths. The other actor
@@ -107,7 +108,7 @@ def native(a):
 			contact(r,who);assert not m.read('TimeWarp_Direction');cases+=1
 	# Reused slots are never adopted as the old parent or ball.
 	r=setup();contact(r,'v_player');child=m.get(r,'Pole_child',2)|0xFF0000
-	m.put(child,'code',s['Ring']);tick(r);assert m.get(child,'code')==s['Ring'] and m.get(r,'code')==s['Checkpoint_Active']
+	m.put(child,'code',s['Ring']);tick(r);assert m.get(child,'code')==s['Ring'] and m.get(r,'code')==s['Pole_Active'] and m.get(r,'obFrame')==1
 	r=setup();contact(r,'v_player');child=m.get(r,'Pole_child',2)|0xFF0000
 	m.put(r,'code',s['Ring']);tick(child);assert not m.get(child,'code') and m.get(r,'code')==s['Ring']
 	r=setup();contact(r,'v_player');child=m.get(r,'Pole_child',2)|0xFF0000
@@ -157,10 +158,13 @@ def game(a):
 			atlas=(ROOT/'art/uncompressed/MMZ1 Sprite Atlas.unc').read_bytes()
 			assert vram(g.s['ArtTile_TimePostHeads'],22)==atlas[432*32:454*32]
 		run(4)
-		for post in (red,yellow):
+		for post,rings in ((red,19),(yellow,20)):
+			g.write('v_rings',rings,2)
 			place(g,'v_player',g.get(post,'obX',2),584);g.put('v_player','obControl',1);run(3)
 			place(g,'v_player',500,520);g.put('v_player','obControl',0x81);run(70)
-		assert g.get(blue,'obFrame')==0 and all(g.get(post,'code')==g.s['Checkpoint_Active'] for post in (red,yellow))
+		assert g.get(blue,'obFrame')==0 and all(g.get(post,'code')==g.s['Pole_Active'] for post in (red,yellow))
+		group=g.get(yellow,'Checkpoint_StarGroup',2)
+		assert g.get(group,'code')==g.s['Checkpoint_Stars'] and not g.get(red,'Checkpoint_StarGroup',2)
 		g.video.save(g.output/('heads-era%d-zone%d.png'%(era,zone)))
 		# Verify the actual hardware SAT includes each selected head, not just an
 		# SST frame which can be one video frame ahead of the displayed image.
@@ -176,9 +180,17 @@ def game(a):
 				if not link:break
 			for post, seen in zip((red,yellow),colors):
 				seen.add(g.get(post,'obFrame'))
-			if expected<=visible and colors==[{1,2},{1,2}]:break
+			if expected<=visible and colors==[{1},{1,2}]:break
 			run(1)
 		else:raise AssertionError(('head art missing from SAT',zone,era,expected,visible, (g.read('Camera_X_pos',2),g.read('Camera_Y_pos',2)), [{f:g.get(q,f,n) for f,n in (('code',4),('obX',2),('obY',2),('obFrame',1),('obRender',1),('obGfx',2),('obMap',4),('width_pixels',1),('height_pixels',1),('obPriority',2))} for q in (blue,red,yellow,past,future) if q]))
+		run(0x200-g.get(group,'StarpostStars_age',2))
+		assert g.get(group,'code')==g.s['Checkpoint_Stars']
+		run(1)
+		assert not g.get(group,'code') and not g.get(yellow,'Checkpoint_StarGroup',2)
+		for _ in range(8):
+			assert g.get(yellow,'obFrame')==1 and g.get(red,'obFrame')==1
+			run(1)
+		g.video.save(g.output/('portal-closed-era%d-zone%d.png'%(era,zone)))
 		if past:
 			checkpoint=(g.read('v_lastlamp'),g.read('v_lamp_xpos',2),g.read('v_lamp_time',4))
 			for who,post,direction in (('v_player',past,255),('v_player2',future,1)):
@@ -188,7 +200,7 @@ def game(a):
 				assert (g.read('v_lastlamp'),g.read('v_lamp_xpos',2),g.read('v_lamp_time',4))==checkpoint
 				assert g.get(post,'code')==g.s['Pole_Active']
 			g.video.save(g.output/('consumed-era%d.png'%era))
-		report.append(dict(zone=zone,era=era,player_mode=mode,actual_sat_heads=True))
+		report.append(dict(zone=zone,era=era,player_mode=mode,actual_sat_heads=True,portal_timeout_red=True))
 	g.close();return report
 
 

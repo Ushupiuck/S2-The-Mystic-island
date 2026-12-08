@@ -1,13 +1,14 @@
 ; ---------------------------------------------------------------------------
 ; Object 79 - shared checkpoint / PAST / FUTURE pole, MD CPU.
 ; Word subtype: low byte checkpoint number/camera lock; bits 8-9 head mode;
-; bit 10 starts the checkpoint flash on yellow; bits 11/12 select the path.
+; Bit 10 starts the portal flash on yellow. Bits 11/12 select the path.
 ; One constructor selects a direct state. Signs never save checkpoint data.
 ; All heads borrow the Sonic 1 six-tile stem. See build_checkpoint_art.py.
 Pole_child:		equ objoff_30 ; root: orbiting ball; ball: reciprocal parent
 Pole_phase:		equ objoff_32 ; orbit step / time-post animation index
 Pole_timer:		equ objoff_33 ; updates left in the animation
 Pole_baseframe:		equ objoff_34 ; PAST 6 / FUTURE 8
+Checkpoint_StarGroup:	equ objoff_36 ; word: this checkpoint's live portal slot
 
 Obj79:
 		move.l	#Map_Obj79,obMap(a0)
@@ -17,6 +18,7 @@ Obj79:
 		ori.b	#4,obRender(a0)
 		move.w	#$280,obPriority(a0)
 		move.b	#2,obRoutine(a0)
+		clr.w	Checkpoint_StarGroup(a0)
 		move.w	obSubtype(a0),d0
 		andi.w	#PoleType_Mask,d0
 		cmpi.w	#PoleType_Past,d0
@@ -57,41 +59,32 @@ Checkpoint_Main:
 		move.w	#SndID_Checkpoint,d0
 		jsr	(PlaySound_Special).l
 		move.b	#4,obRoutine(a0)
+		move.b	#1,obFrame(a0)		; a touched checkpoint defaults to red
 		bsr.w	Checkpoint_SpawnStars
 		bsr.w	Checkpoint_SpawnBall
 		bra.w	Pole_Draw
 .already:
 		bsr.s	Pole_Consume
 Checkpoint_SetActive:
-		bsr.s	Checkpoint_MakeActive
-		bra.w	Pole_Draw
-Checkpoint_MakeActive:
-		clr.w	Pole_child(a0)
 		move.b	#1,obFrame(a0)
-		btst	#2,obSubtype(a0)	; high byte, word bit 10
-		beq.s	.ready
-		addq.b	#1,obFrame(a0)
-.ready:
-		move.b	#3,Pole_timer(a0)
+		bsr.s	Checkpoint_SeatOrb
+		bra.s	Pole_Draw
+Checkpoint_SeatOrb:
+		clr.w	Pole_child(a0)
 		move.b	#4,obRoutine(a0)
-		move.l	#Checkpoint_Active,code(a0)
+		move.l	#Pole_Active,code(a0)
 		rts
-Checkpoint_Active:
-		subq.b	#1,Pole_timer(a0)
-		bpl.s	Pole_Draw
-		move.b	#3,Pole_timer(a0)
-		eori.b	#3,obFrame(a0)		; red (1) and yellow (2), four updates apiece
 Pole_Active:
 Pole_Draw:
 		jmp	(MarkObjGone).l
 
 ; One temporary child follows a 32-step radius-eight orbit twice. No live
-; trigonometry/multiply or per-frame mapping rebuild. A full pool starts flashing.
+; trigonometry or per-frame mapping rebuild. A full pool seats the orb immediately.
 ; =============== S U B R O U T I N E =======================================
 
 Checkpoint_SpawnBall:
 		jsr	(FindFreeObj).l
-		bne.s	Checkpoint_MakeActive
+		bne.s	Checkpoint_SeatOrb
 		move.l	#Checkpoint_Ball,code(a1)
 		move.w	a1,Pole_child(a0)
 		move.w	a0,Pole_child(a1)
@@ -101,11 +94,9 @@ Checkpoint_SpawnBall:
 		move.w	#$200,obPriority(a1)	; the moving ball passes over the cap
 		move.b	#8,width_pixels(a1)
 		move.b	#8,height_pixels(a1)
-		move.b	#4,obFrame(a1)
-		btst	#2,obSubtype(a0)
-		beq.s	.red
-		addq.b	#1,obFrame(a1)
-.red:
+		move.b	obFrame(a0),d0
+		addq.b	#3,d0			; red/yellow standalone frames 4/5
+		move.b	d0,obFrame(a1)
 		move.b	#64,Pole_timer(a1)
 		move.w	obX(a0),obX(a1)
 		move.w	obY(a0),obY(a1)
@@ -148,8 +139,11 @@ Checkpoint_Ball:
 		move.w	d0,obY(a0)
 		jmp	(DisplaySprite).l
 .finish:
+		move.b	obFrame(a0),d0
+		subq.b	#3,d0			; seat the same color the child was drawing
+		move.b	d0,obFrame(a1)
 		exg	a0,a1
-		bsr.w	Checkpoint_MakeActive
+		bsr.w	Checkpoint_SeatOrb
 		exg	a0,a1
 		jmp	(DeleteObject).l
 
@@ -232,10 +226,12 @@ TimePole_Frames:
 ; S3&K starpost entrance, skdisasm 5ce792968973cdf6a5b4858a01d28af9d9f151b7,
 ; sub_2D3C8 / loc_2D47E. Four orbiting stars share one composite SST and one
 ; synchronized four-tile DPLC slot. The six source tiles are three poses.
-; No parent pointer: the temporary ring owns its copied world-space center.
+; The portal keeps its copied world-space center for movement and entry.
+; The reciprocal slot link controls the checkpoint orb's color.
 StarpostStars_age:	equ objoff_30 ; word, 1..512; touch starts at 128
 StarpostStars_phase:	equ objoff_32 ; word, advances ten per update
 StarpostStars_frame:	equ objoff_34 ; byte, mapping/DPLC pose 1..3
+StarpostStars_Checkpoint: equ objoff_36 ; word, checkpoint slot for orb color
 StarpostStars_Count = 4
 
 Checkpoint_SpawnStars:
@@ -256,13 +252,20 @@ Checkpoint_SpawnStars:
 		move.w	obY(a0),d0
 		subi.w	#$30,d0
 		move.w	d0,obY(a1)
+		move.w	a0,StarpostStars_Checkpoint(a1)
+		move.w	a1,Checkpoint_StarGroup(a0)
+		btst	#2,obSubtype(a0)	; bit 10 selects the portal's first color
+		beq.s	.return
+		move.b	#2,obFrame(a0)
 .return:	rts
 
 Checkpoint_Stars:
-		out_of_range2	DeleteObject	; retire the whole temporary group on departure
+		out_of_range.w	StarpostStars_Close
 		addq.w	#1,StarpostStars_age(a0)
-		cmpi.w	#$200,StarpostStars_age(a0)
-		bhi.w	.delete
+		move.w	StarpostStars_age(a0),d0
+		cmpi.w	#$200,d0
+		bhi.w	StarpostStars_Close
+		bsr.w	StarpostStars_UpdateOrb
 		addi.w	#10,StarpostStars_phase(a0)
 		; Every group shares this clock and physical cache, including two
 		; neighboring checkpoints. A refused complete upload leaves it unchanged.
@@ -338,15 +341,60 @@ Checkpoint_Stars:
 		move.l	(sp)+,d7
 		cmpi.w	#$80,StarpostStars_age(a0)
 		blo.s	.draw
-		bsr.s	StarpostStars_CheckEntry
+		bsr.w	StarpostStars_CheckEntry
 		tst.b	d0
-		bne.s	.delete
+		bne.s	StarpostStars_Close
 .draw:
 		move.w	#$200,d0
 		jmp	(DisplaySprite3).l
-.delete:
-		jmp	(DeleteObject).l
 .return:	rts
+
+StarpostStars_Close:
+		moveq	#-1,d0
+		bsr.s	StarpostStars_UpdateOrb
+		jmp	(DeleteObject).l
+
+; d0.w = portal age, or -1 to unlink the orb and restore red.
+; A recycled checkpoint or orbit slot never receives another post's color.
+StarpostStars_UpdateOrb:
+		move.w	StarpostStars_Checkpoint(a0),d1
+		beq.s	.return
+		movea.w	d1,a1
+		move.w	a0,d1
+		cmp.w	Checkpoint_StarGroup(a1),d1
+		bne.s	.return
+		move.l	code(a1),d2
+		cmpi.l	#Pole_Active,d2
+		beq.s	.phase
+		cmpi.l	#Checkpoint_WaitBall,d2
+		bne.s	.return
+.phase:
+		tst.w	d0
+		bmi.s	.close
+		move.b	obSubtype(a1),d1
+		eor.b	d1,d0			; subtype bit 10 inverts the initial phase
+		lsr.b	#2,d0
+		andi.b	#1,d0			; red and yellow each last four updates
+		bra.s	.color
+.close:
+		clr.w	Checkpoint_StarGroup(a1)
+		moveq	#0,d0
+.color:
+		cmpi.l	#Checkpoint_WaitBall,d2
+		beq.s	.orbit
+		addq.b	#1,d0
+		move.b	d0,obFrame(a1)
+.return:	rts
+.orbit:
+		movea.w	Pole_child(a1),a2
+		cmpi.l	#Checkpoint_Ball,code(a2)
+		bne.s	.return
+		move.w	a1,d1
+		cmp.w	Pole_child(a2),d1
+		bne.s	.return
+		addq.b	#4,d0
+		move.b	d0,obFrame(a2)
+		rts
 
 ; Like S3&K, only the main actor enters (including solo Tails). Touching the
 ; visible stars is sufficient; the companion never pulls Sonic into a stage.

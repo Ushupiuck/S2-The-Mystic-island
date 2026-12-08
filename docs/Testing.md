@@ -213,7 +213,7 @@ icons. Native cases execute all 256 act/preset Debug placements.
 `python build_tools/check_checkpoint.py --output test-results/checkpoint.json`
 checks all three functions of `$79`, both actors, contact boundaries, full pools,
 recycled parent/child slots, zero handles, independent path filtering, persistent
-consumption and the complete orbit/spin lifetimes. It compares the compact
+consumption, red after a touch below 20 rings, and the complete orbit/spin lifetimes. It compares the compact
 editor pixels against the real runtime art banks. With `--core`,
 `--system-directory` and optional `--pal`, it visits every MMZ1 era plus solo
 Tails in GHZ, checks real seed/head VRAM, verifies all five heads in the linked
@@ -231,9 +231,9 @@ terrain, charge and reload execute normally. This remains a focused route fixtur
 `python build_tools/build_checkpoint_art.py --check` checks generated outputs.
 
 `python build_tools/check_starpost_bonus.py --output test-results/starpost-native.json`
-checks the 20-ring threshold, full pools, all 2,048 star positions against S3&K
-source arithmetic, main/companion touch gating, lifetime, shared-bank cache and
-DMA refusal. Add `--core`, `--system-directory` and optionally `--pal` in a
+checks the 20-ring threshold, portal-driven orb color, full pools, all 2,048 star
+positions against S3&K source arithmetic, main/companion touch gating, lifetime,
+shared-bank cache and DMA refusal. Add `--core`, `--system-directory` and optionally `--pal` in a
 **separate process** for real stage round trips. Those fixtures break an authored
 GHZ1 monitor, defeat an authored Buzz Bomber through player touch, collect a
 real layout ring, and activate the authored checkpoint,

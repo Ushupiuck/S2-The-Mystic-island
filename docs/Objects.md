@@ -344,7 +344,7 @@ Time poles never enter `Lamppost_StoreInfo` or change checkpoint ordering.
 | 0–6 | Checkpoint number, increasing along the route |
 | 7 | Checkpoint camera lock on respawn, retained from the old object |
 | 8–9 | 0 checkpoint, 1 PAST, 2 FUTURE; reserved 3 uses checkpoint behavior |
-| 10 | First color of the active checkpoint flash (0 red, 1 yellow) |
+| 10 | First color of the checkpoint portal flash (0 red, 1 yellow) |
 | 11 | Required path: 0 primary `$C`, 1 secondary `$E` |
 | 12 | Enable the per-actor collision-path filter; used by MMZ2 time poles |
 | 13–15 | Reserved, preserved |
@@ -356,18 +356,20 @@ with the same Y interval. The optional path filter examines the contacting
 actor's own `obTopSolidBit`, so Sonic and Tails cannot borrow each other's path.
 
 Checkpoints save the existing engine snapshot at the post's coordinates and
-consume bit 0 of their own placement entry. Their temporary red/yellow ball
-uses a 32-step radius-eight ROM orbit twice around the top cap. The ball
-starts and settles at the seated position and draws in front of the cap.
-Both sides validate reciprocal slot ownership. After the orbit, a checkpoint
-alternates red and yellow every four updates. A full pool starts the flash
-immediately. Consumed and earlier checkpoints also flash when they reload.
+consume bit 0 of their own placement entry. The orb starts blue. Touching
+the checkpoint turns it red, and its temporary ball uses a 32-step
+radius-eight ROM orbit twice around the top cap. The ball starts and settles
+at the seated position and draws in front of the cap. Both sides validate
+reciprocal slot ownership. Consumed and earlier checkpoints reload red.
 Scripted and Debug posts have no handle and never touch a real placement's
 persistent state.
 
 A newly activated checkpoint with at least 20 rings creates the S3&K bonus-entry
 star ring. Four stars share one composite SST and copy the post's center at
-Y minus `$30`; no parent reference survives. Their source motion is the S3&K
+Y minus `$30`. The portal drives the orb's red/yellow flash every four updates,
+including during the opening orbit. The orb goes red when the stars expire,
+are culled, or are entered. A reciprocal slot link keeps the color tied to
+that portal. Their source motion is the S3&K
 `sub_2D3C8` / `loc_2D47E` sequence at skdisasm commit
 `5ce792968973cdf6a5b4858a01d28af9d9f151b7`: angle advances ten per update,
 expansion lasts 128 updates, full size lasts through update 384, and contraction

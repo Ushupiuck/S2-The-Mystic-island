@@ -42,7 +42,7 @@ PoleType_Checkpoint:	equ $000
 PoleType_Past:		equ $100
 PoleType_Future:		equ $200
 PoleType_Mask:		equ $300
-Pole_Yellow:		equ $400 ; checkpoint uses yellow instead of red
+Pole_Yellow:		equ $400 ; checkpoint portal flash starts on yellow
 Object_SecondaryPath:	equ $800 ; word subtype: require the secondary path
 Object_FilterPath:	equ $1000 ; word subtype: filter contact by the actor's collision path
 ; Ring Y flags in both the source layout and active entries.
