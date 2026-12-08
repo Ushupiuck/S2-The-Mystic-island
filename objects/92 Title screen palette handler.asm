@@ -94,13 +94,12 @@ TitlePalette_Update:
 		cmpi.b	#1,d0
 		bne.w	.flash
 		move.w	#3,TitlePal_Timer(a0)
-		bsr.w	TitlePalette_ScaleRow
 		move.l	a0,-(sp)
 		; Numeral shares Sonic's palette; Sonic is not queued until reveal.
-		; Fade both lines together, with a uniform RGB intensity fraction.
+		; Restore Sonic 2's sequential blue, green, red fade for both lines.
 		lea	(v_palette_line_2).w,a0
 		lea	(Pal_TitleBackground+$20).l,a1
-		lea	TitlePalette_ScaleBlack(pc),a2
+		lea	(Pal_AddColor).l,a2
 		moveq	#32-1,d0
 		bsr.w	TitlePalette_StepRange
 		movea.l	(sp)+,a0
@@ -183,11 +182,6 @@ TitlePalette_ScaleRow:
 		adda.w	d1,a3
 		rts
 
-TitlePalette_ScaleBlack:
-		move.w	(a1)+,d1
-		bsr.s	TitlePalette_ScaleColor
-		move.w	d2,(a0)+
-		rts
 TitlePalette_ScaleWhite:
 		move.w	(a1)+,d1
 		eori.w	#$EEE,d1
