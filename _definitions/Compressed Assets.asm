@@ -6,10 +6,10 @@ MCD_CompressedAssets:
 	dc.l BKosp_CPZ,BKosp_CPZ+$28DA	; art/kosinski/level/8x8 - CPZ.kosp
 	endif
 	if defined(BKosp_EHZ)
-	dc.l BKosp_EHZ,BKosp_EHZ+$2E43	; art/kosinski/level/8x8 - EHZ.kosp
+	dc.l BKosp_EHZ,BKosp_EHZ+$2BB6	; art/kosinski/level/8x8 - EHZ.kosp
 	endif
 	if defined(BKosp_GHZ)
-	dc.l BKosp_GHZ,BKosp_GHZ+$24AE	; art/kosinski/level/8x8 - GHZ.kosp
+	dc.l BKosp_GHZ,BKosp_GHZ+$22F8	; art/kosinski/level/8x8 - GHZ.kosp
 	endif
 	if defined(BKosp_HPZ)
 	dc.l BKosp_HPZ,BKosp_HPZ+$28A8	; art/kosinski/level/8x8 - HPZ.kosp
@@ -222,7 +222,7 @@ MCD_CompressedAssets:
 	dc.l BMap128_EHZ,BMap128_EHZ+$2D4C	; mappings/128x128/EHZ.kosp
 	endif
 	if defined(BMap128_GHZ)
-	dc.l BMap128_GHZ,BMap128_GHZ+$2186	; mappings/128x128/GHZ.kosp
+	dc.l BMap128_GHZ,BMap128_GHZ+$1F68	; mappings/128x128/GHZ.kosp
 	endif
 	if defined(BMap128_HPZ)
 	dc.l BMap128_HPZ,BMap128_HPZ+$1C1E	; mappings/128x128/HPZ.kosp
@@ -237,25 +237,25 @@ MCD_CompressedAssets:
 	dc.l BMap128_MTZ,BMap128_MTZ+$2A8C	; mappings/128x128/MTZ.kosp
 	endif
 	if defined(BMap16_CPZ)
-	dc.l BMap16_CPZ,BMap16_CPZ+$E28	; mappings/16x16/CPZ.kosp
+	dc.l BMap16_CPZ,BMap16_CPZ+$DFC	; mappings/16x16/CPZ.kosp
 	endif
 	if defined(BMap16_EHZ)
-	dc.l BMap16_EHZ,BMap16_EHZ+$CA8	; mappings/16x16/EHZ.kosp
+	dc.l BMap16_EHZ,BMap16_EHZ+$C8C	; mappings/16x16/EHZ.kosp
 	endif
 	if defined(BMap16_GHZ)
-	dc.l BMap16_GHZ,BMap16_GHZ+$B14	; mappings/16x16/GHZ.kosp
+	dc.l BMap16_GHZ,BMap16_GHZ+$B08	; mappings/16x16/GHZ.kosp
 	endif
 	if defined(BMap16_HPZ)
-	dc.l BMap16_HPZ,BMap16_HPZ+$F3E	; mappings/16x16/HPZ.kosp
+	dc.l BMap16_HPZ,BMap16_HPZ+$EEE	; mappings/16x16/HPZ.kosp
 	endif
 	if defined(BMap16_HTZ)
-	dc.l BMap16_HTZ,BMap16_HTZ+$B0D	; mappings/16x16/HTZ.kosp
+	dc.l BMap16_HTZ,BMap16_HTZ+$AF4	; mappings/16x16/HTZ.kosp
 	endif
 	if defined(BMap16_LZ)
-	dc.l BMap16_LZ,BMap16_LZ+$593	; mappings/16x16/LZ.kosp
+	dc.l BMap16_LZ,BMap16_LZ+$58A	; mappings/16x16/LZ.kosp
 	endif
 	if defined(BMap16_MTZ)
-	dc.l BMap16_MTZ,BMap16_MTZ+$B89	; mappings/16x16/MTZ.kosp
+	dc.l BMap16_MTZ,BMap16_MTZ+$B76	; mappings/16x16/MTZ.kosp
 	endif
 	if defined(BS_1)
 	dc.l BS_1,BS_1+$21E	; Bonus & Special Stages/1.kosp
@@ -342,10 +342,10 @@ MCD_CompressedAssets:
 	dc.l GKosp_CPZ,GKosp_CPZ+$28DA	; art/kosinski/level/8x8 - CPZ.kosp
 	endif
 	if defined(GKosp_EHZ)
-	dc.l GKosp_EHZ,GKosp_EHZ+$2E43	; art/kosinski/level/8x8 - EHZ.kosp
+	dc.l GKosp_EHZ,GKosp_EHZ+$2BB6	; art/kosinski/level/8x8 - EHZ.kosp
 	endif
 	if defined(GKosp_GHZ)
-	dc.l GKosp_GHZ,GKosp_GHZ+$24AE	; art/kosinski/level/8x8 - GHZ.kosp
+	dc.l GKosp_GHZ,GKosp_GHZ+$22F8	; art/kosinski/level/8x8 - GHZ.kosp
 	endif
 	if defined(GKosp_HPZ)
 	dc.l GKosp_HPZ,GKosp_HPZ+$28A8	; art/kosinski/level/8x8 - HPZ.kosp
@@ -558,7 +558,7 @@ MCD_CompressedAssets:
 	dc.l GMap128_EHZ,GMap128_EHZ+$2D4C	; mappings/128x128/EHZ.kosp
 	endif
 	if defined(GMap128_GHZ)
-	dc.l GMap128_GHZ,GMap128_GHZ+$2186	; mappings/128x128/GHZ.kosp
+	dc.l GMap128_GHZ,GMap128_GHZ+$1F68	; mappings/128x128/GHZ.kosp
 	endif
 	if defined(GMap128_HPZ)
 	dc.l GMap128_HPZ,GMap128_HPZ+$1C1E	; mappings/128x128/HPZ.kosp
@@ -573,43 +573,43 @@ MCD_CompressedAssets:
 	dc.l GMap128_MTZ,GMap128_MTZ+$2A8C	; mappings/128x128/MTZ.kosp
 	endif
 	if defined(GMap16_CPZ)
-	dc.l GMap16_CPZ,GMap16_CPZ+$E28	; mappings/16x16/CPZ.kosp
+	dc.l GMap16_CPZ,GMap16_CPZ+$DFC	; mappings/16x16/CPZ.kosp
 	endif
 	if defined(GMap16_EHZ)
-	dc.l GMap16_EHZ,GMap16_EHZ+$CA8	; mappings/16x16/EHZ.kosp
+	dc.l GMap16_EHZ,GMap16_EHZ+$C8C	; mappings/16x16/EHZ.kosp
 	endif
 	if defined(GMap16_GHZ)
-	dc.l GMap16_GHZ,GMap16_GHZ+$B14	; mappings/16x16/GHZ.kosp
+	dc.l GMap16_GHZ,GMap16_GHZ+$B08	; mappings/16x16/GHZ.kosp
 	endif
 	if defined(GMap16_HPZ)
-	dc.l GMap16_HPZ,GMap16_HPZ+$F3E	; mappings/16x16/HPZ.kosp
+	dc.l GMap16_HPZ,GMap16_HPZ+$EEE	; mappings/16x16/HPZ.kosp
 	endif
 	if defined(GMap16_HTZ)
-	dc.l GMap16_HTZ,GMap16_HTZ+$B0D	; mappings/16x16/HTZ.kosp
+	dc.l GMap16_HTZ,GMap16_HTZ+$AF4	; mappings/16x16/HTZ.kosp
 	endif
 	if defined(GMap16_LZ)
-	dc.l GMap16_LZ,GMap16_LZ+$593	; mappings/16x16/LZ.kosp
+	dc.l GMap16_LZ,GMap16_LZ+$58A	; mappings/16x16/LZ.kosp
 	endif
 	if defined(GMap16_MTZ)
-	dc.l GMap16_MTZ,GMap16_MTZ+$B89	; mappings/16x16/MTZ.kosp
+	dc.l GMap16_MTZ,GMap16_MTZ+$B76	; mappings/16x16/MTZ.kosp
 	endif
 	if defined(Kos_MCZBossDrills)
-	dc.l Kos_MCZBossDrills,Kos_MCZBossDrills+$82A	; art/kosinski/MCZ boss drills.kosp
+	dc.l Kos_MCZBossDrills,Kos_MCZBossDrills+$7E4	; art/kosinski/MCZ boss drills.kosp
 	endif
 	if defined(Kosp_CPZ)
 	dc.l Kosp_CPZ,Kosp_CPZ+$28DA	; art/kosinski/level/8x8 - CPZ.kosp
 	endif
 	if defined(Kosp_CreditText)
-	dc.l Kosp_CreditText,Kosp_CreditText+$4F1	; art/kosinski/Ending - Credits.kosp
+	dc.l Kosp_CreditText,Kosp_CreditText+$4AE	; art/kosinski/Ending - Credits.kosp
 	endif
 	if defined(Kosp_EHZ)
-	dc.l Kosp_EHZ,Kosp_EHZ+$2E43	; art/kosinski/level/8x8 - EHZ.kosp
+	dc.l Kosp_EHZ,Kosp_EHZ+$2BB6	; art/kosinski/level/8x8 - EHZ.kosp
 	endif
 	if defined(Kosp_EHZ2)
-	dc.l Kosp_EHZ2,Kosp_EHZ2+$322D	; art/kosinski/level/8x8 - EHZ2.kosp
+	dc.l Kosp_EHZ2,Kosp_EHZ2+$2F80	; art/kosinski/level/8x8 - EHZ2.kosp
 	endif
 	if defined(Kosp_GHZ)
-	dc.l Kosp_GHZ,Kosp_GHZ+$24AE	; art/kosinski/level/8x8 - GHZ.kosp
+	dc.l Kosp_GHZ,Kosp_GHZ+$22F8	; art/kosinski/level/8x8 - GHZ.kosp
 	endif
 	if defined(Kosp_HPZ)
 	dc.l Kosp_HPZ,Kosp_HPZ+$28A8	; art/kosinski/level/8x8 - HPZ.kosp
@@ -621,37 +621,37 @@ MCD_CompressedAssets:
 	dc.l Kosp_LZ,Kosp_LZ+$1A2E	; art/kosinski/level/8x8 - LZ.kosp
 	endif
 	if defined(Kosp_MMZ1_BadFuture)
-	dc.l Kosp_MMZ1_BadFuture,Kosp_MMZ1_BadFuture+$21B8	; art/kosinski/level/8x8 - MMZ1 Bad Future.kosp
+	dc.l Kosp_MMZ1_BadFuture,Kosp_MMZ1_BadFuture+$203A	; art/kosinski/level/8x8 - MMZ1 Bad Future.kosp
 	endif
 	if defined(Kosp_MMZ1_GoodFuture)
-	dc.l Kosp_MMZ1_GoodFuture,Kosp_MMZ1_GoodFuture+$22C8	; art/kosinski/level/8x8 - MMZ1 Good Future.kosp
+	dc.l Kosp_MMZ1_GoodFuture,Kosp_MMZ1_GoodFuture+$218C	; art/kosinski/level/8x8 - MMZ1 Good Future.kosp
 	endif
 	if defined(Kosp_MMZ1_Past)
-	dc.l Kosp_MMZ1_Past,Kosp_MMZ1_Past+$1E2E	; art/kosinski/level/8x8 - MMZ1 Past.kosp
+	dc.l Kosp_MMZ1_Past,Kosp_MMZ1_Past+$1CF0	; art/kosinski/level/8x8 - MMZ1 Past.kosp
 	endif
 	if defined(Kosp_MMZ1_Present)
-	dc.l Kosp_MMZ1_Present,Kosp_MMZ1_Present+$1F00	; art/kosinski/level/8x8 - MMZ1 Present.kosp
+	dc.l Kosp_MMZ1_Present,Kosp_MMZ1_Present+$1D9C	; art/kosinski/level/8x8 - MMZ1 Present.kosp
 	endif
 	if defined(Kosp_MMZ2_BadFuture)
-	dc.l Kosp_MMZ2_BadFuture,Kosp_MMZ2_BadFuture+$247D	; art/kosinski/level/8x8 - MMZ2 Bad Future.kosp
+	dc.l Kosp_MMZ2_BadFuture,Kosp_MMZ2_BadFuture+$2286	; art/kosinski/level/8x8 - MMZ2 Bad Future.kosp
 	endif
 	if defined(Kosp_MMZ2_GoodFuture)
-	dc.l Kosp_MMZ2_GoodFuture,Kosp_MMZ2_GoodFuture+$24D0	; art/kosinski/level/8x8 - MMZ2 Good Future.kosp
+	dc.l Kosp_MMZ2_GoodFuture,Kosp_MMZ2_GoodFuture+$237C	; art/kosinski/level/8x8 - MMZ2 Good Future.kosp
 	endif
 	if defined(Kosp_MMZ2_Past)
-	dc.l Kosp_MMZ2_Past,Kosp_MMZ2_Past+$2092	; art/kosinski/level/8x8 - MMZ2 Past.kosp
+	dc.l Kosp_MMZ2_Past,Kosp_MMZ2_Past+$1F46	; art/kosinski/level/8x8 - MMZ2 Past.kosp
 	endif
 	if defined(Kosp_MMZ2_Present)
-	dc.l Kosp_MMZ2_Present,Kosp_MMZ2_Present+$225E	; art/kosinski/level/8x8 - MMZ2 Present.kosp
+	dc.l Kosp_MMZ2_Present,Kosp_MMZ2_Present+$20FC	; art/kosinski/level/8x8 - MMZ2 Present.kosp
 	endif
 	if defined(Kosp_MTZ)
 	dc.l Kosp_MTZ,Kosp_MTZ+$2A96	; art/kosinski/level/8x8 - MTZ.kosp
 	endif
 	if defined(Kosp_SMZ1)
-	dc.l Kosp_SMZ1,Kosp_SMZ1+$1FCA	; art/kosinski/level/8x8 - SMZ1.kosp
+	dc.l Kosp_SMZ1,Kosp_SMZ1+$1E3C	; art/kosinski/level/8x8 - SMZ1.kosp
 	endif
 	if defined(Kosp_SMZ2)
-	dc.l Kosp_SMZ2,Kosp_SMZ2+$1D7A	; art/kosinski/level/8x8 - SMZ2.kosp
+	dc.l Kosp_SMZ2,Kosp_SMZ2+$1C2C	; art/kosinski/level/8x8 - SMZ2.kosp
 	endif
 	if defined(Kosp_Title)
 	dc.l Kosp_Title,Kosp_Title+$166C	; art/kosinski/level/8x8 - Title.kosp
@@ -663,52 +663,52 @@ MCD_CompressedAssets:
 	dc.l Kosp_TitleBg2,Kosp_TitleBg2+$142	; tilemaps/Title Background - 2.kosp
 	endif
 	if defined(Kospm_ARZBossWeapons)
-	dc.l Kospm_ARZBossWeapons,Kospm_ARZBossWeapons+$A05	; art/moduled kosinski/ARZ boss weapons.kospm
+	dc.l Kospm_ARZBossWeapons,Kospm_ARZBossWeapons+$9A0	; art/moduled kosinski/ARZ boss weapons.kospm
 	endif
 	if defined(Kospm_Anton)
-	dc.l Kospm_Anton,Kospm_Anton+$157	; art/moduled kosinski/Anton.kospm
+	dc.l Kospm_Anton,Kospm_Anton+$150	; art/moduled kosinski/Anton.kospm
 	endif
 	if defined(Kospm_BBat)
-	dc.l Kospm_BBat,Kospm_BBat+$361	; art/moduled kosinski/Enemy BBat.kospm
+	dc.l Kospm_BBat,Kospm_BBat+$338	; art/moduled kosinski/Enemy BBat.kospm
 	endif
 	if defined(Kospm_BallhogH)
-	dc.l Kospm_BallhogH,Kospm_BallhogH+$33B	; art/moduled kosinski/Enemy Ballhog (Horizontal).kospm
+	dc.l Kospm_BallhogH,Kospm_BallhogH+$32E	; art/moduled kosinski/Enemy Ballhog (Horizontal).kospm
 	endif
 	if defined(Kospm_BallhogV)
-	dc.l Kospm_BallhogV,Kospm_BallhogV+$171	; art/moduled kosinski/Enemy Ballhog (Vertical).kospm
+	dc.l Kospm_BallhogV,Kospm_BallhogV+$16A	; art/moduled kosinski/Enemy Ballhog (Vertical).kospm
 	endif
 	if defined(Kospm_Basaran)
-	dc.l Kospm_Basaran,Kospm_Basaran+$35B	; art/moduled kosinski/Enemy Basaran.kospm
+	dc.l Kospm_Basaran,Kospm_Basaran+$33E	; art/moduled kosinski/Enemy Basaran.kospm
 	endif
 	if defined(Kospm_Bomb)
-	dc.l Kospm_Bomb,Kospm_Bomb+$206	; art/moduled kosinski/Enemy Bomb.kospm
+	dc.l Kospm_Bomb,Kospm_Bomb+$1F2	; art/moduled kosinski/Enemy Bomb.kospm
 	endif
 	if defined(Kospm_Bonus)
-	dc.l Kospm_Bonus,Kospm_Bonus+$1BC	; art/moduled kosinski/Hidden bonus.kospm
+	dc.l Kospm_Bonus,Kospm_Bonus+$1B4	; art/moduled kosinski/Hidden bonus.kospm
 	endif
 	if defined(Kospm_BossExplosion)
-	dc.l Kospm_BossExplosion,Kospm_BossExplosion+$762	; art/moduled kosinski/Large explosion.kospm
+	dc.l Kospm_BossExplosion,Kospm_BossExplosion+$70A	; art/moduled kosinski/Large explosion.kospm
 	endif
 	if defined(Kospm_Burrobot)
-	dc.l Kospm_Burrobot,Kospm_Burrobot+$634	; art/moduled kosinski/Enemy Burrobot.kospm
+	dc.l Kospm_Burrobot,Kospm_Burrobot+$60A	; art/moduled kosinski/Enemy Burrobot.kospm
 	endif
 	if defined(Kospm_Buzz)
-	dc.l Kospm_Buzz,Kospm_Buzz+$340	; art/moduled kosinski/Enemy Buzz Bomber.kospm
+	dc.l Kospm_Buzz,Kospm_Buzz+$32C	; art/moduled kosinski/Enemy Buzz Bomber.kospm
 	endif
 	if defined(Kospm_CNZBossWeapons)
-	dc.l Kospm_CNZBossWeapons,Kospm_CNZBossWeapons+$6EC	; art/moduled kosinski/CNZ boss weapons.kospm
+	dc.l Kospm_CNZBossWeapons,Kospm_CNZBossWeapons+$6A2	; art/moduled kosinski/CNZ boss weapons.kospm
 	endif
 	if defined(Kospm_CPZBossSmoke)
-	dc.l Kospm_CPZBossSmoke,Kospm_CPZBossSmoke+$107	; art/moduled kosinski/CPZ boss smoke.kospm
+	dc.l Kospm_CPZBossSmoke,Kospm_CPZBossSmoke+$FE	; art/moduled kosinski/CPZ boss smoke.kospm
 	endif
 	if defined(Kospm_CPZBossWeapons)
-	dc.l Kospm_CPZBossWeapons,Kospm_CPZBossWeapons+$535	; art/moduled kosinski/CPZ boss weapons.kospm
+	dc.l Kospm_CPZBossWeapons,Kospm_CPZBossWeapons+$4DA	; art/moduled kosinski/CPZ boss weapons.kospm
 	endif
 	if defined(Kospm_Cater)
-	dc.l Kospm_Cater,Kospm_Cater+$13E	; art/moduled kosinski/Enemy Caterkiller.kospm
+	dc.l Kospm_Cater,Kospm_Cater+$13C	; art/moduled kosinski/Enemy Caterkiller.kospm
 	endif
 	if defined(Kospm_Chopper)
-	dc.l Kospm_Chopper,Kospm_Chopper+$252	; art/moduled kosinski/Enemy Chopper.kospm
+	dc.l Kospm_Chopper,Kospm_Chopper+$244	; art/moduled kosinski/Enemy Chopper.kospm
 	endif
 	if defined(Kospm_ContSonic)
 	dc.l Kospm_ContSonic,Kospm_ContSonic+$29E	; art/moduled kosinski/Continue Screen Sonic.kospm
@@ -717,16 +717,16 @@ MCD_CompressedAssets:
 	dc.l Kospm_ContTails,Kospm_ContTails+$2BE	; art/moduled kosinski/Continue screen Tails.kospm
 	endif
 	if defined(Kospm_Crabmeat)
-	dc.l Kospm_Crabmeat,Kospm_Crabmeat+$487	; art/moduled kosinski/Enemy Crabmeat.kospm
+	dc.l Kospm_Crabmeat,Kospm_Crabmeat+$466	; art/moduled kosinski/Enemy Crabmeat.kospm
 	endif
 	if defined(Kospm_EHZ_Boss)
-	dc.l Kospm_EHZ_Boss,Kospm_EHZ_Boss+$74D	; art/moduled kosinski/EHZ boss.kospm
+	dc.l Kospm_EHZ_Boss,Kospm_EHZ_Boss+$6FE	; art/moduled kosinski/EHZ boss.kospm
 	endif
 	if defined(Kospm_EggRoboHead)
-	dc.l Kospm_EggRoboHead,Kospm_EggRoboHead+$17B	; art/moduled kosinski/Egg Robo head.kospm
+	dc.l Kospm_EggRoboHead,Kospm_EggRoboHead+$176	; art/moduled kosinski/Egg Robo head.kospm
 	endif
 	if defined(Kospm_EggmanFace)
-	dc.l Kospm_EggmanFace,Kospm_EggmanFace+$2F9	; art/moduled kosinski/Eggman face.kospm
+	dc.l Kospm_EggmanFace,Kospm_EggmanFace+$2CE	; art/moduled kosinski/Eggman face.kospm
 	endif
 	if defined(Kospm_EndFlowers)
 	dc.l Kospm_EndFlowers,Kospm_EndFlowers+$556	; art/moduled kosinski/Ending - Flowers.kospm
@@ -735,85 +735,85 @@ MCD_CompressedAssets:
 	dc.l Kospm_EndStalk,Kospm_EndStalk+$25C	; art/moduled kosinski/Ending - Flower Stalk.kospm
 	endif
 	if defined(Kospm_Exhaust)
-	dc.l Kospm_Exhaust,Kospm_Exhaust+$181	; art/moduled kosinski/Boss exhaust.kospm
+	dc.l Kospm_Exhaust,Kospm_Exhaust+$172	; art/moduled kosinski/Boss exhaust.kospm
 	endif
 	if defined(Kospm_Explosion)
-	dc.l Kospm_Explosion,Kospm_Explosion+$6CC	; art/moduled kosinski/Explosion.kospm
+	dc.l Kospm_Explosion,Kospm_Explosion+$67E	; art/moduled kosinski/Explosion.kospm
 	endif
 	if defined(Kospm_FireballMaker)
-	dc.l Kospm_FireballMaker,Kospm_FireballMaker+$103	; art/moduled kosinski/Fireball maker.kospm
+	dc.l Kospm_FireballMaker,Kospm_FireballMaker+$FC	; art/moduled kosinski/Fireball maker.kospm
 	endif
 	if defined(Kospm_Fireballs)
-	dc.l Kospm_Fireballs,Kospm_Fireballs+$37C	; art/moduled kosinski/Fireballs.kospm
+	dc.l Kospm_Fireballs,Kospm_Fireballs+$358	; art/moduled kosinski/Fireballs.kospm
 	endif
 	if defined(Kospm_FlapDoor)
-	dc.l Kospm_FlapDoor,Kospm_FlapDoor+$165	; art/moduled kosinski/Flapping Door.kospm
+	dc.l Kospm_FlapDoor,Kospm_FlapDoor+$152	; art/moduled kosinski/Flapping Door.kospm
 	endif
 	if defined(Kospm_FzBoss)
 	dc.l Kospm_FzBoss,Kospm_FzBoss+$6D4	; art/moduled kosinski/Boss - Final Zone.kospm
 	endif
 	if defined(Kospm_FzEggman)
-	dc.l Kospm_FzEggman,Kospm_FzEggman+$547	; art/moduled kosinski/Boss - Eggman after FZ Fight.kospm
+	dc.l Kospm_FzEggman,Kospm_FzEggman+$512	; art/moduled kosinski/Boss - Eggman after FZ Fight.kospm
 	endif
 	if defined(Kospm_IndustrialBlock)
-	dc.l Kospm_IndustrialBlock,Kospm_IndustrialBlock+$4E	; art/moduled kosinski/Moving Block (Industrial).kospm
+	dc.l Kospm_IndustrialBlock,Kospm_IndustrialBlock+$4C	; art/moduled kosinski/Moving Block (Industrial).kospm
 	endif
 	if defined(Kospm_IndustrialFloor)
-	dc.l Kospm_IndustrialFloor,Kospm_IndustrialFloor+$56	; art/moduled kosinski/Collapsing Floor (Industrial).kospm
+	dc.l Kospm_IndustrialFloor,Kospm_IndustrialFloor+$54	; art/moduled kosinski/Collapsing Floor (Industrial).kospm
 	endif
 	if defined(Kospm_Jaws)
-	dc.l Kospm_Jaws,Kospm_Jaws+$1DF	; art/moduled kosinski/Enemy Jaws.kospm
+	dc.l Kospm_Jaws,Kospm_Jaws+$1DA	; art/moduled kosinski/Enemy Jaws.kospm
 	endif
 	if defined(Kospm_LzWheel)
-	dc.l Kospm_LzWheel,Kospm_LzWheel+$206	; art/moduled kosinski/LZ conveyor.kospm
+	dc.l Kospm_LzWheel,Kospm_LzWheel+$1FA	; art/moduled kosinski/LZ conveyor.kospm
 	endif
 	if defined(Kospm_MCZBossDebris)
 	dc.l Kospm_MCZBossDebris,Kospm_MCZBossDebris+$DE	; art/moduled kosinski/MCZ boss debris.kospm
 	endif
 	if defined(Kospm_MCZBossWeapons)
-	dc.l Kospm_MCZBossWeapons,Kospm_MCZBossWeapons+$300	; art/moduled kosinski/MCZ boss weapons.kospm
+	dc.l Kospm_MCZBossWeapons,Kospm_MCZBossWeapons+$2EA	; art/moduled kosinski/MCZ boss weapons.kospm
 	endif
 	if defined(Kospm_MMZ1_Enemies)
-	dc.l Kospm_MMZ1_Enemies,Kospm_MMZ1_Enemies+$67C	; art/moduled kosinski/MMZ1 Enemies.kospm
+	dc.l Kospm_MMZ1_Enemies,Kospm_MMZ1_Enemies+$616	; art/moduled kosinski/MMZ1 Enemies.kospm
 	endif
 	if defined(Kospm_MMZ1_Platforms)
-	dc.l Kospm_MMZ1_Platforms,Kospm_MMZ1_Platforms+$216	; art/moduled kosinski/MMZ1 Platforms.kospm
+	dc.l Kospm_MMZ1_Platforms,Kospm_MMZ1_Platforms+$200	; art/moduled kosinski/MMZ1 Platforms.kospm
 	endif
 	if defined(Kospm_MMZ1_SawsSeesaw)
-	dc.l Kospm_MMZ1_SawsSeesaw,Kospm_MMZ1_SawsSeesaw+$92E	; art/moduled kosinski/MMZ1 Saws and seesaw.kospm
+	dc.l Kospm_MMZ1_SawsSeesaw,Kospm_MMZ1_SawsSeesaw+$8C0	; art/moduled kosinski/MMZ1 Saws and seesaw.kospm
 	endif
 	if defined(Kospm_MMZ1_SawsSeesawGoodFuture)
-	dc.l Kospm_MMZ1_SawsSeesawGoodFuture,Kospm_MMZ1_SawsSeesawGoodFuture+$930	; art/moduled kosinski/MMZ1 Saws and seesaw Good Future.kospm
+	dc.l Kospm_MMZ1_SawsSeesawGoodFuture,Kospm_MMZ1_SawsSeesawGoodFuture+$8C0	; art/moduled kosinski/MMZ1 Saws and seesaw Good Future.kospm
 	endif
 	if defined(Kospm_MMZ2_BombCrushers)
-	dc.l Kospm_MMZ2_BombCrushers,Kospm_MMZ2_BombCrushers+$663	; art/moduled kosinski/MMZ2 Bomb and crushers.kospm
+	dc.l Kospm_MMZ2_BombCrushers,Kospm_MMZ2_BombCrushers+$614	; art/moduled kosinski/MMZ2 Bomb and crushers.kospm
 	endif
 	if defined(Kospm_MMZ2_DangoDoors)
-	dc.l Kospm_MMZ2_DangoDoors,Kospm_MMZ2_DangoDoors+$4B5	; art/moduled kosinski/MMZ2 Dango and doors.kospm
+	dc.l Kospm_MMZ2_DangoDoors,Kospm_MMZ2_DangoDoors+$464	; art/moduled kosinski/MMZ2 Dango and doors.kospm
 	endif
 	if defined(Kospm_MMZ2_EmittersDoors)
-	dc.l Kospm_MMZ2_EmittersDoors,Kospm_MMZ2_EmittersDoors+$21A	; art/moduled kosinski/MMZ2 Emitters and doors.kospm
+	dc.l Kospm_MMZ2_EmittersDoors,Kospm_MMZ2_EmittersDoors+$212	; art/moduled kosinski/MMZ2 Emitters and doors.kospm
 	endif
 	if defined(Kospm_MMZ_CrusherFloor)
-	dc.l Kospm_MMZ_CrusherFloor,Kospm_MMZ_CrusherFloor+$227	; art/moduled kosinski/MMZ Crusher and floor.kospm
+	dc.l Kospm_MMZ_CrusherFloor,Kospm_MMZ_CrusherFloor+$21A	; art/moduled kosinski/MMZ Crusher and floor.kospm
 	endif
 	if defined(Kospm_MMZ_Generator)
-	dc.l Kospm_MMZ_Generator,Kospm_MMZ_Generator+$15D	; art/moduled kosinski/MMZ Generator.kospm
+	dc.l Kospm_MMZ_Generator,Kospm_MMZ_Generator+$154	; art/moduled kosinski/MMZ Generator.kospm
 	endif
 	if defined(Kospm_MMZ_GeneratorPast)
-	dc.l Kospm_MMZ_GeneratorPast,Kospm_MMZ_GeneratorPast+$191	; art/moduled kosinski/MMZ Generator Past.kospm
+	dc.l Kospm_MMZ_GeneratorPast,Kospm_MMZ_GeneratorPast+$18A	; art/moduled kosinski/MMZ Generator Past.kospm
 	endif
 	if defined(Kospm_MMZ_MechaBu)
-	dc.l Kospm_MMZ_MechaBu,Kospm_MMZ_MechaBu+$294	; art/moduled kosinski/MMZ Mecha-Bu.kospm
+	dc.l Kospm_MMZ_MechaBu,Kospm_MMZ_MechaBu+$278	; art/moduled kosinski/MMZ Mecha-Bu.kospm
 	endif
 	if defined(Kospm_MMZ_TimePostHeads)
-	dc.l Kospm_MMZ_TimePostHeads,Kospm_MMZ_TimePostHeads+$1F2	; art/moduled kosinski/MMZ Time post heads.kospm
+	dc.l Kospm_MMZ_TimePostHeads,Kospm_MMZ_TimePostHeads+$1EE	; art/moduled kosinski/MMZ Time post heads.kospm
 	endif
 	if defined(Kospm_MTZBossWeapons)
-	dc.l Kospm_MTZBossWeapons,Kospm_MTZBossWeapons+$76A	; art/moduled kosinski/MTZ boss weapons.kospm
+	dc.l Kospm_MTZBossWeapons,Kospm_MTZBossWeapons+$724	; art/moduled kosinski/MTZ boss weapons.kospm
 	endif
 	if defined(Kospm_MechaEffects)
-	dc.l Kospm_MechaEffects,Kospm_MechaEffects+$232	; art/moduled kosinski/Mecha Sonic effects.kospm
+	dc.l Kospm_MechaEffects,Kospm_MechaEffects+$20A	; art/moduled kosinski/Mecha Sonic effects.kospm
 	endif
 	if defined(Kospm_MiniSonic)
 	dc.l Kospm_MiniSonic,Kospm_MiniSonic+$1A4	; art/moduled kosinski/Mini Sonic Continue.kospm
@@ -822,37 +822,37 @@ MCD_CompressedAssets:
 	dc.l Kospm_MiniTails,Kospm_MiniTails+$C0	; art/moduled kosinski/Mini Tails continue.kospm
 	endif
 	if defined(Kospm_MonitorBodies)
-	dc.l Kospm_MonitorBodies,Kospm_MonitorBodies+$178	; art/moduled kosinski/Monitor bodies.kospm
+	dc.l Kospm_MonitorBodies,Kospm_MonitorBodies+$16E	; art/moduled kosinski/Monitor bodies.kospm
 	endif
 	if defined(Kospm_Motobug)
-	dc.l Kospm_Motobug,Kospm_Motobug+$21A	; art/moduled kosinski/Enemy Motobug.kospm
+	dc.l Kospm_Motobug,Kospm_Motobug+$216	; art/moduled kosinski/Enemy Motobug.kospm
 	endif
 	if defined(Kospm_Newtron)
-	dc.l Kospm_Newtron,Kospm_Newtron+$4CC	; art/moduled kosinski/Enemy Newtron.kospm
+	dc.l Kospm_Newtron,Kospm_Newtron+$486	; art/moduled kosinski/Enemy Newtron.kospm
 	endif
 	if defined(Kospm_OldEggPod)
-	dc.l Kospm_OldEggPod,Kospm_OldEggPod+$3AD	; art/moduled kosinski/Old Eggpod.kospm
+	dc.l Kospm_OldEggPod,Kospm_OldEggPod+$396	; art/moduled kosinski/Old Eggpod.kospm
 	endif
 	if defined(Kospm_Orbinaut)
-	dc.l Kospm_Orbinaut,Kospm_Orbinaut+$1A6	; art/moduled kosinski/Enemy Orbinaut.kospm
+	dc.l Kospm_Orbinaut,Kospm_Orbinaut+$19A	; art/moduled kosinski/Enemy Orbinaut.kospm
 	endif
 	if defined(Kospm_Prison)
-	dc.l Kospm_Prison,Kospm_Prison+$590	; art/moduled kosinski/Prison Capsule.kospm
+	dc.l Kospm_Prison,Kospm_Prison+$56A	; art/moduled kosinski/Prison Capsule.kospm
 	endif
 	if defined(Kospm_ResultEm)
-	dc.l Kospm_ResultEm,Kospm_ResultEm+$268	; art/moduled kosinski/Results emeralds.kospm
+	dc.l Kospm_ResultEm,Kospm_ResultEm+$264	; art/moduled kosinski/Results emeralds.kospm
 	endif
 	if defined(Kospm_ResultsContinueSonic)
-	dc.l Kospm_ResultsContinueSonic,Kospm_ResultsContinueSonic+$132	; art/moduled kosinski/Results continue Sonic.kospm
+	dc.l Kospm_ResultsContinueSonic,Kospm_ResultsContinueSonic+$126	; art/moduled kosinski/Results continue Sonic.kospm
 	endif
 	if defined(Kospm_ResultsContinueTails)
-	dc.l Kospm_ResultsContinueTails,Kospm_ResultsContinueTails+$C1	; art/moduled kosinski/Results continue Tails.kospm
+	dc.l Kospm_ResultsContinueTails,Kospm_ResultsContinueTails+$C0	; art/moduled kosinski/Results continue Tails.kospm
 	endif
 	if defined(Kospm_Rhinobot)
-	dc.l Kospm_Rhinobot,Kospm_Rhinobot+$346	; art/moduled kosinski/Enemy Rhinobot.kospm
+	dc.l Kospm_Rhinobot,Kospm_Rhinobot+$33C	; art/moduled kosinski/Enemy Rhinobot.kospm
 	endif
 	if defined(Kospm_SMZAtlas)
-	dc.l Kospm_SMZAtlas,Kospm_SMZAtlas+$B91	; art/moduled kosinski/SMZ Sprite Atlas.kospm
+	dc.l Kospm_SMZAtlas,Kospm_SMZAtlas+$B18	; art/moduled kosinski/SMZ Sprite Atlas.kospm
 	endif
 	if defined(Kospm_SS1UpBlock)
 	dc.l Kospm_SS1UpBlock,Kospm_SS1UpBlock+$E0	; art/Bonus & Special Stage/Bonus Stage 1UP.kospm
@@ -861,7 +861,7 @@ MCD_CompressedAssets:
 	dc.l Kospm_SSBgCloud,Kospm_SSBgCloud+$460	; art/Bonus & Special Stage/Bonus Clouds.kospm
 	endif
 	if defined(Kospm_SSBgTransition)
-	dc.l Kospm_SSBgTransition,Kospm_SSBgTransition+$43	; art/Bonus & Special Stage/Bonus BG Transition.kospm
+	dc.l Kospm_SSBgTransition,Kospm_SSBgTransition+$3E	; art/Bonus & Special Stage/Bonus BG Transition.kospm
 	endif
 	if defined(Kospm_SSGhost)
 	dc.l Kospm_SSGhost,Kospm_SSGhost+$9E	; art/Bonus & Special Stage/Bonus Stage Ghost.kospm
@@ -870,28 +870,28 @@ MCD_CompressedAssets:
 	dc.l Kospm_SSUpDown,Kospm_SSUpDown+$1A4	; art/Bonus & Special Stage/Bonus Stage UP-DOWN.kospm
 	endif
 	if defined(Kospm_SpinPlatform)
-	dc.l Kospm_SpinPlatform,Kospm_SpinPlatform+$2C5	; art/moduled kosinski/Spinning Platform.kospm
+	dc.l Kospm_SpinPlatform,Kospm_SpinPlatform+$2AE	; art/moduled kosinski/Spinning Platform.kospm
 	endif
 	if defined(Kospm_Splats)
-	dc.l Kospm_Splats,Kospm_Splats+$197	; art/moduled kosinski/Enemy Splats.kospm
+	dc.l Kospm_Splats,Kospm_Splats+$190	; art/moduled kosinski/Enemy Splats.kospm
 	endif
 	if defined(Kospm_Staircase)
-	dc.l Kospm_Staircase,Kospm_Staircase+$144	; art/moduled kosinski/Staircase.kospm
+	dc.l Kospm_Staircase,Kospm_Staircase+$13E	; art/moduled kosinski/Staircase.kospm
 	endif
 	if defined(Kospm_StarpostStars)
-	dc.l Kospm_StarpostStars,Kospm_StarpostStars+$56	; art/moduled kosinski/Starpost Stars 1.kospm
+	dc.l Kospm_StarpostStars,Kospm_StarpostStars+$54	; art/moduled kosinski/Starpost Stars 1.kospm
 	endif
 	if defined(Kospm_SwingSpikeball)
-	dc.l Kospm_SwingSpikeball,Kospm_SwingSpikeball+$2AC	; art/moduled kosinski/Swinging Spikeball.kospm
+	dc.l Kospm_SwingSpikeball,Kospm_SwingSpikeball+$298	; art/moduled kosinski/Swinging Spikeball.kospm
 	endif
 	if defined(Kospm_TryAgain)
 	dc.l Kospm_TryAgain,Kospm_TryAgain+$7FE	; art/moduled kosinski/Ending - Try Again.kospm
 	endif
 	if defined(Kospm_Weapons)
-	dc.l Kospm_Weapons,Kospm_Weapons+$2F0	; art/moduled kosinski/Boss weapons.kospm
+	dc.l Kospm_Weapons,Kospm_Weapons+$2DC	; art/moduled kosinski/Boss weapons.kospm
 	endif
 	if defined(Kospm_Yadrin)
-	dc.l Kospm_Yadrin,Kospm_Yadrin+$3AB	; art/moduled kosinski/Enemy Yadrin.kospm
+	dc.l Kospm_Yadrin,Kospm_Yadrin+$38C	; art/moduled kosinski/Enemy Yadrin.kospm
 	endif
 	if defined(Level_CPZ1)
 	dc.l Level_CPZ1,Level_CPZ1+$454	; level/layout/CPZ_1.kosp
@@ -1095,10 +1095,10 @@ MCD_CompressedAssets:
 	dc.l Map128_EHZ,Map128_EHZ+$2D4C	; mappings/128x128/EHZ.kosp
 	endif
 	if defined(Map128_EHZ2)
-	dc.l Map128_EHZ2,Map128_EHZ2+$314F	; mappings/128x128/EHZ2.kosp
+	dc.l Map128_EHZ2,Map128_EHZ2+$2E64	; mappings/128x128/EHZ2.kosp
 	endif
 	if defined(Map128_GHZ)
-	dc.l Map128_GHZ,Map128_GHZ+$2186	; mappings/128x128/GHZ.kosp
+	dc.l Map128_GHZ,Map128_GHZ+$1F68	; mappings/128x128/GHZ.kosp
 	endif
 	if defined(Map128_HPZ)
 	dc.l Map128_HPZ,Map128_HPZ+$1C1E	; mappings/128x128/HPZ.kosp
@@ -1110,28 +1110,28 @@ MCD_CompressedAssets:
 	dc.l Map128_LZ,Map128_LZ+$1EEE	; mappings/128x128/LZ.kosp
 	endif
 	if defined(Map128_MMZ1_BadFuture)
-	dc.l Map128_MMZ1_BadFuture,Map128_MMZ1_BadFuture+$3C7C	; mappings/128x128/MMZ1 Bad Future.kosp
+	dc.l Map128_MMZ1_BadFuture,Map128_MMZ1_BadFuture+$3916	; mappings/128x128/MMZ1 Bad Future.kosp
 	endif
 	if defined(Map128_MMZ1_GoodFuture)
-	dc.l Map128_MMZ1_GoodFuture,Map128_MMZ1_GoodFuture+$3B96	; mappings/128x128/MMZ1 Good Future.kosp
+	dc.l Map128_MMZ1_GoodFuture,Map128_MMZ1_GoodFuture+$380C	; mappings/128x128/MMZ1 Good Future.kosp
 	endif
 	if defined(Map128_MMZ1_Past)
-	dc.l Map128_MMZ1_Past,Map128_MMZ1_Past+$399C	; mappings/128x128/MMZ1 Past.kosp
+	dc.l Map128_MMZ1_Past,Map128_MMZ1_Past+$363C	; mappings/128x128/MMZ1 Past.kosp
 	endif
 	if defined(Map128_MMZ1_Present)
-	dc.l Map128_MMZ1_Present,Map128_MMZ1_Present+$3A1C	; mappings/128x128/MMZ1 Present.kosp
+	dc.l Map128_MMZ1_Present,Map128_MMZ1_Present+$36B4	; mappings/128x128/MMZ1 Present.kosp
 	endif
 	if defined(Map128_MMZ2_BadFuture)
-	dc.l Map128_MMZ2_BadFuture,Map128_MMZ2_BadFuture+$4BA0	; mappings/128x128/MMZ2 Bad Future.kosp
+	dc.l Map128_MMZ2_BadFuture,Map128_MMZ2_BadFuture+$482A	; mappings/128x128/MMZ2 Bad Future.kosp
 	endif
 	if defined(Map128_MMZ2_GoodFuture)
-	dc.l Map128_MMZ2_GoodFuture,Map128_MMZ2_GoodFuture+$46F8	; mappings/128x128/MMZ2 Good Future.kosp
+	dc.l Map128_MMZ2_GoodFuture,Map128_MMZ2_GoodFuture+$4390	; mappings/128x128/MMZ2 Good Future.kosp
 	endif
 	if defined(Map128_MMZ2_Past)
-	dc.l Map128_MMZ2_Past,Map128_MMZ2_Past+$44F0	; mappings/128x128/MMZ2 Past.kosp
+	dc.l Map128_MMZ2_Past,Map128_MMZ2_Past+$41A0	; mappings/128x128/MMZ2 Past.kosp
 	endif
 	if defined(Map128_MMZ2_Present)
-	dc.l Map128_MMZ2_Present,Map128_MMZ2_Present+$4AC0	; mappings/128x128/MMZ2 Present.kosp
+	dc.l Map128_MMZ2_Present,Map128_MMZ2_Present+$474C	; mappings/128x128/MMZ2 Present.kosp
 	endif
 	if defined(Map128_MTZ)
 	dc.l Map128_MTZ,Map128_MTZ+$2A8C	; mappings/128x128/MTZ.kosp
@@ -1149,58 +1149,58 @@ MCD_CompressedAssets:
 	dc.l Map128_SMZBlank,Map128_SMZBlank+$E	; mappings/128x128/SMZ Blank.kosp
 	endif
 	if defined(Map16_CPZ)
-	dc.l Map16_CPZ,Map16_CPZ+$E28	; mappings/16x16/CPZ.kosp
+	dc.l Map16_CPZ,Map16_CPZ+$DFC	; mappings/16x16/CPZ.kosp
 	endif
 	if defined(Map16_EHZ)
-	dc.l Map16_EHZ,Map16_EHZ+$CA8	; mappings/16x16/EHZ.kosp
+	dc.l Map16_EHZ,Map16_EHZ+$C8C	; mappings/16x16/EHZ.kosp
 	endif
 	if defined(Map16_EHZ2)
-	dc.l Map16_EHZ2,Map16_EHZ2+$D8D	; mappings/16x16/EHZ2.kosp
+	dc.l Map16_EHZ2,Map16_EHZ2+$D6E	; mappings/16x16/EHZ2.kosp
 	endif
 	if defined(Map16_GHZ)
-	dc.l Map16_GHZ,Map16_GHZ+$B14	; mappings/16x16/GHZ.kosp
+	dc.l Map16_GHZ,Map16_GHZ+$B08	; mappings/16x16/GHZ.kosp
 	endif
 	if defined(Map16_HPZ)
-	dc.l Map16_HPZ,Map16_HPZ+$F3E	; mappings/16x16/HPZ.kosp
+	dc.l Map16_HPZ,Map16_HPZ+$EEE	; mappings/16x16/HPZ.kosp
 	endif
 	if defined(Map16_HTZ)
-	dc.l Map16_HTZ,Map16_HTZ+$B0D	; mappings/16x16/HTZ.kosp
+	dc.l Map16_HTZ,Map16_HTZ+$AF4	; mappings/16x16/HTZ.kosp
 	endif
 	if defined(Map16_LZ)
-	dc.l Map16_LZ,Map16_LZ+$593	; mappings/16x16/LZ.kosp
+	dc.l Map16_LZ,Map16_LZ+$58A	; mappings/16x16/LZ.kosp
 	endif
 	if defined(Map16_MMZ1_BadFuture)
-	dc.l Map16_MMZ1_BadFuture,Map16_MMZ1_BadFuture+$AC0	; mappings/16x16/MMZ1 Bad Future.kosp
+	dc.l Map16_MMZ1_BadFuture,Map16_MMZ1_BadFuture+$A94	; mappings/16x16/MMZ1 Bad Future.kosp
 	endif
 	if defined(Map16_MMZ1_GoodFuture)
-	dc.l Map16_MMZ1_GoodFuture,Map16_MMZ1_GoodFuture+$B6E	; mappings/16x16/MMZ1 Good Future.kosp
+	dc.l Map16_MMZ1_GoodFuture,Map16_MMZ1_GoodFuture+$B3E	; mappings/16x16/MMZ1 Good Future.kosp
 	endif
 	if defined(Map16_MMZ1_Past)
-	dc.l Map16_MMZ1_Past,Map16_MMZ1_Past+$A56	; mappings/16x16/MMZ1 Past.kosp
+	dc.l Map16_MMZ1_Past,Map16_MMZ1_Past+$A28	; mappings/16x16/MMZ1 Past.kosp
 	endif
 	if defined(Map16_MMZ1_Present)
-	dc.l Map16_MMZ1_Present,Map16_MMZ1_Present+$A56	; mappings/16x16/MMZ1 Present.kosp
+	dc.l Map16_MMZ1_Present,Map16_MMZ1_Present+$A24	; mappings/16x16/MMZ1 Present.kosp
 	endif
 	if defined(Map16_MMZ2_BadFuture)
-	dc.l Map16_MMZ2_BadFuture,Map16_MMZ2_BadFuture+$C28	; mappings/16x16/MMZ2 Bad Future.kosp
+	dc.l Map16_MMZ2_BadFuture,Map16_MMZ2_BadFuture+$BFA	; mappings/16x16/MMZ2 Bad Future.kosp
 	endif
 	if defined(Map16_MMZ2_GoodFuture)
-	dc.l Map16_MMZ2_GoodFuture,Map16_MMZ2_GoodFuture+$CC0	; mappings/16x16/MMZ2 Good Future.kosp
+	dc.l Map16_MMZ2_GoodFuture,Map16_MMZ2_GoodFuture+$C88	; mappings/16x16/MMZ2 Good Future.kosp
 	endif
 	if defined(Map16_MMZ2_Past)
-	dc.l Map16_MMZ2_Past,Map16_MMZ2_Past+$B68	; mappings/16x16/MMZ2 Past.kosp
+	dc.l Map16_MMZ2_Past,Map16_MMZ2_Past+$B38	; mappings/16x16/MMZ2 Past.kosp
 	endif
 	if defined(Map16_MMZ2_Present)
-	dc.l Map16_MMZ2_Present,Map16_MMZ2_Present+$C0C	; mappings/16x16/MMZ2 Present.kosp
+	dc.l Map16_MMZ2_Present,Map16_MMZ2_Present+$BDE	; mappings/16x16/MMZ2 Present.kosp
 	endif
 	if defined(Map16_MTZ)
-	dc.l Map16_MTZ,Map16_MTZ+$B89	; mappings/16x16/MTZ.kosp
+	dc.l Map16_MTZ,Map16_MTZ+$B76	; mappings/16x16/MTZ.kosp
 	endif
 	if defined(Map16_SMZ1)
-	dc.l Map16_SMZ1,Map16_SMZ1+$B0F	; mappings/16x16/SMZ1.kosp
+	dc.l Map16_SMZ1,Map16_SMZ1+$AF0	; mappings/16x16/SMZ1.kosp
 	endif
 	if defined(Map16_SMZ2)
-	dc.l Map16_SMZ2,Map16_SMZ2+$ABD	; mappings/16x16/SMZ2.kosp
+	dc.l Map16_SMZ2,Map16_SMZ2+$AA4	; mappings/16x16/SMZ2.kosp
 	endif
 	if defined(Mus_2PResult)
 	dc.l Mus_2PResult,Mus_2PResult+$35B	; sound/music/../generated/2PResult_cmp.bin
@@ -1383,19 +1383,19 @@ MCD_CompressedAssets:
 	dc.l Mus_Title,Mus_Title+$19A	; sound/music/../generated/Title_cmp.bin
 	endif
 	if defined(Nem_Aquis)
-	dc.l Nem_Aquis,Nem_Aquis+$45F	; art/nemesis/Enemy Aquis.nem
+	dc.l Nem_Aquis,Nem_Aquis+$438	; art/nemesis/Enemy Aquis.nem
 	endif
 	if defined(Nem_BFish)
-	dc.l Nem_BFish,Nem_BFish+$51C	; art/nemesis/Enemy BFish.nem
+	dc.l Nem_BFish,Nem_BFish+$4E4	; art/nemesis/Enemy BFish.nem
 	endif
 	if defined(Nem_Bear)
 	dc.l Nem_Bear,Nem_Bear+$13A	; art/nemesis/Flicky/Bear.nem
 	endif
 	if defined(Nem_Bubbler)
-	dc.l Nem_Bubbler,Nem_Bubbler+$235	; art/nemesis/Enemy Bubbler.nem
+	dc.l Nem_Bubbler,Nem_Bubbler+$202	; art/nemesis/Enemy Bubbler.nem
 	endif
 	if defined(Nem_Bumper)
-	dc.l Nem_Bumper,Nem_Bumper+$255	; art/nemesis/Bumper.nem
+	dc.l Nem_Bumper,Nem_Bumper+$228	; art/nemesis/Bumper.nem
 	endif
 	if defined(Nem_Bunny)
 	dc.l Nem_Bunny,Nem_Bunny+$15C	; art/nemesis/Flicky/Rabbit.nem
@@ -1404,28 +1404,28 @@ MCD_CompressedAssets:
 	dc.l Nem_Button,Nem_Button+$CD	; art/nemesis/Button.nem
 	endif
 	if defined(Nem_Buzzer)
-	dc.l Nem_Buzzer,Nem_Buzzer+$21F	; art/nemesis/Enemy Buzzer.nem
+	dc.l Nem_Buzzer,Nem_Buzzer+$1F0	; art/nemesis/Enemy Buzzer.nem
 	endif
 	if defined(Nem_CPZ_Platform1)
-	dc.l Nem_CPZ_Platform1,Nem_CPZ_Platform1+$16E	; art/nemesis/CPZ Floating Platform.nem
+	dc.l Nem_CPZ_Platform1,Nem_CPZ_Platform1+$144	; art/nemesis/CPZ Floating Platform.nem
 	endif
 	if defined(Nem_Chicken)
 	dc.l Nem_Chicken,Nem_Chicken+$157	; art/nemesis/Flicky/Chicken.nem
 	endif
 	if defined(Nem_Crawl)
-	dc.l Nem_Crawl,Nem_Crawl+$3B1	; art/nemesis/Enemy Crawl.nem
+	dc.l Nem_Crawl,Nem_Crawl+$370	; art/nemesis/Enemy Crawl.nem
 	endif
 	if defined(Nem_EHZ_Bridge)
-	dc.l Nem_EHZ_Bridge,Nem_EHZ_Bridge+$E1	; art/nemesis/EHZ bridge.nem
+	dc.l Nem_EHZ_Bridge,Nem_EHZ_Bridge+$C8	; art/nemesis/EHZ bridge.nem
 	endif
 	if defined(Nem_EHZ_Waterfall)
-	dc.l Nem_EHZ_Waterfall,Nem_EHZ_Waterfall+$E6	; art/nemesis/Waterfall tiles.nem
+	dc.l Nem_EHZ_Waterfall,Nem_EHZ_Waterfall+$E2	; art/nemesis/Waterfall tiles.nem
 	endif
 	if defined(Nem_Eagle)
 	dc.l Nem_Eagle,Nem_Eagle+$13E	; art/nemesis/Flicky/Eagle.nem
 	endif
 	if defined(Nem_Eggman)
-	dc.l Nem_Eggman,Nem_Eggman+$8AF	; art/nemesis/Boss - Eggman in SBZ2 & FZ.nem
+	dc.l Nem_Eggman,Nem_Eggman+$83A	; art/nemesis/Boss - Eggman in SBZ2 & FZ.nem
 	endif
 	if defined(Nem_EndEm)
 	dc.l Nem_EndEm,Nem_EndEm+$1ED	; art/nemesis/Ending - Emeralds.nem
@@ -1440,100 +1440,100 @@ MCD_CompressedAssets:
 	dc.l Nem_Flicky,Nem_Flicky+$13A	; art/nemesis/Flicky/Flicky.nem
 	endif
 	if defined(Nem_GHZ_BWall)
-	dc.l Nem_GHZ_BWall,Nem_GHZ_BWall+$AB	; art/nemesis/GHZ Breakable Wall.nem
+	dc.l Nem_GHZ_BWall,Nem_GHZ_BWall+$90	; art/nemesis/GHZ Breakable Wall.nem
 	endif
 	if defined(Nem_GHZ_Ball)
-	dc.l Nem_GHZ_Ball,Nem_GHZ_Ball+$1B4	; art/nemesis/GHZ Giant Ball.nem
+	dc.l Nem_GHZ_Ball,Nem_GHZ_Ball+$192	; art/nemesis/GHZ Giant Ball.nem
 	endif
 	if defined(Nem_GHZ_Bridge)
-	dc.l Nem_GHZ_Bridge,Nem_GHZ_Bridge+$FB	; art/nemesis/GHZ Bridge.nem
+	dc.l Nem_GHZ_Bridge,Nem_GHZ_Bridge+$DD	; art/nemesis/GHZ Bridge.nem
 	endif
 	if defined(Nem_GHZ_Rock)
-	dc.l Nem_GHZ_Rock,Nem_GHZ_Rock+$149	; art/nemesis/GHZ Purple Rock.nem
+	dc.l Nem_GHZ_Rock,Nem_GHZ_Rock+$126	; art/nemesis/GHZ Purple Rock.nem
 	endif
 	if defined(Nem_GHZ_SWall)
-	dc.l Nem_GHZ_SWall,Nem_GHZ_SWall+$15C	; art/nemesis/GHZ Edge Wall.nem
+	dc.l Nem_GHZ_SWall,Nem_GHZ_SWall+$4F	; art/nemesis/GHZ Edge Wall.nem
 	endif
 	if defined(Nem_GameOver)
-	dc.l Nem_GameOver,Nem_GameOver+$180	; art/nemesis/Game Over.nem
+	dc.l Nem_GameOver,Nem_GameOver+$169	; art/nemesis/Game Over.nem
 	endif
 	if defined(Nem_Gator)
-	dc.l Nem_Gator,Nem_Gator+$3C5	; art/nemesis/Enemy Gator.nem
+	dc.l Nem_Gator,Nem_Gator+$391	; art/nemesis/Enemy Gator.nem
 	endif
 	if defined(Nem_GroundExplosion)
-	dc.l Nem_GroundExplosion,Nem_GroundExplosion+$1FF	; art/nemesis/Explosion - Ground.nem
+	dc.l Nem_GroundExplosion,Nem_GroundExplosion+$1E6	; art/nemesis/Explosion - Ground.nem
 	endif
 	if defined(Nem_HPZ_Bridge)
-	dc.l Nem_HPZ_Bridge,Nem_HPZ_Bridge+$18E	; art/nemesis/HPZ bridge.nem
+	dc.l Nem_HPZ_Bridge,Nem_HPZ_Bridge+$16C	; art/nemesis/HPZ bridge.nem
 	endif
 	if defined(Nem_HPZ_Emerald)
-	dc.l Nem_HPZ_Emerald,Nem_HPZ_Emerald+$294	; art/nemesis/HPZ Emerald.nem
+	dc.l Nem_HPZ_Emerald,Nem_HPZ_Emerald+$256	; art/nemesis/HPZ Emerald.nem
 	endif
 	if defined(Nem_HPZ_Platform)
-	dc.l Nem_HPZ_Platform,Nem_HPZ_Platform+$E6	; art/nemesis/HPZ Platform.nem
+	dc.l Nem_HPZ_Platform,Nem_HPZ_Platform+$B0	; art/nemesis/HPZ Platform.nem
 	endif
 	if defined(Nem_HPZ_PulsingBall)
-	dc.l Nem_HPZ_PulsingBall,Nem_HPZ_PulsingBall+$24C	; art/nemesis/HPZ Pulsing Ball.nem
+	dc.l Nem_HPZ_PulsingBall,Nem_HPZ_PulsingBall+$225	; art/nemesis/HPZ Pulsing Ball.nem
 	endif
 	if defined(Nem_HPZ_Various)
 	dc.l Nem_HPZ_Various,Nem_HPZ_Various+$189	; art/nemesis/HPZ Various.nem
 	endif
 	if defined(Nem_HPZ_Waterfall)
-	dc.l Nem_HPZ_Waterfall,Nem_HPZ_Waterfall+$37A	; art/nemesis/HPZ waterfall.nem
+	dc.l Nem_HPZ_Waterfall,Nem_HPZ_Waterfall+$348	; art/nemesis/HPZ waterfall.nem
 	endif
 	if defined(Nem_HTZ_AutomaticDoor)
 	dc.l Nem_HTZ_AutomaticDoor,Nem_HTZ_AutomaticDoor+$70	; art/nemesis/HTZ Autodoor.nem
 	endif
 	if defined(Nem_HTZ_Lift)
-	dc.l Nem_HTZ_Lift,Nem_HTZ_Lift+$30C	; art/nemesis/HTZ zip-line platform.nem
+	dc.l Nem_HTZ_Lift,Nem_HTZ_Lift+$2E5	; art/nemesis/HTZ zip-line platform.nem
 	endif
 	if defined(Nem_HUD)
-	dc.l Nem_HUD,Nem_HUD+$B5	; art/nemesis/HUD.nem
+	dc.l Nem_HUD,Nem_HUD+$91	; art/nemesis/HUD.nem
 	endif
 	if defined(Nem_HangingSurface)
-	dc.l Nem_HangingSurface,Nem_HangingSurface+$AC	; art/nemesis/Hanging surface.nem
+	dc.l Nem_HangingSurface,Nem_HangingSurface+$95	; art/nemesis/Hanging surface.nem
 	endif
 	if defined(Nem_Invincibility)
-	dc.l Nem_Invincibility,Nem_Invincibility+$EA	; art/nemesis/Invincibility.nem
+	dc.l Nem_Invincibility,Nem_Invincibility+$D7	; art/nemesis/Invincibility.nem
 	endif
 	if defined(Nem_Kemusi)
-	dc.l Nem_Kemusi,Nem_Kemusi+$1BA	; art/nemesis/Enemy Kemusi.nem
+	dc.l Nem_Kemusi,Nem_Kemusi+$1A4	; art/nemesis/Enemy Kemusi.nem
 	endif
 	if defined(Nem_Lamppost)
-	dc.l Nem_Lamppost,Nem_Lamppost+$F3	; art/nemesis/Lamppost.nem
+	dc.l Nem_Lamppost,Nem_Lamppost+$D6	; art/nemesis/Lamppost.nem
 	endif
 	if defined(Nem_MBubbler)
-	dc.l Nem_MBubbler,Nem_MBubbler+$25B	; art/nemesis/Enemy Bubbler's Mother.nem
+	dc.l Nem_MBubbler,Nem_MBubbler+$217	; art/nemesis/Enemy Bubbler's Mother.nem
 	endif
 	if defined(Nem_MM_Propeller)
-	dc.l Nem_MM_Propeller,Nem_MM_Propeller+$34F	; art/nemesis/MM Propeller.nem
+	dc.l Nem_MM_Propeller,Nem_MM_Propeller+$321	; art/nemesis/MM Propeller.nem
 	endif
 	if defined(Nem_Masher)
-	dc.l Nem_Masher,Nem_Masher+$217	; art/nemesis/Enemy Masher.nem
+	dc.l Nem_Masher,Nem_Masher+$1F7	; art/nemesis/Enemy Masher.nem
 	endif
 	if defined(Nem_Monkey)
 	dc.l Nem_Monkey,Nem_Monkey+$13F	; art/nemesis/Flicky/Monkey.nem
 	endif
 	if defined(Nem_MorphingPlatform)
-	dc.l Nem_MorphingPlatform,Nem_MorphingPlatform+$BF	; art/nemesis/Morphing Orbs.nem
+	dc.l Nem_MorphingPlatform,Nem_MorphingPlatform+$A7	; art/nemesis/Morphing Orbs.nem
 	endif
 	if defined(Nem_Mouse)
 	dc.l Nem_Mouse,Nem_Mouse+$13D	; art/nemesis/Flicky/Mouse.nem
 	endif
 	if defined(Nem_Octus)
-	dc.l Nem_Octus,Nem_Octus+$333	; art/nemesis/Enemy Octus.nem
+	dc.l Nem_Octus,Nem_Octus+$311	; art/nemesis/Enemy Octus.nem
 	endif
 	if defined(Nem_PP_Mosqui)
-	dc.l Nem_PP_Mosqui,Nem_PP_Mosqui+$341	; art/nemesis/PP Mosqui.nem
+	dc.l Nem_PP_Mosqui,Nem_PP_Mosqui+$320	; art/nemesis/PP Mosqui.nem
 	endif
 	if defined(Nem_PP_PataBata)
-	dc.l Nem_PP_PataBata,Nem_PP_PataBata+$2AF	; art/nemesis/PP Pata-Bata.nem
+	dc.l Nem_PP_PataBata,Nem_PP_PataBata+$29C	; art/nemesis/PP Pata-Bata.nem
 	endif
 	if defined(Nem_PP_TagaTaga)
-	dc.l Nem_PP_TagaTaga,Nem_PP_TagaTaga+$326	; art/nemesis/PP Taga-Taga.nem
+	dc.l Nem_PP_TagaTaga,Nem_PP_TagaTaga+$301	; art/nemesis/PP Taga-Taga.nem
 	endif
 	if defined(Nem_PP_Tamabboh)
-	dc.l Nem_PP_Tamabboh,Nem_PP_Tamabboh+$453	; art/nemesis/PP Tamabboh.nem
+	dc.l Nem_PP_Tamabboh,Nem_PP_Tamabboh+$418	; art/nemesis/PP Tamabboh.nem
 	endif
 	if defined(Nem_Penguin)
 	dc.l Nem_Penguin,Nem_Penguin+$18D	; art/nemesis/Flicky/Penguin.nem
@@ -1542,19 +1542,19 @@ MCD_CompressedAssets:
 	dc.l Nem_Pig,Nem_Pig+$150	; art/nemesis/Flicky/Pig.nem
 	endif
 	if defined(Nem_PlatformButton)
-	dc.l Nem_PlatformButton,Nem_PlatformButton+$A2	; art/nemesis/Platform button.nem
+	dc.l Nem_PlatformButton,Nem_PlatformButton+$87	; art/nemesis/Platform button.nem
 	endif
 	if defined(Nem_Ring)
-	dc.l Nem_Ring,Nem_Ring+$204	; art/nemesis/Ring.nem
+	dc.l Nem_Ring,Nem_Ring+$1EB	; art/nemesis/Ring.nem
 	endif
 	if defined(Nem_S3LevelSelect)
-	dc.l Nem_S3LevelSelect,Nem_S3LevelSelect+$574	; art/nemesis/S3 Level Select.nem
+	dc.l Nem_S3LevelSelect,Nem_S3LevelSelect+$560	; art/nemesis/S3 Level Select.nem
 	endif
 	if defined(Nem_SSEmStars)
 	dc.l Nem_SSEmStars,Nem_SSEmStars+$5B	; art/Bonus & Special Stage/Bonus Stage Emerald Twinkle.nem
 	endif
 	if defined(Nem_SSEmerald)
-	dc.l Nem_SSEmerald,Nem_SSEmerald+$221	; art/Bonus & Special Stage/Bonus Stage Emeralds.nem
+	dc.l Nem_SSEmerald,Nem_SSEmerald+$1FC	; art/Bonus & Special Stage/Bonus Stage Emeralds.nem
 	endif
 	if defined(Nem_SSGOAL)
 	dc.l Nem_SSGOAL,Nem_SSGOAL+$E2	; art/Bonus & Special Stage/Bonus Stage GOAL.nem
@@ -1575,22 +1575,22 @@ MCD_CompressedAssets:
 	dc.l Nem_Seal,Nem_Seal+$121	; art/nemesis/Flicky/Seal.nem
 	endif
 	if defined(Nem_Seesaw)
-	dc.l Nem_Seesaw,Nem_Seesaw+$399	; art/nemesis/Seesaw.nem
+	dc.l Nem_Seesaw,Nem_Seesaw+$358	; art/nemesis/Seesaw.nem
 	endif
 	if defined(Nem_SegaLogo)
 	dc.l Nem_SegaLogo,Nem_SegaLogo+$45A	; art/nemesis/Sega Logo (JP1).nem
 	endif
 	if defined(Nem_Shield_Dynamic)
-	dc.l Nem_Shield_Dynamic,Nem_Shield_Dynamic+$196	; art/nemesis/Shield Dynamic.nem
+	dc.l Nem_Shield_Dynamic,Nem_Shield_Dynamic+$189	; art/nemesis/Shield Dynamic.nem
 	endif
 	if defined(Nem_Sparkles)
-	dc.l Nem_Sparkles,Nem_Sparkles+$47	; art/nemesis/Ring Sparkles.nem
+	dc.l Nem_Sparkles,Nem_Sparkles+$41	; art/nemesis/Ring Sparkles.nem
 	endif
 	if defined(Nem_SpecialStageBumper)
 	dc.l Nem_SpecialStageBumper,Nem_SpecialStageBumper+$207	; art/nemesis/Special stage bumper.nem
 	endif
 	if defined(Nem_Springs)
-	dc.l Nem_Springs,Nem_Springs+$368	; art/nemesis/Springs.nem
+	dc.l Nem_Springs,Nem_Springs+$32C	; art/nemesis/Springs.nem
 	endif
 	if defined(Nem_Squirrel)
 	dc.l Nem_Squirrel,Nem_Squirrel+$169	; art/nemesis/Flicky/Squirrel.nem
@@ -1599,10 +1599,10 @@ MCD_CompressedAssets:
 	dc.l Nem_Stalk,Nem_Stalk+$3F	; art/nemesis/GHZ Flower Stalk.nem
 	endif
 	if defined(Nem_Swing)
-	dc.l Nem_Swing,Nem_Swing+$122	; art/nemesis/GHZ Swinging Platform.nem
+	dc.l Nem_Swing,Nem_Swing+$F5	; art/nemesis/GHZ Swinging Platform.nem
 	endif
 	if defined(Nem_Swing2)
-	dc.l Nem_Swing2,Nem_Swing2+$24C	; art/nemesis/SLZ Swinging Platform.nem
+	dc.l Nem_Swing2,Nem_Swing2+$20D	; art/nemesis/SLZ Swinging Platform.nem
 	endif
 	if defined(Nem_TitleSonicTails)
 	dc.l Nem_TitleSonicTails,Nem_TitleSonicTails+$B23	; art/nemesis/Title Sonic and Tails.nem
@@ -1611,25 +1611,25 @@ MCD_CompressedAssets:
 	dc.l Nem_Turtle,Nem_Turtle+$1C1	; art/nemesis/Flicky/Turtle.nem
 	endif
 	if defined(Nem_VSpikes)
-	dc.l Nem_VSpikes,Nem_VSpikes+$EC	; art/nemesis/Spikes.nem
+	dc.l Nem_VSpikes,Nem_VSpikes+$D5	; art/nemesis/Spikes.nem
 	endif
 	if defined(Nem_Warp)
-	dc.l Nem_Warp,Nem_Warp+$248	; art/Bonus & Special Stage/Bonus Stage Flash.nem
+	dc.l Nem_Warp,Nem_Warp+$23D	; art/Bonus & Special Stage/Bonus Stage Flash.nem
 	endif
 	if defined(Nem_WaterBubbles)
-	dc.l Nem_WaterBubbles,Nem_WaterBubbles+$2AD	; art/nemesis/Water bubbles.nem
+	dc.l Nem_WaterBubbles,Nem_WaterBubbles+$286	; art/nemesis/Water bubbles.nem
 	endif
 	if defined(Nem_Wheel)
-	dc.l Nem_Wheel,Nem_Wheel+$8C	; art/nemesis/Wheel carrier.nem
+	dc.l Nem_Wheel,Nem_Wheel+$80	; art/nemesis/Wheel carrier.nem
 	endif
 	if defined(PKosp_CPZ)
 	dc.l PKosp_CPZ,PKosp_CPZ+$28DA	; art/kosinski/level/8x8 - CPZ.kosp
 	endif
 	if defined(PKosp_EHZ)
-	dc.l PKosp_EHZ,PKosp_EHZ+$2E43	; art/kosinski/level/8x8 - EHZ.kosp
+	dc.l PKosp_EHZ,PKosp_EHZ+$2BB6	; art/kosinski/level/8x8 - EHZ.kosp
 	endif
 	if defined(PKosp_GHZ)
-	dc.l PKosp_GHZ,PKosp_GHZ+$24AE	; art/kosinski/level/8x8 - GHZ.kosp
+	dc.l PKosp_GHZ,PKosp_GHZ+$22F8	; art/kosinski/level/8x8 - GHZ.kosp
 	endif
 	if defined(PKosp_HPZ)
 	dc.l PKosp_HPZ,PKosp_HPZ+$28A8	; art/kosinski/level/8x8 - HPZ.kosp
@@ -1842,7 +1842,7 @@ MCD_CompressedAssets:
 	dc.l PMap128_EHZ,PMap128_EHZ+$2D4C	; mappings/128x128/EHZ.kosp
 	endif
 	if defined(PMap128_GHZ)
-	dc.l PMap128_GHZ,PMap128_GHZ+$2186	; mappings/128x128/GHZ.kosp
+	dc.l PMap128_GHZ,PMap128_GHZ+$1F68	; mappings/128x128/GHZ.kosp
 	endif
 	if defined(PMap128_HPZ)
 	dc.l PMap128_HPZ,PMap128_HPZ+$1C1E	; mappings/128x128/HPZ.kosp
@@ -1857,28 +1857,28 @@ MCD_CompressedAssets:
 	dc.l PMap128_MTZ,PMap128_MTZ+$2A8C	; mappings/128x128/MTZ.kosp
 	endif
 	if defined(PMap16_CPZ)
-	dc.l PMap16_CPZ,PMap16_CPZ+$E28	; mappings/16x16/CPZ.kosp
+	dc.l PMap16_CPZ,PMap16_CPZ+$DFC	; mappings/16x16/CPZ.kosp
 	endif
 	if defined(PMap16_EHZ)
-	dc.l PMap16_EHZ,PMap16_EHZ+$CA8	; mappings/16x16/EHZ.kosp
+	dc.l PMap16_EHZ,PMap16_EHZ+$C8C	; mappings/16x16/EHZ.kosp
 	endif
 	if defined(PMap16_GHZ)
-	dc.l PMap16_GHZ,PMap16_GHZ+$B14	; mappings/16x16/GHZ.kosp
+	dc.l PMap16_GHZ,PMap16_GHZ+$B08	; mappings/16x16/GHZ.kosp
 	endif
 	if defined(PMap16_HPZ)
-	dc.l PMap16_HPZ,PMap16_HPZ+$F3E	; mappings/16x16/HPZ.kosp
+	dc.l PMap16_HPZ,PMap16_HPZ+$EEE	; mappings/16x16/HPZ.kosp
 	endif
 	if defined(PMap16_HTZ)
-	dc.l PMap16_HTZ,PMap16_HTZ+$B0D	; mappings/16x16/HTZ.kosp
+	dc.l PMap16_HTZ,PMap16_HTZ+$AF4	; mappings/16x16/HTZ.kosp
 	endif
 	if defined(PMap16_LZ)
-	dc.l PMap16_LZ,PMap16_LZ+$593	; mappings/16x16/LZ.kosp
+	dc.l PMap16_LZ,PMap16_LZ+$58A	; mappings/16x16/LZ.kosp
 	endif
 	if defined(PMap16_MTZ)
-	dc.l PMap16_MTZ,PMap16_MTZ+$B89	; mappings/16x16/MTZ.kosp
+	dc.l PMap16_MTZ,PMap16_MTZ+$B76	; mappings/16x16/MTZ.kosp
 	endif
 	if defined(SSBG_Blocks)
-	dc.l SSBG_Blocks,SSBG_Blocks+$373	; mappings/16x16/S1 Special Stage BG.kosp
+	dc.l SSBG_Blocks,SSBG_Blocks+$350	; mappings/16x16/S1 Special Stage BG.kosp
 	endif
 	if defined(SSBG_Chunks)
 	dc.l SSBG_Chunks,SSBG_Chunks+$2F0	; mappings/128x128/S1 Special Stage BG.kosp
