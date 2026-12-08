@@ -19,13 +19,13 @@ raw = [read(base+n+'.unc') for n in names]
 counts = [len(a)//32 for a in raw]
 assert counts == [271,667,141,14]
 assert raw[0][:32] == bytes(32)
-assert blob_id(raw[0]) == 'e37d2de7dada0128b3a822ad28a370c33845d64b'
+assert blob_id(raw[0]) == '72f3a1886b0258a3881b840e81b02eb04d930a72'
 for n,a in zip(names,raw):
     assert len(a)%32 == 0 and decode(read(base+n+'.kosp')) == a
 assert sum(counts) == 0x445 and sum(counts) <= 0x600
 assert blob_id(raw[1]) == '6cc346e1e2447429893a4f29de77d1fa07bd61d8'
 assert blob_id(raw[2]) == '2e1c905fd19dcee2e0d857341b2db2ee8d4c924a'
-assert blob_id(raw[3]) == '6121e1cc0d52fceef00516b9e0a5748819738777'
+assert blob_id(raw[3]) == '42374d392abc7eca474f335b854f259a018d62c3'
 assert blob_id(read('tilemaps/Title Emblem.eni')) == 'b1ba62376414986ee20b4d2566ac0f9b9724dbda'
 plane = enigma(read('tilemaps/Title Emblem.eni'),0)
 assert len(plane) == 40*28
@@ -46,9 +46,9 @@ assert len(pal) == 64
 assert pal[:16] == (0xC00,0x800,0xA66,0xEA8,0xECA,0xEEE,0xE66,0xE22,0x80,0x60,0x48,0x6C,0xAE,0x4A0,0x6A4,0x68C)
 assert pal[16:32] == (0xe20,0,0xc00,0xa66,0xea8,0xeca,0xeee,0xae,0x8e,0x6c,0x8ce,0xeec,0x4a,6,0xc,2)
 assert pal[32:48] == (0xe20,0xc00,0xe22,0xe44,0xe66,0xe88,0xeee,0xaaa,0x888,0x666,0x24,0x248,0x8ae,0x68c,0,0xeaa)
-assert pal[48:] == (0xc00,0,0,0,0,0,0xee,0xae,0x6a,0,0xeee,0,0,0,0,0)
+assert pal[48:] == (0xc00,0,0xee,0xae,0x6a,0xeee,0,0,0,0,0,0,0,0,0,0)
 prompt_indices = {n for v in raw[3] for n in (v>>4,v&15)}
-assert prompt_indices == {0,1,6,7,8,10}
+assert prompt_indices == {0,1,2,3,4,5}
 reserved = set(range(1,16))-prompt_indices
 assert len(reserved) == 10 and all(pal[48+i] == 0 for i in reserved)
 rim = read('objects/Title Emblem.asm').decode()
@@ -75,7 +75,7 @@ def pixel(tile,x,y):
 star_centers = ((147,26),(172,26),(127,36),(192,36),(112,52),(207,52),(106,74),(213,74))
 star_pattern = ("....6....","...656...","...555...","366656663",".3455543.","..65356..",".663.366.",".63...36.",".3.....3.")
 # Check just the star pixels, not the varying gold field behind them.
-# The complete composite hash below also covers the blue bevel.
+# The complete composite hash below also covers the silver bevel.
 for cx,cy in star_centers:
     for dy,row in enumerate(star_pattern):
         for dx,s in enumerate(row):
@@ -98,7 +98,7 @@ for y in range(224):
                 if q!=0xffff: c=q
         for b in (c>>8,c&255):
             h=((h^b)*16777619)&0xffffffff
-assert h == 0x9628342f
+assert h == 0x90fad5df
 mapping = read('mappings/sprite/Sonic & Tails on the title screen.bin')
 assert blob_id(mapping) == 'bd34e00ad0df9893847ea68b4cc9956c2b99bffb'
 assert struct.unpack_from('>H',mapping)[0] == 16*2
