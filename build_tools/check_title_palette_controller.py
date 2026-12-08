@@ -41,13 +41,13 @@ act('TitlePalette_StartEmblem')
 def scaled(color, phase, white=False):
     if white:
         color ^= 0xeee
-    out = sum((((color >> shift & 7)*phase+3)//7) << shift
-              for shift in (1,5,9))
+    out = sum((((color >> shift & 7)*(phase+offset)+10)//21) << shift
+              for shift,offset in ((1,-1),(5,0),(9,1)))
     return out ^ (0xeee if white else 0)
 
-for phase in range(1,8):
+for phase in range(1,22):
     before = read('v_palette')
-    tick(8)
+    tick(2)
     assert read('v_palette') == before
     tick()
     p = read('v_palette')
@@ -63,9 +63,9 @@ assert flash[:16] == (0xeee,)*16
 assert all(flash[i] == 0xeee for i in water)
 assert all(flash[i] == target[i] for i in font)
 assert flash[16:48] == target[16:48]
-for phase in range(1,8):
+for phase in range(1,22):
     before = read('v_palette')
-    tick(4)
+    tick(0 if phase % 3 == 0 else 1)
     assert read('v_palette') == before
     tick()
     p = read('v_palette')

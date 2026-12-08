@@ -29,8 +29,8 @@ TitlePalette_Prepare:
 TitlePalette_StartEmblem:
 		lea	(v_titlepalette).w,a1
 		move.b	#1,TitlePal_Phase(a1)
-		move.w	#9,TitlePal_Timer(a1)
-		move.w	#7,TitlePal_Steps(a1)
+		move.w	#3,TitlePal_Timer(a1)
+		move.w	#21,TitlePal_Steps(a1)
 		rts
 
 TitlePalette_Reveal:
@@ -62,8 +62,9 @@ TitlePalette_Flash:
 		dbf	d0,.white
 		lea	(v_titlepalette).w,a1
 		move.b	#2,TitlePal_Phase(a1)
-		move.w	#5,TitlePal_Timer(a1)
-		move.w	#7,TitlePal_Steps(a1)
+		move.w	#2,TitlePal_Timer(a1)
+		move.w	#21,TitlePal_Steps(a1)
+		move.w	#3,TitlePal_WaterTime(a1)	; flash cadence: 2,2,1 frames
 		rts
 
 ; Skip: cancel any phase, restore all 64 final colors and start cycles.
@@ -92,7 +93,7 @@ TitlePalette_Update:
 		bne.w	.return
 		cmpi.b	#1,d0
 		bne.w	.flash
-		move.w	#9,TitlePal_Timer(a0)
+		move.w	#3,TitlePal_Timer(a0)
 		bsr.w	TitlePalette_ScaleRow
 		move.l	a0,-(sp)
 		; Numeral shares Sonic's palette; Sonic is not queued until reveal.
@@ -108,7 +109,17 @@ TitlePalette_Update:
 		clr.b	TitlePal_Phase(a0)
 		rts
 .flash:
-		move.w	#5,TitlePal_Timer(a0)
+		; Three updates per five frames: preserve the 35-frame recovery.
+		move.w	#2,TitlePal_Timer(a0)
+		subq.w	#1,TitlePal_WaterTime(a0)
+		beq.s	.flash_reset
+		cmpi.w	#1,TitlePal_WaterTime(a0)
+		bne.s	.flash_scale
+		move.w	#1,TitlePal_Timer(a0)
+		bra.s	.flash_scale
+.flash_reset:
+		move.w	#3,TitlePal_WaterTime(a0)
+.flash_scale:
 		bsr.w	TitlePalette_ScaleRow
 		move.l	a0,-(sp)
 		lea	(v_palette).w,a0
@@ -160,11 +171,12 @@ TitlePalette_Update:
 .fallsColors:
 		dc.w	$EC6,$EE8,$EEA,$EEC,$EEE,$EEC,$EEA,$EE8
 
-; 8x8 table of round(component * phase / 7). Unlike channel-at-a-time
-; fades, every color keeps its intended hue to the nearest MD RGB step.
-; Called only on transition ticks. a3 selects the intensity row.
+; 23x8 table of round(component * phase / 21). Stagger R/G/B by
+; one phase each: adjacent components differ by at most one DAC step
+; for neutral colors. No whole-channel ramps or temporal flicker.
+; a3 selects phase-1 (R); G and B use the next two rows.
 TitlePalette_ScaleRow:
-		moveq	#8,d1
+		moveq	#21,d1
 		sub.w	TitlePal_Steps(a0),d1
 		lsl.w	#3,d1
 		lea	TitlePalette_ScaleTable(pc),a3
@@ -194,26 +206,41 @@ TitlePalette_ScaleColor:
 		lsr.w	#5,d3
 		andi.w	#7,d3
 		moveq	#0,d4
-		move.b	(a3,d3.w),d4
+		move.b	8(a3,d3.w),d4
 		lsl.w	#5,d4
 		or.w	d4,d2
 		lsr.w	#8,d1
 		lsr.w	#1,d1
 		andi.w	#7,d1
 		moveq	#0,d4
-		move.b	(a3,d1.w),d4
+		move.b	16(a3,d1.w),d4
 		lsl.w	#8,d4
 		add.w	d4,d4
 		or.w	d4,d2
 		rts
 TitlePalette_ScaleTable:
 		dc.b 0,0,0,0,0,0,0,0
+		dc.b 0,0,0,0,0,0,0,0
+		dc.b 0,0,0,0,0,0,1,1
 		dc.b 0,0,0,0,1,1,1,1
+		dc.b 0,0,0,1,1,1,1,1
+		dc.b 0,0,0,1,1,1,1,2
 		dc.b 0,0,1,1,1,1,2,2
+		dc.b 0,0,1,1,1,2,2,2
+		dc.b 0,0,1,1,2,2,2,3
+		dc.b 0,0,1,1,2,2,3,3
 		dc.b 0,0,1,1,2,2,3,3
 		dc.b 0,1,1,2,2,3,3,4
+		dc.b 0,1,1,2,2,3,3,4
+		dc.b 0,1,1,2,2,3,4,4
+		dc.b 0,1,1,2,3,3,4,5
 		dc.b 0,1,1,2,3,4,4,5
+		dc.b 0,1,2,2,3,4,5,5
+		dc.b 0,1,2,2,3,4,5,6
 		dc.b 0,1,2,3,3,4,5,6
+		dc.b 0,1,2,3,4,5,5,6
+		dc.b 0,1,2,3,4,5,6,7
+		dc.b 0,1,2,3,4,5,6,7
 		dc.b 0,1,2,3,4,5,6,7
 		even
 
