@@ -1,0 +1,36 @@
+name: Title palette controller
+on:
+  workflow_dispatch:
+  push:
+    branches: [Mystic-Island-(Experimental)]
+    paths:
+      - 'objects/9[12]*.asm'
+      - 'md-main.asm'
+      - '_definitions/s2.constants.asm'
+      - 'palette/Title*.bin'
+      - 'art/kosinski/level/*Title*'
+      - 'art/kosinski/level/Menu Font*'
+      - 'tilemaps/Title*'
+      - 'build_tools/check_title_palette*.py'
+      - '.github/workflows/title-palette.yml'
+permissions:
+  contents: read
+jobs:
+  title:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y lua5.4 mono-runtime
+          python -m pip install numpy pillow unicorn
+      - name: Build ROM
+        run: lua5.4 build.lua
+      - name: Exercise title and generic palette transitions
+        run: |
+          python build_tools/check_title_palette_controller.py
+          python build_tools/check_palette_transitions.py
+      - name: Verify art and palette isolation
+        run: python build_tools/check_title_palette_isolation.py

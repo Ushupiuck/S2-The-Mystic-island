@@ -2203,18 +2203,7 @@ TitleScreen:
 		lea	(Kosp_TitleBg2).l,a0
 		bsr.w	KosPlusDec
 		copyTilemap	Chunk_Table,vram_bg+64,32,28
-		moveq	#palid_TitleBackground,d0
-		bsr.w	PalLoad1
-		moveq	#palid_TitleForeground,d0
-		bsr.w	PalLoad1
-		; Opening stars borrow only their five colors from Tails. Keep the
-		; SS4 water bank and the background black until the intro reveal.
-		clearRAM v_palette_fading,v_palette_fading_end
-		lea	(Pal_TitleBackground+$20).l,a1
-		lea	(v_palette_fading_line_4).w,a2
-		move.l	6(a1),6(a2)	; indices 3,4
-		move.l	10(a1),10(a2)	; indices 5,6
-		move.w	22(a1),22(a2)	; index B
+		jsr	(TitlePalette_Prepare).l
 		clr.b	(Debug_mode_flag).w
 		move.w	#640,(v_generictimer).w
 		clr.b	(v_jpadpress1).w
@@ -2243,7 +2232,6 @@ TitleScreen_Loop:
 		jsr	(Render_Sprites).l
 		jsr	(TitleIntro_ApplyMask).l
 		bsr.w	Deform_TitleScreen
-	;	bsr.w	PalCycle_TitleScreen	; For reference, in case this is implemented
 		bsr.w	RunPLC_RAM
 		lea	(LvlSelCode).l,a0
 		move.w	(v_title_dcount).w,d0
@@ -5306,38 +5294,7 @@ Deform_TitleScreen:
 .lower:
 		move.l	d0,(a1)+
 		dbf	d1,.lower
-		; Both cycles start only after the intro's 35-frame white flash.
-		tst.b	(v_titlesonic+TitleIntro_Complete).w
-		beq.s	.return
-		addq.w	#1,(v_bgscroll_buffer).w
-		bmi.s	.return
-		cmpi.w	#144,(v_bgscroll_buffer).w
-		blo.s	.phase
-		clr.w	(v_bgscroll_buffer).w
-.phase:
-		moveq	#0,d0
-		move.w	(v_bgscroll_buffer).w,d0
-		divu.w	#12,d0
-		andi.w	#3,d0
-		lsl.w	#3,d0
-		lea	(v_palette_line_4).w,a1
-		move.l	.water(pc,d0.w),24(a1)
-		move.l	.water+4(pc,d0.w),28(a1)
-		moveq	#0,d0
-		move.w	(v_bgscroll_buffer).w,d0
-		divu.w	#9,d0
-		andi.w	#7,d0
-		add.w	d0,d0
-		move.w	.falls(pc,d0.w),(v_palette+16).w
-.return:
 		rts
-.water:
-		dc.w	$E20,$E42,$E84,$EC4
-		dc.w	$EC4,$E20,$E42,$E84
-		dc.w	$E84,$EC4,$E20,$E42
-		dc.w	$E42,$E84,$EC4,$E20
-.falls:
-		dc.w	$EC6,$EE8,$EEA,$EEC,$EEE,$EEC,$EEA,$EE8
 ; ---------------------------------------------------------------------------
 
 Deform_EHZ:

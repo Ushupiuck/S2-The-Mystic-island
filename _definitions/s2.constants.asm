@@ -1020,6 +1020,7 @@ v_titlesonichand	= v_objspace+object_size*10
 v_titletailshand	= v_objspace+object_size*11
 v_titlemask	= v_objspace+object_size*12
 v_titlefallstar	= v_objspace+object_size*13
+v_titlepalette	= v_objspace+object_size*6		; title-only palette controller
 v_pressstart	= v_objspace+object_size*5		; object variable space for the "PRESS START BUTTON" text (1 SST)
 ; ---------------------------------------------------------------------------
 ; Reserved object slots

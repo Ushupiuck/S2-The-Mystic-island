@@ -9,7 +9,6 @@ TitleIntro_Frame equ objoff_34
 TitleIntro_Path equ objoff_36
 TitleIntro_Complete equ objoff_38
 TitleIntro_Music equ objoff_39
-TitleIntro_FadeTask equ objoff_3A
 
 TitleSonicTails:
 		tst.b	obRoutine(a0)
@@ -50,16 +49,7 @@ TitleIntro_FadeIn:
 		cmpi.w	#56,TitleIntro_Frame(a0)
 		blo.s	.return
 		addq.b	#2,ob2ndRout(a0)
-		moveq	#16,d0
-		moveq	#3,d1
-		moveq	#21,d2
-		lea	(v_palette_line_2).w,a2
-		lea	(Pal_TitleBackground+$20).l,a3
-		lea	(Pal_AddColor).l,a4
-		jsr	(PaletteTransition_Start).l
-		bne.s	.music
-		move.w	a1,TitleIntro_FadeTask(a0)
-.music:
+		jsr	(TitlePalette_StartEmblem).l
 		bra.w	TitleIntro_StartMusic
 .return:
 		rts
@@ -68,8 +58,8 @@ TitleIntro_SonicReveal:
 		cmpi.w	#128,TitleIntro_Frame(a0)
 		blo.s	.return
 		addq.b	#2,ob2ndRout(a0)
-		bsr.w	TitleIntro_RestoreEmblem
-		bsr.w	TitleIntro_RevealSonic
+		jsr	(TitlePalette_Reveal).l
+		bsr.w	TitleIntro_RevealCopyright
 		move.l	#TitleIntro_Mask,(v_titlemask).w
 .return:
 		rts
@@ -98,28 +88,8 @@ TitleIntro_FlashBackground:
 		addq.b	#2,ob2ndRout(a0)
 		st	TitleIntro_Complete(a0)
 		clr.w	TitleIntro_Path(a0)
-		bsr.w	TitleIntro_RestorePrompt	; opening star palette no longer needed
+		jsr	(TitlePalette_Flash).l
 		move.l	#PressStartButton,(v_pressstart).w
-		; Plane B uses this palette exclusively, so the entire scenery flashes.
-		lea	(v_palette).w,a1
-		moveq	#15,d0
-.white:
-		move.w	#$EEE,(a1)+
-		dbf	d0,.white
-		moveq	#16,d0
-		moveq	#5,d1
-		moveq	#7,d2
-		lea	(v_palette).w,a2
-		lea	(Pal_TitleBackground).l,a3
-		lea	(Pal_TransitionRGB).l,a4
-		jsr	(PaletteTransition_Start).l
-		beq.w	TitleIntro_Display
-		lea	(Pal_TitleBackground).l,a1
-		lea	(v_palette).w,a2
-		moveq	#7,d0
-.restore:
-		move.l	(a1)+,(a2)+
-		dbf	d0,.restore
 		bra.w	TitleIntro_Display
 
 TitleIntro_SpawnFalling:
@@ -293,29 +263,7 @@ TitleIntro_PlaySound:
 		movem.l	(sp)+,a0/d7
 		rts
 
-TitleIntro_RestoreEmblem:
-		lea	(Pal_TitleBackground+$20).l,a1
-		lea	(v_palette_line_2).w,a2
-		bra.s	TitleIntro_CopyPalette
-
-TitleIntro_RestorePrompt:
-		move.w	#-36,(v_bgscroll_buffer).w	; allow background flash to finish
-		lea	(Pal_TitleForeground+$20).l,a1
-		lea	(v_palette_line_4).w,a2
-TitleIntro_CopyPalette:
-		moveq	#7,d0
-.copy:
-		move.l	(a1)+,(a2)+
-		dbf	d0,.copy
-		rts
-
-TitleIntro_RevealSonic:
-		lea	(Pal_TitleForeground).l,a1
-		lea	(v_palette_line_3).w,a2
-		moveq	#7,d0
-.copy:
-		move.l	(a1)+,(a2)+
-		dbf	d0,.copy
+TitleIntro_RevealCopyright:
 		; Copyright is separate from the emblem reveal: keep its original
 		; colours, but write the nine name-table words when Sonic appears.
 		move.l	#TitleIntro_Copyright,d1
@@ -336,23 +284,8 @@ TitleIntro_Skip:
 		move.w	#$108,obScreenX(a0)
 		move.w	#$88,obScreenY(a0)
 		clr.w	TitleIntro_Path(a0)
-		tst.w	TitleIntro_FadeTask(a0)
-		beq.s	.no_task
-		movea.w	TitleIntro_FadeTask(a0),a1
-		cmpi.l	#PaletteTransition_Update,code(a1)
-		bne.s	.no_task
-		jsr	(DeleteObject2).l
-.no_task:
-		clr.w	TitleIntro_FadeTask(a0)
-		bsr.w	TitleIntro_RestoreEmblem
-		bsr.w	TitleIntro_RevealSonic
-		bsr.w	TitleIntro_RestorePrompt
-		lea	(Pal_TitleBackground).l,a1
-		lea	(v_palette).w,a2
-		moveq	#7,d0
-.restoreBG:
-		move.l	(a1)+,(a2)+
-		dbf	d0,.restoreBG
+		jsr	(TitlePalette_Finish).l
+		bsr.w	TitleIntro_RevealCopyright
 		lea	(v_titleflashstar).w,a1
 		jsr	(DeleteObject2).l
 		lea	(v_titlesonichand).w,a1

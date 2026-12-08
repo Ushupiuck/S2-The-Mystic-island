@@ -1,4 +1,168 @@
 ; ---------------------------------------------------------------------------
+; Title palette controller: fixed title-only SST, direct code pointer.
+; All title palette writes after the initial fade are owned here.
+; Phases: idle, emblem fade, background flash recovery, SS4 cycles.
+; No sprite, no placement ID, no dynamic allocation or shared fade timers.
+; ---------------------------------------------------------------------------
+TitlePal_Phase     equ objoff_30
+TitlePal_Timer     equ objoff_32
+TitlePal_Steps     equ objoff_34
+TitlePal_WaterTime equ objoff_36
+TitlePal_WaterOff  equ objoff_38
+TitlePal_FallsTime equ objoff_3A
+TitlePal_FallsOff  equ objoff_3C
+
+; Before initial blocking fade, expose only the opening sparkle colors.
+TitlePalette_Prepare:
+		clearRAM v_palette_fading,v_palette_fading_end
+		lea	(Pal_TitleBackground+$20).l,a1
+		lea	(v_palette_fading_line_4).w,a2
+		move.l	6(a1),6(a2)
+		move.l	10(a1),10(a2)
+		move.w	22(a1),22(a2)
+		lea	(v_titlepalette).w,a1
+		clr.b	TitlePal_Phase(a1)
+		move.l	#TitlePalette_Update,code(a1)
+		rts
+
+; Called at the original intro milestones; preserve Sonic's a0 and d7.
+TitlePalette_StartEmblem:
+		lea	(v_titlepalette).w,a1
+		move.b	#1,TitlePal_Phase(a1)
+		move.w	#3,TitlePal_Timer(a1)
+		move.w	#21,TitlePal_Steps(a1)
+		rts
+
+TitlePalette_Reveal:
+		clr.b	(v_titlepalette+TitlePal_Phase).w
+		lea	(Pal_TitleBackground+$20).l,a1
+		lea	(v_palette_line_2).w,a2
+		moveq	#16-1,d0
+.copy:
+		move.l	(a1)+,(a2)+
+		dbf	d0,.copy
+		rts
+
+TitlePalette_Flash:
+		; Restore font and water targets before whitening only scenery.
+		lea	(Pal_TitleForeground+$20).l,a1
+		lea	(v_palette_line_4).w,a2
+		moveq	#8-1,d0
+.copy:
+		move.l	(a1)+,(a2)+
+		dbf	d0,.copy
+		; Line 4 slots 2/C/D/E/F are scenery, not font.
+		move.w	#$EEE,(v_palette_line_4+4).w
+		move.l	#$0EEE0EEE,(v_palette_line_4+24).w
+		move.l	#$0EEE0EEE,(v_palette_line_4+28).w
+		lea	(v_palette).w,a1
+		moveq	#16-1,d0
+.white:
+		move.w	#$EEE,(a1)+
+		dbf	d0,.white
+		lea	(v_titlepalette).w,a1
+		move.b	#2,TitlePal_Phase(a1)
+		move.w	#5,TitlePal_Timer(a1)
+		move.w	#7,TitlePal_Steps(a1)
+		rts
+
+; Skip: cancel any phase, restore all 64 final colors and start cycles.
+TitlePalette_Finish:
+		lea	(Pal_TitleBackground).l,a1
+		lea	(v_palette).w,a2
+		moveq	#32-1,d0
+.copy:
+		move.l	(a1)+,(a2)+
+		dbf	d0,.copy
+		lea	(v_titlepalette).w,a1
+TitlePalette_StartCycles:
+		move.b	#3,TitlePal_Phase(a1)
+		move.w	#12,TitlePal_WaterTime(a1)
+		clr.w	TitlePal_WaterOff(a1)
+		move.w	#9,TitlePal_FallsTime(a1)
+		clr.w	TitlePal_FallsOff(a1)
+		rts
+
+TitlePalette_Update:
+		move.b	TitlePal_Phase(a0),d0
+		beq.w	.return
+		cmpi.b	#3,d0
+		beq.w	.cycles
+		subq.w	#1,TitlePal_Timer(a0)
+		bne.w	.return
+		cmpi.b	#1,d0
+		bne.w	.flash
+		move.w	#3,TitlePal_Timer(a0)
+		move.l	a0,-(sp)
+		lea	(v_palette_line_2).w,a0
+		lea	(Pal_TitleBackground+$20).l,a1
+		lea	(Pal_AddColor).l,a2
+		moveq	#16-1,d0
+		bsr.w	TitlePalette_StepRange
+		movea.l	(sp)+,a0
+		subq.w	#1,TitlePal_Steps(a0)
+		bne.w	.return
+		clr.b	TitlePal_Phase(a0)
+		rts
+.flash:
+		move.w	#5,TitlePal_Timer(a0)
+		move.l	a0,-(sp)
+		lea	(v_palette).w,a0
+		lea	(Pal_TitleBackground).l,a1
+		lea	(Pal_TransitionRGB).l,a2
+		moveq	#16-1,d0
+		bsr.w	TitlePalette_StepRange
+		lea	(v_palette_line_4+4).w,a0
+		lea	(Pal_TitleForeground+$20+4).l,a1
+		moveq	#0,d0
+		bsr.w	TitlePalette_StepRange
+		lea	(v_palette_line_4+24).w,a0
+		lea	(Pal_TitleForeground+$20+24).l,a1
+		moveq	#4-1,d0
+		bsr.w	TitlePalette_StepRange
+		movea.l	(sp)+,a0
+		subq.w	#1,TitlePal_Steps(a0)
+		bne.w	.return
+		movea.l	a0,a1
+		bra.w	TitlePalette_StartCycles
+.cycles:
+		; Independent counters; write only on a color change, no division.
+		subq.w	#1,TitlePal_WaterTime(a0)
+		bne.s	.falls
+		move.w	#12,TitlePal_WaterTime(a0)
+		move.w	TitlePal_WaterOff(a0),d0
+		addq.w	#8,d0
+		andi.w	#$18,d0
+		move.w	d0,TitlePal_WaterOff(a0)
+		lea	(v_palette_line_4).w,a1
+		move.l	.waterColors(pc,d0.w),24(a1)
+		move.l	.waterColors+4(pc,d0.w),28(a1)
+.falls:
+		subq.w	#1,TitlePal_FallsTime(a0)
+		bne.s	.return
+		move.w	#9,TitlePal_FallsTime(a0)
+		move.w	TitlePal_FallsOff(a0),d0
+		addq.w	#2,d0
+		andi.w	#$E,d0
+		move.w	d0,TitlePal_FallsOff(a0)
+		move.w	.fallsColors(pc,d0.w),(v_palette+16).w
+.return:
+		rts
+.waterColors:
+		dc.w	$E20,$E42,$E84,$EC4
+		dc.w	$EC4,$E20,$E42,$E84
+		dc.w	$E84,$EC4,$E20,$E42
+		dc.w	$E42,$E84,$EC4,$E20
+.fallsColors:
+		dc.w	$EC6,$EE8,$EEA,$EEC,$EEE,$EEC,$EEA,$EE8
+
+; Same callback ABI as the general-purpose transition tasks below.
+TitlePalette_StepRange:
+		jsr	(a2)
+		dbf	d0,TitlePalette_StepRange
+		rts
+
+; ---------------------------------------------------------------------------
 ; Asynchronous palette transitions (direct-code tasks, not placement objects).
 ; No sprite, collision, subtype dispatch or shared fade-info scratch.
 ; ---------------------------------------------------------------------------

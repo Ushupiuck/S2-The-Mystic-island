@@ -38,8 +38,16 @@ main = read('md-main.asm').decode()
 assert 'dc.w $4106,$4107,$4108,$4109,$410A,$410B,$410C,$410D,$410E' in intro
 assert 'TitleIntro_CycleStar' not in intro
 assert 'TitleIntro_StarColors' not in intro
-assert intro.count('bsr.w\tTitleIntro_RestorePrompt') == 2
-assert 'lea\t(v_palette_fading_line_4).w,a2' in main
+handler = read('objects/92 Title screen palette handler.asm').decode()
+assert 'jsr\t(TitlePalette_Prepare).l' in main
+for event in ('StartEmblem','Reveal','Flash','Finish'):
+    assert 'jsr\t(TitlePalette_'+event+').l' in intro
+assert 'lea\t(v_palette_fading_line_4).w,a2' in handler
+assert '#TitlePalette_Update,code(a1)' in handler
+assert 'PaletteTransition_Start' not in intro
+assert 'v_palette' not in intro
+deform = main.split('Deform_TitleScreen:')[1].split('Deform_EHZ:')[0]
+assert 'v_palette' not in deform and 'v_bgscroll_buffer' not in deform
 assert 'Kosp_TitleEmblemExtra' not in main
 pal = words(read('palette/Title Background.bin')+read('palette/Title Foreground.bin'))
 assert len(pal) == 64
