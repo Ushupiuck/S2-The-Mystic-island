@@ -2065,7 +2065,8 @@ ArtTile_Results_Card:	equ ArtTile_Bonuses+9 ; scene glyphs follow the bonus digi
 ArtTile_Sega_Tiles:		equ $000
 
 ; Title Screen
-ArtTile_Title_Foreground:	equ $000
+ArtTile_Title_Foreground:	equ $000 ; foreground art, CRAM lines 3-4
+ArtTile_Title_Background:	equ $400 ; independent background, CRAM lines 1-2
 ArtTile_Title_Press_Start:	equ $580 ; standalone 14-tile prompt; title screen only
 ArtTile_SonicTeamPresents:	equ $19A
 ArtTile_Title_Sonic_And_Tails:	equ $200

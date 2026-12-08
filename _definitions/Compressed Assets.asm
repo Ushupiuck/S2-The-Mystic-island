@@ -654,13 +654,19 @@ MCD_CompressedAssets:
 	dc.l Kosp_SMZ2,Kosp_SMZ2+$1D7A	; art/kosinski/level/8x8 - SMZ2.kosp
 	endif
 	if defined(Kosp_Title)
-	dc.l Kosp_Title,Kosp_Title+$15CB	; art/kosinski/level/8x8 - Title.kosp
+	dc.l Kosp_Title,Kosp_Title+$E5E	; art/kosinski/level/8x8 - Title.kosp
+	endif
+	if defined(Kosp_TitleBackgroundArt)
+	dc.l Kosp_TitleBackgroundArt,Kosp_TitleBackgroundArt+$864	; art/kosinski/level/8x8 - Title Background.kosp
 	endif
 	if defined(Kosp_TitleBg1)
-	dc.l Kosp_TitleBg1,Kosp_TitleBg1+$1C6	; tilemaps/Title Background - 1.kosp
+	dc.l Kosp_TitleBg1,Kosp_TitleBg1+$1CD	; tilemaps/Title Background - 1.kosp
 	endif
 	if defined(Kosp_TitleBg2)
-	dc.l Kosp_TitleBg2,Kosp_TitleBg2+$142	; tilemaps/Title Background - 2.kosp
+	dc.l Kosp_TitleBg2,Kosp_TitleBg2+$143	; tilemaps/Title Background - 2.kosp
+	endif
+	if defined(Kosp_TitleCharacters)
+	dc.l Kosp_TitleCharacters,Kosp_TitleCharacters+$BA5	; art/kosinski/level/Title Sonic and Tails.kosp
 	endif
 	if defined(Kosp_TitlePressStart)
 	dc.l Kosp_TitlePressStart,Kosp_TitlePressStart+$B3	; art/kosinski/level/Press Start Button.kosp
@@ -1606,9 +1612,6 @@ MCD_CompressedAssets:
 	endif
 	if defined(Nem_Swing2)
 	dc.l Nem_Swing2,Nem_Swing2+$24C	; art/nemesis/SLZ Swinging Platform.nem
-	endif
-	if defined(Nem_TitleSonicTails)
-	dc.l Nem_TitleSonicTails,Nem_TitleSonicTails+$B23	; art/nemesis/Title Sonic and Tails.nem
 	endif
 	if defined(Nem_Turtle)
 	dc.l Nem_Turtle,Nem_Turtle+$1C1	; art/nemesis/Flicky/Turtle.nem

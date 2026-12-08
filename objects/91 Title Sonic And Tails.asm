@@ -20,14 +20,13 @@ TSon_Main:	; Routine 0
 		move.w	#$C4,obScreenY(a0)	; position is fixed to screen
 		move.l	#Map_TitleST,obMap(a0)
 		move.b	#Map_TitleST_height,height_pixels(a0)
-		move.w	#make_art_tile(ArtTile_Title_Sonic_And_Tails,2,0),obGfx(a0)
+		move.w	#make_art_tile(ArtTile_Title_Sonic_And_Tails,0,0) ; palette encoded per mapping piece,obGfx(a0)
 		move.w	#$80,obPriority(a0)
 	;	move.b	#29,obDelayAni(a0)	; set time delay to 0.5 seconds
 		tst.b	obFrame(a0)		; are we on frame 0?
 		beq.s	TSon_Delay		; if so, skip.
 		move.w	#$FC,obScreenX(a0)	; this part of code loads Tails on the Title Screen.
 		move.w	#$CC,obScreenY(a0)
-		move.w	#make_art_tile(ArtTile_Title_Sonic_And_Tails,1,0),obGfx(a0)
 
 TSon_Delay:	; Routine 2
 		bra.w	DisplaySprite

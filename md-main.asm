@@ -1692,7 +1692,9 @@ PalLoad4_Water:
 ; ---------------------------------------------------------------------------
 Pal_SegaBG:	binclude	"palette/Sega Background.bin"
 		even
-Pal_Title:	binclude	"palette/Title Screen.bin"
+Pal_Title:
+Pal_TitleBackground:	binclude	"palette/Title Background.bin"
+Pal_TitleForeground:	binclude	"palette/Title Foreground.bin"
 		even
 Pal_LevelSel:	binclude	"palette/Level Select.bin"
 		even
@@ -2156,14 +2158,23 @@ TitleScreen:
 		lea	(Chunk_Table).l,a1
 		move.w	#tiles_to_bytes(ArtTile_Title_Foreground),a2
 		bsr.w	KosPlusArt_To_VDP
-		; Separate prompt art, using the next free byte of the decode buffer.
+		; Drain each upload before reusing the decompression staging buffer.
+		bsr.w	MCD_FlushDecodeDMA
+		lea	(Kosp_TitleBackgroundArt).l,a0
+		lea	(Chunk_Table).l,a1
+		move.w	#tiles_to_bytes(ArtTile_Title_Background),a2
+		bsr.w	KosPlusArt_To_VDP
+		bsr.w	MCD_FlushDecodeDMA
 		lea	(Kosp_TitlePressStart).l,a0
+		lea	(Chunk_Table).l,a1
 		move.w	#tiles_to_bytes(ArtTile_Title_Press_Start),a2
 		bsr.w	KosPlusArt_To_VDP
-		move.w	#ArtTile_Title_Sonic_And_Tails*tile_size,d2
-		; Title art retains its Nemesis format; decoding executes on CD.
-		lea	(Nem_TitleSonicTails).l,a0
-		bsr.w	NemDec
+		bsr.w	MCD_FlushDecodeDMA
+		lea	(Kosp_TitleCharacters).l,a0
+		lea	(Chunk_Table).l,a1
+		move.w	#tiles_to_bytes(ArtTile_Title_Sonic_And_Tails),a2
+		bsr.w	KosPlusArt_To_VDP
+		bsr.w	MCD_FlushDecodeDMA
 		lea	(vdp_data_port).l,a6
 		locVRAM	ArtTile_Level_Select_Font*tile_size,4(a6)
 		lea	(Art_Text).l,a5
@@ -2193,7 +2204,9 @@ TitleScreen:
 		lea	(Kosp_TitleBg2).l,a0
 		bsr.w	KosPlusDec
 		copyTilemap	Chunk_Table,vram_bg+64,32,28
-		moveq	#palid_Title,d0
+		moveq	#palid_TitleBackground,d0
+		bsr.w	PalLoad1
+		moveq	#palid_TitleForeground,d0
 		bsr.w	PalLoad1
 		move.w	#MusID_Title,d0
 		bsr.w	PlaySound_Special
@@ -10963,7 +10976,9 @@ Kosp_Title:		binclude	"art/kosinski/level/8x8 - Title.kosp"
 		even
 Kosp_TitlePressStart:	binclude	"art/kosinski/level/Press Start Button.kosp"
 		even
-Nem_TitleSonicTails:	binclude	"art/nemesis/Title Sonic and Tails.nem"
+Kosp_TitleBackgroundArt:	binclude	"art/kosinski/level/8x8 - Title Background.kosp"
+		even
+Kosp_TitleCharacters:	binclude	"art/kosinski/level/Title Sonic and Tails.kosp"
 			even
 ; ---------------------------------------------------------------------------
 ; Misc. compressed data - Tilemaps
