@@ -17,14 +17,14 @@ base = 'art/kosinski/level/'
 names = ['8x8 - Title','Title Sonic and Tails','8x8 - Title Background','Menu Font']
 raw = [read(base+n+'.unc') for n in names]
 counts = [len(a)//32 for a in raw]
-assert counts == [271,667,279,70]
+assert counts == [271,667,281,70]
 assert raw[0][:32] == bytes(32)
 assert blob_id(raw[0]) == '3eac08edfdd7c2bcaf40351707411bfeaf26cd9a'
 for n,a in zip(names,raw):
     assert len(a)%32 == 0 and decode(read(base+n+'.kosp')) == a
-assert sum(counts) == 0x507 and sum(counts) <= 0x600
+assert sum(counts) == 0x509 and sum(counts) <= 0x600
 assert blob_id(raw[1]) == '6cc346e1e2447429893a4f29de77d1fa07bd61d8'
-assert blob_id(raw[2]) == 'eb22f2da4a827d4b7d91d755217b65aca0c9a058'
+assert blob_id(raw[2]) == 'a59645d9ab0e273fe92f31e1f0a8a6462bf59179'
 assert blob_id(raw[3]) == '33fda2026f565305bb51d2ec520e7a8220747868'
 assert blob_id(read('tilemaps/Title Emblem.eni')) == 'b1ba62376414986ee20b4d2566ac0f9b9724dbda'
 plane = enigma(read('tilemaps/Title Emblem.eni'),0)
@@ -164,13 +164,13 @@ for part in (1,2):
         if tile == 0:
             continue
         t, line = tile & 0x7ff, tile >> 13 & 3
-        assert 0x3AA <= t < 0x493
+        assert 0x3AA <= t < 0x495
         seen.add(t)
         assert line == (3 if i//32 >= 20 else 0)
         art = raw[2][(t-0x3AA)*32:(t-0x3AA+1)*32]
         if line == 3:
             assert {n for v in art for n in (v>>4,v&15)} <= water_slots | {0}
-assert seen == set(range(0x3AA,0x493))
+assert seen == set(range(0x3AA,0x495))
 assert 'ArtTile_Title_Background+TitleBackground_TileCount' in read('_definitions/s2.constants.asm').decode()
 assert 'moveq\t#72-1,d1' in main and 'move.w\t#128-1,d1' in main and 'moveq\t#24-1,d1' in main
 # Every cell in the upper waterfall is filled by opaque water art.
@@ -180,6 +180,21 @@ for part in (1,2):
         assert t >> 13 & 3 == 3
         data = raw[2][((t&0x7ff)-0x3aa)*32:((t&0x7ff)-0x3aa+1)*32]
         assert all(v>>4 and v&15 for v in data)
+# Both falls start with the original crest; alternating body tiles
+# share their edge scanlines, so the repeated vertical texture has no jump.
+for part in (1,2):
+    ts = words(decode(read(f'tilemaps/Title Background - {part}.kosp')))
+    rows = [ts[i*32:(i+1)*32] for i in range(28)]
+    assert rows[20] == rows[25]
+    assert rows[21] == rows[23] == rows[26]
+    assert rows[22] == rows[24] == rows[27]
+    assert rows[21] != rows[22]
+    for a,b in zip(rows[21],rows[22]):
+        assert a&0xf800 == b&0xf800
+        assert (b&0x7ff)-(a&0x7ff) == 4
+        aa=raw[2][((a&0x7ff)-0x3aa)*32:((a&0x7ff)-0x3aa+1)*32]
+        bb=raw[2][((b&0x7ff)-0x3aa)*32:((b&0x7ff)-0x3aa+1)*32]
+        assert aa[-4:] == bb[:4] and bb[-4:] == aa[:4]
 # Sprite-only bank: verify bounds, no accidental use of palette slots or
 # off-screen wrapping, and H40 scanline budget across all 512 scroll phases.
 islands = read('mappings/sprite/Title Islands.asm').decode()

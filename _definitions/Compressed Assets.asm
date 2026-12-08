@@ -660,13 +660,13 @@ MCD_CompressedAssets:
 	dc.l Kosp_Title,Kosp_Title+$E2A	; art/kosinski/level/8x8 - Title.kosp
 	endif
 	if defined(Kosp_TitleBackgroundArt)
-	dc.l Kosp_TitleBackgroundArt,Kosp_TitleBackgroundArt+$1AD7	; art/kosinski/level/8x8 - Title Background.kosp
+	dc.l Kosp_TitleBackgroundArt,Kosp_TitleBackgroundArt+$1AF5	; art/kosinski/level/8x8 - Title Background.kosp
 	endif
 	if defined(Kosp_TitleBg1)
-	dc.l Kosp_TitleBg1,Kosp_TitleBg1+$24D	; tilemaps/Title Background - 1.kosp
+	dc.l Kosp_TitleBg1,Kosp_TitleBg1+$258	; tilemaps/Title Background - 1.kosp
 	endif
 	if defined(Kosp_TitleBg2)
-	dc.l Kosp_TitleBg2,Kosp_TitleBg2+$D5	; tilemaps/Title Background - 2.kosp
+	dc.l Kosp_TitleBg2,Kosp_TitleBg2+$E2	; tilemaps/Title Background - 2.kosp
 	endif
 	if defined(Kosp_TitleCharacters)
 	dc.l Kosp_TitleCharacters,Kosp_TitleCharacters+$26AE	; art/kosinski/level/Title Sonic and Tails.kosp
