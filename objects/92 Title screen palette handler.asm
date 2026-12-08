@@ -29,8 +29,8 @@ TitlePalette_Prepare:
 TitlePalette_StartEmblem:
 		lea	(v_titlepalette).w,a1
 		move.b	#1,TitlePal_Phase(a1)
-		move.w	#3,TitlePal_Timer(a1)
-		move.w	#21,TitlePal_Steps(a1)
+		move.w	#9,TitlePal_Timer(a1)
+		move.w	#7,TitlePal_Steps(a1)
 		rts
 
 TitlePalette_Reveal:
@@ -92,12 +92,15 @@ TitlePalette_Update:
 		bne.w	.return
 		cmpi.b	#1,d0
 		bne.w	.flash
-		move.w	#3,TitlePal_Timer(a0)
+		move.w	#9,TitlePal_Timer(a0)
+		bsr.w	TitlePalette_ScaleRow
 		move.l	a0,-(sp)
+		; Numeral shares Sonic's palette; Sonic is not queued until reveal.
+		; Fade both lines together, with a uniform RGB intensity fraction.
 		lea	(v_palette_line_2).w,a0
 		lea	(Pal_TitleBackground+$20).l,a1
-		lea	(Pal_AddColor).l,a2
-		moveq	#16-1,d0
+		lea	TitlePalette_ScaleBlack(pc),a2
+		moveq	#32-1,d0
 		bsr.w	TitlePalette_StepRange
 		movea.l	(sp)+,a0
 		subq.w	#1,TitlePal_Steps(a0)
@@ -106,10 +109,11 @@ TitlePalette_Update:
 		rts
 .flash:
 		move.w	#5,TitlePal_Timer(a0)
+		bsr.w	TitlePalette_ScaleRow
 		move.l	a0,-(sp)
 		lea	(v_palette).w,a0
 		lea	(Pal_TitleBackground).l,a1
-		lea	(Pal_TransitionRGB).l,a2
+		lea	TitlePalette_ScaleWhite(pc),a2
 		moveq	#16-1,d0
 		bsr.w	TitlePalette_StepRange
 		lea	(v_palette_line_4+4).w,a0
@@ -155,6 +159,63 @@ TitlePalette_Update:
 		dc.w	$E42,$E84,$EC4,$E20
 .fallsColors:
 		dc.w	$EC6,$EE8,$EEA,$EEC,$EEE,$EEC,$EEA,$EE8
+
+; 8x8 table of round(component * phase / 7). Unlike channel-at-a-time
+; fades, every color keeps its intended hue to the nearest MD RGB step.
+; Called only on transition ticks. a3 selects the intensity row.
+TitlePalette_ScaleRow:
+		moveq	#8,d1
+		sub.w	TitlePal_Steps(a0),d1
+		lsl.w	#3,d1
+		lea	TitlePalette_ScaleTable(pc),a3
+		adda.w	d1,a3
+		rts
+
+TitlePalette_ScaleBlack:
+		move.w	(a1)+,d1
+		bsr.s	TitlePalette_ScaleColor
+		move.w	d2,(a0)+
+		rts
+TitlePalette_ScaleWhite:
+		move.w	(a1)+,d1
+		eori.w	#$EEE,d1
+		bsr.s	TitlePalette_ScaleColor
+		eori.w	#$EEE,d2
+		move.w	d2,(a0)+
+		rts
+TitlePalette_ScaleColor:
+		moveq	#0,d2
+		move.w	d1,d3
+		lsr.w	#1,d3
+		andi.w	#7,d3
+		move.b	(a3,d3.w),d2
+		add.w	d2,d2
+		move.w	d1,d3
+		lsr.w	#5,d3
+		andi.w	#7,d3
+		moveq	#0,d4
+		move.b	(a3,d3.w),d4
+		lsl.w	#5,d4
+		or.w	d4,d2
+		lsr.w	#8,d1
+		lsr.w	#1,d1
+		andi.w	#7,d1
+		moveq	#0,d4
+		move.b	(a3,d1.w),d4
+		lsl.w	#8,d4
+		add.w	d4,d4
+		or.w	d4,d2
+		rts
+TitlePalette_ScaleTable:
+		dc.b 0,0,0,0,0,0,0,0
+		dc.b 0,0,0,0,1,1,1,1
+		dc.b 0,0,1,1,1,1,2,2
+		dc.b 0,0,1,1,2,2,3,3
+		dc.b 0,1,1,2,2,3,3,4
+		dc.b 0,1,1,2,3,4,4,5
+		dc.b 0,1,2,3,3,4,5,6
+		dc.b 0,1,2,3,4,5,6,7
+		even
 
 ; Same callback ABI as the general-purpose transition tasks below.
 TitlePalette_StepRange:

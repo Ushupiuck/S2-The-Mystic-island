@@ -161,7 +161,7 @@ Plat_Display:
 		bhi.w	Plat_Unload
 		bsr.w	PlatformMount_Update
 		bsr.w	Plat_UpdateHanging
-		bra.w	DisplaySprite
+		jmp	(DisplaySprite).l
 ; ---------------------------------------------------------------------------
 Plat_UpdateHanging:
 		bsr.w	Platform_Profile

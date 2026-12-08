@@ -660,7 +660,7 @@ MCD_CompressedAssets:
 	dc.l Kosp_Title,Kosp_Title+$E2A	; art/kosinski/level/8x8 - Title.kosp
 	endif
 	if defined(Kosp_TitleBackgroundArt)
-	dc.l Kosp_TitleBackgroundArt,Kosp_TitleBackgroundArt+$1AF5	; art/kosinski/level/8x8 - Title Background.kosp
+	dc.l Kosp_TitleBackgroundArt,Kosp_TitleBackgroundArt+$1B02	; art/kosinski/level/8x8 - Title Background.kosp
 	endif
 	if defined(Kosp_TitleBg1)
 	dc.l Kosp_TitleBg1,Kosp_TitleBg1+$258	; tilemaps/Title Background - 1.kosp

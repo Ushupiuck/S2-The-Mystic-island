@@ -120,5 +120,4 @@ AutoSpin_Actor:
 		cmpi.b	#Player_TunnelRollFlag,spindash_flag(a1)
 		bne.s	.return
 		clr.b	spindash_flag(a1)
-.return:
-		rts
+.return:	rts

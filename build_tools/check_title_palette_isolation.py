@@ -24,7 +24,7 @@ for n,a in zip(names,raw):
     assert len(a)%32 == 0 and decode(read(base+n+'.kosp')) == a
 assert sum(counts) == 0x509 and sum(counts) <= 0x600
 assert blob_id(raw[1]) == '6cc346e1e2447429893a4f29de77d1fa07bd61d8'
-assert blob_id(raw[2]) == 'a59645d9ab0e273fe92f31e1f0a8a6462bf59179'
+assert blob_id(raw[2]) == '3b693e12fb28d83a234dc0cd4be1237c4434db7d'
 assert blob_id(raw[3]) == '33fda2026f565305bb51d2ec520e7a8220747868'
 assert blob_id(read('tilemaps/Title Emblem.eni')) == 'b1ba62376414986ee20b4d2566ac0f9b9724dbda'
 plane = enigma(read('tilemaps/Title Emblem.eni'),0)
@@ -195,6 +195,15 @@ for part in (1,2):
         aa=raw[2][((a&0x7ff)-0x3aa)*32:((a&0x7ff)-0x3aa+1)*32]
         bb=raw[2][((b&0x7ff)-0x3aa)*32:((b&0x7ff)-0x3aa+1)*32]
         assert aa[-4:] == bb[:4] and bb[-4:] == aa[:4]
+        # The cyclic indices must progress forward in BOTH tiles. A vertical
+        # reversal preserves the seam but reverses the animation direction.
+        def nibbles(data): return [n for v in data for n in (v>>4,v&15)]
+        p,q = nibbles(aa),nibbles(bb)
+        for x in range(8):
+            steps = [(v[y*8+x]-v[(y-1)*8+x])%4
+                     for v in (p,q) for y in range(1,8)]
+            assert all(d in (0,1) for d in steps)
+            assert sum(steps) == 4
 # Sprite-only bank: verify bounds, no accidental use of palette slots or
 # off-screen wrapping, and H40 scanline budget across all 512 scroll phases.
 islands = read('mappings/sprite/Title Islands.asm').decode()

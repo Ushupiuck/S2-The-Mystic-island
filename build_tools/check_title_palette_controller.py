@@ -38,14 +38,23 @@ def prepare():
 
 opening = prepare()
 act('TitlePalette_StartEmblem')
-tick(2)
-assert read('v_palette') == opening
-tick()
-assert read('v_palette')[16:32] != opening[16:32]
-assert read('v_palette')[:16] == opening[:16]
-assert read('v_palette')[32:] == opening[32:]
-tick(60)
-assert read('v_palette')[16:32] == target[16:32]
+def scaled(color, phase, white=False):
+    if white:
+        color ^= 0xeee
+    out = sum((((color >> shift & 7)*phase+3)//7) << shift
+              for shift in (1,5,9))
+    return out ^ (0xeee if white else 0)
+
+for phase in range(1,8):
+    before = read('v_palette')
+    tick(8)
+    assert read('v_palette') == before
+    tick()
+    p = read('v_palette')
+    assert p[:16] == opening[:16]
+    assert p[16:48] == tuple(scaled(c,phase) for c in target[16:48])
+    assert p[48:] == opening[48:]
+assert read('v_palette')[16:48] == target[16:48]
 act('TitlePalette_Reveal')
 assert read('v_palette')[16:48] == target[16:48]
 act('TitlePalette_Flash')
@@ -54,11 +63,15 @@ assert flash[:16] == (0xeee,)*16
 assert all(flash[i] == 0xeee for i in water)
 assert all(flash[i] == target[i] for i in font)
 assert flash[16:48] == target[16:48]
-tick(4)
-assert read('v_palette') == flash
-tick()
-assert read('v_palette') != flash
-tick(30)
+for phase in range(1,8):
+    before = read('v_palette')
+    tick(4)
+    assert read('v_palette') == before
+    tick()
+    p = read('v_palette')
+    for i in range(64):
+        assert p[i] == (scaled(target[i],phase,white=True)
+                        if i < 16 or i in water else target[i])
 assert read('v_palette') == target
 tick(8)
 assert read('v_palette') == target
