@@ -19,14 +19,14 @@ raw = [read(base+n+'.unc') for n in names]
 counts = [len(a)//32 for a in raw]
 assert counts == [271,667,141,14]
 assert raw[0][:32] == bytes(32)
-assert blob_id(raw[0]) == '59c1047701d40934d8703d0afaf307d95e7e67af'
+assert blob_id(raw[0]) == '1825fbddc93ff5c214ada8a1e0327c6076f52fd9'
 for n,a in zip(names,raw):
     assert len(a)%32 == 0 and decode(read(base+n+'.kosp')) == a
 assert sum(counts) == 0x445 and sum(counts) <= 0x600
 assert blob_id(raw[1]) == '55b54ae9fc95f80b85451fd7ccad59a4434e3c99'
 assert blob_id(raw[2]) == '2e1c905fd19dcee2e0d857341b2db2ee8d4c924a'
 assert blob_id(raw[3]) == '6121e1cc0d52fceef00516b9e0a5748819738777'
-assert blob_id(read('tilemaps/Title Emblem.eni')) == '83551bc174cfcc27467e9dd7a1ab8078fd954013'
+assert blob_id(read('tilemaps/Title Emblem.eni')) == 'ca52a1b1d6db61739e07630210cf6c56f15e6b2d'
 plane = enigma(read('tilemaps/Title Emblem.eni'),0)
 assert len(plane) == 40*28
 assert all((tile&0x7ff)<counts[0] for tile in plane)
@@ -36,7 +36,7 @@ pal = words(read('palette/Title Background.bin')+read('palette/Title Foreground.
 assert len(pal) == 64
 assert pal[:16] == (0xC00,0x800,0xA66,0xEA8,0xECA,0xEEE,0xE66,0xE22,0x80,0x60,0x48,0x6C,0xAE,0x4A0,0x6A4,0x68C)
 assert pal[48:] == (0xc00,0x0,0xc00,0x0,0xe66,0xe88,0xee,0xae,0x6a,0x0,0xeee,0x0,0xc,0x6,0x0,0xe8)
-assert pal[32:48] == (0xe20,0xc00,0xe22,0xe44,0xe66,0xe88,0xeee,0xaaa,0x888,0x666,0x24,0x248,0x8ae,0x68c,0x0,0xeaa)
+assert pal[32:48] == (0xe20,0xc00,0xe22,0xe44,0xe66,0xe88,0xeee,0xaaa,0x888,0x666,0x24,0x248,0x8ae,0x68c,0x0,0x0)
 assert pal[31] == 0x026
 # Four palette-3 entries are reserved for the future SS4 import.
 reserved = {3, 9, 11, 14}
@@ -49,6 +49,7 @@ def check_tile_palette(art, tile, line):
         assert 14 not in indices  # character star cycle
     else:
         assert line == 2
+        assert 15 not in indices  # reclaimed Sonic slot
 for tile in plane:
     check_tile_palette(raw[0], tile&0x7ff, tile>>13&3)
 for tile in (0x6106,0x6107,0x4108,0x4109,0x410A,0x410B,0x410C,0x410D,0x410E):
@@ -78,6 +79,10 @@ for i in range(16):
             a = (tile&0x7ff)*32
             b = a+((size>>2&3)+1)*((size&3)+1)*32
             assert all(14 not in (v>>4,v&15) for v in raw[1][a:b])
+        if tile>>13&3 == 2:
+            a = (tile&0x7ff)*32
+            b = a+((size>>2&3)+1)*((size&3)+1)*32
+            assert all(15 not in (v>>4,v&15) for v in raw[1][a:b])
 for part in (1,2):
     path = f'tilemaps/Title Background - {part}.kosp'
     tiles = words(decode(read(path)))
