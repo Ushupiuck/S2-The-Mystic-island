@@ -20,8 +20,8 @@ ROOT = Path(__file__).resolve().parents[1]
 def main():
 	player = list(struct.unpack('>16H', (ROOT/'palette/SonicAndTails.bin').read_bytes()))
 	player[0] = 0x200
-	# Results still use the original blue ramp, independently of the level palette.
-	player[10:13] = [0xE66, 0xC42, 0x822]
+	# Preserve the results sheet's blue and red ramps across level palette edits.
+	player[10:16] = [0xE66, 0xC42, 0x822, 0x00E, 0x008, 0x004]
 	ui = player.copy()
 	ui[13:16] = [0x0EE, 0x088, 0x044]
 	# P2 keeps the existing blue shades at 2/3/4. Blue no longer needs 5;

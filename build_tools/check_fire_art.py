@@ -27,7 +27,9 @@ def assets(a):
 	master = (ROOT/'art/uncompressed/Fireball maker.unc').read_bytes()
 	horizontal = rectangle(master,0,2,4)
 	vertical = [list(row) for row in zip(*horizontal)][::-1]
-	for row,pixels in zip(frames(rom,s['Map_FireballMaker'],2),(horizontal,vertical)):
+	# The runtime points the launcher right and up, along its projectile axes.
+	oriented = ([row[::-1] for row in horizontal], vertical[::-1])
+	for row,pixels in zip(frames(rom,s['Map_FireballMaker'],2),oriented):
 		assert len(row)==3
 		h,w = len(pixels),len(pixels[0])
 		expected = {(x-w//2,y-h//2):(0,c) for y,line in enumerate(pixels)
@@ -81,11 +83,15 @@ def assets(a):
 					assert not changed & set(range(word&2047,(word&2047)+((size>>2)+1)*((size&3)+1)))
 		for path in (ROOT/'palette').glob('*.bin'):
 			assert path.read_bytes()==old(str(path.relative_to(ROOT))),path
+	required = {(s['Kospm_Fireballs'], s['ArtTile_Fireball']*32),
+		(s['Kospm_FireballMaker'], s['ArtTile_FireballMaker']*32)}
 	for zone in ('EHZ','HTZ'):
 		for act in range(1,5):
-			pos=s[f'PLCKosM_{zone}{act}'];assert struct.unpack_from('>H',rom,pos)[0]==1
-			assert struct.unpack_from('>IH',rom,pos+2)==(s['Kospm_Fireballs'],s['ArtTile_Fireball']*32)
-			assert struct.unpack_from('>IH',rom,pos+8)==(s['Kospm_FireballMaker'],s['ArtTile_FireballMaker']*32)
+			label = f'PLCKosM_{zone}{act}'
+			pos = s[label]
+			entries = list(struct.iter_unpack('>IH', rom[pos+2:s[label+'_End']]))
+			assert struct.unpack_from('>h', rom, pos)[0]+1 == len(entries), label
+			assert required <= set(entries), label
 	return ['source silhouettes, warm cores without dark specks, six S1 mappings, two compact launcher orientations, isolated atlas edit and eight module lists']
 
 

@@ -38,12 +38,20 @@ def prepare():
 
 opening = prepare()
 act('TitlePalette_StartEmblem')
-def scaled(color, phase, white=False):
-    if white:
-        color ^= 0xeee
-    out = sum((((color >> shift & 7)*(phase+offset)+10)//21) << shift
-              for shift,offset in ((1,-1),(5,0),(9,1)))
-    return out ^ (0xeee if white else 0)
+def emblem_color(color, phase):
+	result = 0
+	for shift in (9, 5, 1):
+		steps = min(phase, (color >> shift) & 7)
+		result |= steps << shift
+		phase -= steps
+	return result
+
+
+def scenery_color(color, phase):
+	color ^= 0xeee
+	out = sum((((color >> shift & 7)*(phase+offset)+10)//21) << shift
+		for shift, offset in ((1, -1), (5, 0), (9, 1)))
+	return out ^ 0xeee
 
 for phase in range(1,22):
     before = read('v_palette')
@@ -52,7 +60,7 @@ for phase in range(1,22):
     tick()
     p = read('v_palette')
     assert p[:16] == opening[:16]
-    assert p[16:48] == tuple(scaled(c,phase) for c in target[16:48])
+    assert p[16:48] == tuple(emblem_color(c,phase) for c in target[16:48])
     assert p[48:] == opening[48:]
 assert read('v_palette')[16:48] == target[16:48]
 act('TitlePalette_Reveal')
@@ -70,7 +78,7 @@ for phase in range(1,22):
     tick()
     p = read('v_palette')
     for i in range(64):
-        assert p[i] == (scaled(target[i],phase,white=True)
+        assert p[i] == (scenery_color(target[i],phase)
                         if i < 16 or i in water else target[i])
 assert read('v_palette') == target
 tick(8)

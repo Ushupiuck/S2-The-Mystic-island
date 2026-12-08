@@ -216,7 +216,7 @@ def playback(a,before,after):
 		audio_callback=Batch(audio);g.core.retro_set_audio_sample_batch(audio_callback)
 		for _ in range(1800):
 			g.run()
-			if g.read('v_vbla_routine',2)==g.s['Vint_Title'] and g.read('v_generictimer',2)==375:break
+			if g.title_ready():break
 		else:raise AssertionError('Title did not start')
 		g.write('f_levselcheat',1);g.buttons={3};g.run(2);g.buttons=set();g.run(100)
 		g.write('v_levselitem',g.s['LevelSelect_SoundItem'],2);g.run(5);menu=g.save()

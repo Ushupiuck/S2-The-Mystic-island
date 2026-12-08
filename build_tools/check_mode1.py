@@ -51,7 +51,7 @@ def title():
 	for _ in range(1600):
 		g.run()
 		assert not g.read('v_errortype')
-		if g.read('v_vbla_routine', 2) == g.s['Vint_Title'] and g.read('v_generictimer', 2) == 375:
+		if g.title_ready():
 			return
 	raise AssertionError('Title timeout')
 

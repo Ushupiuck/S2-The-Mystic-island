@@ -1159,6 +1159,8 @@ their selected palette line. Human line 2 (hardware palette 1) keeps:
 
 Other colors and cycling effects must fit the remaining slots. Move their
 pixels and cycle destinations together; do not displace a shared ramp.
+The rotating stage results generator preserves its own blue and red player ramps
+so changes to the level palette can be made independently.
 
 ### Miniature player art
 

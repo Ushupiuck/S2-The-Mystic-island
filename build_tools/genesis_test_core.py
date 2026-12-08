@@ -309,6 +309,14 @@ class Genesis:
 		elif field in ('code','obID'): size=4
 		self.write((self.s[actor] if isinstance(actor,str) else actor)+self.s[field],value,size)
 
+	def title_ready(self):
+		if self.read('v_vbla_routine', 2) != self.s['Vint_Title']:
+			return False
+		if 'TitleIntro_Complete' in self.s:
+			return bool(self.get('v_titlesonic', 'TitleIntro_Complete'))
+		# Legacy ROMs have no title intro or completion flag.
+		return self.read('v_generictimer', 2) == 375
+
 	def run(self, frames=1):
 		for _ in range(frames):
 			self.core.retro_run()

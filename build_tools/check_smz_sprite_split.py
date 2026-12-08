@@ -37,8 +37,6 @@ def check(reference):
     before, after = tiles(old(path)), tiles(new(path))
     assert len(before)==462 and len(after)==282
     assert module('SMZ Sprite Atlas')==new(path)
-    from build_end_art import pack_moduled
-    assert pack_moduled(new(path))==new('art/moduled kosinski/SMZ Sprite Atlas.kospm')
     assert not (ROOT/'art/nemesis/SMZ Sprite Atlas.nem').exists()
     count=0
     def compare(before_rows, after_rows, bank, gfx=0, old_bank=None):

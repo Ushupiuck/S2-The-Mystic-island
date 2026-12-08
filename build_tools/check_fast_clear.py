@@ -77,7 +77,7 @@ def event(name, frame):
 
 for _ in range(1800):
 	step()
-	if g.read('v_vbla_routine', 2) == g.s['Vint_Title'] and g.read('v_generictimer', 2) == 375:
+	if g.title_ready():
 		break
 else:
 	raise AssertionError('Title timeout')

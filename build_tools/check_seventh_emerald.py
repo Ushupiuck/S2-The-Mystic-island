@@ -87,7 +87,7 @@ def live(args):
 		g.buttons={button};step(2);g.buttons=set();step(2)
 	for _ in range(1800):
 		step()
-		if g.read('v_vbla_routine',2)==g.s['Vint_Title'] and g.read('v_generictimer',2)==375:break
+		if g.title_ready():break
 	else:raise AssertionError('Title did not settle')
 	g.write('f_levselcheat',1);press(3);step(110)
 	g.write('Player_mode',args.player,2);g.write('v_levselitem',g.s['LevelSelect_BonusItem'],2)

@@ -13,7 +13,7 @@ from genesis_test_core import Genesis
 
 def boot_level(g,item=10,player=0,zone=None,act=0,timezone=0,vram_clear=None):
 	for _ in range(1800):
-		if g.read('v_vbla_routine',2)==g.s['Vint_Title'] and g.read('v_generictimer',2)==375:
+		if g.title_ready():
 			break
 		g.run()
 	else:

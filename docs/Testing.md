@@ -59,8 +59,10 @@ the UVB through a complete score.
 Use a fresh process for each ROM/region: this core cannot reliably unload and
 reload different cartridges in one process. Give every run its own output
 folder. Runners have different interfaces; inspect `--help` before copying
-options. Most use `--player 0`/`2` for Sonic/Tails, while card and rotating-stage
-player checks use `1`/`2`. Only pass `--pal` or `--system-directory` where offered.
+options. Fixtures that press Start on the title use `Genesis.title_ready()`
+to wait until Start opens the menu. Most use `--player 0`/`2` for Sonic/Tails,
+while card and rotating-stage player checks use `1`/`2`. Only pass
+`--pal` or `--system-directory` where offered.
 
 `native_test_core.py` owns reusable `Native`/`Manager` fixtures without executing
 a test suite on import. Its second Unicorn CPU executes CD terrain/placement

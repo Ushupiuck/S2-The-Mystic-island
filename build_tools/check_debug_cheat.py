@@ -189,7 +189,7 @@ def runtime(a):
 		g.buttons=set()
 		for _ in range(600):
 			step()
-			if g.read('v_vbla_routine',2)==g.s['Vint_Title'] and g.read('v_generictimer',2)==375:
+			if g.title_ready():
 				break
 		else:
 			raise AssertionError('Debug exit did not reach title')
@@ -198,7 +198,7 @@ def runtime(a):
 
 	for _ in range(1800):
 		step()
-		if g.read('v_vbla_routine', 2) == g.s['Vint_Title'] and g.read('v_generictimer', 2) == 375:
+		if g.title_ready():
 			break
 	else:
 		raise AssertionError('Title not ready')
