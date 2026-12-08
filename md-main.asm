@@ -2213,7 +2213,7 @@ TitleScreen:
 		clr.b	(Debug_mode_flag).w
 		move.w	#376,(v_generictimer).w
 		clearRAM	v_sonicteam,v_sonicteam+object_size
-		move.l	#TitleEmblem,(v_ttlsonichide).w	; Final emblem rim
+		move.l	#TitleEmblem,(v_titleemblem).w	; Final emblem rim
 		move.l	#TitleSonicTails,(v_titlesonic).w
 		move.l	#TitleSonicTails,(v_titletails).w
 		move.l	#PressStartButton,(v_pressstart).w
@@ -7450,7 +7450,7 @@ Obj_Index:
 		dc.l ObjNull		; $8F
 		dc.l Credits		; $90 - "SONIC TEAM PRESENTS" screen and credits
 		dc.l TitleSonicTails		; $91 - Sonic and Tails from the title screen
-		dc.l ObjNull		; $92 - palette transitions are direct-code tasks
+		dc.l TitleEmblem		; $92 - Sonic 2 Final title emblem upper rim
 		dc.l PressStartButton		; $93 - Press Start Button
 		dc.l TitleCards		; $94 - Level title card
 		dc.l GotThrough		; $95 - End of level results screen

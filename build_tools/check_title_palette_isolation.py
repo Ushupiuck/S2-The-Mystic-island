@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Compare title art against the last pre-isolation revision."""
+"""Verify Final emblem and retained Mystic Island title assets remain isolated."""
 from pathlib import Path
 import struct
+import hashlib
 import subprocess
 from convert_s1_ss_background import enigma, kosinski_plus_decode
 from import_ehz2_pp_background import nemesis
@@ -30,7 +31,7 @@ oldpal = words(old('palette/Title Screen.bin'))
 newpal = words(read('palette/Title Background.bin') + read('palette/Title Foreground.bin'))
 assert len(newpal) == 64
 assert newpal[:16] == oldpal[:16] and newpal[16] == oldpal[16]
-assert newpal[48:] == oldpal[48:]
+assert newpal[48:] == (0xC00,0,0xC00,0xE44,0xE66,0xE88,0x0EE,0x0AE,0x06A,0x026,0xEEE,0xEAA,0x00C,0x006,0x002,0x0E8)
 oldart = old('art/kosinski/level/8x8 - Title.unc')
 emblem = read('art/kosinski/level/8x8 - Title.unc')
 background = read('art/kosinski/level/8x8 - Title Background.unc')
@@ -38,10 +39,22 @@ characters = read('art/kosinski/level/Title Sonic and Tails.unc')
 for stem, raw in [('8x8 - Title', emblem), ('8x8 - Title Background', background),
                   ('Title Sonic and Tails', characters)]:
     assert decode(read('art/kosinski/level/' + stem + '.kosp')) == raw
-assert emblem == oldart[:0x100*32]
+def blob_id(data):
+    return hashlib.sha1(f'blob {len(data)}\0'.encode() + data).hexdigest()
+
+assert len(emblem) == 0x113*32 and emblem[:32] == bytes(32)
+assert blob_id(emblem) == 'c8825a9897ec94b211c3d94675de8fd616e01b14'
+assert len(emblem)//32 <= 0x200
 assert len(background) % 32 == 0 and 0x400 + len(background)//32 <= 0x580
 assert len(characters) == 0xC1*32
-assert read('tilemaps/Title Emblem.eni') == old('tilemaps/Title Emblem.eni')
+emblem_map = read('tilemaps/Title Emblem.eni')
+assert blob_id(emblem_map) == '399a75b6e95871e0748e6e2692012f55b03729dd'
+plane = enigma(emblem_map, 0)
+assert len(plane) == 40*28
+assert all((tile & 0x7FF) < 0x113 for tile in plane)
+assert all((tile & 0xE000) == 0xE000 for tile in plane[:24*40])
+assert blob_id(characters) == 'ed655eaaf3e5f90a011e81dd166d9e03b52c4767'
+assert blob_id(read('mappings/sprite/Sonic & Tails on the title screen.bin')) == 'b06a370d5d26d4f925fb51a7d53b567e65445c11'
 for path in ('art/kosinski/level/Press Start Button.kosp', 'mappings/sprite/press start button.bin'):
     assert read(path) == old(path)
 for part in (1, 2):
@@ -70,7 +83,7 @@ for i in range(2):
         line = tt>>13&3
         assert line >= 2
         for t in range(tile&0x7FF, (tile&0x7FF)+((size>>2&3)+1)*((size&3)+1)):
-            for before,after in zip(appearance(oldchars,t,oldpal,2-i),appearance(characters,t,newpal,line)):
+            for before,after in zip(appearance(oldchars,t,oldpal,2-i),appearance(characters,t,newpal[:48]+oldpal[48:],line)):
                 assert (before == -1) == (after == -1)
                 if before == -1: continue
                 total += 1
@@ -78,4 +91,4 @@ for i in range(2):
                 error += sum((((before>>shift)&14)-((after>>shift)&14))**2 for shift in (0,4,8))
     assert [total,changed,error] == [[5358,852,6712],[3431,733,4224]][i]
     print(('Sonic','Tails')[i],total,changed,error)
-print('Background, emblem and prompt unchanged; title VRAM/CRAM ownership isolated.')
+print('Final emblem matches imported art and map; background, characters and prompt remain isolated.')

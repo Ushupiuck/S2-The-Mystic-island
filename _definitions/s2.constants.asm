@@ -1013,7 +1013,8 @@ v_objspace_end:
 v_sonicteam	= v_objspace+object_size*1		; object variable space for the "SONIC TEAM PRESENTS" text (1 SST)
 v_titlesonic	= v_objspace+object_size*2		; object variable space for Sonic in the title screen (1 SST)
 v_titletails	= v_objspace+object_size*3		; object variable space for Tails in the title screen (1 SST)
-v_ttlsonichide	= v_objspace+object_size*4		; object variable space for hiding part of Sonic (1 SST)
+v_titleemblem	= v_objspace+object_size*4		; Final title emblem upper rim (1 SST)
+v_ttlsonichide	= v_titleemblem			; legacy alias
 v_pressstart	= v_objspace+object_size*5		; object variable space for the "PRESS START BUTTON" text (1 SST)
 ; ---------------------------------------------------------------------------
 ; Reserved object slots
