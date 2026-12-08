@@ -647,6 +647,9 @@ MCD_CompressedAssets:
 	if defined(Kosp_MTZ)
 	dc.l Kosp_MTZ,Kosp_MTZ+$2A96	; art/kosinski/level/8x8 - MTZ.kosp
 	endif
+	if defined(Kosp_MenuFont)
+	dc.l Kosp_MenuFont,Kosp_MenuFont+$395	; art/kosinski/level/Menu Font.kosp
+	endif
 	if defined(Kosp_SMZ1)
 	dc.l Kosp_SMZ1,Kosp_SMZ1+$1E3C	; art/kosinski/level/8x8 - SMZ1.kosp
 	endif
@@ -667,9 +670,6 @@ MCD_CompressedAssets:
 	endif
 	if defined(Kosp_TitleCharacters)
 	dc.l Kosp_TitleCharacters,Kosp_TitleCharacters+$26AE	; art/kosinski/level/Title Sonic and Tails.kosp
-	endif
-	if defined(Kosp_TitlePressStart)
-	dc.l Kosp_TitlePressStart,Kosp_TitlePressStart+$AE	; art/kosinski/level/Press Start Button.kosp
 	endif
 	if defined(Kospm_ARZBossWeapons)
 	dc.l Kospm_ARZBossWeapons,Kospm_ARZBossWeapons+$9A0	; art/moduled kosinski/ARZ boss weapons.kospm
@@ -1555,9 +1555,6 @@ MCD_CompressedAssets:
 	endif
 	if defined(Nem_Ring)
 	dc.l Nem_Ring,Nem_Ring+$1EB	; art/nemesis/Ring.nem
-	endif
-	if defined(Nem_S3LevelSelect)
-	dc.l Nem_S3LevelSelect,Nem_S3LevelSelect+$560	; art/nemesis/S3 Level Select.nem
 	endif
 	if defined(Nem_SSEmStars)
 	dc.l Nem_SSEmStars,Nem_SSEmStars+$5B	; art/Bonus & Special Stage/Bonus Stage Emerald Twinkle.nem

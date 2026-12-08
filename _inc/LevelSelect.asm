@@ -5,9 +5,17 @@ LevelSelect_BonusItem = 33
 LevelSelect_SoundItem = 34
 LevelSelect_VRAMItem = 35
 LevelSelect_BlueItem = 36
-; Legacy flat font: retain yellow highlight on line 3 until the new
-; Press Start-style font uses line 4's white/gold ramp (indices 6-9).
-LevelSelect_LegacyHighlight = $4000
+; Normal text uses the grayscale ramp on line 1; selection uses the
+; same white/gold ramp as the title prompt on line 4.
+LevelSelect_FontHighlight = $6000
+
+; Shared compressed font: caller selects its scene-local VRAM destination.
+; Flush before Chunk_Table is reused for tilemaps (also on Mega CD).
+MenuFont_Load:
+		lea	(Kosp_MenuFont).l,a0
+		lea	(Chunk_Table).l,a1
+		jsr	(KosPlusArt_To_VDP).l
+		jmp	(MCD_FlushDecodeDMA).l
 
 LevelSelect_Init:
 		bsr.w	Pal_FadeToBlack
@@ -29,9 +37,17 @@ LevelSelect_Init:
 		move.w	#$9001,(a6)
 		setHScrollMode HScroll_Plane
 		clr.l	(v_scrposy_vdp).w
-		move.w	#$200,d2
-		lea	(Nem_S3LevelSelect).l,a0
-		bsr.w	NemDec
+		; No dependence on title-screen or gameplay VRAM. The background
+		; animation below supplies tiles 1-10; tile 0 must be transparent.
+		locVRAM	0
+		moveq	#0,d0
+		moveq	#7,d1
+.clearBlank:
+		move.l	d0,(vdp_data_port).l
+		dbf	d1,.clearBlank
+		move.w	#tiles_to_bytes(ArtTile_LevelSelect_MenuFont),a2
+		bsr.w	MenuFont_Load
+		disable_ints
 		lea	(Eni_S3LevelSelect).l,a0
 		lea	(Chunk_Table).l,a1
 		move.w	#$6000,d0
@@ -290,7 +306,7 @@ LevelSelect_TextLoad:
 		lsr.w	#2,d0
 		cmp.w	d7,d0
 		bne.w	.normal
-		move.w	#LevelSelect_LegacyHighlight,d3
+		move.w	#LevelSelect_FontHighlight,d3
 .normal:
 		movea.l	(a5)+,a1
 		bsr.w	LevelSelect_WriteString
@@ -310,10 +326,10 @@ LevelSelect_TextLoad:
 		add.w	d2,d0
 		cmp.b	(v_levselitem+1).w,d0
 		bne.w	.actNormal
-		move.w	#LevelSelect_LegacyHighlight,d3
+		move.w	#LevelSelect_FontHighlight,d3
 .actNormal:
 		move.w	d2,d0
-		addi.w	#17,d0
+		addi.w	#ArtTile_LevelSelect_MenuFont+$11,d0
 		or.w	d3,d0
 		move.w	d0,(a2)
 		lea	80(a2),a2
@@ -372,15 +388,15 @@ LevelSelect_TextLoad:
 		move.b	(v_bsph_select).w,d0
 		cmpi.w	#BSph_StageCount,d0
 		bhs.w	.blueRandom
-		moveq	#32,d1		; C = Chaos
+		move.w	#ArtTile_LevelSelect_MenuFont+$23,d1	; C = Chaos
 		cmpi.w	#7,d0
 		blo.w	.blueFixed
-		moveq	#48,d1		; S = Super
+		move.w	#ArtTile_LevelSelect_MenuFont+$33,d1	; S = Super
 		subq.w	#7,d0
 .blueFixed:
 		or.w	d3,d1
 		move.w	d1,(a2)+
-		addi.w	#17,d0
+		addi.w	#ArtTile_LevelSelect_MenuFont+$11,d0
 		or.w	d3,d0
 		move.w	d0,(a2)+
 		bra.w	.blueDone
@@ -394,7 +410,7 @@ LevelSelect_TextLoad:
 		moveq	#0,d3
 		cmp.b	(v_levselitem+1).w,d2
 		bne.w	.optionNormal
-		move.w	#LevelSelect_LegacyHighlight,d3
+		move.w	#LevelSelect_FontHighlight,d3
 .optionNormal:
 		; Fall through.
 LevelSelect_WriteString:
@@ -402,6 +418,8 @@ LevelSelect_WriteString:
 		move.b	(a1)+,d0
 		cmpi.b	#$FF,d0
 		beq.w	.return
+		subi.w	#$20,d0
+		addi.w	#ArtTile_LevelSelect_MenuFont,d0
 		or.w	d3,d0
 		move.w	d0,(a2)+
 		bra.w	LevelSelect_WriteString
@@ -411,9 +429,9 @@ LevelSelect_Hex:
 		andi.w	#15,d0
 		cmpi.w	#10,d0
 		blo.w	.digit
-		addq.w	#4,d0
+		addq.w	#7,d0	; ASCII gap between 9 and A
 .digit:
-		addi.w	#16,d0
+		addi.w	#ArtTile_LevelSelect_MenuFont+$10,d0
 		or.w	d3,d0
 		move.w	d0,(a2)+
 		rts
@@ -449,34 +467,34 @@ LevelSelect_AnimateBackground:
 LevelSelect_BackgroundFrames:
 		dc.b	0,199,10,5,20,5,30,199,20,5,10,5
 LevelSelect_Names: dc.l LevelSelect_Name0,LevelSelect_Name1,LevelSelect_Name2,LevelSelect_Name3,LevelSelect_Name4,LevelSelect_Name5,LevelSelect_Name6,LevelSelect_Name7,LevelSelect_Name8,LevelSelect_Name9,LevelSelect_Name10,LevelSelect_Name11,LevelSelect_Name12,LevelSelect_Name13,LevelSelect_Name14,LevelSelect_Name15
-LevelSelect_Name0: dc.b 49,52,38,41,38,36,37,49,0,37,38,41,41,255
-LevelSelect_Name1: dc.b 47,50,48,49,38,32,0,47,50,38,43,48,255
-LevelSelect_Name2: dc.b 30,43,32,38,34,43,49,0,52,44,47,40,31,34,43,32,37,255
-LevelSelect_Name3: dc.b 34,42,34,47,30,41,33,0,37,38,41,41,255
-LevelSelect_Name4: dc.b 32,47,54,48,49,30,41,0,51,30,41,41,34,54,255
-LevelSelect_Name5: dc.b 34,36,36,0,42,44,50,43,49,30,38,43,255
-LevelSelect_Name6: dc.b 42,34,49,47,44,45,44,41,38,48,255
-LevelSelect_Name7: dc.b 48,37,44,32,40,38,43,36,0,31,41,38,55,55,30,47,33,255
-LevelSelect_Name8: dc.b 48,32,47,30,45,0,42,30,33,43,34,48,48,255
-LevelSelect_Name9: dc.b 33,34,30,49,37,0,34,36,36,255
-LevelSelect_Name10: dc.b 41,34,51,34,41,0,16,30,255
-LevelSelect_Name11: dc.b 41,34,51,34,41,0,16,31,255
-LevelSelect_Name12: dc.b 41,34,51,34,41,0,16,32,255
-LevelSelect_Name13: dc.b 41,34,51,34,41,0,16,33,255
-LevelSelect_Name14: dc.b 41,34,51,34,41,0,16,34,255
-LevelSelect_Name15: dc.b 41,34,51,34,41,0,16,35,255
-LevelSelect_Heading: dc.b 41,34,51,34,41,0,48,34,41,34,32,49,255
-LevelSelect_Next: dc.b 43,34,53,49,255
-LevelSelect_Previous: dc.b 45,47,34,51,38,44,50,48,255
-LevelSelect_Sound: dc.b 48,44,50,43,33,0,49,34,48,49,0,0,255
-LevelSelect_Bonus: dc.b 31,44,43,50,48,0,48,49,30,36,34,255
-LevelSelect_Blue: dc.b 31,41,50,34,0,48,45,37,34,47,34,48,0,255
-LevelSelect_BlueRandom: dc.b 47,30,43,33,44,42,255
-LevelSelect_Both: dc.b 16,16,0,48,44,43,38,32,0,30,43,33,0,49,30,38,41,48,255
-LevelSelect_Sonic: dc.b 16,17,0,48,44,43,38,32,255
-LevelSelect_Tails: dc.b 16,18,0,49,30,38,41,48,255
-LevelSelect_Reverse: dc.b 16,19,0,49,30,38,41,48,0,30,43,33,0,48,44,43,38,32,255
-LevelSelect_VRAMOff: dc.b 51,47,30,42,0,32,41,34,30,47,0,44,35,35,255
-LevelSelect_VRAMOn: dc.b 51,47,30,42,0,32,41,34,30,47,0,44,43,0,255
+LevelSelect_Name0: dc.b "TWILIGHT HILL",$FF
+LevelSelect_Name1: dc.b "RUSTIC RUINS",$FF
+LevelSelect_Name2: dc.b "ANCIENT WORKBENCH",$FF
+LevelSelect_Name3: dc.b "EMERALD HILL",$FF
+LevelSelect_Name4: dc.b "CRYSTAL VALLEY",$FF
+LevelSelect_Name5: dc.b "EGG MOUNTAIN",$FF
+LevelSelect_Name6: dc.b "METROPOLIS",$FF
+LevelSelect_Name7: dc.b "SHOCKING BLIZZARD",$FF
+LevelSelect_Name8: dc.b "SCRAP MADNESS",$FF
+LevelSelect_Name9: dc.b "DEATH EGG",$FF
+LevelSelect_Name10: dc.b "LEVEL 0A",$FF
+LevelSelect_Name11: dc.b "LEVEL 0B",$FF
+LevelSelect_Name12: dc.b "LEVEL 0C",$FF
+LevelSelect_Name13: dc.b "LEVEL 0D",$FF
+LevelSelect_Name14: dc.b "LEVEL 0E",$FF
+LevelSelect_Name15: dc.b "LEVEL 0F",$FF
+LevelSelect_Heading: dc.b "LEVEL SELECT",$FF
+LevelSelect_Next: dc.b "NEXT",$FF
+LevelSelect_Previous: dc.b "PREVIOUS",$FF
+LevelSelect_Sound: dc.b "SOUND TEST  ",$FF
+LevelSelect_Bonus: dc.b "BONUS STAGE",$FF
+LevelSelect_Blue: dc.b "BLUE SPHERES ",$FF
+LevelSelect_BlueRandom: dc.b "RANDOM",$FF
+LevelSelect_Both: dc.b "00 SONIC AND TAILS",$FF
+LevelSelect_Sonic: dc.b "01 SONIC",$FF
+LevelSelect_Tails: dc.b "02 TAILS",$FF
+LevelSelect_Reverse: dc.b "03 TAILS AND SONIC",$FF
+LevelSelect_VRAMOff: dc.b "VRAM CLEAR OFF",$FF
+LevelSelect_VRAMOn: dc.b "VRAM CLEAR ON ",$FF
 	even
 LevelSelect_Characters: dc.l LevelSelect_Both,LevelSelect_Sonic,LevelSelect_Tails,LevelSelect_Reverse

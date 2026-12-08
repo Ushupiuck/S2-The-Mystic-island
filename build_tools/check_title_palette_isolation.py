@@ -14,18 +14,18 @@ def decode(data):
     assert data[end:] in (b'', b'\0')  # compressor may word-align
     return raw
 base = 'art/kosinski/level/'
-names = ['8x8 - Title','Title Sonic and Tails','8x8 - Title Background','Press Start Button']
+names = ['8x8 - Title','Title Sonic and Tails','8x8 - Title Background','Menu Font']
 raw = [read(base+n+'.unc') for n in names]
 counts = [len(a)//32 for a in raw]
-assert counts == [271,667,141,14]
+assert counts == [271,667,141,70]
 assert raw[0][:32] == bytes(32)
 assert blob_id(raw[0]) == '3eac08edfdd7c2bcaf40351707411bfeaf26cd9a'
 for n,a in zip(names,raw):
     assert len(a)%32 == 0 and decode(read(base+n+'.kosp')) == a
-assert sum(counts) == 0x445 and sum(counts) <= 0x600
+assert sum(counts) == 0x47D and sum(counts) <= 0x600
 assert blob_id(raw[1]) == '6cc346e1e2447429893a4f29de77d1fa07bd61d8'
 assert blob_id(raw[2]) == '2e1c905fd19dcee2e0d857341b2db2ee8d4c924a'
-assert blob_id(raw[3]) == '2f5c6acf3b19ba1a1722e2e0d0b73a5869065196'
+assert blob_id(raw[3]) == '33fda2026f565305bb51d2ec520e7a8220747868'
 assert blob_id(read('tilemaps/Title Emblem.eni')) == 'b1ba62376414986ee20b4d2566ac0f9b9724dbda'
 plane = enigma(read('tilemaps/Title Emblem.eni'),0)
 assert len(plane) == 40*28
@@ -49,14 +49,34 @@ assert pal[32:48] == (0xe20,0xc00,0xe22,0xe44,0xe66,0xe88,0xeee,0xaaa,0x888,0x66
 assert pal[48:] == (0xc00,0,0,0,0,0,0xeee,0xee,0xae,0x6a,0,0,0,0,0,0)
 prompt_indices = {n for v in raw[3] for n in (v>>4,v&15)}
 assert prompt_indices == {0,1,6,7,8,9}
-# Keep the future level-select font's grayscale/gold palette indices aligned.
+# Shared font's grayscale/gold palette indices must remain aligned.
 level_pal = words(read('palette/Level Select.bin'))
 assert tuple(level_pal[i] for i in (1,6,7,8,9)) == (0,0xeee,0xaaa,0x888,0x444)
 assert all(level_pal[48+i] == pal[48+i] for i in (1,6,7,8,9))
-assert level_pal[32+6] == 0xee  # legacy flat-font selection
 level_select = read('_inc/LevelSelect.asm').decode()
-assert 'LevelSelect_LegacyHighlight = $4000' in level_select
-assert level_select.count('move.w\t#LevelSelect_LegacyHighlight,d3') == 3
+assert 'LevelSelect_FontHighlight = $6000' in level_select
+assert level_select.count('move.w\t#LevelSelect_FontHighlight,d3') == 3
+assert 'bsr.w\tMenuFont_Load' in main
+assert 'bsr.w\tMenuFont_Load' in level_select.split('LevelSelect_Loop:')[0]
+assert '(Kosp_MenuFont).l' in level_select
+assert raw[3][:32] == bytes(32)
+bg = enigma(read('mappings/misc/S3 Level Select.eni'), 0x6000)
+assert len(bg) == 40*28 and all((v&0x7ff) <= 10 for v in bg)
+assert all(v>>13&3 == 3 for v in bg)
+bg_art = read('art/uncompressed/S3 Level Select Background.unc')
+assert {n for v in bg_art for n in (v>>4,v&15)} == {0,2,4}
+# Frame 0 remains blank; frame 1 uses the shared ASCII bank at the original positions.
+psb = read('mappings/sprite/press start button.bin')
+assert words(psb[:6]) == (4,6,0)
+pieces = struct.unpack_from('>H',psb,6)[0]
+assert pieces <= 20 and len(psb) == 8+6*pieces
+letters = {}
+for i in range(pieces):
+    y,size,tile,x = struct.unpack_from('>BBHH',psb,8+6*i)
+    assert y == 0 and size&3 == 0
+    for j in range((size>>2)+1):
+        letters[x+8*j] = chr(tile+j+0x20)
+assert ''.join(letters.get(x,' ') for x in range(0,144,8)) == 'PRESS START BUTTON'
 reserved = set(range(1,16))-prompt_indices
 assert len(reserved) == 10 and all(pal[48+i] == 0 for i in reserved)
 rim = read('objects/Title Emblem.asm').decode()

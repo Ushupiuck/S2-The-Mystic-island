@@ -18,7 +18,7 @@ PSB_Main:	; Routine 0
 		move.w	#$138,obScreenY(a0)	; 184 px, below raised emblem
 		move.l	#Map_PSB,obMap(a0)
 		move.b	#Map_PSB_height,height_pixels(a0)
-		move.w	#make_art_tile(ArtTile_Title_Press_Start,3,0),obGfx(a0)
+		move.w	#make_art_tile(ArtTile_Title_MenuFont,3,0),obGfx(a0)
 		lea	Ani_PSB(pc),a1
 		bra.w	AnimateSprite	; "PRESS START" is animated
 ; ===========================================================================

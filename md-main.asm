@@ -2179,11 +2179,8 @@ TitleScreen:
 		move.w	#tiles_to_bytes(ArtTile_Title_Background),a2
 		bsr.w	KosPlusArt_To_VDP
 		bsr.w	MCD_FlushDecodeDMA
-		lea	(Kosp_TitlePressStart).l,a0
-		lea	(Chunk_Table).l,a1
-		move.w	#tiles_to_bytes(ArtTile_Title_Press_Start),a2
-		bsr.w	KosPlusArt_To_VDP
-		bsr.w	MCD_FlushDecodeDMA
+		move.w	#tiles_to_bytes(ArtTile_Title_MenuFont),a2
+		bsr.w	MenuFont_Load
 
 		moveq	#0,d0
 		move.b	d0,(v_lastlamp).w
@@ -10987,7 +10984,7 @@ Nem_HUD:	binclude "art/nemesis/HUD.nem"
 		even
 Kosp_Title:		binclude	"art/kosinski/level/8x8 - Title.kosp"	; S2 Final emblem, rim and retained copyright
 		even
-Kosp_TitlePressStart:	binclude	"art/kosinski/level/Press Start Button.kosp"
+Kosp_MenuFont:	binclude	"art/kosinski/level/Menu Font.kosp"
 		even
 Kosp_TitleBackgroundArt:	binclude	"art/kosinski/level/8x8 - Title Background.kosp"
 		even
@@ -13399,9 +13396,6 @@ Kospm_IndustrialBlock:	binclude "art/moduled kosinski/Moving Block (Industrial).
 Nem_Kemusi:	binclude	"art/nemesis/Enemy Kemusi.nem"
 		even
 
-Nem_S3LevelSelect:
-		binclude	"art/nemesis/S3 Level Select.nem"
-		even
 Eni_S3LevelSelect:
 		binclude	"mappings/misc/S3 Level Select.eni"
 		even
