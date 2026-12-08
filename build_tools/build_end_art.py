@@ -9,8 +9,6 @@ import argparse
 import json
 import struct
 from convert_s1_ss_background import kosinski_plus, kosinski_plus_decode
-from import_ehz2_pp_background import nemesis
-from sprite_palette import PLAYER_FROM_S1, PLAYER_FROM_LEGACY, remap_pixels
 
 ROOT = Path(__file__).resolve().parents[1]
 BANKS = (
@@ -33,6 +31,11 @@ BANKS = (
 	('Bonus', 'Hidden bonus', 'Nem_Bonus'),
 	('Explosion', 'Explosion', 'Nem_Explosion'),
 	('Bomb', 'Enemy Bomb', None),
+	('BallhogH', 'Enemy Ballhog (Horizontal)', None),
+	('SpinPlatform', 'Spinning Platform', None),
+	('IndustrialFloor', 'Collapsing Floor (Industrial)', None),
+	('SwingSpikeball', 'Swinging Spikeball', None),
+	('IndustrialBlock', 'Moving Block (Industrial)', None),
 )
 
 
@@ -61,22 +64,6 @@ def pack_moduled(raw):
 		assert kosinski_plus_decode(stream)[0] == module
 		packed += stream
 	return bytes(packed)
-
-
-def pack_fz_damaged_eggmobile():
-	# S1's FZ Damaged Eggmobile and FZ Eggmobile Legs mappings own these ranges.
-	# The two damaged cockpit poses use P1. Legs and lower metal use P2.
-	source = ROOT / 'art/nemesis/Boss - Eggman after FZ Fight.nem'
-	raw = nemesis(source.read_bytes())
-	assert len(raw) == 0x4C * 32
-	cockpit_start, cockpit_end = 0x20 * 32, 0x3A * 32
-	# This Nemesis source already uses the earlier PLAYER_FROM_LEGACY remap.
-	# Translate from those slots rather than applying the S1 conversion twice.
-	lookup = tuple(PLAYER_FROM_S1[PLAYER_FROM_LEGACY.index(slot)] for slot in range(16))
-	cockpit = remap_pixels(raw[cockpit_start:cockpit_end], lookup)
-	packed = pack_moduled(raw[:cockpit_start] + cockpit + raw[cockpit_end:])
-	(ROOT/'art/moduled kosinski'/source.with_suffix('.kospm').name).write_bytes(packed)
-	return dict(label='Kospm_FzEggman', raw=len(raw), packed=len(packed), odd=bool(len(packed) & 1))
 
 
 def main():
@@ -139,7 +126,7 @@ def main():
 	for name,start,count in (('MMZ2 Emitters and doors',0,38),('MMZ2 Bomb and crushers',110,121),('MMZ2 Dango and doors',318,102)):
 		preview[start*32:(start+count)*32]=(ROOT/f'art/uncompressed/{name}.unc').read_bytes()
 	(ROOT/'art/uncompressed/MMZ2 Editor Atlas.unc').write_bytes(preview)
-	report.append(pack_fz_damaged_eggmobile())
+	# Final Zone's already-converted reserved banks are retained as authored.
 	if a.report:
 		a.report.write_text(json.dumps(report, indent=2)+'\n')
 	print(f'{len(report)} end-of-act banks: {sum(x["raw"] for x in report)} raw '

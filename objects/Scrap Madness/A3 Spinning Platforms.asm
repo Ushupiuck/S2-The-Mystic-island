@@ -43,7 +43,7 @@ SMZ_Spin_Main:	; Routine 0
 		addq.b	#2,obRoutine(a0)			; advance to SMZ_Spin_Spinner
 		move.l	#Map_SMZ_Spin,obMap(a0)
 		move.b #Map_SMZ_Spin_height,height_pixels(a0)			; set alternate mappings
-		move.w #ArtTile_SMZ_Atlas,obGfx(a0) ; set alternate art tile
+		move.w #ArtTile_SMZ_Spin,obGfx(a0) ; independent spinner art
 		move.b	#32/2,obActWid(a0)			; set alternate sprite display width
 		move.b	#2,obAnim(a0)				; use spinning platforms animations
 

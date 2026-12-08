@@ -16,7 +16,7 @@ WARM = {0,2,3,4,5,6,13,14,15}
 def assets(a):
 	rom = a.rom.read_bytes(); s = symbols(a.listing)
 	balls = (ROOT/'art/uncompressed/Fireballs.unc').read_bytes()
-	pipe = (ROOT/'art/uncompressed/SBZ Flaming Pipe.unc').read_bytes()
+	pipe = (ROOT/'art/uncompressed/Flaming Pipe.unc').read_bytes()
 	atlas = (ROOT/'art/uncompressed/SMZ Sprite Atlas.unc').read_bytes()
 	assert unpack(rom,s['Kospm_Fireballs'])==balls
 	assert len(balls)==44*32 and len(pipe)==28*32
@@ -33,8 +33,16 @@ def assets(a):
 		expected = {(x-w//2,y-h//2):(0,c) for y,line in enumerate(pixels)
 			for x,c in enumerate(line) if c}
 		assert raster(row,[(0,maker)])==expected, 'Launcher mapping/rotation changed'
-	assert nemesis((ROOT/'art/nemesis/SBZ Flaming Pipe.nem').read_bytes())==pipe
-	assert nemesis((ROOT/'art/nemesis/SMZ Sprite Atlas.nem').read_bytes())==atlas
+	# Compare the actual resident atlas pieces against the authored pipe sheet.
+	pipe_rows = frames((ROOT/'mappings/sprite/SMZ Flame.bin').read_bytes())
+	for frame, piece, first, w, h in PIPE_RECTS:
+		_, size, word, _ = pipe_rows[frame][piece]
+		assert size == (w-1)*4+h-1 and not word&0x1800
+		at = (word&2047)*32
+		assert atlas[at:at+w*h*32] == pipe[first*32:(first+w*h)*32]
+	assert unpack(rom,s['Kospm_SMZAtlas'])==atlas
+	from convert_s1_ss_background import moduled_art
+	assert moduled_art(ROOT/'art/moduled kosinski/SMZ Sprite Atlas.kospm')==atlas
 	for data in (balls,pipe[:20*32]):
 		assert {n for b in data for n in (b>>4,b&15)}==WARM
 	# A cold red must remain at the silhouette, never enclosed in a hot core.
@@ -67,7 +75,7 @@ def assets(a):
 		assert changed
 		for path in (ROOT/'mappings/sprite').glob('SMZ *.bin'):
 			assert path.read_bytes()==old(str(path.relative_to(ROOT))),path
-			if path.name in ('SMZ Flame.bin', 'SMZ Bomb.bin'):continue
+			if path.name in ('SMZ Flame.bin', 'SMZ Bomb.bin', 'SMZ Spin.bin', 'SMZ Floor.bin', 'SMZ Swing.bin', 'SMZ Swing rail.bin'):continue
 			for row in frames(path.read_bytes()):
 				for _,size,word,_ in row:
 					assert not changed & set(range(word&2047,(word&2047)+((size>>2)+1)*((size&3)+1)))

@@ -13346,13 +13346,17 @@ Map_SMZ_Floor:	binclude	"mappings/sprite/SMZ Floor.bin"
 		even
 Map_SMZ_Door:	binclude	"mappings/sprite/SMZ Door.bin"
 		even
-Map_SMZ_Cat:	binclude	"mappings/sprite/SMZ Cat.bin"
-		even
-Map_SMZ_Hog:	binclude	"mappings/sprite/SMZ Hog.bin"
-		even
 Map_SMZ_Swing:	binclude	"mappings/sprite/SMZ Swing.bin"
 		even
-Nem_SMZAtlas:	binclude	"art/nemesis/SMZ Sprite Atlas.nem"
+Kospm_SMZAtlas:	binclude	"art/moduled kosinski/SMZ Sprite Atlas.kospm"
+		even
+Kospm_SpinPlatform:	binclude "art/moduled kosinski/Spinning Platform.kospm"
+		even
+Kospm_IndustrialFloor:	binclude "art/moduled kosinski/Collapsing Floor (Industrial).kospm"
+		even
+Kospm_SwingSpikeball:	binclude "art/moduled kosinski/Swinging Spikeball.kospm"
+		even
+Kospm_IndustrialBlock:	binclude "art/moduled kosinski/Moving Block (Industrial).kospm"
 		even
 Nem_Kemusi:	binclude	"art/nemesis/Enemy Kemusi.nem"
 		even

@@ -15,8 +15,8 @@ p.add_argument('--listing',type=Path,required=True)
 p.add_argument('--check',action='store_true',help='Validate packing without writing outputs.')
 args=p.parse_args();S=args.source
 from check_sprite_assets import frames
-from import_scrap_madness import mapping,nemesis_compress,remap_pixels,palette_lookup
-from convert_s1_ss_background import kosinski_plus_decode
+from import_scrap_madness import mapping
+from build_end_art import pack_moduled
 from check_ehz_boss import symbols
 from import_ehz2_pp_background import nemesis
 from types import SimpleNamespace
@@ -28,32 +28,20 @@ def dec(path):
 bank={}
 def fill(base,raw):
 	for i in range(len(raw)//32):bank[base+i]=raw[i*32:(i+1)*32]
-for name,base in [('Stomper',0x2c0),('Small Vertical Door',0x2e8),('Crushing Girder',0x2f0),('Spinning Platform',0x302),('Running Disc',0x344),('Junction Wheel',0x348),('Giant Spikeball',0x391),('Pizza Cutter',0x3b5),('Flaming Pipe',0x3d9),('Collapsing Floor',0x3f5),('Sliding Floor Trap',0x460),('Large Horizontal Door',0x46f),('Electrocuter',0x47e),('Trapdoor',0x492),('Vanishing Block',0x429)]:
-	raw=dec(R/f'art/nemesis/SBZ {name}.nem')
-	if name=='Giant Spikeball':
-		lookup=palette_lookup(struct.unpack('>16H',(S/'palette/Sonic.bin').read_bytes()),struct.unpack('>16H',(R/'palette/SonicAndTails.bin').read_bytes()[:32]))
-		# Ball and chain use the player palette; the anchor uses stage line 3.
-		raw=remap_pixels(raw[:0x18*32],lookup)+raw[0x18*32:0x20*32]+remap_pixels(raw[0x20*32:],lookup)
+for name,base in [('Stomper',0x2c0),('Small Vertical Door',0x2e8),('Crushing Girder',0x2f0),('Running Disc',0x344),('Junction Wheel',0x348),('Pizza Cutter',0x3b5),('Flaming Pipe',0x3d9),('Sliding Floor Trap',0x460),('Large Horizontal Door',0x46f),('Electrocuter',0x47e),('Trapdoor',0x492),('Vanishing Block',0x429)]:
+	raw=(R/'art/uncompressed/Flaming Pipe.unc').read_bytes() if name=='Flaming Pipe' else dec(R/f'art/nemesis/SBZ {name}.nem')
 	fill(base,raw)
-	if name=='Collapsing Floor':fill(base+4,raw)
-fill(0x400,dec(R/'art/nemesis/Enemy Bomb.nem'))
-button = dec(R/'art/nemesis/SBZ Button.nem')
-assert len(button) == 8*32, 'Re-import the gray/blue-only button art first.'
-fill(0x336,button)
-for name,base in [('Enemy Caterkiller',0x2b0),('Enemy Ballhog (Horizontal)',0x620)]:fill(base,kosinski_plus_decode((R/f'art/moduled kosinski/{name}.kospm').read_bytes()[2:])[0])
-sources={'Jun':'Rotating Junction','Disc':'Running Disc','Trap':'Trapdoor','Spin':'SBZ Spinning Platforms','Saw':'Saws and Pizza Cutters','Stomp':'SBZ Stomper and Door','VanP':'SBZ Vanishing Platforms','Flame':'Flamethrower','Elec':'Electrocuter','Gird':'Girder Block','Bomb':'Bomb Enemy','But':'Button'}
+# Bomb is an independent editable bank, not part of the SMZ atlas.
+bomb_art = (R/'art/uncompressed/Enemy Bomb.unc').read_bytes()
+fill(0x400,bomb_art)
+sources={'Jun':'Rotating Junction','Disc':'Running Disc','Trap':'Trapdoor','Saw':'Saws and Pizza Cutters','Stomp':'SBZ Stomper and Door','VanP':'SBZ Vanishing Platforms','Flame':'Flamethrower','Elec':'Electrocuter','Gird':'Girder Block','Bomb':'Bomb Enemy'}
 inputs={name:(frames(mapping((S/f'_maps/{sources[name]}.asm').read_text(),
-	frame_count=2 if name == 'But' else None)),base) for name,base in [('Jun',0x4348),('Disc',0xc344),('Trap',0x4492),('Spin',0x302),('Saw',0x43b5),('Stomp',0x22c0),('VanP',0x4429),('Flame',0x83d9),('Elec',0x47e),('Gird',0x42f0),('Bomb',0x400),('But',0x336)]}
+	frame_count=None)),base) for name,base in [('Jun',0x4348),('Disc',0xc344),('Trap',0x4492),('Saw',0x43b5),('Stomp',0x22c0),('VanP',0x4429),('Flame',0x83d9),('Elec',0x47e),('Gird',0x42f0),('Bomb',0x400)]}
 inputs['Stomp']=(inputs['Stomp'][0][:4]+[inputs['Stomp'][0][0]],0x22c0)
-mb=frames(mapping((S/'_maps/Moving Blocks (MZ and SBZ).asm').read_text()));mb=[mb[2],mb[2],mb[2],mb[3],mb[2]];inputs['MBlock']=(mb,lambda i:0x4460 if i==3 else 0x22c0)
-for name,label,base in [('Floor','Map_Obj1B',0x43f5),('Door','Map_Obj30',0x42e8),('Cat','Map_Cat',0x22b0),('Hog','Map_BallHogH',0x2620)]:
-	if name == 'Door':
-		rs = frames((R/'mappings/sprite/SBZ Door.bin').read_bytes())
-	else:
-		rs = frames(rom, m.s[label], m.s[label+'_frames'])
-	if name=='Floor':rs=rs[:2]+rs[:2]
-	inputs[name]=(rs,base)
-inputs['Swing']=(frames(mapping((S/'_maps/Big Spiked Ball.asm').read_text())),lambda i:0x4391 if i==2 else 0x391)
+# Only the level-exclusive red sliding floor remains in this atlas.
+mb=frames(mapping((S/'_maps/Moving Blocks (MZ and SBZ).asm').read_text()))
+inputs['MBlock']=([[],[],[],mb[3],[]],0x4460)
+inputs['Door']=(frames((R/'mappings/sprite/SBZ Door.bin').read_bytes()),0x42e8)
 from sprite_art import find_tiles, pack_rectangles
 
 
@@ -85,8 +73,7 @@ def art_tile(name):
 atlas_base = art_tile('ArtTile_SMZ_Atlas')
 gap_base = art_tile('ArtTile_SMZ_Junction_Gap')
 gap_offset = gap_base-atlas_base
-capacity = art_tile('ArtTile_Bomb')-atlas_base
-bomb_art = dec(R/'art/nemesis/Enemy Bomb.nem')
+capacity = art_tile('ArtTile_SMZ_Atlas_End')-atlas_base
 assert len(bomb_art) == 41*32 and gap_base-art_tile('ArtTile_Bomb') == 41
 assert max(count for first, count in gap_runs) <= m.s['ArtTile_Wheel']-gap_base
 patterns = []
@@ -161,16 +148,13 @@ for i, (first, count) in enumerate(gap_runs):
 if not args.check:
 	for name, data in out.items():
 		(R/f'mappings/sprite/SMZ {name}.bin').write_bytes(data)
-	(R/'art/nemesis/SMZ Sprite Atlas.nem').write_bytes(nemesis_compress(atlas))
+	(R/'art/moduled kosinski/SMZ Sprite Atlas.kospm').write_bytes(pack_moduled(atlas))
 	(R/'art/uncompressed/SMZ Sprite Atlas.unc').write_bytes(atlas)
-	(R/'art/uncompressed/Enemy Bomb.unc').write_bytes(bomb_art)
-	from build_end_art import pack_moduled
-	(R/'art/moduled kosinski/Enemy Bomb.kospm').write_bytes(pack_moduled(bomb_art))
 	(R/'art/uncompressed/SMZ Junction Gap.unc').write_bytes(gap_art)
 	(R/'mappings/spriteDPLC/SMZ Junction.asm').write_bytes(('\r\n'.join(dplc)+'\r\n').encode())
 print('Atlas:', packed_count, 'used tiles; capacity:', capacity,
 	'; original rectangles retained in all', sum(len(rs) for rs,_ in inputs.values()), 'frames')
 print('Junction DPLC:', max(count for first,count in gap_runs),
 	'resident tiles;', len(gap_art)//32, 'source tiles; terrain unchanged')
-for name in ('Jun','Gird','Trap','Stomp','Swing'):
+for name in ('Jun','Gird','Trap','Stomp','MBlock'):
 	print(name, 'pieces:', [len(row) for row in frames(out[name])])

@@ -882,7 +882,7 @@ PLC_LV74_Extra_End:	plccheck PLC_LV74_Extra,0
 ; Scrap Madness - Act 1
 ; ---------------------------------------------------------------------------
 PLC_SMZ1_Main:		dc.w (PLC_SMZ1_Main_End-PLC_SMZ1_Main-2)/6-1
-		plcm	Nem_SMZAtlas,	ArtTile_SMZ_Atlas
+		plcm	Nem_PlatformButton,	ArtTile_SMZ_Button
 PLC_SMZ1_Main_End:	plccheck PLC_SMZ1_Main,ActPLC_Main_Reserve
 
 PLC_SMZ1_Extra:		dc.w (PLC_SMZ1_Extra_End-PLC_SMZ1_Extra-2)/6-1
@@ -894,7 +894,7 @@ PLC_SMZ1_Extra_End:	plccheck PLC_SMZ1_Extra,0
 ; Scrap Madness - Act 2
 ; ---------------------------------------------------------------------------
 PLC_SMZ2_Main:		dc.w (PLC_SMZ2_Main_End-PLC_SMZ2_Main-2)/6-1
-		plcm	Nem_SMZAtlas,	ArtTile_SMZ_Atlas
+		plcm	Nem_PlatformButton,	ArtTile_SMZ_Button
 		plcm	Nem_Kemusi,	ArtTile_SMZ_Kemusi
 PLC_SMZ2_Main_End:	plccheck PLC_SMZ2_Main,ActPLC_Main_Reserve
 
@@ -907,7 +907,7 @@ PLC_SMZ2_Extra_End:	plccheck PLC_SMZ2_Extra,0
 ; Scrap Madness - Act 3
 ; ---------------------------------------------------------------------------
 PLC_SMZ3_Main:		dc.w (PLC_SMZ3_Main_End-PLC_SMZ3_Main-2)/6-1
-		plcm	Nem_SMZAtlas,	ArtTile_SMZ_Atlas
+		plcm	Nem_PlatformButton,	ArtTile_SMZ_Button
 PLC_SMZ3_Main_End:	plccheck PLC_SMZ3_Main,ActPLC_Main_Reserve
 
 PLC_SMZ3_Extra:		dc.w (PLC_SMZ3_Extra_End-PLC_SMZ3_Extra-2)/6-1
@@ -919,7 +919,7 @@ PLC_SMZ3_Extra_End:	plccheck PLC_SMZ3_Extra,0
 ; Scrap Madness - Act 4
 ; ---------------------------------------------------------------------------
 PLC_SMZ4_Main:		dc.w (PLC_SMZ4_Main_End-PLC_SMZ4_Main-2)/6-1
-		plcm	Nem_SMZAtlas,	ArtTile_SMZ_Atlas
+		plcm	Nem_PlatformButton,	ArtTile_SMZ_Button
 PLC_SMZ4_Main_End:	plccheck PLC_SMZ4_Main,ActPLC_Main_Reserve
 
 PLC_SMZ4_Extra:		dc.w (PLC_SMZ4_Extra_End-PLC_SMZ4_Extra-2)/6-1
@@ -1890,25 +1890,53 @@ PLCKosM_LV74: dc.w -1
 ; ---------------------------------------------------------------------------
 ; Act 1
 PLCKosM_SMZ1:	plrKosMlistheader
+		plreqKosM ArtTile_SMZ_Atlas,Kospm_SMZAtlas
 		plreqKosM ArtTile_Bomb,Kospm_Bomb
+		plreqKosM ArtTile_SMZ_Caterkiller,Kospm_Cater
+		plreqKosM ArtTile_SMZ_BallHog,Kospm_BallhogH
+		plreqKosM ArtTile_SMZ_Floor,Kospm_IndustrialFloor
+		plreqKosM ArtTile_SMZ_Spin,Kospm_SpinPlatform
+		plreqKosM ArtTile_SMZ_Swing,Kospm_SwingSpikeball
+		plreqKosM ArtTile_SMZ_MovingBlock,Kospm_IndustrialBlock
 PLCKosM_SMZ1_End:
 
 ; ---------------------------------------------------------------------------
 ; Act 2
 PLCKosM_SMZ2:	plrKosMlistheader
+		plreqKosM ArtTile_SMZ_Atlas,Kospm_SMZAtlas
 		plreqKosM ArtTile_Bomb,Kospm_Bomb
+		plreqKosM ArtTile_SMZ_Caterkiller,Kospm_Cater
+		plreqKosM ArtTile_SMZ_BallHog,Kospm_BallhogH
+		plreqKosM ArtTile_SMZ_Floor,Kospm_IndustrialFloor
+		plreqKosM ArtTile_SMZ_Spin,Kospm_SpinPlatform
+		plreqKosM ArtTile_SMZ_Swing,Kospm_SwingSpikeball
+		plreqKosM ArtTile_SMZ_MovingBlock,Kospm_IndustrialBlock
 PLCKosM_SMZ2_End:
 
 ; ---------------------------------------------------------------------------
 ; Act 3
 PLCKosM_SMZ3:	plrKosMlistheader
+		plreqKosM ArtTile_SMZ_Atlas,Kospm_SMZAtlas
 		plreqKosM ArtTile_Bomb,Kospm_Bomb
+		plreqKosM ArtTile_SMZ_Caterkiller,Kospm_Cater
+		plreqKosM ArtTile_SMZ_BallHog,Kospm_BallhogH
+		plreqKosM ArtTile_SMZ_Floor,Kospm_IndustrialFloor
+		plreqKosM ArtTile_SMZ_Spin,Kospm_SpinPlatform
+		plreqKosM ArtTile_SMZ_Swing,Kospm_SwingSpikeball
+		plreqKosM ArtTile_SMZ_MovingBlock,Kospm_IndustrialBlock
 PLCKosM_SMZ3_End:
 
 ; ---------------------------------------------------------------------------
 ; Act 4
 PLCKosM_SMZ4:	plrKosMlistheader
+		plreqKosM ArtTile_SMZ_Atlas,Kospm_SMZAtlas
 		plreqKosM ArtTile_Bomb,Kospm_Bomb
+		plreqKosM ArtTile_SMZ_Caterkiller,Kospm_Cater
+		plreqKosM ArtTile_SMZ_BallHog,Kospm_BallhogH
+		plreqKosM ArtTile_SMZ_Floor,Kospm_IndustrialFloor
+		plreqKosM ArtTile_SMZ_Spin,Kospm_SpinPlatform
+		plreqKosM ArtTile_SMZ_Swing,Kospm_SwingSpikeball
+		plreqKosM ArtTile_SMZ_MovingBlock,Kospm_IndustrialBlock
 PLCKosM_SMZ4_End:
 
 ; ---------------------------------------------------------------------------

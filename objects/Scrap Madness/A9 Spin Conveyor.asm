@@ -92,7 +92,7 @@ SMZ_SpinConvey:
 
 Spin_RectangleProfile:
 		dc.l Map_SMZ_Spin
-		dc.w ArtTile_SMZ_Atlas,$200
+		dc.w ArtTile_SMZ_Spin,$200
 		dc.b Map_SMZ_Spin_height,16,8,16
 
 SMZ_SpinC_Move:

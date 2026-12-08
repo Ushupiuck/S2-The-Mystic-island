@@ -402,7 +402,7 @@ Debug_SMZ:	dc.w (Debug_SMZ_End-Debug_SMZ-2)/DebugEntry_size
 	dbug		Map_SMZ_Saw,		SMZ_Saws,		$208,				2,			make_art_tile(ArtTile_SMZ_Saw,2,0)
 	dbug		Map_SMZ_VanP,		SMZ_VanishPlatform,	0,				0,			make_art_tile(ArtTile_SMZ_VanP,2,0)
 	dbug		Map_SMZ_Door,		Obj30,			0,				1,			make_art_tile(ArtTile_SMZ_Atlas,0,0)
-	dbug		Map_SMZ_Cat,		Caterkiller,		0,				0,			make_art_tile(ArtTile_SMZ_Atlas,0,0)
+	dbug		Map_Cat,		Caterkiller,		0,				0,			make_art_tile(ArtTile_SMZ_Caterkiller,1,0)
 Debug_SMZ_End:
 
 Debug_SMZIndoor:	dc.w (Debug_SMZIndoor_End-Debug_SMZIndoor-2)/DebugEntry_size

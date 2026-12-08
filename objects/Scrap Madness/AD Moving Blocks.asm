@@ -34,13 +34,9 @@ SMZ_MBlock_Var:	; width, frame
 SMZ_MBlock_Main:	; Routine 0
 		addq.b	#2,obRoutine(a0)			; advance to SMZ_MBlock_Platform
 
-		move.l	#Map_SMZ_MBlock,obMap(a0)
-		move.b #Map_SMZ_MBlock_height,height_pixels(a0)			; MZ-specific mappings
-		move.w #ArtTile_SMZ_Atlas,obGfx(a0)	; short SBZ blocks
-		cmpi.w #$28,obSubtype(a0)
-		beq.s .continueSetup
-		move.w #ArtTile_SMZ_Atlas,obGfx(a0)
-.continueSetup:
+		move.l	#Map_IndustrialMovingBlock,obMap(a0)
+		move.b #Map_SMZ_MBlock_height,height_pixels(a0)
+		move.w #ArtTile_SMZ_MovingBlock,obGfx(a0)
 		move.b	#4,obRender(a0)		; set to playfield-positioned mode
 
 		moveq	#0,d0					; clear d0
@@ -50,6 +46,11 @@ SMZ_MBlock_Main:	; Routine 0
 		lea	SMZ_MBlock_Var(pc,d0.w),a2			; load setup array
 		move.b	(a2)+,obActWid(a0)			; set sprite display width and solidity width
 		move.b	(a2)+,obFrame(a0)			; set frame ID
+		cmpi.b	#3,obFrame(a0)			; red sliding floor is level-exclusive
+		bne.s	.artReady
+		move.l	#Map_SMZ_MBlock,obMap(a0)
+		move.w	#ArtTile_SMZ_Atlas,obGfx(a0)
+.artReady:
 
 		move.w #$200,obPriority(a0)			; set sprite priority
 		move.w	obX(a0),SMZ_mblock_origX(a0)		; remember initial X-position
@@ -260,4 +261,7 @@ SMZ_MBlock_SlideFast:
 ; ===========================================================================
 
 Map_SMZ_MBlock: binclude "mappings/sprite/SMZ MBlock.bin"
+		even
+Map_IndustrialMovingBlock: binclude "mappings/sprite/Moving Block (Industrial).bin"
+		even
 

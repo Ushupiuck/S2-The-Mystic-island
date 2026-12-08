@@ -11,7 +11,6 @@ import struct
 from build_end_art import pack_moduled
 from check_sprite_assets import frames
 from import_ehz2_pp_background import nemesis
-from import_scrap_madness import nemesis_compress
 
 ROOT = Path(__file__).resolve().parents[1]
 FIREBALL_RECTS = ((0,2,4),(8,2,4),(16,2,3),(22,4,2),(30,4,2),(38,3,2))
@@ -92,7 +91,7 @@ def import_s1(source):
 	store_rectangle(maker,0,pixels)
 	(ROOT/'art/uncompressed/Fireball maker.unc').write_bytes(maker)
 	(ROOT/'art/uncompressed/Fireballs.unc').write_bytes(balls)
-	(ROOT/'art/uncompressed/SBZ Flaming Pipe.unc').write_bytes(pipe)
+	(ROOT/'art/uncompressed/Flaming Pipe.unc').write_bytes(pipe)
 
 
 def pack_maker():
@@ -128,7 +127,7 @@ def pack_maker():
 def build():
 	pack_maker()
 	balls = (ROOT/'art/uncompressed/Fireballs.unc').read_bytes()
-	pipe = (ROOT/'art/uncompressed/SBZ Flaming Pipe.unc').read_bytes()
+	pipe = (ROOT/'art/uncompressed/Flaming Pipe.unc').read_bytes()
 	assert len(balls)==44*32 and len(pipe)==28*32
 	(ROOT/'art/moduled kosinski/Fireballs.kospm').write_bytes(pack_moduled(balls))
 	atlas_path = ROOT/'art/uncompressed/SMZ Sprite Atlas.unc'
@@ -142,15 +141,14 @@ def build():
 		atlas[at:at+w*h*32] = pipe[first*32:(first+w*h)*32]
 	changed = {i for i in range(len(atlas)//32) if atlas[i*32:(i+1)*32]!=before[i*32:(i+1)*32]}
 	for path in (ROOT/'mappings/sprite').glob('SMZ *.bin'):
-		if path.name in ('SMZ Flame.bin', 'SMZ Bomb.bin'):
+		if path.name in ('SMZ Flame.bin', 'SMZ Bomb.bin', 'SMZ Spin.bin', 'SMZ Floor.bin', 'SMZ Swing.bin', 'SMZ Swing rail.bin'):
 			continue
 		for row in frames(path.read_bytes()):
 			for _,size,word,_ in row:
 				tiles = set(range(word&2047,(word&2047)+((size>>2)+1)*((size&3)+1)))
 				assert not tiles&changed, ('Flame tiles shared with another object',path,tiles&changed)
-	(ROOT/'art/nemesis/SBZ Flaming Pipe.nem').write_bytes(nemesis_compress(pipe))
 	atlas_path.write_bytes(atlas)
-	(ROOT/'art/nemesis/SMZ Sprite Atlas.nem').write_bytes(nemesis_compress(atlas))
+	(ROOT/'art/moduled kosinski/SMZ Sprite Atlas.kospm').write_bytes(pack_moduled(atlas))
 	print(f'44 fireball tiles; 14 launcher tiles; {len(changed)} SMZ atlas tiles updated; mappings and hardware retained.')
 
 

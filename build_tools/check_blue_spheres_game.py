@@ -9,6 +9,65 @@ import json
 from pathlib import Path
 
 from genesis_test_core import Genesis
+from convert_s1_ss_background import kosinski_plus_decode
+
+
+def check_asset_generators():
+    """Regenerate in isolation, with no retired import archives available."""
+    import tempfile
+    import shutil
+    import convert_s1_ss_background as bg
+    import build_special_results_art as results
+    import build_hud_art as hud
+
+    root = Path(__file__).resolve().parents[1]
+    inputs = (
+        'tilemaps/BS Background 1.eni',
+        'tilemaps/BS Background 2.eni',
+        'art/Bonus & Special Stage/Bonus Clouds.kospm',
+        'art/Bonus & Special Stage/Bonus BG Transition.kospm',
+        'art/uncompressed/S1 Special Stage BG Animation.bin',
+        'art/uncompressed/Results emeralds.unc',
+        'palette/SonicAndTails.bin',
+        'art/uncompressed/Level select and Debug Mode text.bin',
+        'art/moduled kosinski/Mini Sonic Continue.kospm',
+        'art/moduled kosinski/Mini Tails continue.kospm',
+    )
+    outputs = (
+        'mappings/16x16/S1 Special Stage BG.kosp',
+        'mappings/128x128/S1 Special Stage BG.kosp',
+        'level/layout/S1 Special Stage BG.bin',
+        'palette/Special Stage Results.bin',
+        'mappings/sprite/SSR Emeralds.bin',
+        'art/moduled kosinski/Results emeralds.kospm',
+        'art/uncompressed/Results continue Sonic.unc',
+        'art/uncompressed/Results continue Tails.unc',
+        'art/moduled kosinski/Results continue Sonic.kospm',
+        'art/moduled kosinski/Results continue Tails.kospm',
+    )
+    with tempfile.TemporaryDirectory() as tmp:
+        dest = Path(tmp)
+        for name in inputs + outputs:
+            (dest/name).parent.mkdir(parents=True, exist_ok=True)
+        for name in inputs:
+            shutil.copyfile(root/name, dest/name)
+        old_bg, old_results, old_hud = bg.ROOT, results.ROOT, hud.ROOT
+        try:
+            bg.ROOT = results.ROOT = hud.ROOT = dest
+            bg.convert()
+            results.main()
+        finally:
+            bg.ROOT, results.ROOT, hud.ROOT = old_bg, old_results, old_hud
+        for name in inputs:
+            assert (dest/name).read_bytes() == (root/name).read_bytes(), name
+        for name in outputs:
+            if name.endswith('.kospm'):
+                assert bg.moduled_art(dest/name) == bg.moduled_art(root/name), name
+            elif name.endswith('.kosp'):
+                assert kosinski_plus_decode((dest/name).read_bytes())[0] == kosinski_plus_decode((root/name).read_bytes())[0], name
+            else:
+                assert (dest/name).read_bytes() == (root/name).read_bytes(), name
+        print('Special-stage generators reproduce assets without legacy inputs', flush=True)
 
 
 def snapshot(g):
@@ -66,6 +125,225 @@ def await_playable(g, index, timeout=1200):
     raise AssertionError(('Blue Spheres did not become playable', row))
 
 
+def check_actor_sprite_order(g):
+    """Check linked hardware SAT order, not the unrelated tile priority bit."""
+    expected = {
+        0: ['tail', 'tails', 'sonic'],
+        g.s['PlayerMode_Sonic']: ['sonic'],
+        g.s['PlayerMode_Tails']: ['tail', 'tails'],
+    }[g.read('Player_mode', 2)]
+    base = g.s['vram_sprites']
+    tail = g.s['ArtTile_BSph_TailsTail']
+    sonic = g.s['ArtTile_BSph_Sonic']
+    tails = g.s['ArtTile_BSph_Tails']
+    for _ in range(12):
+        g.run()
+        order = []
+        visited = set()
+        link = 0
+        while True:
+            assert link not in visited and link < g.s['Sprite_Table_Max']
+            visited.add(link)
+            pos = base + link * 8
+            tile = ((g.vram[(pos+4)^1] << 8) | g.vram[(pos+5)^1]) & 0x7ff
+            name = ('tails' if tails <= tile else
+                    'sonic' if sonic <= tile else
+                    'tail' if tail <= tile else None)
+            if name is not None and (not order or order[-1] != name):
+                order.append(name)
+            link = g.vram[(pos+3)^1] & 0x7f
+            if not link:
+                break
+        assert order == expected, (order, expected)
+    print('Blue Spheres hardware SAT order:', expected, flush=True)
+
+
+def check_archive(g, rom, source, tile, expected_size=None):
+    """Compare the complete uploaded bank against the independent host decoder."""
+    start = g.s[source]
+    size = int.from_bytes(rom[start:start+2], 'big')
+    assert size and size % 32 == 0, (source, size)
+    if expected_size is not None:
+        assert size == expected_size, (source, size)
+    raw = bytearray()
+    position = start + 2
+    while len(raw) < size:
+        module, position = kosinski_plus_decode(rom, position)
+        assert len(module) == min(0x1000, size-len(raw)), source
+        raw.extend(module)
+    dest = g.s[tile] * 32
+    assert dest + size <= 0x10000, source
+    actual = bytes(g.vram[(dest+i)^1] for i in range(size))
+    assert actual == raw, (source, 'VRAM differs from reference', hex(dest))
+    print(f'{source}: exact VRAM, {size} bytes, {(size+0xfff)//0x1000} modules',
+          flush=True)
+
+
+def check_continue_award(g):
+    """Collect the 50th ring through live contact, not a sound-test request."""
+    saved = g.save()
+    state = g.s['BSph_State']
+    def get(field, size=1):
+        return g.read(state+g.s['BSph_'+field], size)
+    def put(field, value, size=1):
+        g.write(state+g.s['BSph_'+field], value, size)
+    def zr(name):
+        return g.zram[g.s[name]]
+
+    try:
+        assert not get('StandaloneRules')
+        # A controlled board guarantees the next grounded contact is a ring.
+        for i in range(0x400):
+            g.write(state+g.s['BSph_Board']+i, 4)
+        for i in range(0x100):
+            g.write(state+g.s['BSph_Response']+i, 0)
+        put('Rings', 49, 2)
+        put('RingsLeft', 200, 2)
+        put('LifeFlags', 0)
+        put('Jumping', 0)
+        continues = g.read('v_continues')
+        music = zr('zAbsVar.MusicSlot')
+        assert music, 'Blue Spheres music not loaded'
+        heard = False
+        for _ in range(60):
+            g.run()
+            assert zr('zAbsVar.MusicSlot') == music, '50 rings replaced stage music'
+            if (zr('zAbsVar.SFXPriorityVal') == 0x7f
+                    and all(zr('zSFX_FM'+str(ch)) & 0x80 for ch in (3, 4, 5))):
+                heard = True
+            if heard and get('Rings', 2) > 50:
+                break
+        assert heard, 'Continue award jingle did not activate all three FM tracks'
+        assert get('Rings', 2) > 50
+        assert g.read('v_continues') == (continues+1) & 0xff
+        print('50 rings: one continue, three-channel award jingle, stage music retained',
+              flush=True)
+        # Hit an actual Blue Spheres bumper while the award is still active.
+        for i in range(0x400):
+            g.write(state+g.s['BSph_Board']+i, 3)
+        for i in range(0x100):
+            g.write(state+g.s['BSph_Response']+i, 0)
+        put('BumperLock', 0)
+        for _ in range(30):
+            g.run()
+            assert zr('zAbsVar.SFXPriorityVal') == 0x7f
+            assert all(zr('zSFX_FM'+str(ch)) & 0x80 for ch in (3, 4, 5))
+            if get('BumperLock'):
+                break
+        else:
+            raise AssertionError('No bumper contact during continue award')
+        g.run(3)
+        assert zr('zAbsVar.SFXPriorityVal') == 0x7f
+        assert all(zr('zSFX_FM'+str(ch)) & 0x80 for ch in (3, 4, 5))
+        print('Blue Spheres bumper respects the active continue jingle', flush=True)
+    finally:
+        g.restore(saved)
+
+
+def check_life_awards(g):
+    """Exercise the intentional 100/200-ring Ring Spill reward SFX."""
+    saved = g.save()
+    state = g.s['BSph_State']
+    def put(field, value, size=1):
+        g.write(state+g.s['BSph_'+field], value, size)
+    def zr(name):
+        return g.zram[g.s[name]]
+
+    try:
+        for threshold, flags in ((100, 1), (200, 3)):
+            g.restore(saved)
+            assert not g.read(state+g.s['BSph_StandaloneRules'])
+            for i in range(0x400):
+                g.write(state+g.s['BSph_Board']+i, 4)
+            for i in range(0x100):
+                g.write(state+g.s['BSph_Response']+i, 0)
+            put('Rings', threshold-1, 2)
+            put('RingsLeft', 200, 2)
+            put('LifeFlags', flags)
+            put('Jumping', 0)
+            lives = g.read('v_lives')
+            continues = g.read('v_continues')
+            music = zr('zAbsVar.MusicSlot')
+            for _ in range(60):
+                g.run()
+                assert zr('zAbsVar.MusicSlot') == music
+                assert not zr('zAbsVar.1upPlaying')
+                if (zr('zAbsVar.SFXPriorityVal') == 0x70
+                        and all(zr('zSFX_FM'+str(ch)) & 0x80 for ch in (4, 5))
+                        and not zr('zSFX_FM3') & 0x80
+                        and g.read('v_lives') == (lives+1) & 0xff):
+                    break
+            else:
+                raise AssertionError((threshold, 'two-channel Ring Spill reward did not start'))
+            assert g.read('v_lives') == (lives+1) & 0xff
+            assert g.read('v_continues') == continues
+            for i in range(0x400):
+                g.write(state+g.s['BSph_Board']+i, 0)
+            for i in range(0x100):
+                g.write(state+g.s['BSph_Response']+i, 0)
+            for _ in range(900):
+                g.run()
+                assert zr('zAbsVar.MusicSlot') == music
+                assert not zr('zAbsVar.1upPlaying')
+                if not any(zr('zSFX_FM'+str(ch)) & 0x80 for ch in (4, 5)):
+                    break
+            else:
+                raise AssertionError((threshold, 'Ring Spill SFX never finished'))
+            g.run(8)
+            assert zr('zAbsVar.MusicSlot') == music
+            assert g.read('v_lives') == (lives+1) & 0xff
+            print(f'{threshold} rings: one extra life, Ring Spill SFX, stage music retained',
+                  flush=True)
+    finally:
+        g.restore(saved)
+
+
+def check_results_loader(g, rom):
+    """Inject the cleared exit state; execute the real results loader and loop.
+
+    This is a graphics/transport regression, not a full board-solving test.
+    The scene's normal Finish path, CD jobs, DMA, fade and animation run.
+    """
+    state = g.s['BSph_State']
+    def get(field, size=1):
+        return g.read(state+g.s['BSph_'+field], size)
+
+    for field, value, size in (
+        ('Cleared', 0xff, 1), ('Failed', 0, 1), ('RingsLeft', 0, 2),
+        ('Outcome', 4, 1), ('Fade', 0xff, 1), ('FadeDelay', 2, 1),
+        ('ExitTimer', 1, 2),
+    ):
+        g.write(state+g.s['BSph_'+field], value, size)
+
+    for _ in range(1200):
+        g.run()
+        if (g.read('v_vbla_routine', 2) == g.s['Do_ControllerPal']
+                and get('ResultPhase') == 1
+                and not get('ResultPerfect')
+                and 0 < get('ResultWait', 2) < 300):
+            assert not g.read('Kos_modules_left', 2)
+            assert not g.read('Kos_decomp_queue_count', 2)
+            assert not g.read('MCD_KosDMAWords', 2)
+            for source, tile in (
+                ('Kospm_ResultEm', 'ArtTile_SS_Results_Emeralds'),
+                ('BlueSpheres_ResultLogoArt', 'ArtTile_BSResult_BG'),
+                ('BlueSpheres_ResultLargeArt', 'ArtTile_BSResult_Title'),
+                ('BlueSpheres_ResultNormalArt', 'ArtTile_BSResult_Misc'),
+            ):
+                check_archive(g, rom, source, tile)
+            assert g.video is not None
+            assert len(g.video.getcolors(32768) or []) > 8
+            g.video.save(g.output/'blue-spheres-perfect-results.png')
+            print('Playable perfect results: all four PLC banks match', flush=True)
+            return
+    g.output.joinpath('blue-spheres-results-stall.json').write_text(
+        json.dumps(snapshot(g), indent=2)+'\\n')
+    g.output.joinpath('blue-spheres-results-stall.state').write_bytes(bytes(g.save()))
+    if g.video is not None:
+        g.video.save(g.output/'blue-spheres-results-stall.png')
+    raise AssertionError(('Blue Spheres results did not complete fade/animation', snapshot(g)))
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     for name in ('core', 'rom', 'listing', 'output'):
@@ -75,6 +353,8 @@ def main():
     p.add_argument('--player', type=int, choices=(0, 1, 2), default=0)
     p.add_argument('--vram-clear', type=int, choices=(0, 1), default=1)
     a = p.parse_args()
+    if a.stage == 0:
+        check_asset_generators()
     # Mode 1 identification fixture; no Sega BIOS program code is executed.
     bios = a.output/'identification-fixture'
     bios.mkdir(parents=True, exist_ok=True)
@@ -106,6 +386,14 @@ def main():
         g.buttons = set()
         await_playable(g, a.stage)
         g.video.save(a.output/'blue-spheres-playable.png')
+        check_actor_sprite_order(g)
+        rom = a.rom.read_bytes()
+        check_archive(g, rom, 'BlueSpheres_KosMLayout', 'ArtTile_BSph_Layout', 44000)
+        if a.stage == 0:
+            check_continue_award(g)
+            check_life_awards(g)
+        if a.stage == 14:
+            check_results_loader(g, rom)
     finally:
         g.close()
 

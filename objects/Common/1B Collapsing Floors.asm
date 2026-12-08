@@ -34,7 +34,7 @@ loc_8D8E:
 		move.b	#8,obHeight(a0)
 		cmpi.b	#id_SMZ,(Current_Zone).w
 		bne.s	loc_8D9C
-		move.w	#ArtTile_SMZ_Atlas,obGfx(a0)
+		move.w	#ArtTile_SMZ_Floor,obGfx(a0)
 		move.l	#Map_SMZ_Floor,obMap(a0)
 		move.b	#Map_SMZ_Floor_height,height_pixels(a0)
 		addq.b	#1,obHeight(a0)		; feet sit above the first opaque row

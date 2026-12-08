@@ -103,7 +103,7 @@ BlueSpheres_ResultsRun:
 		jsr	(PlaneMapToVRAM_H40).l
 		enable_ints
 		move.w	#SndID_ContinueJingle,d0
-		jsr	(PlaySound_Special).l
+		jsr	(PlaySound).l
 .updateActors:
 		bsr.w	BlueSpheres_ResultAnimate
 		bsr.w	BlueSpheres_ResultOrbit

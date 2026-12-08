@@ -12,15 +12,14 @@ SMZ_Button_Behavior:
 		tst.b	obRoutine(a0)
 		bne.s	.active
 		move.b	#2,obRoutine(a0)
-		move.l	#Map_SMZ_But,obMap(a0)
-		move.b	#Map_SMZ_But_height,height_pixels(a0)
-		move.b	#Map_SMZ_But_width,width_pixels(a0)
-		move.w	#ArtTile_SMZ_Atlas,obGfx(a0)
+		move.l	#Map_PlatformButton,obMap(a0)
+		move.b	#Map_PlatformButton_height,height_pixels(a0)
+		move.b	#Map_PlatformButton_width,width_pixels(a0)
+		move.w	#ArtTile_SMZ_Button,obGfx(a0)
 		move.b	#4,obRender(a0)
 		move.w	#$200,obPriority(a0)
 		cmpi.b	#id_SMZ,(Current_Zone).w
 		beq.s	.active
-		move.l	#Map_PlatformButton,obMap(a0)
 		move.w	#ArtTile_PlatformButton,obGfx(a0)
 		cmpi.w	#$0F01,(Current_ZoneAndAct).w
 		bne.s	.active
@@ -82,4 +81,3 @@ SMZ_Button_Behavior:
 ; ===========================================================================
 
 Map_PlatformButton:	binclude	"mappings/sprite/Platform button.bin"
-Map_SMZ_But:		binclude	"mappings/sprite/SMZ But.bin"

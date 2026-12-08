@@ -1,0 +1,32 @@
+name: Art dependency audit
+on:
+  workflow_dispatch:
+  push:
+    branches: [Mystic-Island-(Experimental)]
+    paths:
+      - 'art/**'
+      - 'build_tools/audit_art_dependencies.py'
+      - 'build_tools/optimize_smz_ballhog.py'
+      - 'mappings/sprite/**'
+      - 'build_tools/check_smz_sprite_split.py'
+      - '.github/workflows/art-dependency-audit.yml'
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Python dependencies
+        run: python -m pip install numpy pillow
+      - name: Verify SMZ independent sprite banks
+        run: |
+          git fetch --depth=1 origin 12737a27eed5b68f1f0e96a62ddd5ba2ce57b43d
+          python build_tools/check_smz_sprite_split.py --reference 12737a27eed5b68f1f0e96a62ddd5ba2ce57b43d
+      - name: Inventory art and literal references
+        run: python build_tools/audit_art_dependencies.py --output test-results/art-dependency-audit.json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: art-dependency-audit
+          path: test-results/art-dependency-audit.json

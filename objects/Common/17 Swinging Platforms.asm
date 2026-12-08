@@ -106,7 +106,7 @@ SwingingPtfm_InitArt:
 		bne.s	.settings
 		move.l	#Map_SMZ_Swing,obMap(a0)
 		move.b	#Map_SMZ_Swing_height,height_pixels(a0)
-		move.w	#ArtTile_SMZ_Atlas,obGfx(a0)
+		move.w	#ArtTile_SMZ_Swing,obGfx(a0)
 .settings:
 		move.w	obSubtype(a0),d4
 		move.w	d4,d0

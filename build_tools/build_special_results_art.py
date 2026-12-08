@@ -3,17 +3,15 @@
 
 The rotating stage keeps its own editable emerald sheet and palette. Results
 use a dark blue backdrop, the shared player row, aligned gold/gray UI colors and two rows
-of independent emerald ramps. The original results emerald sheet is the pixel
-source; each color now owns four tiles instead of sharing incompatible slots.
+of independent emerald ramps. The remapped, editable raw results emerald
+sheet is the canonical pixel source; each color owns four tiles.
 """
 from pathlib import Path
 import struct
-from import_ehz2_pp_background import nemesis
-from import_scrap_madness import nemesis_compress
 from build_end_art import pack_moduled
 from build_signpost_art import mapping_file
 from build_hud_art import lettering
-from convert_s1_ss_background import kosinski_plus_decode
+from convert_s1_ss_background import kosinski_plus_decode, moduled_art
 from sprite_palette import PLAYER_FROM_S1, remap_pixels
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -22,6 +20,8 @@ ROOT = Path(__file__).resolve().parents[1]
 def main():
 	player = list(struct.unpack('>16H', (ROOT/'palette/SonicAndTails.bin').read_bytes()))
 	player[0] = 0x200
+	# Results still use the original blue ramp, independently of the level palette.
+	player[10:13] = [0xE66, 0xC42, 0x822]
 	ui = player.copy()
 	ui[13:16] = [0x0EE, 0x088, 0x044]
 	# P2 keeps the existing blue shades at 2/3/4. Blue no longer needs 5;
@@ -33,28 +33,17 @@ def main():
 		[0x200,0x222,0x040,0x080,0x0C6,0x8EA,0xEEE,0xECC,
 		 0x004,0x008,0x00E,0x88E,0x444,0x888,0xAAA,0xECC],
 	]
-	# Source tile and its dark-to-light indices, destination row and indices.
-	# Cyan duplicates blue's four source tiles, with its own palette indices.
-	colors = (
-		(4, (2,3,4,5,6), 0, (2,2,3,4,6)),
-		(0, (10,11,12,13,14), 0, (8,9,10,11,6)),
-		(4, (2,3,4,5,6), 0, (12,13,14,15,6)),
-		(4, (2,3,4,5,6), 1, (2,3,4,5,6)),
-		(8, (14,13,12,11,6), 1, (8,9,10,11,6)),
-		(12, (9,8,7,6), 1, (12,13,14,6)),
-		(4, (2,3,4,5,6), 0, (2,1,5,7,6)),
-	)
-	original = nemesis((ROOT/'art/Bonus & Special Stage/Bonus Stage Result Emeralds.nem').read_bytes())
-	raw, rows = bytearray(), []
-	for i, (tile, indices, line, destinations) in enumerate(colors):
-		lookup = [0]*16
-		for old, new in zip(indices, destinations):
-			lookup[old] = new
-		raw += remap_pixels(original[tile*32:(tile+4)*32], lookup)
-		rows.append([(-8, 5, ((line+2)<<13) | i*4, -8)])
+	# Canonical authored tiles already use the results palette. Do not remap
+	# them again or regenerate an obsolete Nemesis copy.
+	raw = (ROOT/'art/uncompressed/Results emeralds.unc').read_bytes()
+	assert len(raw) == 7 * 4 * 32
+	rows = [[(-8, 5, ((line+2)<<13) | i*4, -8)]
+		for i, line in enumerate((0, 0, 0, 1, 1, 1, 0))]
 	(ROOT/'palette/Special Stage Results.bin').write_bytes(struct.pack('>64H',*(player+ui+gems[0]+gems[1])))
-	(ROOT/'art/uncompressed/Results emeralds.unc').write_bytes(raw)
-	(ROOT/'art/nemesis/Results emeralds.nem').write_bytes(nemesis_compress(raw))
+	packed = ROOT/'art/moduled kosinski/Results emeralds.kospm'
+	# Preserve an optimized existing encoding whenever its pixels still match.
+	if not packed.exists() or moduled_art(packed) != raw:
+		packed.write_bytes(pack_moduled(raw))
 	(ROOT/'mappings/sprite/SSR Emeralds.bin').write_bytes(mapping_file(rows))
 	# Sonic is the unchanged S1 Continue Screen Stuff sheet; Tails is S2 art.
 	# S1 E is dark red, while S2 E/F are orange. Keep their conversions distinct.

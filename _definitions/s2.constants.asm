@@ -1852,13 +1852,13 @@ ArtTile_Ball_HogH:		equ ArtTile_Ball_HogV+$18
 ArtTile_Newtron:		equ ArtTile_Moto_Bug+$1D ; 85 tiles, including tail and exhaust
 ArtTile_Chopper:		equ ArtTile_Newtron+$55 ; 32 tiles; clear of all spring orientations
 ArtTile_Wheel:			equ $4BC ; LV0A carrier bank; absent from SMZ
-ArtTile_SMZ_BallHog: equ ArtTile_SMZ_Atlas
+ArtTile_SMZ_BallHog: equ $3E3
 ArtTile_SMZ_Junction: equ ArtTile_SMZ_Atlas
 ArtTile_SMZ_Disc: equ ArtTile_SMZ_Atlas
 ArtTile_SMZ_Saw: equ ArtTile_SMZ_Atlas
-ArtTile_SMZ_Spin: equ ArtTile_SMZ_Atlas
+ArtTile_SMZ_Spin: equ $41D
 ArtTile_SMZ_VanP: equ ArtTile_SMZ_Atlas
-ArtTile_SMZ_Button: equ ArtTile_SMZ_Atlas
+ArtTile_SMZ_Button: equ $40D
 ArtTile_GHZ_Edge_Wall:	equ $4CE	; eight tiles after the GHZ hidden bonuses; cap uses level art
 
 
@@ -2258,7 +2258,15 @@ ArtTile_MMZ2_BadFuture_Anim3:	equ $255
 ArtTile_MMZ2_BadFuture_Anim4:	equ $265
 ArtTile_MMZ2_BadFuture_Anim5:	equ $269
 
-ArtTile_SMZ_Atlas:	equ $2B9 ; original sprite rectangles, shared by both acts
+ArtTile_SMZ_Atlas:	equ $2B9 ; exclusive level machinery, 282 tiles
+ArtTile_SMZ_Atlas_End:	equ $3D3
+ArtTile_SMZ_Caterkiller:	equ $3D3 ; 16 tiles
+; $3E3-$40C: horizontal Ballhog (42 tiles)
+; $40D-$414: portable button (8 tiles)
+ArtTile_SMZ_Floor:	equ $415 ; 8 tiles
+; $41D-$44C: spinning platform (48 tiles)
+ArtTile_SMZ_Swing:	equ $44D ; 36 tiles
+ArtTile_SMZ_MovingBlock:	equ $471 ; 12 tiles, $47D-$486 free before Bomb
 ArtTile_SMZ_Junction_Gap:	equ $4B0 ; twelve streamed tiles, below the wheel bank
 ArtTile_SMZ_Smoke1:	equ $283 ; 12 streamed tiles immediately after SMZ1 terrain
 ArtTile_SMZ_Smoke2:	equ ArtTile_SMZ_Smoke1+12 ; $28F-$29A

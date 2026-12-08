@@ -216,9 +216,6 @@ def remap_player_art(name, raw, lookup):
 		# First eight tiles: line 4 cyan dome and line 3 body. Only the
 		# remaining discharge tiles use the shared player palette.
 		return raw[:8*32] + remap_pixels(raw[8*32:], lookup)
-	if name == 'SBZ Flaming Pipe':
-		# The recolored flame sheet is editable; preserve it on a stage re-import.
-		return (ROOT/'art/uncompressed/SBZ Flaming Pipe.unc').read_bytes()
 	return remap_pixels(raw, lookup)
 
 
@@ -491,21 +488,20 @@ def main():
     for filename,label in maps.items():
         (ROOT/f'mappings/sprite/SMZ {label}.bin').write_bytes(mapping((source/f'_maps/{filename}.asm').read_text(),
                     frame_count=2 if label == 'But' else None))
+    # Bomb and Flaming Pipe use independent authored UNC sheets. Do not
+    # overwrite them or recreate old Nemesis intermediaries on re-import.
     art_names=('SBZ Running Disc','SBZ Junction Wheel','SBZ Pizza Cutter',
                'SBZ Stomper','SBZ Spinning Platform','SBZ Trapdoor',
                'SBZ Collapsing Floor','SBZ Electrocuter','SBZ Vanishing Block',
-               'SBZ Flaming Pipe','SBZ Small Vertical Door','SBZ Sliding Floor Trap',
-               'SBZ Large Horizontal Door','SBZ Crushing Girder','Enemy Bomb','SBZ Giant Spikeball',
+               'SBZ Small Vertical Door','SBZ Sliding Floor Trap',
+               'SBZ Large Horizontal Door','SBZ Crushing Girder','SBZ Giant Spikeball',
                'SBZ Button')
     for name in art_names:
         filename = {'SBZ Giant Spikeball': 'SYZ Large Spikeball',
                     'SBZ Button': 'Switch'}.get(name, name)
         path=source/f'artnem/{filename}.nem'
-        if not path.exists() and name=='Enemy Bomb':
-            path=next((source/'artnem').glob('*Bomb*'))
         data = path.read_bytes()
-        if name in ('SBZ Flaming Pipe', 'SBZ Electrocuter',
-                    'SBZ Spinning Platform', 'Enemy Bomb', 'SBZ Button'):
+        if name in ('SBZ Electrocuter', 'SBZ Spinning Platform', 'SBZ Button'):
             original = struct.unpack('>16H', (source/'palette/Sonic.bin').read_bytes())
             target = struct.unpack('>16H', (ROOT/'palette/SonicAndTails.bin').read_bytes()[:32])
             data = nemesis_inline(remap_player_art(name, nemesis(path),

@@ -314,20 +314,25 @@ primary object art, so trailing blank padding can erase resident sprites.
 the editable sheet when repacking it.
 
 Bomb's editable complete sheet is `art/uncompressed/Enemy Bomb.unc` (41 tiles).
-`build_end_art.py` packs its 518-byte `Enemy Bomb.kospm`; the adopted 701-byte
-Nemesis reference feeds explicit S1 imports. SMZ no longer duplicates those
-41 exclusive tiles in its atlas. SMZ's module occupies `$487-$4AF`; the shared
-atlas has 456 used tiles plus six padding tiles at `$2B9-$486`. The combined
-resident footprint stays 503 tiles. Both MMZ acts load the same complete module
-at `$44A-$472`, immediately after their 477-tile bank, leaving five tiles before
-the morphing platform. Each act has an explicit module PLC, including SMZ3/4.
+`build_end_art.py` packs its independent module. SMZ keeps Bomb at `$487-$4AF`;
+MMZ loads the same module at `$44A-$472`. The retired Nemesis intermediary
+is not required by the importer.
 
-`pack_scrap_sprites.py` regenerates the atlas, standalone Bomb source/module and
-both kinds of mappings from adopted S1 references. Bomb mappings are relative to
-its own bank; every other SMZ mapping remains relative to the shared atlas.
-The packer's independent indexed-pixel proof covers all 133 frames. SonLVL's
-junction preview derives the streamed gap offset from the actual mapping, so
-the independent Bomb bank does not shift its gap art into the static atlas.
+SMZ's exclusive machinery atlas occupies 282 tiles at `$2B9-$3D2`.
+Its 2,961-byte moduled Kosinski+ archive replaces the 3,600-byte Nemesis
+archive. All four acts load it via the existing module PLC; the three
+modules decompress to 4,096, 4,096 and 832 bytes.
+The reusable Caterkiller, horizontal Ballhog (42 deduplicated tiles), portable
+button, collapsing floor, spinning platform, swinging spikeball and industrial
+moving block use independent banks from `$3D3-$47C`. Ten tiles remain free
+before Bomb. The red sliding floor stays in the atlas. Junction edge DPLC
+tiles remain at `$4B0-$4BB`. The independent banks use existing level PLCs
+and are eligible for reuse in other acts; only the SMZ-specific atlas is tied
+to this level. The portable button retains its shared Nemesis archive.
+
+`pack_scrap_sprites.py` regenerates only the exclusive atlas and the original
+Bomb/junction mappings. It does not overwrite the independent reusable
+assets. The pixel comparison regression covers the full migration.
 
 The MMZ Mecha-Bu body and blade use their existing 48-tile shared atlas span,
 resident in both acts. Their mapping words already include atlas offsets;
@@ -718,11 +723,11 @@ and their mappings. EHZ's drawing offset references the same tiles as GHZ.
 The original pre-split source remains available through Git history.
 Final Zone keeps its separate piston assembly and damaged cockpit as moduled
 Kosinski+ banks, `Kospm_FzBoss` and `Kospm_FzEggman`. They are reserved for the
-planned fight and have no active load cue. `build_end_art.py` repacks the
-cockpit from its Nemesis source. That source already uses the earlier palette
-conversion, so tiles `$20-$39` translate from those slots to the current player
-line for both poses. Their `$3/$4/$F` indices become `$4/$F/$A`. The legs and
-lower metal retain their existing line-two indices.
+planned fight and have no active load cue. The damaged cockpit archive is
+already converted to the current player palette in tiles `$20-$39` for both
+poses; its old `$3/$4/$F` indices became `$4/$F/$A`. The legs and lower metal
+retain their existing line-two indices. The obsolete Nemesis source and
+one-time conversion helper are retired; retain the authored Kosinski+ bank.
 
 Both bosses share the expression selectors and exhaust scripts. Eggman retains
 his existing scripts. EggRobo uses its two idle frames for normal/laugh, holds
@@ -1245,6 +1250,9 @@ SonLVL consumer selects the corresponding bank and full-height mappings.
 `build_special_results_art.py` builds the independent navy/white/gold results
 palette, seven four-tile emeralds at tiles `$500-$51B` on lines three/four, and the
 original two-frame 16x24 continue sprites at the existing mini-character banks.
+The editable `art/uncompressed/Results emeralds.unc` is the canonical pixel
+source; the generator produces its moduled Kosinski+ archive and preserves an
+existing equivalent optimized encoding. The old Nemesis imports are retired.
 Blue uses P2 slots `2/3/4` (`$822/$C42/$E66`) plus white `6`. Its former light
 slot `5` and unused slots `1/7` provide cyan (`$A60/$EC4/$EEA`); cyan shares
 blue’s dark outline `2` and white `6`. Both sprites select the same P2 row.
@@ -1297,7 +1305,7 @@ and loads in every EHZ/HTZ act beside the fireball bank. It is decorative;
 the emitted projectile owns harmful collision. Editing the master must preserve
 the mirrored corners checked by the packer or require a revised allocation.
 
-`art/uncompressed/SBZ Flaming Pipe.unc` owns its three flame rectangles and
+`art/uncompressed/Flaming Pipe.unc` owns its three flame rectangles and
 two pipe ends. The first 20 tiles use the first player line. Slots `D/E/F`
 supply the three reds, `2/3/4/5` the warm ramp and `6` white. Colors are baked
 into the art; the player palette is unchanged. The eight hardware tiles retain
@@ -1319,21 +1327,19 @@ atlas without moving its tiles. It rejects changes that would affect another
 SMZ object's shared rectangle. `--import-s1 /path/to/s1disasm` resets the editable
 sheets from the original silhouettes and the documented shading conversion.
 The SMZ importer preserves the edited pipe sheet; a full atlas repack consumes
-its generated Nemesis bank. `pack_scrap_sprites.py --check` verifies all 133
-packed frames without replacing outputs and uses a host Nemesis decoder.
+its editable UNC directly. `pack_scrap_sprites.py --check` verifies the
+exclusive packed frames without replacing outputs. It decodes the legacy
+Nemesis source sheets and writes the runtime atlas as moduled Kosinski+.
 
 ## Platform-mounted button art
 
-Mounted buttons reuse the live SMZ switch. In SMZ, its existing atlas/mappings
-stay resident. Outside SMZ, `ArtTile_PlatformButton = $419` is an optional eight-tile
+Mounted buttons and SMZ switches share the same independent portable button
+art and mappings. Outside SMZ, `ArtTile_PlatformButton = $419` is an optional eight-tile
 bank (`$8320-$8420`, end exclusive), immediately after the twelve handhold tiles.
-Only GHZ4 currently loads `Nem_PlatformButton`; other acts need an explicit PLC
+SMZ and GHZ4 load `Nem_PlatformButton`; other acts need an explicit PLC
 entry and a compatible VRAM allocation before using carried buttons. This bank
 is not globally free: some other acts use it for badnik art.
 
-`python build_tools/build_platform_button.py` extracts the eight referenced tiles
-from the authoritative `SMZ Sprite Atlas.unc` / `SMZ But.bin`, reindexes mappings
-and produces the portable uncompressed/Nemesis art and mappings. It retains the
-primary palette and both switch frames. Edit the atlas source, then regenerate;
-do not patch only the extracted outputs. Springs, spikes and monitors keep their
+`python build_tools/build_platform_button.py` packs the authoritative
+`art/uncompressed/Platform button.unc` without consulting the atlas. Springs, spikes and monitors keep their
 existing common art banks. Swing artwork remains subject to each act's body-bank PLC.

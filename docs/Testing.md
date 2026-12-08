@@ -177,7 +177,8 @@ python build_tools/build_ehz2_waterfall_art.py --check
 python build_tools/pack_scrap_sprites.py --check
 ```
 
-The atlas check uses a host Nemesis decoder. `build_seesaw_art.py --source
+The atlas check decodes legacy Nemesis source sheets; the runtime atlas
+uses moduled Kosinski+. `build_seesaw_art.py --source
 /path/to/s1disasm --check` additionally compares original art/mappings. The
 life-portrait/name producer is `build_life_art.py`; the life HUD PLCs reuse
 portraits from `build_monitor_art.py`'s raw icon bank and load raw name strips.

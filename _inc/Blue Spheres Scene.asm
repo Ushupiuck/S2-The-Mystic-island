@@ -474,8 +474,7 @@ BSphOrig_loc_97AA:
 
 BSphOrig_loc_97BE:
 		move.w	#SndID_BlueSphere,d0
-		jsr	(PlaySound_Special).l
-		rts
+		jmp	(PlaySound).l
 ; ---------------------------------------------------------------------------
 
 BSphOrig_loc_97C8:
@@ -487,8 +486,7 @@ BSphOrig_loc_97C8:
 		move.b	#1,(BSph_State+BSph_BumperLock).l
 		move.b	#0,(BSph_State+BSph_Advancing).l
 		move.w	#SndID_Bumper,d0
-		jsr	(PlaySound_Special).l
-		rts
+		jmp	(PlaySound).l	; respect continue-jingle priority
 ; ---------------------------------------------------------------------------
 
 BSphOrig_loc_97EE:
@@ -504,7 +502,7 @@ BSphOrig_loc_97EE:
 		move.l	#$FFE80000,(BSph_State+BSph_JumpVelocity).l
 		move.b	#$81,(BSph_State+BSph_Jumping).l
 		move.w	#SndID_Spring,d0
-		jsr	(PlaySound_Special).l
+		jsr	(PlaySound).l
 
 BSphOrig_loc_9822:
 		cmpi.b	#4,d2
@@ -533,7 +531,7 @@ BSphOrig_loc_984C:
 		bset	#0,(BSph_State+BSph_LifeFlags).l
 		bne.w	BSphOrig_loc_987E
 		addq.b	#1,(v_continues).w
-		move.w	#MusID_Continue,d0
+		move.w	#SndID_ContinueJingle,d0
 		jmp	(PlaySound).l
 ; ---------------------------------------------------------------------------
 
@@ -550,11 +548,10 @@ BSphOrig_loc_987E:
 
 BSphOrig_loc_98A0:
 		addq.b	#1,(v_lives).w
-		move.w	#SndID_RingSpill,d0
+		move.w	#SndID_RingSpill,d0	; intentional Blue Spheres life-award sound
 
 BSphOrig_loc_98A6:
-		jsr	(PlaySound).l
-		rts
+		jmp	(PlaySound).l
 ; ---------------------------------------------------------------------------
 
 BSphOrig_locret_98AE:
@@ -659,7 +656,7 @@ BSphOrig_Touch_SSSprites_BlueSphere:
 		clr.l	(a0)
 		clr.l	4(a0)
 		move.w	#SndID_RingSpill,d0
-		jsr	(PlaySound_Special).l
+		jsr	(PlaySound).l
 
 BSphOrig_locret_9E60:
 		rts
@@ -874,8 +871,7 @@ BlueSpheres_Finish:
 		move.w	#TitleScreen,(v_gamemode).w
 BlueSpheres_Abort:
 		clr.b	(v_bsph_entry).w
-		bsr.w	BlueSpheres_ResetVDP
-		rts
+		; fall through to restore the VDP and return directly
 
 BlueSpheres_ResetVDP:
 		jsr	(ResetMusicTempo).l
@@ -948,8 +944,7 @@ BlueSpheres_VBlank:
 .hscrollEnd:
 		jsr	(ProcessDMAQueue).l
 		startZ80
-		bsr.w	BlueSpheres_UpdateMap
-		rts
+		bra.w	BlueSpheres_UpdateMap
 
 BlueSpheres_RotatePalette:
 		move.w	(BSph_State+BSph_AnimFrame).l,d0
@@ -1066,13 +1061,19 @@ BlueSpheres_Render:
 .links:
 		moveq	#Sprite_Table_Max-1,d7
 		bsr.w	BlueSpheres_DrawHUDIcons
+		; S3&K actor priorities: tail $100, Tails $180, Sonic $200.
+		; Earlier SAT links win sprite overlap; tile priority is unchanged.
+		tst.w	(Player_mode).w
+		beq.w	.drawTails
 		cmpi.w	#PlayerMode_Tails,(Player_mode).w
-		beq.w	.tailsOnly
-		bsr.w	BlueSpheres_DrawSonic
+		bne.w	.drawSonic
+.drawTails:
+		bsr.w	BlueSpheres_DrawTail
+		bsr.w	BlueSpheres_DrawTails
 		tst.w	(Player_mode).w
 		bne.w	.charactersDone
-.tailsOnly:
-		bsr.w	BlueSpheres_DrawTails
+.drawSonic:
+		bsr.w	BlueSpheres_DrawSonic
 .charactersDone:
 		moveq	#Sprite_Table_Max-1,d0
 		sub.w	d7,d0
@@ -1290,8 +1291,7 @@ BlueSpheres_ProjectActors:
 		move.w	d0,$36(a0)
 		bsr.w	BlueSpheres_ProjectActor
 		lea	(BSph_State+BSph_Companion).l,a0
-		bsr.w	BlueSpheres_ProjectActor
-		rts
+		bra.w	BlueSpheres_ProjectActor
 
 BlueSpheres_AnimatePrimary:
 		moveq	#$C,d0
@@ -1369,7 +1369,7 @@ BSphPlayer_loc_92C4:
 		move.l	#$FFE80000,$40(a0)
 		move.b	#$81,(BSph_State+BSph_JumpingP2).l
 		move.w	#SndID_Spring,d0
-		jsr	(PlaySound_Special).l
+		jsr	(PlaySound).l
 
 BSphPlayer_loc_9304:
 		bsr.w	BSphPlayer_sub_937C
@@ -1403,8 +1403,7 @@ BSphPlayer_loc_9344:
 		move.w	d0,$36(a0)
 
 BSphPlayer_loc_935E:
-		bsr.w	BlueSpheres_ProjectActor
-		rts
+		bra.w	BlueSpheres_ProjectActor
 BSphPlayer_sub_937C:
 		move.w	(BSph_State+BSph_HistoryIndex).l,d0
 		lea	(BSph_State+BSph_History).l,a1
@@ -1501,8 +1500,7 @@ BlueSpheres_LoadScalars:
 		bsr.w	BSphPlayer_GetScalars2
 		move.w	#$E0,d0
 		lea	(BSph_State+BSph_ScalarResult3).l,a1
-		bsr.w	BSphPlayer_GetScalars2
-		rts
+		bra.w	BSphPlayer_GetScalars2
 ; End of function BlueSpheres_LoadScalars
 
 
@@ -1705,7 +1703,9 @@ BlueSpheres_DrawTails:
 		move.b	$22(a4),d0
 		lea	(Map_SStageTails_).l,a3
 		move.w	#make_art_tile(ArtTile_BSph_Tails,1,1),d6
-		bsr.w	BlueSpheres_DrawActorMapping
+		bra.w	BlueSpheres_DrawActorMapping
+
+BlueSpheres_DrawTail:
 		lea	(BSph_State+BSph_Tail).l,a4
 		moveq	#0,d0
 		move.b	$22(a4),d0

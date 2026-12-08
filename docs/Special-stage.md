@@ -364,10 +364,11 @@ Assembly guards the active `Chunk_Table_End`, which remains a 32 KiB working
 range even though [CD physical storage](Mega-CD.md) is larger.
 
 Run `python build_tools/convert_s1_ss_background.py` to regenerate compressed
-blocks/chunks, layouts, transition art and six raw animation frames. Original
-Enigma maps and compressed cloud/bird/fish art remain conversion sources. The
-converter bakes original animated flips into pixels, preserves palette, and
-retains static tile-word attributes. Keep these indices aligned with constants.
+blocks/chunks and layouts from the original Enigma maps. The existing raw
+`S1 Special Stage BG Animation.bin` (six baked frames), compressed `Bonus BG
+Transition.kospm` and cloud art are canonical editable assets. The converter
+validates their sizes and transition opacity without recreating the retired
+import archives. Keep the static tile-word attributes aligned with constants.
 
 ## Debug and movement
 
@@ -436,7 +437,7 @@ original alternating horizontal-scroll stripe. The source logo, large font,
 small text, four Sonic victory frames and their DPLC sequence are imported
 from S3&K (5ce792968973). The small text is decoded from original Kosinski
 and re-encoded with the local padding-free Kosinski+M format. The existing
-`Nem_ResultEm`, `Map_SSRE` and the last two lines of `Pal_SSResult` are
+`Kospm_ResultEm`, `Map_SSRE` and the last two lines of `Pal_SSResult` are
 shared, not duplicated. Sonic is the standalone presentation character;
 Tails-only and future Knuckles-specific result poses need a separate
 character/palette extension. Full emulator verification is outstanding.

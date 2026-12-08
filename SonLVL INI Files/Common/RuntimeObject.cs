@@ -150,6 +150,9 @@ namespace MysticIsland.ObjectDefinitions
 						}));
 					break;
 				case "MovingBlock":
+					if (Setting("smzsliding", "false") == "true")
+						frames[3] = Load("../art/moduled kosinski/SMZ Sprite Atlas.kospm", CompressionType.KosinskiPlusM, "SMZ MBlock.bin", 0)[3];
+					goto case "CPZPlatform";
 				case "CPZPlatform":
 					Bits("Movement", 0, 15, "Low-nibble movement routine. X flip reverses oscillation phase and fast-slide direction.", "Stationary", "Horizontal (96 px)", "Move right when stood on", "Move right, stop at wall (internal)", "Move right when stood on, then fall at wall", "Move right, fall at wall (internal)", "Falling (internal)", "Switch 2 raft (LZ1)", "Vertical (128 px)", "Fast slide when stood on", "Fast sliding (internal)");
 					Bits("Shape", 4, 15, "Mapping / collision configuration. Only frames 0 to 4 have configuration entries.", Enumerable.Range(0, Math.Min(5, frames.Length)).Select(i => "Frame " + i).ToArray());
@@ -244,7 +247,7 @@ namespace MysticIsland.ObjectDefinitions
 						Choices("Right", "Left"), obj => obj.XFlip ? 1 : 0, (obj, value) => obj.XFlip = (int)value != 0));
 					break;
 				case "SpinTrap":
-					alternate = Load("../art/nemesis/SMZ Sprite Atlas.nem", CompressionType.Nemesis, "SMZ Trap.bin", 0);
+					alternate = Load("../art/moduled kosinski/SMZ Sprite Atlas.kospm", CompressionType.KosinskiPlusM, "SMZ Trap.bin", 0);
 					Bits("Type", 7, 1, "Selects two different objects and mapping sets.", "Trapdoor", "Spinning platform");
 					Bits("Delay / phase", 0, 15, "Trapdoor: interval * 60 frames. Spin platform: initial phase * 6 frames.");
 					Bits("Spin period", 4, 7, "Sync mask = (value + 1) * 64 - 1. Original patterns use 0, 1, 3 or 7."); break;
@@ -360,11 +363,12 @@ namespace MysticIsland.ObjectDefinitions
 		{
 			bool smz = Setting("platformmaterial", "") == "SMZ" || Setting("atlas", "false") == "true";
 			bool slz = Setting("platformmaterial", "") == "SLZ";
-			string art = smz ? "../art/nemesis/SMZ Sprite Atlas.nem" : slz ? "../art/nemesis/SLZ Swinging Platform.nem" : "../art/nemesis/GHZ Swinging Platform.nem";
+			string art = smz ? "../art/moduled kosinski/Swinging Spikeball.kospm" : slz ? "../art/nemesis/SLZ Swinging Platform.nem" : "../art/nemesis/GHZ Swinging Platform.nem";
 			string map = smz ? "SMZ Swing.bin" : slz ? "SLZ Swinging Platform.bin" : "Swinging platform.bin";
 			string rail = smz ? "SMZ Swing rail.bin" : slz ? "SLZ Swinging Platform rail.bin" : "Swinging platform rail.bin";
 			int palette = slz ? 2 : 0;
-			platformBodies = new[] { Load(art, CompressionType.Nemesis, map, palette)[0], Load(art, CompressionType.Nemesis, rail, palette)[0], smz ? Load(art, CompressionType.Nemesis, map, palette)[0] : Load("../art/nemesis/GHZ Giant Ball.nem", CompressionType.Nemesis, "Giant Ball.bin", 2)[1] };
+			CompressionType compression = smz ? CompressionType.KosinskiPlusM : CompressionType.Nemesis;
+			platformBodies = new[] { Load(art, compression, map, palette)[0], Load(art, compression, rail, palette)[0], smz ? Load(art, compression, map, palette)[0] : Load("../art/nemesis/GHZ Giant Ball.nem", CompressionType.Nemesis, "Giant Ball.bin", 2)[1] };
 		}
 
 		private static int SwingArt(byte id) { return id == 0xDB ? 0 : id == 0xDC ? 1 : id == 0xDD ? 3 : id == 0xDE ? 4 : 2; }

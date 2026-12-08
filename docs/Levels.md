@@ -925,14 +925,12 @@ The stomper caps and lower moving-block panels follow the remapped stage
 palette line 2. The stomper bodies, upper moving-block caps and vanishing
 blocks use the original line 3 indices.
 
-The static sprite atlas shares whole identical/overlapping rectangles, retaining
-piece sizes, ordering, geometry, flips, adapted pixels, palette and priority.
-It never subdivides pieces or changes the renderer. Caterkiller's atlas
-rectangles use the same palette-line-2 indices as `Enemy Caterkiller.kospm`.
-Keep the atlas copy in sync when editing the shared Caterkiller sheet.
-The atlas's 456 used tiles start at `$2B9`. Six padding tiles extend it through
-`$486`; Bomb's separate complete 41-tile module follows at `$487-$4AF`. Total
-resident use is unchanged. The standalone Bomb mappings no longer use atlas offsets.
+The static sprite atlas is reserved for level-exclusive machinery and shares
+whole identical/overlapping rectangles. It occupies 282 tiles at `$2B9-$3D2`.
+Reusable objects use independent banks at `$3D3-$47C`: Caterkiller, Ballhog,
+button, collapsing floor, spinning platform, swinging spikeball and ordinary
+industrial moving block. The red sliding floor stays in the atlas. Ten tiles
+are free before Bomb's independent 41-tile module at `$487-$4AF`.
 The junction's rotating edge streams 4-12 tiles into `$4B0-$4BB`; center/outer
 ring stay resident. Its placements have disjoint load windows. Failed queue
 reservation hides the rotating sprite and retries without displaying partial art.

@@ -6,6 +6,11 @@ on:
     paths:
       - .github/workflows/blue-spheres-game.yml
       - build_tools/check_blue_spheres_game.py
+      - build_tools/build_special_results_art.py
+      - build_tools/convert_s1_ss_background.py
+      - 'art/Bonus & Special Stage/**'
+      - 'art/moduled kosinski/Results*'
+      - 'art/uncompressed/Results*'
       - build_tools/check_giant_ring_entry.py
       - _inc/Blue Spheres*.asm
       - _definitions/Blue Spheres.asm

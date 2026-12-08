@@ -4,8 +4,9 @@ Run from any directory with Python 3. The two Enigma files remain the editable
 conversion sources; the game loads only the generated Kosinski+ files/layout.
 Blocks use four tile words (TL, TR, BL, BR), chunks use 8x8 block words, and
 each 512x256 layout is four by two chunk IDs. Tile palette/flip flags survive.
-Bird/fish frames become animated art for one 64-tile bank; only the opaque,
-bird and fish arrangements need foreground layouts.
+The six baked bird/fish frames and opaque transition tiles are now the
+canonical art assets. Only the opaque, bird and fish arrangements need
+foreground layouts; the converter validates art and regenerates geometry.
 """
 from pathlib import Path
 import struct
@@ -162,16 +163,6 @@ def moduled_art(path):
     return bytes(art)
 
 
-def baked_tile(art, word):
-    tile = art[(word & 0x7FF) * 32:((word & 0x7FF) + 1) * 32]
-    rows = [[nibble for byte in tile[y * 4:y * 4 + 4] for nibble in (byte >> 4, byte & 15)] for y in range(8)]
-    if word & 0x800:
-        rows = [row[::-1] for row in rows]
-    if word & 0x1000:
-        rows.reverse()
-    return bytes(row[x] << 4 | row[x + 1] for row in rows for x in range(0, 8, 2))
-
-
 def convert():
     frames = enigma((ROOT / 'tilemaps/BS Background 1.eni').read_bytes(), 0x4051)
     background = enigma((ROOT / 'tilemaps/BS Background 2.eni').read_bytes(), 0x4000)
@@ -186,16 +177,14 @@ def convert():
                     source = frame + 1 if alternate else 0
                     plane[y * 64 + x] = frames[source * 64 + (y & 7) * 8 + (x & 7)]
         planes.append(plane)
-    art = moduled_art(ROOT / 'art/Bonus & Special Stage/Bonus Clouds.kospm') + moduled_art(ROOT / 'art/Bonus & Special Stage/Bonus Birds & Fish.kospm')
-    animated = bytearray()
-    for frame in range(1, 7):
-        for y in range(8):
-            for x in range(8):
-                word = planes[frame][y * 64 + x + (8 if frame >= 4 else 0)]
-                assert word & 0xE000 == 0x6000
-                animated.extend(baked_tile(art, word))
-    # The transition tiles must cover the plane completely while maps/art load.
-    transition = art[0x51 * 32:0x5A * 32]
+    # Art was baked once during the import. Edit the existing runtime assets
+    # directly; rebuilding the maps must not recreate historical source art.
+    animated = (ROOT / 'art/uncompressed/S1 Special Stage BG Animation.bin').read_bytes()
+    transition = moduled_art(ROOT / 'art/Bonus & Special Stage/Bonus BG Transition.kospm')
+    clouds = moduled_art(ROOT / 'art/Bonus & Special Stage/Bonus Clouds.kospm')
+    assert len(animated) == 6 * 64 * 32
+    assert len(transition) == 9 * 32
+    assert len(clouds) == 0x51 * 32
     assert all(byte >> 4 and byte & 15 for byte in transition)
     template = []
     for fish in (False, True):
@@ -227,8 +216,6 @@ def convert():
     (ROOT / 'mappings/16x16/S1 Special Stage BG.kosp').write_bytes(kosinski_plus(block_data))
     (ROOT / 'mappings/128x128/S1 Special Stage BG.kosp').write_bytes(kosinski_plus(chunk_data))
     (ROOT / 'level/layout/S1 Special Stage BG.bin').write_bytes(layouts)
-    (ROOT / 'art/Bonus & Special Stage/Bonus BG Transition.kospm').write_bytes(struct.pack('>H', len(transition)) + kosinski_plus(transition))
-    (ROOT / 'art/uncompressed/S1 Special Stage BG Animation.bin').write_bytes(animated)
     print(f'{len(blocks)} blocks ({len(block_data):#x} bytes), {len(chunks)} chunks ({len(chunk_data):#x} bytes), {len(layouts)} layout bytes')
 
 

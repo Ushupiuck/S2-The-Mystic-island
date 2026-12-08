@@ -282,52 +282,52 @@ MCD_CompressedAssets:
 	dc.l BlueSpheres_BgMap,BlueSpheres_BgMap+$120	; tilemaps/Blue Spheres/BG.eni
 	endif
 	if defined(BlueSpheres_ChaosArt)
-	dc.l BlueSpheres_ChaosArt,BlueSpheres_ChaosArt+$5AC	; art/Bonus & Special Stage/Blue Spheres/Chaos Emerald.kospm
+	dc.l BlueSpheres_ChaosArt,BlueSpheres_ChaosArt+$562	; art/Bonus & Special Stage/Blue Spheres/Chaos Emerald.kospm
 	endif
 	if defined(BlueSpheres_FloorMap)
 	dc.l BlueSpheres_FloorMap,BlueSpheres_FloorMap+$1864	; tilemaps/Blue Spheres/Layout.eni
 	endif
-	if defined(BlueSpheres_NemArrow)
-	dc.l BlueSpheres_NemArrow,BlueSpheres_NemArrow+$5C	; art/Bonus & Special Stage/Blue Spheres/Get Blue Spheres Arrow.nem
+	if defined(BlueSpheres_KosMArrow)
+	dc.l BlueSpheres_KosMArrow,BlueSpheres_KosMArrow+$5C	; art/Bonus & Special Stage/Blue Spheres/Get Blue Spheres Arrow.kospm
 	endif
-	if defined(BlueSpheres_NemBG)
-	dc.l BlueSpheres_NemBG,BlueSpheres_NemBG+$84	; art/Bonus & Special Stage/Blue Spheres/BG.nem
+	if defined(BlueSpheres_KosMBG)
+	dc.l BlueSpheres_KosMBG,BlueSpheres_KosMBG+$8A	; art/Bonus & Special Stage/Blue Spheres/BG.kospm
 	endif
-	if defined(BlueSpheres_NemDigits)
-	dc.l BlueSpheres_NemDigits,BlueSpheres_NemDigits+$16C	; art/Bonus & Special Stage/Blue Spheres/Digits.nem
+	if defined(BlueSpheres_KosMDigits)
+	dc.l BlueSpheres_KosMDigits,BlueSpheres_KosMDigits+$126	; art/Bonus & Special Stage/Blue Spheres/Digits.kospm
 	endif
-	if defined(BlueSpheres_NemIcons)
-	dc.l BlueSpheres_NemIcons,BlueSpheres_NemIcons+$148	; art/Bonus & Special Stage/Blue Spheres/Icons.nem
+	if defined(BlueSpheres_KosMIcons)
+	dc.l BlueSpheres_KosMIcons,BlueSpheres_KosMIcons+$128	; art/Bonus & Special Stage/Blue Spheres/Icons.kospm
 	endif
-	if defined(BlueSpheres_NemIntro)
-	dc.l BlueSpheres_NemIntro,BlueSpheres_NemIntro+$182	; art/Bonus & Special Stage/Blue Spheres/Get Blue Spheres.nem
+	if defined(BlueSpheres_KosMIntro)
+	dc.l BlueSpheres_KosMIntro,BlueSpheres_KosMIntro+$DA	; art/Bonus & Special Stage/Blue Spheres/Get Blue Spheres.kospm
 	endif
-	if defined(BlueSpheres_NemLayout)
-	dc.l BlueSpheres_NemLayout,BlueSpheres_NemLayout+$267E	; art/Bonus & Special Stage/Blue Spheres/Layout.nem
+	if defined(BlueSpheres_KosMLayout)
+	dc.l BlueSpheres_KosMLayout,BlueSpheres_KosMLayout+$283E	; art/Bonus & Special Stage/Blue Spheres/Layout.kospm
 	endif
-	if defined(BlueSpheres_NemRing)
-	dc.l BlueSpheres_NemRing,BlueSpheres_NemRing+$48C	; art/Bonus & Special Stage/Blue Spheres/Ring.nem
+	if defined(BlueSpheres_KosMRing)
+	dc.l BlueSpheres_KosMRing,BlueSpheres_KosMRing+$4D6	; art/Bonus & Special Stage/Blue Spheres/Ring.kospm
 	endif
-	if defined(BlueSpheres_NemShadow)
-	dc.l BlueSpheres_NemShadow,BlueSpheres_NemShadow+$42	; art/Bonus & Special Stage/Blue Spheres/Shadow.nem
+	if defined(BlueSpheres_KosMShadow)
+	dc.l BlueSpheres_KosMShadow,BlueSpheres_KosMShadow+$5C	; art/Bonus & Special Stage/Blue Spheres/Shadow.kospm
 	endif
-	if defined(BlueSpheres_NemSphere)
-	dc.l BlueSpheres_NemSphere,BlueSpheres_NemSphere+$65C	; art/Bonus & Special Stage/Blue Spheres/Sphere.nem
+	if defined(BlueSpheres_KosMSphere)
+	dc.l BlueSpheres_KosMSphere,BlueSpheres_KosMSphere+$670	; art/Bonus & Special Stage/Blue Spheres/Sphere.kospm
 	endif
 	if defined(BlueSpheres_ResultBGMap)
 	dc.l BlueSpheres_ResultBGMap,BlueSpheres_ResultBGMap+$2E	; tilemaps/Blue Spheres/Results BG.eni
 	endif
 	if defined(BlueSpheres_ResultLargeArt)
-	dc.l BlueSpheres_ResultLargeArt,BlueSpheres_ResultLargeArt+$1B2	; art/Bonus & Special Stage/Blue Spheres/Results/Large Text.nem
+	dc.l BlueSpheres_ResultLargeArt,BlueSpheres_ResultLargeArt+$1BA	; art/Bonus & Special Stage/Blue Spheres/Results/Large Text.kospm
 	endif
 	if defined(BlueSpheres_ResultLogoArt)
-	dc.l BlueSpheres_ResultLogoArt,BlueSpheres_ResultLogoArt+$2E6	; art/Bonus & Special Stage/Blue Spheres/Results/Logo.nem
+	dc.l BlueSpheres_ResultLogoArt,BlueSpheres_ResultLogoArt+$2D8	; art/Bonus & Special Stage/Blue Spheres/Results/Logo.kospm
 	endif
 	if defined(BlueSpheres_ResultNormalArt)
-	dc.l BlueSpheres_ResultNormalArt,BlueSpheres_ResultNormalArt+$472	; art/Bonus & Special Stage/Blue Spheres/Results/Normal Text.kospm
+	dc.l BlueSpheres_ResultNormalArt,BlueSpheres_ResultNormalArt+$432	; art/Bonus & Special Stage/Blue Spheres/Results/Normal Text.kospm
 	endif
 	if defined(BlueSpheres_SuperArt)
-	dc.l BlueSpheres_SuperArt,BlueSpheres_SuperArt+$408	; art/Bonus & Special Stage/Blue Spheres/Super Emerald.kospm
+	dc.l BlueSpheres_SuperArt,BlueSpheres_SuperArt+$3CE	; art/Bonus & Special Stage/Blue Spheres/Super Emerald.kospm
 	endif
 	if defined(Eni_S3LevelSelect)
 	dc.l Eni_S3LevelSelect,Eni_S3LevelSelect+$1AC	; mappings/misc/S3 Level Select.eni
@@ -672,7 +672,7 @@ MCD_CompressedAssets:
 	dc.l Kospm_BBat,Kospm_BBat+$361	; art/moduled kosinski/Enemy BBat.kospm
 	endif
 	if defined(Kospm_BallhogH)
-	dc.l Kospm_BallhogH,Kospm_BallhogH+$33F	; art/moduled kosinski/Enemy Ballhog (Horizontal).kospm
+	dc.l Kospm_BallhogH,Kospm_BallhogH+$33B	; art/moduled kosinski/Enemy Ballhog (Horizontal).kospm
 	endif
 	if defined(Kospm_BallhogV)
 	dc.l Kospm_BallhogV,Kospm_BallhogV+$171	; art/moduled kosinski/Enemy Ballhog (Vertical).kospm
@@ -755,6 +755,12 @@ MCD_CompressedAssets:
 	if defined(Kospm_FzEggman)
 	dc.l Kospm_FzEggman,Kospm_FzEggman+$547	; art/moduled kosinski/Boss - Eggman after FZ Fight.kospm
 	endif
+	if defined(Kospm_IndustrialBlock)
+	dc.l Kospm_IndustrialBlock,Kospm_IndustrialBlock+$4E	; art/moduled kosinski/Moving Block (Industrial).kospm
+	endif
+	if defined(Kospm_IndustrialFloor)
+	dc.l Kospm_IndustrialFloor,Kospm_IndustrialFloor+$56	; art/moduled kosinski/Collapsing Floor (Industrial).kospm
+	endif
 	if defined(Kospm_Jaws)
 	dc.l Kospm_Jaws,Kospm_Jaws+$1DF	; art/moduled kosinski/Enemy Jaws.kospm
 	endif
@@ -833,6 +839,9 @@ MCD_CompressedAssets:
 	if defined(Kospm_Prison)
 	dc.l Kospm_Prison,Kospm_Prison+$590	; art/moduled kosinski/Prison Capsule.kospm
 	endif
+	if defined(Kospm_ResultEm)
+	dc.l Kospm_ResultEm,Kospm_ResultEm+$268	; art/moduled kosinski/Results emeralds.kospm
+	endif
 	if defined(Kospm_ResultsContinueSonic)
 	dc.l Kospm_ResultsContinueSonic,Kospm_ResultsContinueSonic+$132	; art/moduled kosinski/Results continue Sonic.kospm
 	endif
@@ -841,6 +850,9 @@ MCD_CompressedAssets:
 	endif
 	if defined(Kospm_Rhinobot)
 	dc.l Kospm_Rhinobot,Kospm_Rhinobot+$346	; art/moduled kosinski/Enemy Rhinobot.kospm
+	endif
+	if defined(Kospm_SMZAtlas)
+	dc.l Kospm_SMZAtlas,Kospm_SMZAtlas+$B91	; art/moduled kosinski/SMZ Sprite Atlas.kospm
 	endif
 	if defined(Kospm_SS1UpBlock)
 	dc.l Kospm_SS1UpBlock,Kospm_SS1UpBlock+$E0	; art/Bonus & Special Stage/Bonus Stage 1UP.kospm
@@ -857,6 +869,9 @@ MCD_CompressedAssets:
 	if defined(Kospm_SSUpDown)
 	dc.l Kospm_SSUpDown,Kospm_SSUpDown+$1A4	; art/Bonus & Special Stage/Bonus Stage UP-DOWN.kospm
 	endif
+	if defined(Kospm_SpinPlatform)
+	dc.l Kospm_SpinPlatform,Kospm_SpinPlatform+$2C5	; art/moduled kosinski/Spinning Platform.kospm
+	endif
 	if defined(Kospm_Splats)
 	dc.l Kospm_Splats,Kospm_Splats+$197	; art/moduled kosinski/Enemy Splats.kospm
 	endif
@@ -865,6 +880,9 @@ MCD_CompressedAssets:
 	endif
 	if defined(Kospm_StarpostStars)
 	dc.l Kospm_StarpostStars,Kospm_StarpostStars+$56	; art/moduled kosinski/Starpost Stars 1.kospm
+	endif
+	if defined(Kospm_SwingSpikeball)
+	dc.l Kospm_SwingSpikeball,Kospm_SwingSpikeball+$2AC	; art/moduled kosinski/Swinging Spikeball.kospm
 	endif
 	if defined(Kospm_TryAgain)
 	dc.l Kospm_TryAgain,Kospm_TryAgain+$7FE	; art/moduled kosinski/Ending - Try Again.kospm
@@ -1526,17 +1544,11 @@ MCD_CompressedAssets:
 	if defined(Nem_PlatformButton)
 	dc.l Nem_PlatformButton,Nem_PlatformButton+$A2	; art/nemesis/Platform button.nem
 	endif
-	if defined(Nem_ResultEm)
-	dc.l Nem_ResultEm,Nem_ResultEm+$298	; art/nemesis/Results emeralds.nem
-	endif
 	if defined(Nem_Ring)
 	dc.l Nem_Ring,Nem_Ring+$204	; art/nemesis/Ring.nem
 	endif
 	if defined(Nem_S3LevelSelect)
 	dc.l Nem_S3LevelSelect,Nem_S3LevelSelect+$574	; art/nemesis/S3 Level Select.nem
-	endif
-	if defined(Nem_SMZAtlas)
-	dc.l Nem_SMZAtlas,Nem_SMZAtlas+$1BCE	; art/nemesis/SMZ Sprite Atlas.nem
 	endif
 	if defined(Nem_SSEmStars)
 	dc.l Nem_SSEmStars,Nem_SSEmStars+$5B	; art/Bonus & Special Stage/Bonus Stage Emerald Twinkle.nem
