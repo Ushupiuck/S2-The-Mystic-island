@@ -84,15 +84,20 @@ def check_front_end():
 	s = g.s
 	width = len('PRESS START')
 	column = (40-width)//2
+	row = s['TitlePrompt_Row']
 	for _ in range(70):
-		if tile_at(23, column)&0x7ff == s['ArtTile_Title_MenuFont']+ord('P')-0x20:
+		if tile_at(row, column)&0x7ff == s['ArtTile_Title_MenuFont']+ord('P')-0x20:
 			break
 		step()
 	else:
 		raise AssertionError('The title prompt never appeared')
 	expect_font('ArtTile_Title_MenuFont')
-	expect_text(23, column, 'PRESS START', 'ArtTile_Title_MenuFont')
-	assert not tile_at(23, column+width)&0x7ff
+	expect_text(row, column, 'PRESS START', 'ArtTile_Title_MenuFont')
+	assert not tile_at(row, column+width)&0x7ff
+	scroll_base = s['vram_hscroll']
+	for line in range(row*8, row*8+8):
+		scroll = int.from_bytes(vram(scroll_base+line*4, 2), 'big')
+		assert (column*8+scroll)*2+width*8 == 320, (line, scroll)
 	g.video.save(args.output/'title-prompt.png')
 	initial = g.save()
 

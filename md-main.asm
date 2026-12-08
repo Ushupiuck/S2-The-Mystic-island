@@ -5181,8 +5181,8 @@ Deform_TitleScreen:
 		clr.b	(Starpost_BonusActive).l
 		clr.w	(v_bgscrposy_vdp).w
 		clr.w	(v_scrposy_vdp).w
-		; Keep Plane A stationary. SS4's independent scenery bands repeat
-		; at 512 pixels, with quarter/half/full-pixel frame velocities.
+		; SS4's independent scenery bands repeat at 512 pixels, with
+		; quarter/half/full-pixel frame velocities.
 		move.w	(Camera_RAM).w,d2
 		addq.w	#1,d2
 		andi.w	#$7FF,d2
@@ -5209,6 +5209,13 @@ Deform_TitleScreen:
 .lower:
 		move.l	d0,(a1)+
 		dbf	d1,.lower
+		; Center the odd-width prompt on its eight Plane A scanlines.
+		lea	(v_hscrolltablebuffer+TitlePrompt_Row*8*4).w,a1
+		moveq	#8-1,d1
+.prompt:
+		move.w	#TitlePrompt_Shift,(a1)
+		addq.l	#4,a1
+		dbf	d1,.prompt
 		rts
 ; ---------------------------------------------------------------------------
 

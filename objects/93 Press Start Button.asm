@@ -3,6 +3,8 @@
 ; position. Retain animation timing and the shared font; free SAT bandwidth
 ; for the foreground scenery sprites. Only queue a DMA on frame changes.
 ; ---------------------------------------------------------------------------
+TitlePrompt_Row		equ 23
+
 PressStartButton:
 		lea	Ani_PSB(pc),a1
 		jsr	(AnimateSprite).l
@@ -15,7 +17,7 @@ PressStartButton:
 		beq.s	.upload
 		move.l	#TitlePrompt_Text,d1
 .upload:
-		move.w	#vram_fg+planeLocH40((40-TitlePrompt_Width)/2,23),d2
+		move.w	#vram_fg+planeLocH40((40-TitlePrompt_Width)/2,TitlePrompt_Row),d2
 		moveq	#TitlePrompt_Width,d3
 		jmp	(QueueDMATransfer).l
 .return:
@@ -40,5 +42,6 @@ TitlePrompt_Text:
 		dc.w $E000+ArtTile_Title_MenuFont+$34
 TitlePrompt_Blank:
 		dc.w 0,0,0,0,0,0,0,0,0,0,0
-TitlePrompt_Width equ (TitlePrompt_Blank-TitlePrompt_Text)/2
+TitlePrompt_Width	equ (TitlePrompt_Blank-TitlePrompt_Text)/2
+TitlePrompt_Shift	equ ((40-TitlePrompt_Width)&1)*4
 		even

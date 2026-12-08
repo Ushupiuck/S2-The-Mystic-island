@@ -78,7 +78,7 @@ import re
 prompt = read('objects/93 Press Start Button.asm').decode()
 glyphs = re.findall(r'dc\.w \$E000\+ArtTile_Title_MenuFont\+\$([0-9A-F]+)',prompt)
 assert ''.join(chr(int(x,16)+32) for x in glyphs) == 'PRESS START'
-assert '#vram_fg+planeLocH40((40-TitlePrompt_Width)/2,23),d2' in prompt
+assert '#vram_fg+planeLocH40((40-TitlePrompt_Width)/2,TitlePrompt_Row),d2' in prompt
 assert 'DisplaySprite' not in prompt
 assert 'dc.b $1F,0,1,$FF' in prompt
 reserved = set(range(1,16))-prompt_indices
