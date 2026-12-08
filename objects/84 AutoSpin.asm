@@ -111,7 +111,7 @@ AutoSpin_Actor:
 		bne.s	.return			; an incoming jump/roll needs the same retention
 		move.l	a0,-(sp)
 		movea.l	a1,a0
-		bsr.w	Player_EnterRoll
+		jsr	(Player_EnterRoll).l
 		move.w	#SndID_Roll,d0
 		jsr	(PlaySound_Special).l
 		movea.l	(sp)+,a0
