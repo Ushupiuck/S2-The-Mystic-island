@@ -17,22 +17,24 @@ base = 'art/kosinski/level/'
 names = ['8x8 - Title','Title Sonic and Tails','8x8 - Title Background','Press Start Button']
 raw = [read(base+n+'.unc') for n in names]
 counts = [len(a)//32 for a in raw]
-assert counts == [271,667,143,14]
+assert counts == [271,667,141,14]
 assert raw[0][:32] == bytes(32)
 assert blob_id(raw[0]) == '93ad2943f9f44df3f34477862f16faaf78edfd14'
 for n,a in zip(names,raw):
     assert len(a)%32 == 0 and decode(read(base+n+'.kosp')) == a
-assert sum(counts) == 0x447 and sum(counts) <= 0x600
+assert sum(counts) == 0x445 and sum(counts) <= 0x600
 assert blob_id(raw[1]) == '55b54ae9fc95f80b85451fd7ccad59a4434e3c99'
-assert blob_id(raw[2]) == 'a3e6574c0c8be30487ccf56dd63f75afa4a86171'
+assert blob_id(raw[2]) == '2e1c905fd19dcee2e0d857341b2db2ee8d4c924a'
 assert blob_id(raw[3]) == '6121e1cc0d52fceef00516b9e0a5748819738777'
-assert blob_id(read('tilemaps/Title Emblem.eni')) == 'f9be652d4038236fc872abc87323930f62213e9e'
+assert blob_id(read('tilemaps/Title Emblem.eni')) == 'e207b5d7ebdd61b2c31ca27da2eeaa8eb9d85275'
 plane = enigma(read('tilemaps/Title Emblem.eni'),0)
 assert len(plane) == 40*28
 assert all((tile&0x7ff)<counts[0] for tile in plane)
-assert all(not (tile&0x7ff) for tile in plane[22*40:24*40])
+assert all(not (tile&0x7ff) for tile in plane[22*40:28*40])
+assert 'dc.w $6106,$6107,$6108,$6109,$610A,$610B,$610C,$610D,$610E' in read('objects/91 Title Sonic And Tails.asm').decode()
 pal = words(read('palette/Title Background.bin')+read('palette/Title Foreground.bin'))
 assert len(pal) == 64
+assert pal[:16] == (0xC00,0x800,0xA66,0xEA8,0xECA,0xEEE,0xE66,0xE22,0x80,0x60,0x48,0x6C,0xAE,0x4A0,0x6A4,0x68C)
 assert pal[48:] == (0xC00,0,0xC00,0xE44,0xE66,0xE88,0x0EE,0x0AE,0x06A,0x026,0xEEE,0xEAA,0x00C,0x006,0x002,0x0E8)
 assert pal[32:48] == (0xE20,0xC00,0xE22,0xE44,0xE66,0xE88,0xEEE,0xAAA,0x888,0x666,0x24,0x248,0x8AE,0x68C,0,0)
 mapping = read('mappings/sprite/Sonic & Tails on the title screen.bin')
@@ -57,13 +59,9 @@ for i in range(16):
 for part in (1,2):
     path = f'tilemaps/Title Background - {part}.kosp'
     tiles = words(decode(read(path)))
-    assert blob_id(read(path)) == ('56cfb476c906ff3eb5849beb53672d7a5dd44c68','53c2532001db01641ae82b63ce5e796f3c79d896')[part-1]
+    assert blob_id(read(path)) == ('6f229fdb952caedb82e9588fc43a6c77dcf58723','af9491990e120bb16c68397aa3b400fcf54445e3')[part-1]
     assert len(tiles)==32*28
-    assert all(0x3AA <= (tile&0x7ff)<0x439 for tile in tiles)
-    for tile in tiles:
-        assert tile>>13&3 != 3
-        if tile>>13&3 == 1:
-            t = (tile&0x7ff)-0x3AA
-            assert all(14 not in (v>>4,v&15) for v in raw[2][t*32:(t+1)*32])
+    assert all(0x3AA <= (tile&0x7ff)<0x437 for tile in tiles)
+    assert all(tile>>13&3 == 0 for tile in tiles)
 assert all(not (v&~0xeee) for v in words(read('palette/Title Star Cycle.bin')))
 print('Final title sprites, shared palette, star colour and chained VRAM verified.')

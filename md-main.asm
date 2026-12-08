@@ -2153,6 +2153,11 @@ TitleScreen:
 		jsr	(ExecuteObjects).l
 		jsr	(Render_Sprites).l
 		bsr.w	Pal_FadeFromBlack
+		moveq	#30-1,d4	; hold the fully visible credit for half a second (NTSC)
+.creditHold:
+		move.w	#Vint_Fade,(v_vbla_routine).w
+		bsr.w	WaitForVint
+		dbf	d4,.creditHold
 		; Credits reuse the title's art VRAM; retire them before overwriting it.
 		bsr.w	Pal_FadeToBlack
 		disable_ints
@@ -2205,7 +2210,10 @@ TitleScreen:
 		bsr.w	PalLoad1
 		moveq	#palid_TitleForeground,d0
 		bsr.w	PalLoad1
-		clearRAM v_palette_fading_line_4,v_palette_fading_end
+		; Only Tails' line (the flashing stars) starts visible.
+		; Plane B, Sonic and the emblem remain black until their reveals.
+		clearRAM v_palette_fading,v_palette_fading_line_2
+		clearRAM v_palette_fading_line_3,v_palette_fading_end
 		clr.b	(Debug_mode_flag).w
 		move.w	#640,(v_generictimer).w
 		clr.b	(v_jpadpress1).w

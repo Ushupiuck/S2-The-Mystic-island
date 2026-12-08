@@ -69,6 +69,7 @@ TitleIntro_SonicReveal:
 		blo.s	.return
 		addq.b	#2,ob2ndRout(a0)
 		bsr.w	TitleIntro_RestoreEmblem
+		bsr.w	TitleIntro_RevealSonic
 		move.l	#TitleIntro_Mask,(v_titlemask).w
 .return:
 		rts
@@ -98,7 +99,7 @@ TitleIntro_FlashBackground:
 		st	TitleIntro_Complete(a0)
 		clr.w	TitleIntro_Path(a0)
 		move.l	#PressStartButton,(v_pressstart).w
-		; Use our dedicated terrain line rather than Final's background line 3.
+		; Plane B uses this palette exclusively, so the entire scenery flashes.
 		lea	(v_palette).w,a1
 		moveq	#15,d0
 .white:
@@ -315,6 +316,23 @@ TitleIntro_RestoreEmblem:
 		dbf	d0,.copy
 		rts
 
+TitleIntro_RevealSonic:
+		lea	(Pal_TitleForeground).l,a1
+		lea	(v_palette_line_3).w,a2
+		moveq	#7,d0
+.copy:
+		move.l	(a1)+,(a2)+
+		dbf	d0,.copy
+		; Copyright is separate from the emblem reveal: keep its original
+		; colours, but write the nine name-table words when Sonic appears.
+		move.l	#TitleIntro_Copyright,d1
+		move.w	#vram_fg+25*128+29*2,d2
+		moveq	#9,d3
+		jmp	(QueueDMATransfer).l
+
+TitleIntro_Copyright:
+		dc.w $6106,$6107,$6108,$6109,$610A,$610B,$610C,$610D,$610E
+
 ; First Start skips the animation. A fresh press begins the game.
 TitleIntro_Skip:
 		andi.b	#$7F,(v_jpadpress1).w
@@ -334,6 +352,13 @@ TitleIntro_Skip:
 .no_task:
 		clr.w	TitleIntro_FadeTask(a0)
 		bsr.w	TitleIntro_RestoreEmblem
+		bsr.w	TitleIntro_RevealSonic
+		lea	(Pal_TitleBackground).l,a1
+		lea	(v_palette).w,a2
+		moveq	#7,d0
+.restoreBG:
+		move.l	(a1)+,(a2)+
+		dbf	d0,.restoreBG
 		lea	(v_titleflashstar).w,a1
 		jsr	(DeleteObject2).l
 		lea	(v_titlesonichand).w,a1
