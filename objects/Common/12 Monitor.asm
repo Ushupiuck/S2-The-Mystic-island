@@ -54,7 +54,7 @@ Monitor_Init:
 		move.l	#Map_Obj26,obMap(a0)
 		move.b	#Map_Obj26_height,height_pixels(a0)
 		move.w	#make_art_tile(ArtTile_Monitor,0,0),obGfx(a0)
-		bsr.w	Object_PathPriority
+		jsr	(Object_PathPriority).l	; shared routine may be beyond PC-relative range
 		ori.b	#4,obRender(a0)
 		move.w	#v_player,obParent(a0)	; default collector for scripted/debug breaks
 		move.w	#$180,obPriority(a0)

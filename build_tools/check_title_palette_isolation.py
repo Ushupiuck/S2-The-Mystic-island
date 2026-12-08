@@ -17,14 +17,14 @@ base = 'art/kosinski/level/'
 names = ['8x8 - Title','Title Sonic and Tails','8x8 - Title Background','Menu Font']
 raw = [read(base+n+'.unc') for n in names]
 counts = [len(a)//32 for a in raw]
-assert counts == [271,667,268,70]
+assert counts == [271,667,279,70]
 assert raw[0][:32] == bytes(32)
 assert blob_id(raw[0]) == '3eac08edfdd7c2bcaf40351707411bfeaf26cd9a'
 for n,a in zip(names,raw):
     assert len(a)%32 == 0 and decode(read(base+n+'.kosp')) == a
-assert sum(counts) == 0x4FC and sum(counts) <= 0x600
+assert sum(counts) == 0x507 and sum(counts) <= 0x600
 assert blob_id(raw[1]) == '6cc346e1e2447429893a4f29de77d1fa07bd61d8'
-assert blob_id(raw[2]) == '58213472ea7341e66c10e9773407fcb49e78d932'
+assert blob_id(raw[2]) == 'eb22f2da4a827d4b7d91d755217b65aca0c9a058'
 assert blob_id(raw[3]) == '33fda2026f565305bb51d2ec520e7a8220747868'
 assert blob_id(read('tilemaps/Title Emblem.eni')) == 'b1ba62376414986ee20b4d2566ac0f9b9724dbda'
 plane = enigma(read('tilemaps/Title Emblem.eni'),0)
@@ -73,18 +73,14 @@ assert len(bg) == 40*28 and all((v&0x7ff) <= 10 for v in bg)
 assert all(v>>13&3 == 3 for v in bg)
 bg_art = read('art/uncompressed/S3 Level Select Background.unc')
 assert {n for v in bg_art for n in (v>>4,v&15)} == {0,2,4}
-# Frame 0 remains blank; frame 1 uses the shared ASCII bank at the original positions.
-psb = read('mappings/sprite/press start button.bin')
-assert words(psb[:6]) == (4,6,0)
-pieces = struct.unpack_from('>H',psb,6)[0]
-assert pieces <= 20 and len(psb) == 8+6*pieces
-letters = {}
-for i in range(pieces):
-    y,size,tile,x = struct.unpack_from('>BBHH',psb,8+6*i)
-    assert y == 0 and size&3 == 0
-    for j in range((size>>2)+1):
-        letters[x+8*j] = chr(tile+j+0x20)
-assert ''.join(letters.get(x,' ') for x in range(0,144,8)) == 'PRESS START BUTTON'
+# The blinking prompt is now a high-priority Plane A tile row, not 15 sprites.
+import re
+prompt = read('objects/93 Press Start Button.asm').decode()
+glyphs = re.findall(r'dc\.w \$E000\+ArtTile_Title_MenuFont\+\$([0-9A-F]+)',prompt)
+assert ''.join(chr(int(x,16)+32) for x in glyphs) == 'PRESS START BUTTON'
+assert '#vram_fg+23*128+11*2,d2' in prompt
+assert 'DisplaySprite' not in prompt
+assert 'dc.b $1F,0,1,$FF' in prompt
 reserved = set(range(1,16))-prompt_indices
 water_slots = {2,12,13,14,15}
 assert water_slots <= reserved
@@ -168,13 +164,45 @@ for part in (1,2):
         if tile == 0:
             continue
         t, line = tile & 0x7ff, tile >> 13 & 3
-        assert 0x3AA <= t < 0x4B6
+        assert 0x3AA <= t < 0x493
         seen.add(t)
-        assert line == (3 if i//32 >= 25 else 0)
+        assert line == (3 if i//32 >= 20 else 0)
         art = raw[2][(t-0x3AA)*32:(t-0x3AA+1)*32]
         if line == 3:
             assert {n for v in art for n in (v>>4,v&15)} <= water_slots | {0}
-assert seen == set(range(0x3AA,0x4B6))
+assert seen == set(range(0x3AA,0x493))
 assert 'ArtTile_Title_Background+TitleBackground_TileCount' in read('_definitions/s2.constants.asm').decode()
-assert 'moveq\t#72-1,d1' in main and 'moveq\t#88-1,d1' in main and 'moveq\t#64-1,d1' in main
+assert 'moveq\t#72-1,d1' in main and 'move.w\t#128-1,d1' in main and 'moveq\t#24-1,d1' in main
+# Every cell in the upper waterfall is filled by opaque water art.
+for part in (1,2):
+    ts = words(decode(read(f'tilemaps/Title Background - {part}.kosp')))
+    for t in ts[20*32:25*32]:
+        assert t >> 13 & 3 == 3
+        data = raw[2][((t&0x7ff)-0x3aa)*32:((t&0x7ff)-0x3aa+1)*32]
+        assert all(v>>4 and v&15 for v in data)
+# Sprite-only bank: verify bounds, no accidental use of palette slots or
+# off-screen wrapping, and H40 scanline budget across all 512 scroll phases.
+islands = read('mappings/sprite/Title Islands.asm').decode()
+entries = [(int(x),int(y)-128,int(size,16)>>8,int(t),int(w))
+           for x,y,size,t,w in re.findall(
+               r'dc\.w (\d+),(\d+),\$([0-9A-F]+),ArtTile_Title_Islands\+(\d+),(\d+)',islands)]
+assert len(entries) == 17
+used = set()
+for x,y,size,t,w in entries:
+    h = (size&3)+1
+    assert w == ((size>>2)+1)*8 and 0 <= x < 512 and 160 <= y < 200
+    assert y+h*8 <= 200 and t+w//8*h <= 46
+    used.update(range(t,t+w//8*h))
+assert used == set(range(46))
+max_count=max_width=0
+for scroll in range(512):
+    for y in range(160,200):
+        active = [w for x,sy,size,t,w in entries
+                  if sy <= y < sy+8*((size&3)+1)
+                  and ((x-scroll)%512 < 320 or (x-scroll)%512+w > 512)]
+        max_count=max(max_count,len(active))
+        max_width=max(max_width,sum(active))
+assert max_count == 12 and max_width == 192
+assert 'TitleIslands_Append' in main
+print('Island-only worst scanline:',max_count,'sprites,',max_width,'pixels')
 print('Shared emblem, SS4 background, font, palettes and chained VRAM verified.')

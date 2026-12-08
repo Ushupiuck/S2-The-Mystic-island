@@ -2194,6 +2194,12 @@ TitleScreen:
 		lea	(Eni_TitleMap).l,a0
 		move.w	#make_art_tile(ArtTile_Title_Foreground,0,0),d0
 		bsr.w	EniDec
+		; Ribbon tips on row 20 must cover the low-priority island sprites.
+		lea	(Chunk_Table+20*40*2).l,a1
+		moveq	#40-1,d0
+.titleRibbonPriority:
+		ori.w	#$8000,(a1)+
+		dbf	d0,.titleRibbonPriority
 		copyTilemap	Chunk_Table,vram_fg,40,28
 		lea	(Chunk_Table).l,a1
 		lea	(Kosp_TitleBg1).l,a0
@@ -2229,9 +2235,10 @@ TitleScreen_Loop:
 		move.w	#Vint_Title,(v_vbla_routine).w
 		bsr.w	WaitForVint
 		jsr	(ExecuteObjects).l
-		jsr	(Render_Sprites).l
-		jsr	(TitleIntro_ApplyMask).l
 		bsr.w	Deform_TitleScreen
+		jsr	(Render_Sprites).l
+		jsr	(TitleIslands_Append).l
+		jsr	(TitleIntro_ApplyMask).l
 		bsr.w	RunPLC_RAM
 		lea	(LvlSelCode).l,a0
 		move.w	(v_title_dcount).w,d0
@@ -5284,13 +5291,13 @@ Deform_TitleScreen:
 		move.w	d2,d0
 		lsr.w	#1,d0
 		neg.w	d0
-		moveq	#88-1,d1
+		move.w	#128-1,d1
 .mountain:
 		move.l	d0,(a1)+
 		dbf	d1,.mountain
 		move.w	d2,d0
 		neg.w	d0
-		moveq	#64-1,d1
+		moveq	#24-1,d1
 .lower:
 		move.l	d0,(a1)+
 		dbf	d1,.lower
@@ -7190,6 +7197,7 @@ DynResize_SLZ4:
 		include	"objects/Title Emblem.asm"
 		include	"objects/92 Title screen palette handler.asm"
 		include	"objects/93 Press Start Button.asm"
+		include	"_inc/Title Islands.asm"
 		include	"objects/94 Title Cards.asm"
 		include	"objects/95 Got Through Card.asm"
 		include	"objects/Bonus & Special Stages/96 Special Stage Results.asm"

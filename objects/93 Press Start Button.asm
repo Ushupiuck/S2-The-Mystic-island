@@ -1,27 +1,50 @@
 ; ---------------------------------------------------------------------------
-; Object 93 - "PRESS START BUTTON" from title screen
+; Title prompt: use the otherwise empty Plane A row at the former sprite
+; position. Retain animation timing and the shared font; free SAT bandwidth
+; for the foreground scenery sprites. Only queue a DMA on frame changes.
 ; ---------------------------------------------------------------------------
-
 PressStartButton:
-		moveq	#0,d0
-		move.b	obRoutine(a0),d0
-		move.w	PSB_Index(pc,d0.w),d1
-		jsr	PSB_Index(pc,d1.w)
-		bra.w	DisplaySprite
-; ===========================================================================
-PSB_Index:	dc.w PSB_Main-PSB_Index
-; ===========================================================================
-
-PSB_Main:	; Routine 0
-	;	addq.b	#2,obRoutine(a0)
-		move.w	#$D8,obX(a0)
-		move.w	#$138,obScreenY(a0)	; 184 px, below raised emblem
-		move.l	#Map_PSB,obMap(a0)
-		move.b	#Map_PSB_height,height_pixels(a0)
-		move.w	#make_art_tile(ArtTile_Title_MenuFont,3,0),obGfx(a0)
 		lea	Ani_PSB(pc),a1
-		bra.w	AnimateSprite	; "PRESS START" is animated
-; ===========================================================================
-Ani_PSB:	dc.w .flash-Ani_PSB
-.flash:		dc.b $1F,  0,  1,$FF
+		jsr	(AnimateSprite).l
+		move.b	obFrame(a0),d0
+		cmp.b	ob2ndRout(a0),d0
+		beq.s	.return
+		move.b	d0,ob2ndRout(a0)
+		move.l	#TitlePrompt_Blank,d1
+		tst.b	d0
+		beq.s	.upload
+		move.l	#TitlePrompt_Text,d1
+.upload:
+		move.w	#vram_fg+23*128+11*2,d2
+		moveq	#18,d3
+		jmp	(QueueDMATransfer).l
+.return:
+		rts
+
+Ani_PSB:
+		dc.w .flash-Ani_PSB
+.flash:
+		dc.b $1F,0,1,$FF
+		even
+TitlePrompt_Text:
+		dc.w $E000+ArtTile_Title_MenuFont+$30
+		dc.w $E000+ArtTile_Title_MenuFont+$32
+		dc.w $E000+ArtTile_Title_MenuFont+$25
+		dc.w $E000+ArtTile_Title_MenuFont+$33
+		dc.w $E000+ArtTile_Title_MenuFont+$33
+		dc.w $E000+ArtTile_Title_MenuFont+$0
+		dc.w $E000+ArtTile_Title_MenuFont+$33
+		dc.w $E000+ArtTile_Title_MenuFont+$34
+		dc.w $E000+ArtTile_Title_MenuFont+$21
+		dc.w $E000+ArtTile_Title_MenuFont+$32
+		dc.w $E000+ArtTile_Title_MenuFont+$34
+		dc.w $E000+ArtTile_Title_MenuFont+$0
+		dc.w $E000+ArtTile_Title_MenuFont+$22
+		dc.w $E000+ArtTile_Title_MenuFont+$35
+		dc.w $E000+ArtTile_Title_MenuFont+$34
+		dc.w $E000+ArtTile_Title_MenuFont+$34
+		dc.w $E000+ArtTile_Title_MenuFont+$2F
+		dc.w $E000+ArtTile_Title_MenuFont+$2E
+TitlePrompt_Blank:
+		dcb.w 18,0
 		even
