@@ -23,7 +23,7 @@ assert blob_id(raw[0]) == '10470215419e35e7c7a97c460be8be09d585eff5'
 for n,a in zip(names,raw):
     assert len(a)%32 == 0 and decode(read(base+n+'.kosp')) == a
 assert sum(counts) == 0x445 and sum(counts) <= 0x600
-assert blob_id(raw[1]) == '275939fd1cc42d06f7da9dd15823f0aa3a98ec9a'
+assert blob_id(raw[1]) == '6cc346e1e2447429893a4f29de77d1fa07bd61d8'
 assert blob_id(raw[2]) == '2e1c905fd19dcee2e0d857341b2db2ee8d4c924a'
 assert blob_id(raw[3]) == '6121e1cc0d52fceef00516b9e0a5748819738777'
 assert blob_id(read('tilemaps/Title Emblem.eni')) == 'b1ba62376414986ee20b4d2566ac0f9b9724dbda'
@@ -44,7 +44,7 @@ assert 'Kosp_TitleEmblemExtra' not in main
 pal = words(read('palette/Title Background.bin')+read('palette/Title Foreground.bin'))
 assert len(pal) == 64
 assert pal[:16] == (0xC00,0x800,0xA66,0xEA8,0xECA,0xEEE,0xE66,0xE22,0x80,0x60,0x48,0x6C,0xAE,0x4A0,0x6A4,0x68C)
-assert pal[16:32] == (0xe20,0,0x222,0xa66,0xea8,0xeca,0xeee,0xae,0x8e,0x6c,0x8ce,0xeec,0x4a,6,0xc,2)
+assert pal[16:32] == (0xe20,0,0xc00,0xa66,0xea8,0xeca,0xeee,0xae,0x8e,0x6c,0x8ce,0xeec,0x4a,6,0xc,2)
 assert pal[32:48] == (0xe20,0xc00,0xe22,0xe44,0xe66,0xe88,0xeee,0xaaa,0x888,0x666,0x24,0x248,0x8ae,0x68c,0,0xeaa)
 assert pal[48:] == (0xc00,0,0,0,0,0,0xee,0xae,0x6a,0,0xeee,0,0,0,0,0)
 prompt_indices = {n for v in raw[3] for n in (v>>4,v&15)}
@@ -87,7 +87,7 @@ for y in range(224):
                 if q!=0xffff: c=q
         for b in (c>>8,c&255):
             h=((h^b)*16777619)&0xffffffff
-assert h == 0xf29ae6ff
+assert h == 0xc6e9ee5f
 mapping = read('mappings/sprite/Sonic & Tails on the title screen.bin')
 assert blob_id(mapping) == 'bd34e00ad0df9893847ea68b4cc9956c2b99bffb'
 assert struct.unpack_from('>H',mapping)[0] == 16*2
@@ -105,7 +105,7 @@ for i in range(16):
             assert line==3 and indices <= {0,3,4,5,6,11}
         else:
             assert line in (1,2)
-            if line==1: assert not (indices & {14,15})
+            if line==1: assert not (indices & {2,14,15})
             if line==2: assert 15 not in indices
 for part in (1,2):
     path = f'tilemaps/Title Background - {part}.kosp'
