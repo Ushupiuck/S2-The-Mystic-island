@@ -3,13 +3,10 @@
 from pathlib import Path
 import hashlib
 import struct
-import subprocess
 from convert_s1_ss_background import enigma, kosinski_plus_decode
 
 ROOT = Path(__file__).resolve().parents[1]
-REF = '367ee20fd5a67383c9b57a0c00f0e56ba5c7758a'
 def read(path): return (ROOT / path).read_bytes()
-def old(path): return subprocess.check_output(['git','show',REF+':'+path],cwd=ROOT)
 def words(data): return struct.unpack('>'+'H'*(len(data)//2),data)
 def blob_id(data): return hashlib.sha1(f'blob {len(data)}\0'.encode()+data).hexdigest()
 def decode(data):
@@ -22,20 +19,21 @@ raw = [read(base+n+'.unc') for n in names]
 counts = [len(a)//32 for a in raw]
 assert counts == [271,667,143,14]
 assert raw[0][:32] == bytes(32)
-assert raw[0] == old(base+names[0]+'.unc')[:271*32]
-assert raw[1][16*32:20*32] == old(base+names[0]+'.unc')[271*32:]
+assert blob_id(raw[0]) == '93ad2943f9f44df3f34477862f16faaf78edfd14'
 for n,a in zip(names,raw):
     assert len(a)%32 == 0 and decode(read(base+n+'.kosp')) == a
 assert sum(counts) == 0x447 and sum(counts) <= 0x600
 assert blob_id(raw[1]) == '55b54ae9fc95f80b85451fd7ccad59a4434e3c99'
-assert raw[3] == old(base+names[3]+'.unc')
+assert blob_id(raw[2]) == 'a3e6574c0c8be30487ccf56dd63f75afa4a86171'
+assert blob_id(raw[3]) == '6121e1cc0d52fceef00516b9e0a5748819738777'
+assert blob_id(read('tilemaps/Title Emblem.eni')) == 'f9be652d4038236fc872abc87323930f62213e9e'
 plane = enigma(read('tilemaps/Title Emblem.eni'),0)
 assert len(plane) == 40*28
 assert all((tile&0x7ff)<counts[0] for tile in plane)
 assert all(not (tile&0x7ff) for tile in plane[22*40:24*40])
 pal = words(read('palette/Title Background.bin')+read('palette/Title Foreground.bin'))
-oldpal = words(old('palette/Title Background.bin')+old('palette/Title Foreground.bin'))
-assert len(pal) == 64 and pal[48:] == oldpal[48:]
+assert len(pal) == 64
+assert pal[48:] == (0xC00,0,0xC00,0xE44,0xE66,0xE88,0x0EE,0x0AE,0x06A,0x026,0xEEE,0xEAA,0x00C,0x006,0x002,0x0E8)
 assert pal[32:48] == (0xE20,0xC00,0xE22,0xE44,0xE66,0xE88,0xEEE,0xAAA,0x888,0x666,0x24,0x248,0x8AE,0x68C,0,0)
 mapping = read('mappings/sprite/Sonic & Tails on the title screen.bin')
 assert blob_id(mapping) == '9043da60d1c1eebef36dd75b28c080ef4b1b2929'
@@ -53,11 +51,11 @@ for i in range(21):
 for part in (1,2):
     path = f'tilemaps/Title Background - {part}.kosp'
     tiles = words(decode(read(path)))
-    original = words(decode(old(path)))
-    assert len(tiles)==len(original)==32*28
+    assert blob_id(read(path)) == ('56cfb476c906ff3eb5849beb53672d7a5dd44c68','53c2532001db01641ae82b63ce5e796f3c79d896')[part-1]
+    assert len(tiles)==32*28
     assert all(0x3AA <= (tile&0x7ff)<0x439 for tile in tiles)
-    for x,tile in zip(original,tiles):
-        assert x&0x9800 == tile&0x9800
+    for tile in tiles:
+        assert tile>>13&3 != 3
         if tile>>13&3 == 1:
             t = (tile&0x7ff)-0x3AA
             assert all(14 not in (v>>4,v&15) for v in raw[2][t*32:(t+1)*32])

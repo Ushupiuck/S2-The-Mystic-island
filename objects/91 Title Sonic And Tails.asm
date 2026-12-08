@@ -431,14 +431,14 @@ TitleIntro_StarPath:
 		dc.w $C0,$D3,$180,$D0,$10D,$12B,$C0,$9B,$165,$F7
 
 Ani_TitleIntro:
-		dc.w .sonic-Ani_TitleIntro,.tails-Ani_TitleIntro,.flash-Ani_TitleIntro,.fall-Ani_TitleIntro
-.sonic:	dc.b 1,5,6,7,$FA
+		dc.w Ani_TitleIntro_Sonic-Ani_TitleIntro,Ani_TitleIntro_Tails-Ani_TitleIntro,Ani_TitleIntro_Flash-Ani_TitleIntro,Ani_TitleIntro_Fall-Ani_TitleIntro
+Ani_TitleIntro_Sonic:	dc.b 1,5,6,7,$FA
 		even
-.tails:	dc.b 1,0,1,2,3,4,$FA
+Ani_TitleIntro_Tails:	dc.b 1,0,1,2,3,4,$FA
 		even
-.flash:	dc.b 1,$C,$D,$E,$D,$C,$FA
+Ani_TitleIntro_Flash:	dc.b 1,$C,$D,$E,$D,$C,$FA
 		even
-.fall:	dc.b 3,$14,$F,$FF
+Ani_TitleIntro_Fall:	dc.b 3,$14,$F,$FF
 		even
 TitleIntro_StarColors:
 		binclude "palette/Title Star Cycle.bin"
