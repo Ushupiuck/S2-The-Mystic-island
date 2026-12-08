@@ -63,13 +63,13 @@ Monitor_Init:
 		beq.s	.mount
 		jsr	(Object_RespawnRead).l
 		btst	#0,d0
-		bne.s	Monitor_RestoreBroken
+		bne.w	Monitor_RestoreBroken
 .mount:
 		tst.w	Mount_parent(a0)
 		beq.s	.live
 		movea.w	Mount_parent(a0),a2
 		btst	#1,PlatformMount_flags(a2)
-		bne.s	Monitor_RestoreBroken
+		bne.w	Monitor_RestoreBroken
 .live:
 		move.b	#$46,obColType(a0)
 		moveq	#$F,d0

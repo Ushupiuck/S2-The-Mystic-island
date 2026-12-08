@@ -46,5 +46,6 @@ TitlePrompt_Text:
 		dc.w $E000+ArtTile_Title_MenuFont+$2F
 		dc.w $E000+ArtTile_Title_MenuFont+$2E
 TitlePrompt_Blank:
-		dcb.w 18,0
+		dc.w 0,0,0,0,0,0,0,0,0
+		dc.w 0,0,0,0,0,0,0,0,0
 		even
