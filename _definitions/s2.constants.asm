@@ -2066,12 +2066,15 @@ ArtTile_Results_Card:	equ ArtTile_Bonuses+9 ; scene glyphs follow the bonus digi
 ArtTile_Sega_Tiles:		equ $000
 
 ; Title Screen
-ArtTile_Title_Foreground:	equ $000 ; foreground art, CRAM lines 3-4
-ArtTile_Title_Background:	equ $400 ; independent background, CRAM lines 1-2
-ArtTile_Title_Press_Start:	equ $580 ; standalone 14-tile prompt; title screen only
+ArtTile_Title_Foreground:	equ $000 ; emblem, rim, copyright and blank tile
+ArtTile_Title_Sonic_And_Tails:	equ ArtTile_Title_Foreground+$10F
+ArtTile_Title_Background:	equ ArtTile_Title_Sonic_And_Tails+$29B
+ArtTile_Title_Press_Start:	equ ArtTile_Title_Background+$8F
+ArtTile_Title_End:	equ ArtTile_Title_Press_Start+14
+	if ArtTile_Title_End>vram_fg/tile_size
+		fatal "Title art overlaps the foreground plane"
+	endif
 ArtTile_SonicTeamPresents:	equ $19A
-ArtTile_Title_Sonic_And_Tails:	equ $200
-ArtTile_Title_Sonic:		equ $300
 ArtTile_Level_Select_Font:	equ $680
 
 ; Continue Screen

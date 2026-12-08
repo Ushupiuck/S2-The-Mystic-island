@@ -2,7 +2,7 @@
 ; Sonic 2 Final title emblem upper rim, separate from the foreground tilemap.
 ; Both the plane and sprite art share ArtTile_Title_Foreground, tile zero blank.
 ; Includes Final's two low-priority masking pieces for the character intro.
-; Their four source tiles are packed here, independent of character art.
+; Reuse the four matching character tiles rather than duplicate their art.
 ; ---------------------------------------------------------------------------
 TitleEmblem:
 		tst.b	obRoutine(a0)
@@ -28,14 +28,14 @@ Map_TitleEmblem:
 		dc.w $0008,$E0FA,$FFD0
 		dc.w $0008,$E0FD,$0018
 		dc.w $000C,$E100,$0030
-		dc.w $000C,$010F,$FFE8	; low-priority mask, palette 1
-		dc.w $0004,$010F,$0008
+		dc.w $000C,$4000+ArtTile_Title_Sonic_And_Tails+$10,$FFE8	; low-priority mask, Sonic palette (line 3)
+		dc.w $0004,$4000+ArtTile_Title_Sonic_And_Tails+$10,$0008
 .export:	dc.w 7
 		dc.w $000C,$E0F6,$FFB0
 		dc.w $0008,$E0FA,$FFD0
 		dc.w $0008,$E0FD,$0018
 		dc.w $000C,$E100,$0030
-		dc.w $000C,$010F,$FFE8	; low-priority mask, palette 1
-		dc.w $0004,$010F,$0008
+		dc.w $000C,$4000+ArtTile_Title_Sonic_And_Tails+$10,$FFE8	; low-priority mask, Sonic palette (line 3)
+		dc.w $0004,$4000+ArtTile_Title_Sonic_And_Tails+$10,$0008
 		dc.w $0804,$E104,$0058
 		even
