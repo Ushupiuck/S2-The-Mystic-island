@@ -568,10 +568,7 @@ def main():
             raise AssertionError('Title did not start')
         g.write('f_vramclear', a.vram_clear)
         g.write('f_levselcheat', 1)
-        g.buttons = {3}
-        g.run(2)
-        g.buttons = set()
-        g.run(90)
+        g.enter_level_select()
         g.write('Player_mode', a.player, 2)
         g.write('v_levselitem', g.s['LevelSelect_BlueItem'], 2)
         g.write('v_bsph_select', a.stage)

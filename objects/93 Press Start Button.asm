@@ -15,8 +15,8 @@ PressStartButton:
 		beq.s	.upload
 		move.l	#TitlePrompt_Text,d1
 .upload:
-		move.w	#vram_fg+23*128+11*2,d2
-		moveq	#18,d3
+		move.w	#vram_fg+planeLocH40((40-TitlePrompt_Width)/2,23),d2
+		moveq	#TitlePrompt_Width,d3
 		jmp	(QueueDMATransfer).l
 .return:
 		rts
@@ -38,14 +38,7 @@ TitlePrompt_Text:
 		dc.w $E000+ArtTile_Title_MenuFont+$21
 		dc.w $E000+ArtTile_Title_MenuFont+$32
 		dc.w $E000+ArtTile_Title_MenuFont+$34
-		dc.w $E000+ArtTile_Title_MenuFont+$0
-		dc.w $E000+ArtTile_Title_MenuFont+$22
-		dc.w $E000+ArtTile_Title_MenuFont+$35
-		dc.w $E000+ArtTile_Title_MenuFont+$34
-		dc.w $E000+ArtTile_Title_MenuFont+$34
-		dc.w $E000+ArtTile_Title_MenuFont+$2F
-		dc.w $E000+ArtTile_Title_MenuFont+$2E
 TitlePrompt_Blank:
-		dc.w 0,0,0,0,0,0,0,0,0
-		dc.w 0,0,0,0,0,0,0,0,0
+		dc.w 0,0,0,0,0,0,0,0,0,0,0
+TitlePrompt_Width equ (TitlePrompt_Blank-TitlePrompt_Text)/2
 		even

@@ -89,7 +89,8 @@ def live(args):
 		step()
 		if g.title_ready():break
 	else:raise AssertionError('Title did not settle')
-	g.write('f_levselcheat',1);press(3);step(110)
+	g.write('f_levselcheat',1)
+	g.enter_level_select()
 	g.write('Player_mode',args.player,2);g.write('v_levselitem',g.s['LevelSelect_BonusItem'],2)
 	# Enter the actual seventh layout with the original six emeralds held.
 	g.write('v_emeralds',6);g.write('v_lastbonus',6)

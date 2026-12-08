@@ -62,10 +62,10 @@ level_pal = words(read('palette/Level Select.bin'))
 assert tuple(level_pal[i] for i in (1,6,7,8,9)) == (0,0xeee,0xaaa,0x888,0x444)
 assert all(level_pal[48+i] == pal[48+i] for i in (1,6,7,8,9))
 level_select = read('_inc/LevelSelect.asm').decode()
-assert 'LevelSelect_FontHighlight = $6000' in level_select
-assert level_select.count('move.w\t#LevelSelect_FontHighlight,d3') == 3
+assert 'MenuScreen_Highlight = $6000' in level_select
 assert 'bsr.w\tMenuFont_Load' in main
-assert 'bsr.w\tMenuFont_Load' in level_select.split('LevelSelect_Loop:')[0]
+menu_setup = level_select.split('MenuScreen_Prepare:')[1].split('MenuScreen_Show:')[0]
+assert 'bsr.w\tMenuFont_Load' in menu_setup
 assert '(Kosp_MenuFont).l' in level_select
 assert raw[3][:32] == bytes(32)
 bg = enigma(read('mappings/misc/S3 Level Select.eni'), 0x6000)
@@ -77,8 +77,8 @@ assert {n for v in bg_art for n in (v>>4,v&15)} == {0,2,4}
 import re
 prompt = read('objects/93 Press Start Button.asm').decode()
 glyphs = re.findall(r'dc\.w \$E000\+ArtTile_Title_MenuFont\+\$([0-9A-F]+)',prompt)
-assert ''.join(chr(int(x,16)+32) for x in glyphs) == 'PRESS START BUTTON'
-assert '#vram_fg+23*128+11*2,d2' in prompt
+assert ''.join(chr(int(x,16)+32) for x in glyphs) == 'PRESS START'
+assert '#vram_fg+planeLocH40((40-TitlePrompt_Width)/2,23),d2' in prompt
 assert 'DisplaySprite' not in prompt
 assert 'dc.b $1F,0,1,$FF' in prompt
 reserved = set(range(1,16))-prompt_indices

@@ -134,7 +134,7 @@ if a.art_cache_gameplay:
 	art_end = g.s['Player_Art_Buffer_End'] & 65535
 	g.ram[art_start:art_end] = bytes([0xA5]) * (art_end-art_start)
 	g.write('f_levselcheat', 1)
-	g.buttons = {3}; g.run(2); g.buttons = set(); g.run(100)
+	g.enter_level_select()
 	g.write('v_levselitem', g.s['LevelSelect_BonusItem'], 2)
 	g.run(3); g.buttons = {3}; g.run(2); g.buttons = set()
 	for _ in range(800):

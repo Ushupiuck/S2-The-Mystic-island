@@ -218,7 +218,8 @@ def playback(a,before,after):
 			g.run()
 			if g.title_ready():break
 		else:raise AssertionError('Title did not start')
-		g.write('f_levselcheat',1);g.buttons={3};g.run(2);g.buttons=set();g.run(100)
+		g.write('f_levselcheat',1)
+		g.enter_level_select()
 		g.write('v_levselitem',g.s['LevelSelect_SoundItem'],2);g.run(5);menu=g.save()
 		zram=(C.c_uint8*8192).in_dll(g.core,'zram')
 		tracks=[g.s[name] for name in track_names];offsets=[g.s['zTrack.'+name] for name in fields]

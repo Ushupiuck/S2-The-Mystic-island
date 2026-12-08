@@ -21,7 +21,7 @@ def boot_level(g,item=10,player=0,zone=None,act=0,timezone=0,vram_clear=None):
 	if vram_clear is not None:
 		g.write('f_vramclear',vram_clear)
 	g.write('f_levselcheat',1)
-	g.buttons={3};g.run(2);g.buttons=set();g.run(90 if 'LevelSelect_Names' in g.s else 5)
+	g.enter_level_select()
 	g.write('Player_mode',player,2)
 	if 'LevelSelect_Names' in g.s:
 		# Keep the legacy fixture API while exercising the new two-page menu.

@@ -7,7 +7,7 @@ LevelSelect_VRAMItem = 35
 LevelSelect_BlueItem = 36
 ; Normal text uses the grayscale ramp on line 1; selection uses the
 ; same white/gold ramp as the title prompt on line 4.
-LevelSelect_FontHighlight = $6000
+MenuScreen_Highlight = $6000
 
 ; Shared compressed font: caller selects its scene-local VRAM destination.
 ; Flush before Chunk_Table is reused for tilemaps (also on Mega CD).
@@ -17,7 +17,7 @@ MenuFont_Load:
 		jsr	(KosPlusArt_To_VDP).l
 		jmp	(MCD_FlushDecodeDMA).l
 
-LevelSelect_Init:
+MenuScreen_Prepare:
 		bsr.w	Pal_FadeToBlack
 		bsr.w	ClearPLC
 		disable_ints
@@ -53,26 +53,32 @@ LevelSelect_Init:
 		move.w	#$6000,d0
 		bsr.w	EniDec
 		copyTilemap	Chunk_Table,vram_bg,40,28
-		clr.w	(v_levseldelay).w
-		clr.b	(v_debugcheat_count).w
 		clr.w	(v_title_dcount).w
 		clr.w	(v_title_ccount).w
-		bsr.w	LevelSelect_AnimateBackground
-		bsr.w	LevelSelect_TextLoad
+		bsr.w	MenuScreen_AnimateBackground
 		moveq	#palid_LevelSel,d0
-		bsr.w	PalLoad1
+		jmp	(PalLoad1).l
+
+MenuScreen_Show:
 		move.w	#Vint_Title,(v_vbla_routine).w
 		bsr.w	WaitForVint
 		move.w	(v_vdp_buffer1).w,d0
 		ori.b	#$40,d0
 		move.w	d0,(vdp_control_port).l
-		bsr.w	Pal_FadeFromBlack
+		bra.w	Pal_FadeFromBlack
+
+LevelSelect_Init:
+		bsr.w	MenuScreen_Prepare
+		clr.w	(v_levseldelay).w
+		clr.b	(v_debugcheat_count).w
+		bsr.w	LevelSelect_TextLoad
+		bsr.w	MenuScreen_Show
 LevelSelect_Loop:
 		move.w	#Vint_Title,(v_vbla_routine).w
 		bsr.w	WaitForVint
 		disable_ints
 		bsr.w	LevelSelect_Controls
-		bsr.w	LevelSelect_AnimateBackground
+		bsr.w	MenuScreen_AnimateBackground
 		enable_ints
 		move.b	(v_jpadpress1).w,d1
 		move.w	(v_levselitem).w,d0
@@ -242,7 +248,14 @@ LevelSelect_Controls:
 		bra.w	LevelSelect_TextLoad
 .sound:
 		andi.b	#btnL+btnR+btnA,d1
-		beq.w	.return
+		beq.s	.return
+		bsr.s	MenuScreen_AdjustSound
+		bra.w	LevelSelect_TextLoad
+.return:
+		rts
+
+; d1.b carries Left/Right and the optional A shortcut for a $10 step.
+MenuScreen_AdjustSound:
 		move.w	(v_levselsound).w,d0
 		btst	#bitA,d1
 		beq.w	.left
@@ -267,8 +280,6 @@ LevelSelect_Controls:
 		subi.w	#SoundTest_IDCount,d0
 .soundWrite:
 		move.w	d0,(v_levselsound).w
-		bra.w	LevelSelect_TextLoad
-.return:
 		rts
 LevelSelect_TextLoad:
 		lea	(Chunk_Table).l,a1
@@ -280,7 +291,7 @@ LevelSelect_TextLoad:
 		lea	LevelSelect_Heading(pc),a1
 		lea	(a4),a2
 		moveq	#0,d3
-		bsr.w	LevelSelect_WriteString
+		bsr.w	MenuScreen_WriteString
 		moveq	#0,d6
 		move.b	(v_levselitem).w,d6
 		lsl.w	#5,d6
@@ -306,10 +317,10 @@ LevelSelect_TextLoad:
 		lsr.w	#2,d0
 		cmp.w	d7,d0
 		bne.w	.normal
-		move.w	#LevelSelect_FontHighlight,d3
+		move.w	#MenuScreen_Highlight,d3
 .normal:
 		movea.l	(a5)+,a1
-		bsr.w	LevelSelect_WriteString
+		bsr.w	MenuScreen_WriteString
 		moveq	#0,d0
 		move.b	(a3),d0
 		mulu.w	#80,d0
@@ -326,7 +337,7 @@ LevelSelect_TextLoad:
 		add.w	d2,d0
 		cmp.b	(v_levselitem+1).w,d0
 		bne.w	.actNormal
-		move.w	#LevelSelect_FontHighlight,d3
+		move.w	#MenuScreen_Highlight,d3
 .actNormal:
 		move.w	d2,d0
 		addi.w	#ArtTile_LevelSelect_MenuFont+$11,d0
@@ -355,15 +366,7 @@ LevelSelect_TextLoad:
 		lea	24*80+2(a4),a2
 		moveq	#LevelSelect_SoundItem,d2
 		bsr.w	.option
-		move.w	(v_levselsound).w,d0
-		move.w	d0,d1
-		lsr.w	#8,d0
-		bsr.w	LevelSelect_Hex
-		move.w	d1,d0
-		lsr.w	#4,d0
-		bsr.w	LevelSelect_Hex
-		move.w	d1,d0
-		bsr.w	LevelSelect_Hex
+		bsr.w	MenuScreen_WriteSound
 		lea	LevelSelect_VRAMOff(pc),a1
 		tst.b	(f_vramclear).w
 		beq.w	.vram_status
@@ -372,14 +375,14 @@ LevelSelect_TextLoad:
 		lea	26*80+2(a4),a2
 		moveq	#LevelSelect_VRAMItem,d2
 		bsr.w	.option
-		lea	LevelSelect_Characters(pc),a1
-		move.w	(Player_mode).w,d0
-		andi.w	#3,d0
-		lsl.w	#2,d0
-		movea.l	(a1,d0.w),a1
 		lea	25*80+2(a4),a2
 		moveq	#0,d3
-		bsr.w	LevelSelect_WriteString
+		moveq	#0,d0
+		bsr.w	MenuScreen_WriteHex
+		move.w	(Player_mode).w,d0
+		bsr.w	MenuScreen_WriteHex
+		move.w	#ArtTile_LevelSelect_MenuFont,(a2)+
+		bsr.w	MenuScreen_WriteCharacter
 		lea	LevelSelect_Blue(pc),a1
 		lea	27*80+2(a4),a2
 		moveq	#LevelSelect_BlueItem,d2
@@ -402,7 +405,7 @@ LevelSelect_TextLoad:
 		bra.w	.blueDone
 .blueRandom:
 		lea	LevelSelect_BlueRandom(pc),a1
-		bsr.w	LevelSelect_WriteString
+		bsr.w	MenuScreen_WriteString
 .blueDone:
 		copyTilemap	Chunk_Table,vram_fg,40,28
 		rts
@@ -410,10 +413,10 @@ LevelSelect_TextLoad:
 		moveq	#0,d3
 		cmp.b	(v_levselitem+1).w,d2
 		bne.w	.optionNormal
-		move.w	#LevelSelect_FontHighlight,d3
+		move.w	#MenuScreen_Highlight,d3
 .optionNormal:
 		; Fall through.
-LevelSelect_WriteString:
+MenuScreen_WriteString:
 		moveq	#0,d0
 		move.b	(a1)+,d0
 		cmpi.b	#$FF,d0
@@ -422,10 +425,27 @@ LevelSelect_WriteString:
 		addi.w	#ArtTile_LevelSelect_MenuFont,d0
 		or.w	d3,d0
 		move.w	d0,(a2)+
-		bra.w	LevelSelect_WriteString
+		bra.w	MenuScreen_WriteString
 .return:
 		rts
-LevelSelect_Hex:
+MenuScreen_WriteCharacter:
+		move.w	(Player_mode).w,d0
+		andi.w	#3,d0
+		lsl.w	#2,d0
+		lea	MenuScreen_Characters(pc),a1
+		movea.l	(a1,d0.w),a1
+		bra.s	MenuScreen_WriteString
+
+MenuScreen_WriteSound:
+		move.w	(v_levselsound).w,d1
+		move.w	d1,d0
+		lsr.w	#8,d0
+		bsr.s	MenuScreen_WriteHex
+		move.w	d1,d0
+		lsr.w	#4,d0
+		bsr.s	MenuScreen_WriteHex
+		move.w	d1,d0
+MenuScreen_WriteHex:
 		andi.w	#15,d0
 		cmpi.w	#10,d0
 		blo.w	.digit
@@ -438,7 +458,7 @@ LevelSelect_Hex:
 LevelSelect_Positions:
 		dc.b	1,1,0,19, 6,1,0,19, 11,1,0,19, 16,1,0,19
 		dc.b	1,21,0,39, 6,21,0,39, 11,21,0,39, 16,21,0,39
-LevelSelect_AnimateBackground:
+MenuScreen_AnimateBackground:
 		subq.w	#1,(v_title_ccount).w
 		bpl.w	.return
 		move.w	(v_title_dcount).w,d0
@@ -448,7 +468,7 @@ LevelSelect_AnimateBackground:
 		clr.w	(v_title_dcount).w
 .frame:
 		add.w	d0,d0
-		lea	LevelSelect_BackgroundFrames(pc),a1
+		lea	MenuScreen_BackgroundFrames(pc),a1
 		moveq	#0,d1
 		move.b	(a1,d0.w),d1
 		moveq	#0,d2
@@ -464,7 +484,7 @@ LevelSelect_AnimateBackground:
 		dbf	d2,.copy
 .return:
 		rts
-LevelSelect_BackgroundFrames:
+MenuScreen_BackgroundFrames:
 		dc.b	0,199,10,5,20,5,30,199,20,5,10,5
 LevelSelect_Names: dc.l LevelSelect_Name0,LevelSelect_Name1,LevelSelect_Name2,LevelSelect_Name3,LevelSelect_Name4,LevelSelect_Name5,LevelSelect_Name6,LevelSelect_Name7,LevelSelect_Name8,LevelSelect_Name9,LevelSelect_Name10,LevelSelect_Name11,LevelSelect_Name12,LevelSelect_Name13,LevelSelect_Name14,LevelSelect_Name15
 LevelSelect_Name0: dc.b "TWILIGHT HILL",$FF
@@ -490,11 +510,11 @@ LevelSelect_Sound: dc.b "SOUND TEST  ",$FF
 LevelSelect_Bonus: dc.b "BONUS STAGE",$FF
 LevelSelect_Blue: dc.b "BLUE SPHERES ",$FF
 LevelSelect_BlueRandom: dc.b "RANDOM",$FF
-LevelSelect_Both: dc.b "00 SONIC AND TAILS",$FF
-LevelSelect_Sonic: dc.b "01 SONIC",$FF
-LevelSelect_Tails: dc.b "02 TAILS",$FF
-LevelSelect_Reverse: dc.b "03 TAILS AND SONIC",$FF
+MenuScreen_Both: dc.b "SONIC AND TAILS",$FF
+MenuScreen_Sonic: dc.b "SONIC",$FF
+MenuScreen_Tails: dc.b "TAILS",$FF
+MenuScreen_Reverse: dc.b "TAILS AND SONIC",$FF
 LevelSelect_VRAMOff: dc.b "VRAM CLEAR OFF",$FF
 LevelSelect_VRAMOn: dc.b "VRAM CLEAR ON ",$FF
 	even
-LevelSelect_Characters: dc.l LevelSelect_Both,LevelSelect_Sonic,LevelSelect_Tails,LevelSelect_Reverse
+MenuScreen_Characters: dc.l MenuScreen_Both,MenuScreen_Sonic,MenuScreen_Tails,MenuScreen_Reverse

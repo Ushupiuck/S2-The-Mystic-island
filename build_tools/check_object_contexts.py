@@ -53,7 +53,7 @@ def main():
 			if g.title_ready():break
 		else:raise AssertionError('title')
 		g.write('f_levselcheat',1);g.write('f_debugcheat',1)
-		g.buttons={3};step(2);g.buttons=set();step(110)
+		g.enter_level_select()
 		g.write('v_levselitem',g.s['LevelSelect_BonusItem'],2);g.write('v_lastbonus',0)
 		g.write('Player_mode',args.player,2)
 		g.buttons={3,1}

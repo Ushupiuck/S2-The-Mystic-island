@@ -11,6 +11,7 @@ examples when changing allocations or formats.
 | [Importing objects](Importing-objects.md) | Import workflow and the EHZ boss example |
 | [Sprites and VRAM](Sprites-and-VRAM.md) | Mapping/DPLC formats, renderer, shared art allocations and caches |
 | [Players and effects](Players-and-effects.md) | Character behavior, companion AI, monitors, water and input locks |
+| [Title and menus](Title-Background.md) | Title presentation, selector, Options and how to enter Level Select |
 | [Levels](Levels.md) | Zone status, per-act PLCs/music, tile animation and asset regeneration |
 | [Special stage](Special-stage.md) | Rotating S1 stage, its separate ABI, overlays and screen-specific VRAM |
 | [Mega-CD](Mega-CD.md) | Mode 1 build, CPU ownership, banked RAM, jobs and DMA |

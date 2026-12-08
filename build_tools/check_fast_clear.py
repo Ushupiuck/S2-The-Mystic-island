@@ -84,7 +84,7 @@ else:
 cd_status = g.read('MCD_status') if 'MCD_status' in g.s else 0
 assert cd_status == (1 if a.system_directory else 0)
 g.write('f_levselcheat', 1)
-hold({3}, 2); hold({}, 100)
+g.enter_level_select()
 g.write('Player_mode', a.player, 2)
 g.write('v_levselitem', 0x10C, 2)
 hold({3}, 2); hold({}, 1)

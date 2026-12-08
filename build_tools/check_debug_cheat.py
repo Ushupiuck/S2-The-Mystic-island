@@ -205,8 +205,7 @@ def runtime(a):
 	for button in (UP, DOWN, DOWN, DOWN, DOWN, UP):
 		press(button)
 	assert g.read('f_levselcheat') and not g.read('f_debugcheat')
-	press(START)
-	step(110)
+	g.enter_level_select()
 	menu = g.save()
 
 	def select(sound):
@@ -222,6 +221,7 @@ def runtime(a):
 	g.restore(menu)
 	assert g.read('f_vramclear') == 1
 	press(UP)
+	press(UP)
 	assert g.read('v_levselitem', 2) == g.s['LevelSelect_VRAMItem']
 	for direction in (LEFT, RIGHT):
 		for enabled in (0, 1):
@@ -233,7 +233,8 @@ def runtime(a):
 			base = g.s['vram_fg']+26*128+2
 			actual = [int.from_bytes(bytes(g.vram[(base+i*2+j)^1] for j in range(2)), 'big')
 				for i in range(len(expected))]
-			assert actual == [tile|0x6000 for tile in expected], ('VRAM option row', enabled, actual)
+			font = g.s['ArtTile_LevelSelect_MenuFont']
+			assert actual == [0x6000 | (font+glyph-0x20) for glyph in expected], ('VRAM option row', enabled, actual)
 			g.video.save(a.output/'runtime'/f'vram-clear-{enabled}.png')
 	for button in (A, B, C, START):
 		press(button)
@@ -253,6 +254,7 @@ def runtime(a):
 		press(B)
 	press(DOWN)
 	press(DOWN)
+	press(DOWN)
 	press(START)
 	for _ in range(800):
 		step()
@@ -266,12 +268,12 @@ def runtime(a):
 	press(A)
 	title_ready()
 	assert g.read('f_vramclear'), 'Title return lost the diagnostic flag'
-	press(START)
-	step(110)
+	g.enter_level_select()
 	assert g.read('f_vramclear'), 'Menu entry lost the diagnostic flag'
 
 	for playback in (B, C, START):
 		g.restore(menu)
+		press(UP)
 		press(UP)
 		press(UP)
 		for i, sound in enumerate((1, 3, 5, 7)):
@@ -284,6 +286,7 @@ def runtime(a):
 		assert not g.read('v_debugcheat_count')
 	# Holding playback is one request; changing page keeps the partial code.
 	g.restore(menu)
+	press(UP)
 	press(UP)
 	press(UP)
 	select(1)
@@ -312,9 +315,11 @@ def runtime(a):
 		assert g.read('Player_mode', 2) == player
 		press(UP)
 		press(UP)
+		press(UP)
 		for sound in (1, 3, 5, 7):
 			select(sound)
 			press(B)
+		press(DOWN)
 		press(DOWN)
 		press(DOWN)
 		g.buttons = {A, START}
@@ -337,7 +342,7 @@ def runtime(a):
 		press(START);step(6);assert g.read('f_pause',2)==1
 		press(A)
 		title_ready()
-		press(START);step(110)
+		g.enter_level_select()
 		assert not g.get('v_titlesonic','code') and all(g.read(flag) for flag in ('f_slomocheat','f_debugcheat'))
 		pause_cases.append(dict(case=f'paused-A-player-{player}',title_and_menu_return=True,unlock_persists=True))
 		g.restore(level);g.buttons={A,START};step(8)
@@ -346,7 +351,9 @@ def runtime(a):
 		players.append(player)
 	# The rotating S1 stage keeps its existing fade/results exit. Its pause
 	# controls must still unlock with the same code, without requiring A entry.
-	press(START);step(110);press(UP);press(UP);press(UP)
+	g.enter_level_select()
+	for _ in range(4):
+		press(UP)
 	assert (g.read('v_levselitem',2)&255)==g.s['LevelSelect_BonusItem']
 	g.buttons={START}
 	for _ in range(1000):

@@ -80,7 +80,7 @@ for _ in range(1800):
 else:
     raise AssertionError('Title did not start')
 g.write('f_levselcheat',1);g.write('f_debugcheat',1)
-press({3});step(100)
+g.enter_level_select()
 g.write('Player_mode',a.player,2)
 g.write('v_levselitem',g.s['LevelSelect_BonusItem'],2)
 g.buttons={3};step(2);g.buttons=set()

@@ -336,7 +336,8 @@ def live(a, d, production=False):
 			break
 	else:
 		raise AssertionError('Title did not start')
-	g.write('f_levselcheat', 1);g.buttons={3};run(2);g.buttons=set();run(100)
+	g.write('f_levselcheat', 1)
+	g.enter_level_select()
 	g.write('v_levselitem', g.s['LevelSelect_SoundItem'], 2);run(5)
 	def play(sound_id):
 		g.write('v_levselsound', sound_id, 2);g.buttons={0};run(2);g.buttons=set();run(3)

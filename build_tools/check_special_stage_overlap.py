@@ -20,7 +20,7 @@ def boot_stage(g):
 		raise AssertionError('Title not ready')
 	g.write('f_levselcheat', 1)
 	g.write('f_debugcheat', 1)
-	g.buttons = {3}; g.run(2); g.buttons = set(); g.run(110)
+	g.enter_level_select()
 	g.write('v_levselitem', g.s['LevelSelect_BonusItem'], 2)
 	g.write('v_lastbonus', 0)
 	g.run(5)

@@ -1,6 +1,7 @@
 # Levels, act configuration and assets
 
-The level select exposes zones `$00-$0F`, four acts each, over two pages.
+Open Level Select from the [title selector’s unlocked page](Title-Background.md#title-selector-and-options).
+Level Select exposes zones `$00-$0F`, four acts each, over two pages.
 NEXT/PREVIOUS sits above SOUND TEST. Directions select entries, A/B/START
 activates, and C cycles Sonic & Tails, Sonic, and Tails. Starter acts have valid
 data and goals; they remain level-design templates.

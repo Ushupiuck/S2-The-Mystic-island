@@ -36,8 +36,7 @@ for _ in range(1800):
 else:
 	raise AssertionError('Title not ready')
 g.write('f_levselcheat', 1)
-press(3)
-step(110)
+g.enter_level_select()
 g.write('Player_mode', args.player, 2)
 g.write('v_levselitem', g.s['LevelSelect_BonusItem'], 2)
 press(3)

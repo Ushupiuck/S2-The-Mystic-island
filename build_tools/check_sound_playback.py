@@ -75,10 +75,7 @@ for _ in range(1800):
 else:
 	raise AssertionError('Title did not start')
 g.write('f_levselcheat', 1)
-g.buttons = {3}
-step(2)
-g.buttons = set()
-step(100)
+g.enter_level_select()
 g.write('v_levselitem', g.s['LevelSelect_SoundItem'], 2)
 step(5)
 g.video.save(output / 'sound-test.png')

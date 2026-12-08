@@ -2208,10 +2208,8 @@ Title_Cheat_NoC:
 		andi.b	#btnStart,d0
 		beq.w	TitleScreen_Loop
 
-Title_CheckLvlSel:
-		tst.b	(f_levselcheat).w
-		beq.s	PlayLevel
-		bra.w	LevelSelect_Init
+Title_StartMenu:
+		jmp	(TitleMenu_Init).l
 
 PlayLevel:
 		clr.w	(TimeWarp_Target).l	; no pending travel or generator state on a new game
@@ -2254,8 +2252,10 @@ PrepareDemo:
 ; ---------------------------------------------------------------------------
 
 RunDemo:
-		andi.b	#btnStart,(v_jpadpress1).w	; was the Start button pressed?
-		bne.w	Title_CheckLvlSel	; if so, branch
+		move.b	(v_jpadpress1).w,d0
+		or.b	(v_jpadpress2).w,d0
+		andi.b	#btnStart,d0
+		bne.w	Title_StartMenu
 		tst.w	(v_generictimer).w
 		bne.s	PrepareDemo.keepgoing
 		move.w	#CmdID_FadeOut,d0
@@ -3913,6 +3913,8 @@ byte_5709:
 ; entry points and their short absolute addresses are all above this line.
 ; Keep the ROM palette payloads with the other art to leave room here.
 		include "_inc/ROM Audio Banks.asm"
+
+		include "_inc/Title Menu.asm"
 
 ; ---------------------------------------------------------------------------
 ; Rotating bonus-stage layout, following S3&K's Slots_RenderLayout.
@@ -13522,10 +13524,6 @@ Map_TitleIntroMask:
 ; $92 Title emblem and scenery sprites
 		include "mappings/sprite/Title Emblem.asm"
 		include "mappings/sprite/Title Islands.asm"
-		even
-
-; $93 Press Start
-Map_PSB:	binclude "mappings/sprite/press start button.bin"
 		even
 
 ; $94 Title cards and shared card DPLCs

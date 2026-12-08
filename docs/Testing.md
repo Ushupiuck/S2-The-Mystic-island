@@ -594,7 +594,7 @@ its subtype/VRAM tables here.
 
 | Area | Runners in `build_tools/` | Distinct coverage / options |
 | --- | --- | --- |
-| Menus and act data | `check_level_pages.py`, `check_act_music.py` | All 64 launches, 90 live frames without death per act, uploaded menu font/blank tile, act music selection and restoration priorities |
+| Menus and act data | `check_level_pages.py`, `check_act_music.py` | Shared prompt font, opening blip, star brackets, Options, 1 PLAYER, real cheat-gated Level Select, all 64 act launches and act music restoration |
 | HUD, portraits, smoke and flash | `check_debug_states.py`, `check_visual_followup.py`, `check_smz_smoke.py` | Debug HUD/clock restoration; both smoke banks through eight looping frames, route positions and a nearby signpost with neighboring-bank guards; lives/monitor colors and EHZ flash restoration |
 | Checkpoint bonus entry | `check_starpost_bonus.py` | Four-tile DPLCs, S3&K motion/touch, actual stage round trip, consumption retained until death |
 | Shared poles | `check_checkpoint.py` | Both actors, checkpoint snapshot and red/yellow cadence, time-post consumption/spin, pool/reuse safety, path filtering, editor/runtime pixels and real NTSC/PAL SAT/VRAM |

@@ -317,6 +317,24 @@ class Genesis:
 		# Legacy ROMs have no title intro or completion flag.
 		return self.read('v_generictimer', 2) == 375
 
+	def enter_level_select(self):
+		"""Use the controller path from a ready title with Level Select unlocked."""
+		assert self.read('f_levselcheat')
+		self.buttons = {3}
+		self.run(2)
+		self.buttons = set()
+		self.run(100 if 'LevelSelect_Names' in self.s else 5)
+		if 'TitleMenu_LevelSelect' in self.s:
+			self.buttons = {7}
+			self.run(2)
+			self.buttons = set()
+			self.run(2)
+			assert self.read('Player_option', 2) == self.s['TitleMenu_LevelSelect']
+			self.buttons = {3}
+			self.run(2)
+			self.buttons = set()
+			self.run(100)
+
 	def run(self, frames=1):
 		for _ in range(frames):
 			self.core.retro_run()

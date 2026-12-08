@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise level-select controls, return memory, and every four-act launch."""
+"""Exercise the title selector, Options, Level Select, and every four-act launch."""
 from pathlib import Path
 import argparse
 import ctypes as C
@@ -16,7 +16,10 @@ p.add_argument('--system-directory', type=Path, help='Optional BIOS directory fo
 args = p.parse_args()
 g = Genesis(args.core, args.rom, args.listing, args.output, args.pal, system_directory=args.system_directory)
 UP, DOWN, LEFT, RIGHT, A, B, C_BUTTON, START = 4, 5, 6, 7, 1, 0, 8, 3
-PAGE, BONUS, SOUND = [g.s['LevelSelect_' + name + 'Item'] for name in ('Page', 'Bonus', 'Sound')]
+PAGE, BONUS, SOUND, LAST = [g.s['LevelSelect_' + name + 'Item']
+	for name in ('Page', 'Bonus', 'Sound', 'Blue')]
+rom = args.rom.read_bytes()
+font = kosinski_plus_decode(rom, g.s['Kosp_MenuFont'])[0]
 
 
 def step(frames=1):
@@ -40,74 +43,127 @@ def title():
 	raise AssertionError('Title not reached')
 
 
-def enter_menu():
-	g.write('f_levselcheat', 1)
-	press(START)
-	step(110)
-	expect_menu_art()
+def vram(start, length):
+	return bytes(g.vram[(start+i)^1] for i in range(length))
 
 
-def nemesis_art(data):
-	"""Decode reference pixels independently of the game's upload path."""
-	header = int.from_bytes(data[:2], 'big')
-	position, color, table = 2, 0, {}
-	while data[position] != 0xFF:
-		entry = data[position]
-		position += 1
-		if entry & 0x80:
-			color = entry & 15
-			entry = data[position]
-			position += 1
-		table[entry & 15, data[position]] = (color, (entry >> 4) + 1)
-		position += 1
-	position = (position + 1) * 8
+def tile_at(row, column, plane='vram_fg'):
+	start = g.s[plane]+row*128+column*2
+	return int.from_bytes(vram(start, 2), 'big')
 
-	def bits(count):
-		nonlocal position
-		value = 0
-		for _ in range(count):
-			value = (value << 1) | ((data[position // 8] >> (7 - position % 8)) & 1)
-			position += 1
-		return value
 
-	pixels, target = [], (header & 0x7FFF) * 64
-	while len(pixels) < target:
-		code = 0
-		for length in range(1, 9):
-			code = (code << 1) | bits(1)
-			if length == 6 and code == 63:
-				count, color = bits(3) + 1, bits(4)
-				break
-			if (length, code) in table:
-				color, count = table[length, code]
-				break
-		else:
-			raise AssertionError('Invalid Nemesis code')
-		pixels.extend([color] * count)
-	assert len(pixels) == target
-	raw = bytes((a << 4) | b for a, b in zip(pixels[::2], pixels[1::2]))
-	if header & 0x8000:
-		previous, rows = 0, bytearray()
-		for row, in struct.iter_unpack('>I', raw):
-			previous ^= row
-			rows.extend(previous.to_bytes(4, 'big'))
-		raw = bytes(rows)
-	return raw
+def expect_font(bank):
+	start = g.s[bank]*32
+	assert vram(start, len(font)) == font, bank
 
 
 def expect_menu_art():
-	font = nemesis_art(args.rom.read_bytes()[g.s['Nem_S3LevelSelect']:])
-	assert bytes(g.vram[:32]) == bytes(32), 'Level-select blank tile was overwritten'
-	actual = bytes(g.vram[(0x200 + i) ^ 1] for i in range(len(font)))
-	assert actual == font, 'Level-select font pixels differ or use the wrong VRAM destination'
+	assert vram(0, 32) == bytes(32), 'Menu blank tile was overwritten'
+	expect_font('ArtTile_LevelSelect_MenuFont')
 
 
-def expect_text(row, column, text):
-	address = 0xC000 + row * 128 + column * 2
-	actual = [int.from_bytes(bytes(g.vram[(address + i + j) ^ 1] for j in range(2)), 'big') & 0x7FF
-		for i in range(0, len(text) * 2, 2)]
-	expected = [0 if c == ' ' else 16 + int(c) if c.isdigit() else ord(c) - ord('A') + 30 for c in text]
+def expect_text(row, column, text, bank='ArtTile_LevelSelect_MenuFont'):
+	actual = [tile_at(row,column+i)&0x7ff for i in range(len(text))]
+	expected = [g.s[bank]+ord(c)-0x20 for c in text]
 	assert actual == expected, (row, column, text, actual)
+
+
+def expect_option(row, column, caption, selected):
+	expect_text(row, column, caption)
+	star = g.s['TitleMenu_Star'] if selected else 0
+	assert tile_at(row,column-1) == star, (caption, 'left selection star')
+	assert tile_at(row,column+len(caption)) == star, (caption, 'right selection star')
+
+
+def enter_menu():
+	g.enter_level_select()
+	expect_menu_art()
+
+
+def check_front_end():
+	s = g.s
+	width = len('PRESS START')
+	column = (40-width)//2
+	for _ in range(70):
+		if tile_at(23, column)&0x7ff == s['ArtTile_Title_MenuFont']+ord('P')-0x20:
+			break
+		step()
+	else:
+		raise AssertionError('The title prompt never appeared')
+	expect_font('ArtTile_Title_MenuFont')
+	expect_text(23, column, 'PRESS START', 'ArtTile_Title_MenuFont')
+	assert not tile_at(23, column+width)&0x7ff
+	g.video.save(args.output/'title-prompt.png')
+	initial = g.save()
+
+	# One held Start press can request the opening blip and show the selector.
+	# Confirming the default box requires a fresh press.
+	g.buttons = {START}
+	requested = played = False
+	for _ in range(100):
+		step()
+		requested |= (g.zram[s['zAbsVar.QueueToPlay']] == s['SndID_Blip']
+			or g.zram[s['zAbsVar.SFXToPlay']] == s['SndID_Blip'])
+		played |= bool(g.zram[s['zSFX_PSG3.PlaybackControl']] & 0x80)
+	g.buttons = set()
+	step(2)
+	assert requested and played, 'Opening the selector did not play the menu blip'
+	expect_menu_art()
+	first, second, only = (s['TitleMenu_'+name+'Box'] for name in ('First', 'Second', 'Only'))
+	assert tile_at(first, s['TitleMenu_BoxLeft'], 'vram_bg')&0x7ff == s['ArtTile_TitleMenu_Box']
+	press(RIGHT)
+	expect_option(first+2, 16, '1 PLAYER', True)
+	expect_option(second+2, 16, 'OPTIONS', False)
+	assert not tile_at(13,34) and not tile_at(13,5), 'Locked menu shows a page arrow'
+	g.video.save(args.output/'title-menu-locked.png')
+
+	press(DOWN)
+	expect_option(first+2, 16, '1 PLAYER', False)
+	expect_option(second+2, 16, 'OPTIONS', True)
+	press(START)
+	expect_option(first+1, 12, 'PLAYER SELECT', True)
+	expect_option(second+1, 12, 'SOUND TEST', False)
+	press(LEFT)
+	assert g.read('Player_mode', 2) == s['PlayerMode_Tails']
+	expect_text(first+3, 12, 'TAILS')
+	press(DOWN)
+	expect_option(second+1, 12, 'SOUND TEST', True)
+	press(LEFT)
+	expect_text(second+3, 12, f"{s['SoundTest_MaxID']:03X}")
+	press(RIGHT)
+	press(RIGHT)
+	expect_text(second+3, 12, '001')
+	press(C_BUTTON)
+	assert not g.read('f_debugcheat')
+	g.video.save(args.output/'title-options.png')
+	press(B)
+	expect_option(second+2, 16, 'OPTIONS', True)
+	press(UP)
+	press(START)
+	wait_level(s['id_GHZ'], 0)
+	assert g.read('Player_mode', 2) == s['PlayerMode_Tails']
+	g.restore(initial)
+
+	# Enter the real title cheat. Test both directions and inspect the page
+	# after the first box layout has been replaced by the single debug box.
+	for button in (UP, DOWN, DOWN, DOWN, DOWN, UP):
+		press(button)
+	assert g.read('f_levselcheat') and not g.read('f_debugcheat')
+	press(START)
+	step(100)
+	expect_text(13,34,'>')
+	press(RIGHT)
+	expect_option(only+2,14,'LEVEL SELECT',True)
+	expect_text(13,5,'<')
+	assert not tile_at(first+2,16)
+	g.video.save(args.output/'title-menu-unlocked.png')
+	press(LEFT)
+	expect_option(first+2,16,'1 PLAYER',True)
+	press(B)
+	title()
+	assert g.read('f_levselcheat')
+	enter_menu()
+	print('Title prompt, blip, star brackets, Options, single player and real Level Select unlock pass.', flush=True)
 
 
 def item(expected):
@@ -135,10 +191,10 @@ title()
 cd_status = g.read("MCD_status")
 if args.system_directory:
 	assert cd_status == 1, "Mode 1 bootstrap failed"
-enter_menu()
+check_front_end()
 item(0)
 expect_text(1, 1, 'TWILIGHT HILL')
-for row, text in ((22, 'NEXT'), (23, 'SPECIAL STAGE'), (24, 'SOUND TEST'), (25, '00 SONIC AND TAILS')):
+for row, text in ((22, 'NEXT'), (23, 'BONUS STAGE'), (24, 'SOUND TEST'), (25, '00 SONIC AND TAILS')):
 	expect_text(row, 1, text)
 menu = g.save()
 
@@ -151,10 +207,10 @@ for page in (0, 0x100):
 		expect_text(22, 1, 'PREVIOUS')
 	expect_menu_art()
 	item(page)
-	for selected in range(1, SOUND + 2):
+	for selected in range(1, LAST + 2):
 		press(DOWN)
-		item(page | (selected % (SOUND + 1)))
-	for selected in range(SOUND, -1, -1):
+		item(page | (selected % (LAST + 1)))
+	for selected in range(LAST, -1, -1):
 		press(UP)
 		item(page | selected)
 	for _ in range(15):
@@ -188,7 +244,9 @@ for button in (A, B, C_BUTTON, START):
 
 # Test all three-digit IDs and wrapping at the configured sound-test limit.
 g.restore(menu)
-press(UP); item(SOUND)
+for _ in range(LAST+1-SOUND):
+	press(UP)
+item(SOUND)
 sound_count=g.s['SoundTest_MaxID']+1
 for sound in range(sound_count):
 	g.write('v_levselsound', sound, 2)
@@ -210,13 +268,13 @@ for button in (B, C_BUTTON, START):
 	press(A); step(15)
 	assert g.read('v_levselsound', 2) == 0x106
 	assert not zram[playing] & 0x80, 'A played the sound instead of only changing its ID'
-	g.write('v_levselsound', g.s['MusID_GHZ'], 2)
+	g.write('v_levselsound', g.s['MusID_ALZ'], 2)
 	press(button); step(30)
 	assert zram[playing] & 0x80, ('Sound did not play', button)
 	item(SOUND)
 	assert g.read('Player_mode', 2) == 0
 g.video.save(args.output / 'page-1.png')
-print('All 256 A increments, +/-1 wrap, B/C/Start playback and numbered characters pass.', flush=True)
+print(f'All {sound_count} A increments, +/-1 wrap, B/C/Start playback and numbered characters pass.', flush=True)
 
 # Exit actual levels through pause+A, then check the rendered menu after return.
 returns = []
@@ -245,7 +303,9 @@ print('Level -> title -> menu preserves the selected page and act on both pages.
 
 # The moved special-stage option must still enter the real stage.
 g.restore(menu)
-press(UP); press(UP); item(BONUS)
+for _ in range(LAST+1-BONUS):
+	press(UP)
+item(BONUS)
 press(START)
 for _ in range(800):
 	step()
@@ -255,7 +315,6 @@ else:
 	raise AssertionError('Special stage did not start')
 item(BONUS)
 checks = []
-rom = args.rom.read_bytes()
 cd_chunks = g.s['Chunk_Table'] == 0x426000
 free_start = g.s.get('Free_RAM_Start', 0) & 0xFFFF
 free_end = g.s['Free_RAM_End'] & 0xFFFF

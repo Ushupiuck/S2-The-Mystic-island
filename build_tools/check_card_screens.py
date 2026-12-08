@@ -190,7 +190,7 @@ def menu():
 		raise AssertionError('Title did not start')
 	g.write('f_vramclear',args.vram_clear)
 	g.write('f_levselcheat',1);g.write('f_debugcheat',1)
-	g.buttons={3};step(2);g.buttons=set();step(100)
+	g.enter_level_select()
 	g.write('Player_mode',args.player,2)
 
 

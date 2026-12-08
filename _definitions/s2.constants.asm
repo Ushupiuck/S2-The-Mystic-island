@@ -1412,7 +1412,7 @@ v_vbla_byte =		*				; see next line
 Vint_runcount:		ds.l	1			; v_vbla_byte in Sonic 1; the number of times V-int has run
 
 Player_mode		ds.w	1			; PlayerMode_*; Knuckles remains reserved
-Player_option		ds.w	1			; option selected on level select, data select screen or Sonic & Knuckles title screen
+Player_option		ds.w	1			; selected TitleMenu_* entry while the selector or Options is open
 Current_ZoneAndAct =	*
 v_zone:			; For compatibility
 Current_Zone:		ds.b	1			; (1 byte)
@@ -2082,8 +2082,10 @@ TitleBackground_TileCount:	equ TitleBackground_PlaneTiles+$2E ; plane and sprite
 ArtTile_Title_MenuFont:	equ ArtTile_Title_Background+TitleBackground_TileCount
 ArtTile_Title_End:	equ ArtTile_Title_MenuFont+MenuFont_TileCount
 ArtTile_LevelSelect_MenuFont:	equ $00B ; after the blank tile and ten animated background tiles
-	if ArtTile_LevelSelect_MenuFont+MenuFont_TileCount>vram_fg/tile_size
-		fatal "Level select font overlaps foreground plane"
+ArtTile_TitleMenu_Box:	equ ArtTile_LevelSelect_MenuFont+MenuFont_TileCount
+TitleMenu_BoxTiles:	equ 4
+	if ArtTile_TitleMenu_Box+TitleMenu_BoxTiles>vram_fg/tile_size
+		fatal "Menu font and box art overlap the foreground plane"
 	endif
 	if ArtTile_Title_End>vram_fg/tile_size
 		fatal "Title art overlaps the foreground plane"
