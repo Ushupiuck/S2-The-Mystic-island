@@ -48,9 +48,10 @@ assert len(emblem)//32 <= 0x200
 assert len(background) % 32 == 0 and 0x400 + len(background)//32 <= 0x580
 assert len(characters) == 0xC1*32
 emblem_map = read('tilemaps/Title Emblem.eni')
-assert blob_id(emblem_map) == '399a75b6e95871e0748e6e2692012f55b03729dd'
+assert blob_id(emblem_map) == 'f9be652d4038236fc872abc87323930f62213e9e'
 plane = enigma(emblem_map, 0)
 assert len(plane) == 40*28
+assert all(not (tile & 0x7FF) for tile in plane[22*40:24*40])
 assert all((tile & 0x7FF) < 0x113 for tile in plane)
 assert all((tile & 0xE000) == 0xE000 for tile in plane[:24*40])
 assert blob_id(characters) == 'ed655eaaf3e5f90a011e81dd166d9e03b52c4767'

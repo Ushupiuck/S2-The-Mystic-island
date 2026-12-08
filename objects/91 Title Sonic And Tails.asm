@@ -17,7 +17,7 @@ TSon_Index:	dc.w TSon_Main-TSon_Index
 TSon_Main:	; Routine 0
 		addq.b	#2,obRoutine(a0)
 		move.w	#$148,obScreenX(a0)	; this part of code loads Sonic on the Title Screen.
-		move.w	#$C4,obScreenY(a0)	; position is fixed to screen
+		move.w	#$C4-TitleEmblem_YShift,obScreenY(a0)	; position is fixed to screen
 		move.l	#Map_TitleST,obMap(a0)
 		move.b	#Map_TitleST_height,height_pixels(a0)
 		move.w	#make_art_tile(ArtTile_Title_Sonic_And_Tails,0,1),obGfx(a0)	; temporary high VDP priority over Final emblem; palette per piece
@@ -26,7 +26,7 @@ TSon_Main:	; Routine 0
 		tst.b	obFrame(a0)		; are we on frame 0?
 		beq.s	TSon_Delay		; if so, skip.
 		move.w	#$FC,obScreenX(a0)	; this part of code loads Tails on the Title Screen.
-		move.w	#$CC,obScreenY(a0)
+		move.w	#$CC-TitleEmblem_YShift,obScreenY(a0)
 
 TSon_Delay:	; Routine 2
 		bra.w	DisplaySprite

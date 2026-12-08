@@ -9,7 +9,7 @@ TitleEmblem:
 		bne.s	.display
 		addq.b	#2,obRoutine(a0)
 		move.w	#$120,obScreenX(a0)
-		move.w	#$E8,obScreenY(a0)
+		move.w	#$E8-TitleEmblem_YShift,obScreenY(a0)
 		move.l	#Map_TitleEmblem,obMap(a0)
 		move.w	#ArtTile_Title_Foreground,obGfx(a0)
 		move.b	#8,height_pixels(a0)
