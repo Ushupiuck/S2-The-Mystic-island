@@ -43,7 +43,7 @@ def blob_id(data):
     return hashlib.sha1(f'blob {len(data)}\0'.encode() + data).hexdigest()
 
 assert len(emblem) == 0x113*32 and emblem[:32] == bytes(32)
-assert blob_id(emblem) == 'c8825a9897ec94b211c3d94675de8fd616e01b14'
+assert blob_id(emblem) == 'a83bbd01a9b9c707612f9cbbd02e2f4b9d947510'
 assert len(emblem)//32 <= 0x200
 assert len(background) % 32 == 0 and 0x400 + len(background)//32 <= 0x580
 assert len(characters) == 0xC1*32
@@ -55,8 +55,17 @@ assert all((tile & 0x7FF) < 0x113 for tile in plane)
 assert all((tile & 0xE000) == 0xE000 for tile in plane[:24*40])
 assert blob_id(characters) == 'ed655eaaf3e5f90a011e81dd166d9e03b52c4767'
 assert blob_id(read('mappings/sprite/Sonic & Tails on the title screen.bin')) == 'b06a370d5d26d4f925fb51a7d53b567e65445c11'
-for path in ('art/kosinski/level/Press Start Button.kosp', 'mappings/sprite/press start button.bin'):
-    assert read(path) == old(path)
+prompt_path = 'art/kosinski/level/Press Start Button.kosp'
+old_prompt, new_prompt = decode(old(prompt_path)), decode(read(prompt_path))
+assert new_prompt == read('art/kosinski/level/Press Start Button.unc')
+assert len(old_prompt) == len(new_prompt) == 14*32
+assert read('mappings/sprite/press start button.bin') == old('mappings/sprite/press start button.bin')
+for tile in range(14):
+    assert appearance(old_prompt,tile,oldpal,3) == appearance(new_prompt,tile,newpal,3)
+old_plane = enigma(old('tilemaps/Title Emblem.eni'),0)
+for x,y in zip(old_plane[24*40:],plane[24*40:]):
+    if x & 0x7FF:
+        assert appearance(oldart,x&0x7FF,oldpal,x>>13&3) == appearance(emblem,y&0x7FF,newpal,y>>13&3)
 for part in (1, 2):
     path = f'tilemaps/Title Background - {part}.kosp'
     a, b = words(decode(old(path))), words(decode(read(path)))
