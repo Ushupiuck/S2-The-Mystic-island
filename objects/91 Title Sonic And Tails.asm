@@ -326,7 +326,7 @@ TitleIntro_RevealSonic:
 		; Copyright is separate from the emblem reveal: keep its original
 		; colours, but write the nine name-table words when Sonic appears.
 		move.l	#TitleIntro_Copyright,d1
-		move.w	#vram_fg+25*128+29*2,d2
+		move.w	#vram_fg+26*128+29*2,d2
 		moveq	#9,d3
 		jmp	(QueueDMATransfer).l
 
