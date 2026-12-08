@@ -331,7 +331,7 @@ TitleIntro_RevealSonic:
 		jmp	(QueueDMATransfer).l
 
 TitleIntro_Copyright:
-		dc.w $4106,$4107,$4108,$4109,$410A,$410B,$410C,$410D,$410E
+		dc.w $6106,$6107,$6108,$6109,$610A,$610B,$610C,$610D,$610E
 
 ; First Start skips the animation. A fresh press begins the game.
 TitleIntro_Skip:

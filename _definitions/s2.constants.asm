@@ -2075,7 +2075,8 @@ ArtTile_Title_Foreground:	equ $000 ; emblem, rim, copyright and blank tile
 ArtTile_Title_Sonic_And_Tails:	equ ArtTile_Title_Foreground+$10F
 ArtTile_Title_Background:	equ ArtTile_Title_Sonic_And_Tails+$29B
 ArtTile_Title_Press_Start:	equ ArtTile_Title_Background+$8D
-ArtTile_Title_End:	equ ArtTile_Title_Press_Start+14
+ArtTile_Title_EmblemExtra:	equ ArtTile_Title_Press_Start+14
+ArtTile_Title_End:	equ ArtTile_Title_EmblemExtra+10
 	if ArtTile_Title_End>vram_fg/tile_size
 		fatal "Title art overlaps the foreground plane"
 	endif

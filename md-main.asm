@@ -2184,6 +2184,11 @@ TitleScreen:
 		move.w	#tiles_to_bytes(ArtTile_Title_Press_Start),a2
 		bsr.w	KosPlusArt_To_VDP
 		bsr.w	MCD_FlushDecodeDMA
+		lea	(Kosp_TitleEmblemExtra).l,a0
+		lea	(Chunk_Table).l,a1
+		move.w	#tiles_to_bytes(ArtTile_Title_EmblemExtra),a2
+		bsr.w	KosPlusArt_To_VDP
+		bsr.w	MCD_FlushDecodeDMA
 
 		moveq	#0,d0
 		move.b	d0,(v_lastlamp).w
@@ -10983,6 +10988,8 @@ Nem_HUD:	binclude "art/nemesis/HUD.nem"
 Kosp_Title:		binclude	"art/kosinski/level/8x8 - Title.kosp"	; S2 Final emblem, rim and retained copyright
 		even
 Kosp_TitlePressStart:	binclude	"art/kosinski/level/Press Start Button.kosp"
+		even
+Kosp_TitleEmblemExtra:	binclude	"art/kosinski/level/Title Emblem Extra.kosp"
 		even
 Kosp_TitleBackgroundArt:	binclude	"art/kosinski/level/8x8 - Title Background.kosp"
 		even
