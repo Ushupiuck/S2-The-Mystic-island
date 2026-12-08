@@ -19,7 +19,7 @@ raw = [read(base+n+'.unc') for n in names]
 counts = [len(a)//32 for a in raw]
 assert counts == [271,667,141,14]
 assert raw[0][:32] == bytes(32)
-assert blob_id(raw[0]) == '92ef25f3b529d93443228612d27085d2031fd400'
+assert blob_id(raw[0]) == '10470215419e35e7c7a97c460be8be09d585eff5'
 for n,a in zip(names,raw):
     assert len(a)%32 == 0 and decode(read(base+n+'.kosp')) == a
 assert sum(counts) == 0x445 and sum(counts) <= 0x600
@@ -59,7 +59,10 @@ assert all(n in (0,1,6) for v in raw[0][260*32:262*32] for n in (v>>4,v&15))
 assert pal[16+6] == 0xeee
 assert pal[16+1] == 0
 assert 'EmblemExtra' not in rim
-# Independent pixel check of the complete recoloured plane and separate numeral.
+# Independent pixel check of the corrected white/gold emblem and separate numeral.
+# The emblem uses Tails' existing white and four distinct warm shades.
+assert pal[16+6] == 0xEEE
+assert tuple(pal[16+i] for i in (7,8,9,12)) == (0x0AE,0x08E,0x06C,0x04A)
 pieces = [[140,135,4,4,221],[172,135,1,4,237],[140,167,4,1,241],[172,167,1,1,245]]
 def pixel(tile,x,y):
     t,line=tile&0x7ff,tile>>13&3
@@ -84,7 +87,7 @@ for y in range(224):
                 if q!=0xffff: c=q
         for b in (c>>8,c&255):
             h=((h^b)*16777619)&0xffffffff
-assert h == 0x2f912827
+assert h == 0xf29ae6ff
 mapping = read('mappings/sprite/Sonic & Tails on the title screen.bin')
 assert blob_id(mapping) == 'bd34e00ad0df9893847ea68b4cc9956c2b99bffb'
 assert struct.unpack_from('>H',mapping)[0] == 16*2
