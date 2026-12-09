@@ -573,6 +573,10 @@ Render_Mappings:
 		lsr.b	#1,d6
 		bcs.w	Render_Mappings_FlipY
 
+		; Keep the tile base in the high word for the packed tile/X write.
+		; Only X uses word arithmetic, so wrapping X cannot carry into tiles.
+		swap	d5
+		clr.w	d5
 Render_Mappings_NoFlip:
 		move.b	(a1)+,d2
 		ext.w	d2
@@ -580,17 +584,15 @@ Render_Mappings_NoFlip:
 		move.w	d2,(a6)+
 		move.b	(a1)+,(a6)+
 		addq.w	#1,a6
-		move.w	(a1)+,d2
-		add.w	d5,d2
-		move.w	d2,(a6)+
-		move.w	(a1)+,d2
+		move.l	(a1)+,d2		; tile attributes in high word, signed X in low
+		add.l	d5,d2
 		add.w	d0,d2
 		andi.w	#$1FF,d2
 		bne.s	Render_Mappings_NoFlip_XReady
 		addq.w	#1,d2
 
 Render_Mappings_NoFlip_XReady:
-		move.w	d2,(a6)+
+		move.l	d2,(a6)+
 		subq.w	#1,d7
 		dbmi	d4,Render_Mappings_NoFlip
 		bra.w	Render_Sprites_NextObj
