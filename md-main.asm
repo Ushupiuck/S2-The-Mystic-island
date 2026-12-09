@@ -7,6 +7,7 @@ AdvancedHandler		= 1	; 0 for Sonic 1's Error handler, 1 for the Advanced Error h
 zeroOffsetOptimization	= 1	; if 1, makes a handful of zero-offset instructions smaller
 BackupSRAM		= 1
 AddressSRAM		= 3	; 0 = odd+even; 2 = even only; 3 = odd only
+ObjectDispatchTrace	= 1	; temporary GHZ demo register audit
 LiveObjectTraversal	= 1	; experimental live unrolled SST dispatch; 0 = original loop
 TimeTravel		= 1	; enable era-specific data and player time travel
 
@@ -21,6 +22,54 @@ TimeTravel		= 1	; enable era-specific data and player time travel
 	include	"_definitions/_smps2asm_inc.asm"
 	if	AdvancedHandler
 	include	"_definitions/Debugger.asm"
+	endif
+
+; Temporary trace scratch at the top of the currently unused MD RAM range.
+; This deliberately leaves Free_RAM_Start available to native fixture stubs.
+	if ObjectDispatchTrace
+ObjectTraceCapacity equ 72
+ObjectTraceRecordSize equ 216
+ObjectTraceExportSub equ $60000
+ObjectTraceExportMD equ MCD_ProgramRAM
+	phase Free_RAM_End-$3E00
+ObjectTraceBuffer:
+ObjectTraceMagic:	ds.l 1
+ObjectTraceVersion:	ds.w 1
+ObjectTraceStride:	ds.w 1
+ObjectTraceMax:		ds.w 1
+ObjectTraceUsed:	ds.w 1
+ObjectTraceCalls:	ds.l 1
+ObjectTraceDropped:	ds.l 1
+ObjectTraceNested:	ds.l 1
+ObjectTraceStatus:	ds.w 1
+ObjectTraceZone:	ds.w 1
+ObjectTraceEndFrame:	ds.w 1
+			ds.w 1
+ObjectTraceRecords:	ds.b ObjectTraceCapacity*ObjectTraceRecordSize
+ObjectTraceBufferEnd:
+ObjectTraceActive:	ds.b 1
+			even
+ObjectTraceBeforeSR:	ds.w 1
+ObjectTraceAfterSR:	ds.w 1
+ObjectTraceReturn:	ds.l 1
+ObjectTraceBefore:	ds.l 16
+ObjectTraceAfter:	ds.l 16
+ObjectTraceScratchEnd:
+	dephase
+	if MOMPASS>1
+		if ObjectTraceBuffer<Free_RAM_Start
+			fatal "Object trace scratch overlaps MD allocations"
+		endif
+		if ObjectTraceScratchEnd>Free_RAM_End
+			fatal "Object trace scratch exceeds MD free RAM"
+		endif
+		if MCD_SubUserRAM_End>ObjectTraceExportSub
+			fatal "Object trace overlaps CD user RAM"
+		endif
+		if ObjectTraceExportSub+ObjectTraceBufferEnd-ObjectTraceBuffer>MCD_SubStack_Start
+			fatal "Object trace overlaps CD stack"
+		endif
+	endif
 	endif
 
 StartOfRom:
@@ -1962,6 +2011,9 @@ Atan2Table:
 ; ---------------------------------------------------------------------------
 
 SegaScreen:
+	if ObjectDispatchTrace
+		jsr	(ObjectTraceExport).l
+	endif
 		clr.b	(f_lockctrl).w
 		move.w	#CmdID_Stop,d0
 		bsr.w	PlaySound_Special
@@ -2272,6 +2324,9 @@ RunDemo:
 		clr.w	(v_demonum).w	; reset the demo counter & loop
 
 RunDemo2:
+	if ObjectDispatchTrace
+		jsr	(ObjectTraceStart).l
+	endif
 		move.w	#1,(f_demo).w		; activate Demo mode
 		move.w	#Demo,(v_gamemode).w	; set gamemode to $8 (demo)
 		cmpi.w	#id_EndZ<<8,d0		; is this the ending?
@@ -7183,7 +7238,12 @@ RunTouchObject:
 		move.l	code(a0),d0
 		beq.s	.skip
 		movea.l	d0,a1
+	if ObjectDispatchTrace
+		jsr	(ObjectTraceDispatch).l
+	else
 		jsr	(a1)
+	endif
+.trace_return:
 		tst.b	obColType(a0)
 		beq.s	.skip
 		btst	#obRender.multi_sprite,obRender(a0)
@@ -7225,7 +7285,12 @@ RunObject:
 		move.l	code(a0),d0
 		beq.s	.skip
 		movea.l	d0,a1
+	if ObjectDispatchTrace
+		jsr	(ObjectTraceDispatch).l
+	else
 		jsr	(a1)
+	endif
+.trace_return:
 .skip:
 		lea	object_size(a0),a0
 		dbf	d7,RunObject
@@ -13771,7 +13836,12 @@ RunLiveObjectSlot macro slotaddr,remaining
 		lea	(slotaddr).w,a0
 		movea.l	d0,a1
 		tst.l	d0		; restore NZVC from the pointer load; leave X alone
+	if ObjectDispatchTrace
+		jsr	(ObjectTraceDispatch).l
+	else
 		jsr	(a1)
+	endif
+.trace_return:
 		tst.b	obColType(a0)
 		beq.s	.next
 		btst	#obRender.multi_sprite,obRender(a0)
@@ -13814,6 +13884,150 @@ LiveObjectIndex := LiveObjectIndex+1
 	endm
 		move.w	#-1,d7
 		jmp	(RunTouchObject.tail).l
+	endif
+
+	if ObjectDispatchTrace
+; Arm only when the title selects the GHZ demo. Do not arm during other play.
+ObjectTraceStart:
+		cmpi.w	#id_GHZ<<8,d0
+		bne.s	.return
+		movem.l	d0-d1/a0,-(sp)
+		lea	(ObjectTraceBuffer).l,a0
+		moveq	#0,d1
+		move.w	#(ObjectTraceBufferEnd-ObjectTraceBuffer)/4-1,d0
+.clear:
+		move.l	d1,(a0)+
+		dbf	d0,.clear
+		move.l	#"OTR1",(ObjectTraceMagic).l
+		move.w	#1,(ObjectTraceVersion).l
+		move.w	#ObjectTraceRecordSize,(ObjectTraceStride).l
+		move.w	#ObjectTraceCapacity,(ObjectTraceMax).l
+		move.w	#1,(ObjectTraceStatus).l
+		move.w	(Current_ZoneAndAct).w,(ObjectTraceZone).l
+		move.b	#1,(ObjectTraceActive).l
+		movem.l	(sp)+,d0-d1/a0
+.return:
+		rts
+
+; Replace the JSR's return address in place: object entry SP, registers and
+; SR are identical to an ordinary JSR (a1). Only its return PC is different.
+; Nested dispatches still execute, but are counted rather than overwriting
+; the outer snapshot. No CD bus acquisition during an object update.
+ObjectTraceDispatch:
+		move.w	sr,-(sp)
+		cmpi.b	#1,(ObjectTraceActive).l
+		beq.s	.capture
+		tst.b	(ObjectTraceActive).l
+		beq.s	.direct
+		addq.l	#1,(ObjectTraceNested).l
+.direct:
+		move.w	(sp)+,sr
+		jmp	(a1)
+.capture:
+		movem.l	d0-a6,(ObjectTraceBefore).l
+		move.w	(sp)+,(ObjectTraceBeforeSR).l
+		move.l	sp,(ObjectTraceBefore+60).l
+		move.l	(sp),(ObjectTraceReturn).l
+		move.l	#ObjectTraceReturned,(sp)
+		move.b	#2,(ObjectTraceActive).l
+		move.w	(ObjectTraceBeforeSR).l,sr
+		jmp	(a1)
+
+ObjectTraceReturned:
+		move.w	sr,(ObjectTraceAfterSR).l
+		movem.l	d0-a6,(ObjectTraceAfter).l
+		move.l	sp,(ObjectTraceAfter+60).l
+		addq.l	#1,(ObjectTraceCalls).l
+		move.l	(ObjectTraceBefore+36).l,d0	; actual dispatched routine, A1
+		lea	(ObjectTraceRecords).l,a0
+		moveq	#ObjectTraceCapacity-1,d2
+.find:
+		cmp.l	(a0),d0
+		beq.s	.found
+		tst.l	(a0)
+		beq.s	.new
+		lea	ObjectTraceRecordSize(a0),a0
+		dbf	d2,.find
+		addq.l	#1,(ObjectTraceDropped).l
+		bra.w	.restore
+.new:
+		move.l	d0,(a0)
+		addq.w	#1,(ObjectTraceUsed).l
+		move.w	(Timer_frames).w,10(a0)
+.found:
+		addq.l	#1,4(a0)
+		move.w	(Timer_frames).w,12(a0)
+		move.w	(ObjectTraceBeforeSR).l,d0
+		move.w	d0,14(a0)
+		move.w	(ObjectTraceAfterSR).l,d1
+		move.w	d1,16(a0)
+		eor.w	d0,d1
+		or.w	d1,18(a0)
+		move.l	(ObjectTraceReturn).l,d0
+		move.l	d0,20(a0)
+		moveq	#8,d1		; unrolled dynamic
+		cmpi.l	#RunObject.trace_return,d0
+		bne.s	.touch
+		moveq	#1,d1		; ordinary reserved
+		cmpi.w	#v_lvlobjspace,(ObjectTraceBefore+34).l
+		blo.s	.path
+		moveq	#2,d1		; ordinary dynamic / dense
+		bra.s	.path
+.touch:
+		cmpi.l	#RunTouchObject.trace_return,d0
+		bne.s	.path
+		moveq	#4,d1		; original collision loop
+.path:
+		or.w	d1,8(a0)
+		lea	(ObjectTraceBefore).l,a1
+		lea	(ObjectTraceAfter).l,a2
+		lea	24(a0),a3
+		lea	88(a0),a4
+		lea	152(a0),a5
+		moveq	#15,d2
+.regs:
+		move.l	(a1)+,d0
+		move.l	(a2)+,d1
+		move.l	d0,(a3)+
+		move.l	d1,(a4)+
+		eor.l	d0,d1
+		or.l	d1,(a5)+
+		dbf	d2,.regs
+.restore:
+		move.b	#1,(ObjectTraceActive).l
+		move.l	(ObjectTraceReturn).l,-(sp)
+		movem.l	(ObjectTraceAfter).l,d0-a6
+		move.w	(ObjectTraceAfterSR).l,sr
+		rts
+
+; MainGameLoop has already drained CD jobs before entering SegaScreen.
+; Export once to the unused bank-3 PRG area, restore bank 0 before the logo.
+ObjectTraceExport:
+		move.w	sr,-(sp)
+		tst.b	(ObjectTraceActive).l
+		beq.s	.return
+		disable_ints
+		movem.l	d0-d3/a0-a1,-(sp)
+		move.w	#2,(ObjectTraceStatus).l
+		cmpi.b	#2,(ObjectTraceActive).l
+		bne.s	.complete
+		move.w	#3,(ObjectTraceStatus).l	; an object did not return normally
+.complete:
+		clr.b	(ObjectTraceActive).l
+		move.w	(Timer_frames).w,(ObjectTraceEndFrame).l
+		jsr	(MCD_RequireProgramRAM).l
+		ori.b	#$C0,(MCD_MemoryMode+1).l
+		lea	(ObjectTraceBuffer).l,a0
+		lea	(ObjectTraceExportMD).l,a1
+		move.w	#(ObjectTraceBufferEnd-ObjectTraceBuffer)/4-1,d0
+.copy:
+		move.l	(a0)+,(a1)+
+		dbf	d0,.copy
+		andi.b	#$3F,(MCD_MemoryMode+1).l
+		movem.l	(sp)+,d0-d3/a0-a1
+.return:
+		move.w	(sp)+,sr
+		rts
 	endif
 
 ; ConvSym appends debugger symbols immediately after this last data block.
