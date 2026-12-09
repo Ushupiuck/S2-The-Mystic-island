@@ -7174,7 +7174,7 @@ ExecuteObjects:
 		tst.w	(Collision_response_list).l
 		bmi.s	RunTouchObject_RunDense
 	if LiveObjectTraversal
-		bra.w	RunTouchObjectLive
+		jmp	(RunTouchObjectLive).l
 	endif
 
 ; Register after updating, including invisible hitboxes and newly initialized
@@ -7244,62 +7244,6 @@ RunTouchObject_Insert:
 		; The current SST already ran. Resume at the ordinary loop's advance.
 		pea	RunTouchObject.tail(pc)
 		bra.s	RunObject.skip
-	if LiveObjectTraversal
-; The experimental schedule reads the SST's current code pointer at its turn.
-; No allocation/deletion hooks, no cached occupancy, no extra RAM.
-; Preserve D7's upper word, the original low-word counter and incoming X.
-; Keep the fast append inline; only unusual insertions call the shared helper.
-RunLiveObjectSlot macro slotaddr,remaining
-		move.l	(slotaddr).w,d0
-		beq.s	.next
-		move.w	#remaining,d7
-		lea	(slotaddr).w,a0
-		movea.l	d0,a1
-		tst.l	d0		; restore NZVC from the pointer load; leave X alone
-		jsr	(a1)
-		tst.b	obColType(a0)
-		beq.s	.next
-		btst	#obRender.multi_sprite,obRender(a0)
-		beq.s	.hitbox
-		btst	#obRender.static_mappings,obRender(a0)
-		beq.s	.next
-.hitbox:
-		lea	(Collision_response_list).l,a1
-		move.w	(a1),d0
-		cmpi.w	#Collision_response_bytes,d0
-		bhs.s	.insert
-		move.w	a0,d1
-		tst.w	d0
-		beq.s	.append
-		cmp.w	(a1,d0.w),d1
-		bhi.s	.append
-.insert:
-		jsr	(Add_SpriteToCollisionResponseList.validated).l
-		tst.w	(Collision_response_list).l
-		bmi.w	RunTouchObject_LiveDense
-		bra.s	.next
-.append:
-		addq.w	#2,d0
-		move.w	d0,(a1)
-		move.w	a0,(a1,d0.w)
-.next:
-		endm
-
-; The current object has already executed; the original DBF loop can
-; finish the remaining SSTs with the original a0 and d7 state.
-RunTouchObject_LiveDense:
-		pea	RunTouchObject.tail(pc)
-		bra.s	RunObject.skip
-
-RunTouchObjectLive:
-LiveObjectIndex := 0
-	rept dynamic_object_slots
-		RunLiveObjectSlot v_lvlobjspace+LiveObjectIndex*object_size,dynamic_object_slots-1-LiveObjectIndex
-LiveObjectIndex := LiveObjectIndex+1
-	endm
-		move.w	#-1,d7
-		bra.w	RunTouchObject.tail
-	endif
 ; ---------------------------------------------------------------------------
 ; End of function ExecuteObjects
 
@@ -13813,6 +13757,64 @@ Map_Points:	include		"mappings/sprite/Points.asm"
 		even
 DPLC_Points:	include		"mappings/spriteDPLC/Points.asm"
 		even
+
+; Keep the experimental unroll outside the existing PC-relative object code.
+	if LiveObjectTraversal
+; The experimental schedule reads the SST's current code pointer at its turn.
+; No allocation/deletion hooks, no cached occupancy, no extra RAM.
+; Preserve D7's upper word, the original low-word counter and incoming X.
+; Keep the fast append inline; only unusual insertions call the shared helper.
+RunLiveObjectSlot macro slotaddr,remaining
+		move.l	(slotaddr).w,d0
+		beq.s	.next
+		move.w	#remaining,d7
+		lea	(slotaddr).w,a0
+		movea.l	d0,a1
+		tst.l	d0		; restore NZVC from the pointer load; leave X alone
+		jsr	(a1)
+		tst.b	obColType(a0)
+		beq.s	.next
+		btst	#obRender.multi_sprite,obRender(a0)
+		beq.s	.hitbox
+		btst	#obRender.static_mappings,obRender(a0)
+		beq.s	.next
+.hitbox:
+		lea	(Collision_response_list).l,a1
+		move.w	(a1),d0
+		cmpi.w	#Collision_response_bytes,d0
+		bhs.s	.insert
+		move.w	a0,d1
+		tst.w	d0
+		beq.s	.append
+		cmp.w	(a1,d0.w),d1
+		bhi.s	.append
+.insert:
+		jsr	(Add_SpriteToCollisionResponseList.validated).l
+		tst.w	(Collision_response_list).l
+		bmi.w	RunTouchObject_LiveDense
+		bra.s	.next
+.append:
+		addq.w	#2,d0
+		move.w	d0,(a1)
+		move.w	a0,(a1,d0.w)
+.next:
+		endm
+
+; The current object has already executed; the original DBF loop can
+; finish the remaining SSTs with the original a0 and d7 state.
+RunTouchObject_LiveDense:
+		pea	(RunTouchObject.tail).l
+		jmp	(RunObject.skip).l
+
+RunTouchObjectLive:
+LiveObjectIndex := 0
+	rept dynamic_object_slots
+		RunLiveObjectSlot v_lvlobjspace+LiveObjectIndex*object_size,dynamic_object_slots-1-LiveObjectIndex
+LiveObjectIndex := LiveObjectIndex+1
+	endm
+		move.w	#-1,d7
+		jmp	(RunTouchObject.tail).l
+	endif
 
 ; ConvSym appends debugger symbols immediately after this last data block.
 EndOfRom:
