@@ -83,6 +83,7 @@ TitleMenu_TitleControls:
 		jmp	(TitleScreen_Loop).l
 
 ; Three centered, fixed-width rows; unselected labels use the same title palette.
+TitleMenu_ClearTitle:
 TitleMenu_DrawTitle:
 		moveq	#0,d6
 		lea	TitleMenu_TitleRows(pc),a3
@@ -93,25 +94,15 @@ TitleMenu_DrawTitle:
 		bne.s	.normal
 		move.l	d0,d1
 .normal:
+		tst.w	(Player_option).w
+		bmi.s	.blank
 		cmpi.w	#TitleMenu_LevelSelect,d6
 		bne.s	.upload
 		tst.b	(f_levselcheat).w
 		bne.s	.upload
+.blank:
 		move.l	#TitleMenu_BlankRow,d1
 .upload:
-		move.w	d6,d2
-		lsl.w	#7,d2
-		addi.w	#vram_fg+22*128+12*2,d2
-		moveq	#16,d3
-		jsr	(QueueDMATransfer).l
-		addq.w	#1,d6
-		cmpi.w	#3,d6
-		blo.s	.loop
-		rts
-TitleMenu_ClearTitle:
-		moveq	#0,d6
-.loop:
-		move.l	#TitleMenu_BlankRow,d1
 		move.w	d6,d2
 		lsl.w	#7,d2
 		addi.w	#vram_fg+22*128+12*2,d2
@@ -390,6 +381,7 @@ BlueSpheres_MenuLoop:
 		moveq	#0,d0
 		move.b	(a0),d0
 		moveq	#9,d2
+		eori.b	#btnUp+btnDn,d1
 		jsr	(MenuScreen_AdjustCursor).l
 		move.b	d0,(a0)
 		bra.s	.redraw

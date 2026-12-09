@@ -19,6 +19,9 @@ def main():
     args = p.parse_args()
     g = Genesis(args.core, args.rom, args.listing, args.output, args.pal, system_directory=args.system_directory)
     boot_level(g, item=0, player=args.player)
+    # This fixture specifically exercises the campaign's procedural route.
+    g.write('Game_difficulty', g.s['Difficulty_Hard'], 2)
+    g.write('v_bsph_campaign_policy', g.s['BSph_CampaignRandom'])
     g.put('v_player2', 'code', 0)
     baseline = g.save()
     x = g.get('v_player', 'obX', 2) + 96

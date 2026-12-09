@@ -232,7 +232,7 @@ GameProgram:
 		dbf	d6,-
 		move.b	#1,(f_vramclear).w	; development default; retained until menu toggle/reset
 		moveq	#Difficulty_Normal,d0
-		bsr.w	MenuScreen_SetDifficulty
+		jsr	(MenuScreen_SetDifficulty).l
 		move.b	#1,(BSph_StandaloneProgress).l
 		move.b	(HW_Version).l,d0
 		andi.b	#$C0,d0
@@ -2161,7 +2161,9 @@ TitleScreen_Loop:
 		jsr	(TitleIntro_ApplyMask).l
 		bsr.w	RunPLC_RAM
 		tst.w	(Player_option).w
-		bpl.w	TitleMenu_TitleControls
+		bmi.s	Title_Cheat_Read
+		jmp	(TitleMenu_TitleControls).l
+Title_Cheat_Read:
 		lea	(LvlSelCode).l,a0
 		move.w	(v_title_dcount).w,d0
 		adda.w	d0,a0
