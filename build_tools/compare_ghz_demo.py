@@ -5,6 +5,8 @@ No player positions, speeds, timers or controller inputs are written.
 import argparse
 import json
 import re
+import subprocess
+import sys
 from pathlib import Path
 from genesis_test_core import Genesis
 
@@ -84,8 +86,16 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     for n in ('core','rom','listing','reference-rom','reference-listing','output'):
         p.add_argument('--'+n,type=Path,required=True)
+    p.add_argument('--capture',choices=('s1','mystic'))
     a=p.parse_args()
-    ref=capture(a,True); current=capture(a,False)
+    if a.capture:
+        capture(a,a.capture=='s1')
+        return
+    # Libretro cores are not guaranteed to survive unload/re-init in one process.
+    for tag in ('s1','mystic'):
+        subprocess.run([sys.executable,__file__,*sys.argv[1:],'--capture',tag],check=True)
+    ref=json.loads((a.output/'s1'/'trace.json').read_text())
+    current=json.loads((a.output/'mystic'/'trace.json').read_text())
     byframe={r['t']:r for r in current}
     matched=[(r,byframe[r['t']]) for r in ref if r['t'] in byframe]
     for r,c in matched:
