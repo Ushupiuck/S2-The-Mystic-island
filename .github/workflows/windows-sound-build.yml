@@ -18,6 +18,7 @@ on:
       - build_tools/check_palette_transitions.py
       - build_tools/check_collision_response.py
       - build_tools/check_render_flips.py
+      - build_tools/check_maze_renderer.py
       - _inc/Render Sprites.asm
       - _inc/Blue Spheres*.asm
       - build_tools/Windows-*/**
@@ -56,6 +57,9 @@ jobs:
       - name: Test assembled sprite flip transforms
         if: ${{ github.ref_name == 'Mystic-Island-(Experimental)' }}
         run: python build_tools\check_render_flips.py
+      - name: Test rotating maze sprite renderer
+        if: ${{ github.ref_name == 'Mystic-Island-(Experimental)' }}
+        run: python build_tools\check_maze_renderer.py
       - name: Rebuild and check sound tools
         run: python build_tools\sound\build.py --check
       - name: Build ROM with rebuilt sound tools

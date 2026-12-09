@@ -3921,7 +3921,7 @@ byte_5709:
 ; Rotating bonus-stage layout, following S3&K's Slots_RenderLayout.
 ; Its grid tiles use the S1 mapping ABI: byte count and five bytes per piece.
 ; Ordinary objects use the S3&K renderer before this routine appends the grid.
-; Our engine writes sprite links here rather than preinitializing the whole SAT.
+; Share the ordinary renderer's fixed SAT links and append its hidden terminator.
 ; ---------------------------------------------------------------------------
 BS_ShowLayout:
 		bsr.w	SS_AniWallsRings
@@ -4010,8 +4010,16 @@ BS_ShowLayout:
 		move.w	d5,d0
 		lsl.w	#3,d0
 		adda.w	d0,a2
-		cmpi.b	#Sprite_Table_Max,d5
-		bhs.w	.full
+		; Render_Sprites leaves a hidden terminator at the first free entry.
+		; Repair its link once, retaining all the other initialized links.
+		moveq	#Sprite_Table_Max-1,d0
+		sub.w	d5,d0			; remaining entries minus one
+		bmi.w	.full
+		beq.s	.links_ready		; entry 79 always has link zero
+		addq.b	#1,d5
+		move.b	d5,3(a2)
+.links_ready:
+		move.w	d0,d5
 		moveq	#16-1,d7
 
 .row:
@@ -4021,18 +4029,19 @@ BS_ShowLayout:
 		beq.s	.nextcell
 		cmpi.b	#$4E,d0			; last valid layout item
 		bhi.s	.nextcell
+		; Clip relative coordinates first; only accepted cells need SAT bias.
 		move.w	(a4),d3
-		addi.w	#288,d3
-		cmpi.w	#112,d3
-		blo.s	.nextcell
-		cmpi.w	#464,d3
-		bhs.s	.nextcell
+		cmpi.w	#112-288,d3
+		blt.s	.nextcell
+		cmpi.w	#464-288,d3
+		bge.s	.nextcell
 		move.w	2(a4),d2
+		cmpi.w	#112-240,d2
+		blt.s	.nextcell
+		cmpi.w	#368-240,d2
+		bge.s	.nextcell
+		addi.w	#288,d3
 		addi.w	#240,d2
-		cmpi.w	#112,d2
-		blo.s	.nextcell
-		cmpi.w	#368,d2
-		bhs.s	.nextcell
 		ext.w	d0			; accepted IDs are positive bytes
 		lsl.w	#3,d0
 		lea	(a6,d0.w),a5
@@ -4053,8 +4062,7 @@ BS_ShowLayout:
 		add.w	d2,d0
 		move.w	d0,(a2)+		; Y
 		move.b	(a1)+,(a2)+		; size
-		addq.b	#1,d5
-		move.b	d5,(a2)+		; link
+		addq.w	#1,a2			; preserve initialized link
 		move.b	(a1)+,d0
 		lsl.w	#8,d0
 		move.b	(a1)+,d0
@@ -4068,9 +4076,9 @@ BS_ShowLayout:
 		addq.w	#1,d0			; avoid the VDP's X=0 sprite mask
 .write_x:
 		move.w	d0,(a2)+
-		cmpi.b	#Sprite_Table_Max,d5
-		bhs.s	.full			; no later cell can add another sprite
-		dbf	d1,.draw_piece
+		subq.w	#1,d5
+		dbmi	d1,.draw_piece		; mapping count and SAT limit together
+		bmi.s	.full
 
 .nextcell:
 		addq.w	#4,a4
@@ -4078,11 +4086,13 @@ BS_ShowLayout:
 		lea	S1SS_LayoutStride-16(a0),a0
 		dbf	d7,.row
 
-		move.b	d5,(v_spritecount).w
+		moveq	#Sprite_Table_Max-1,d0
+		sub.w	d5,d0
+		move.b	d0,(v_spritecount).w
 		clr.l	(a2)			; terminate after the final appended sprite
 		rts
 .full:
-		move.b	d5,(v_spritecount).w
+		move.b	#Sprite_Table_Max,(v_spritecount).w
 		clr.b	-5(a2)			; full SAT: terminate its final link
 		rts
 
