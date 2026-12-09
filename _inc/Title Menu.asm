@@ -476,7 +476,11 @@ BlueSpheres_MenuDraw:
 		lea	BSMenu_Back(pc),a1
 		lea	21*80+13*2(a4),a2
 		jsr	(MenuScreen_WriteString).l
-		copyTilemap	Chunk_Table,vram_fg,40,28
+		lea	(Chunk_Table).l,a1
+		move.l	#vdpComm(vram_fg,VRAM,WRITE),d0
+		moveq	#39,d1
+		moveq	#27,d2
+		jsr	(PlaneMapToVRAM_H40).l
 		enable_ints
 		rts
 BSMenu_Powers: dc.l 100000000,10000000,1000000,100000,10000,1000,100,10,1

@@ -884,7 +884,9 @@ BlueSpheres_Finish:
 		bsr.w	BlueSpheres_ResultsRun
 .normal:
 		cmpi.b	#BSph_EntryStandalone,(v_bsph_entry).w
-		beq.w	BlueSpheres_StandaloneFinish
+		bne.s	.debugCheck
+		jmp	(BlueSpheres_StandaloneFinish).l
+.debugCheck:
 		tst.b	(v_bsph_entry).w
 		bne.w	.debug
 		bsr.w	BlueSpheres_Award
@@ -893,7 +895,9 @@ BlueSpheres_Finish:
 		move.w	#TitleScreen,(v_gamemode).w
 BlueSpheres_Abort:
 		cmpi.b	#BSph_EntryStandalone,(v_bsph_entry).w
-		beq.w	BlueSpheres_StandaloneReturn
+		bne.s	.clearEntry
+		jmp	(BlueSpheres_StandaloneReturn).l
+.clearEntry:
 		clr.b	(v_bsph_entry).w
 		; fall through to restore the VDP and return directly
 
