@@ -31,31 +31,27 @@ ObjectTraceCapacity equ 72
 ObjectTraceRecordSize equ 216
 ObjectTraceExportSub equ $60000
 ObjectTraceExportMD equ MCD_ProgramRAM
-	phase Free_RAM_End-$3E00
-ObjectTraceBuffer:
-ObjectTraceMagic:	ds.l 1
-ObjectTraceVersion:	ds.w 1
-ObjectTraceStride:	ds.w 1
-ObjectTraceMax:		ds.w 1
-ObjectTraceUsed:	ds.w 1
-ObjectTraceCalls:	ds.l 1
-ObjectTraceDropped:	ds.l 1
-ObjectTraceNested:	ds.l 1
-ObjectTraceStatus:	ds.w 1
-ObjectTraceZone:	ds.w 1
-ObjectTraceEndFrame:	ds.w 1
-			ds.w 1
-ObjectTraceRecords:	ds.b ObjectTraceCapacity*ObjectTraceRecordSize
-ObjectTraceBufferEnd:
-ObjectTraceActive:	ds.b 1
-			even
-ObjectTraceBeforeSR:	ds.w 1
-ObjectTraceAfterSR:	ds.w 1
-ObjectTraceReturn:	ds.l 1
-ObjectTraceBefore:	ds.l 16
-ObjectTraceAfter:	ds.l 16
-ObjectTraceScratchEnd:
-	dephase
+ObjectTraceBuffer	equ Free_RAM_End-$3E00
+ObjectTraceMagic	equ ObjectTraceBuffer
+ObjectTraceVersion	equ ObjectTraceBuffer+4
+ObjectTraceStride	equ ObjectTraceBuffer+6
+ObjectTraceMax		equ ObjectTraceBuffer+8
+ObjectTraceUsed		equ ObjectTraceBuffer+10
+ObjectTraceCalls	equ ObjectTraceBuffer+12
+ObjectTraceDropped	equ ObjectTraceBuffer+16
+ObjectTraceNested	equ ObjectTraceBuffer+20
+ObjectTraceStatus	equ ObjectTraceBuffer+24
+ObjectTraceZone		equ ObjectTraceBuffer+26
+ObjectTraceEndFrame	equ ObjectTraceBuffer+28
+ObjectTraceRecords	equ ObjectTraceBuffer+32
+ObjectTraceBufferEnd	equ ObjectTraceRecords+ObjectTraceCapacity*ObjectTraceRecordSize
+ObjectTraceActive	equ ObjectTraceBufferEnd
+ObjectTraceBeforeSR	equ ObjectTraceBufferEnd+2
+ObjectTraceAfterSR	equ ObjectTraceBufferEnd+4
+ObjectTraceReturn	equ ObjectTraceBufferEnd+6
+ObjectTraceBefore	equ ObjectTraceBufferEnd+10
+ObjectTraceAfter	equ ObjectTraceBefore+64
+ObjectTraceScratchEnd	equ ObjectTraceAfter+64
 	if MOMPASS>1
 		if ObjectTraceBuffer<Free_RAM_Start
 			fatal "Object trace scratch overlaps MD allocations"
