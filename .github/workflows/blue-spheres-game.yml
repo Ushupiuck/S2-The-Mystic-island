@@ -6,6 +6,9 @@ on:
     paths:
       - .github/workflows/blue-spheres-game.yml
       - build_tools/check_blue_spheres_game.py
+      - build_tools/check_menu_game.py
+      - _inc/Title Menu.asm
+      - _inc/LevelSelect.asm
       - build_tools/build_special_results_art.py
       - build_tools/convert_s1_ss_background.py
       - 'art/Bonus & Special Stage/**'
@@ -42,6 +45,9 @@ jobs:
           for stage in 0 14; do
             python build_tools/check_blue_spheres_game.py --core "$RUNNER_TEMP/gpgx/genesis_plus_gx_libretro.so" --rom s2built.bin --listing md-main.lst --stage "$stage" --output "test-results/blue-spheres-$stage"
           done
+      - name: Exercise real title, Options and standalone Blue Spheres
+        run: |
+          python build_tools/check_menu_game.py --core "$RUNNER_TEMP/gpgx/genesis_plus_gx_libretro.so" --rom s2built.bin --listing md-main.lst --output test-results/menus
       - name: Enter through a real giant-ring contact
         run: |
           python build_tools/check_giant_ring_entry.py --core "$RUNNER_TEMP/gpgx/genesis_plus_gx_libretro.so" --rom s2built.bin --listing md-main.lst --system-directory test-results/blue-spheres-0/identification-fixture --output test-results/giant-ring

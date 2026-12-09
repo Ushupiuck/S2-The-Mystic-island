@@ -5239,9 +5239,14 @@ Deform_TitleScreen:
 		dbf	d1,.lower
 		; Center the odd-width prompt on its eight Plane A scanlines.
 		lea	(v_hscrolltablebuffer+TitlePrompt_Row*8*4).w,a1
+		moveq	#0,d0			; selector rows are already centered
+		tst.w	(Player_option).w
+		bpl.s	.promptSetup
+		moveq	#TitlePrompt_Shift,d0
+.promptSetup:
 		moveq	#8-1,d1
 .prompt:
-		move.w	#TitlePrompt_Shift,(a1)
+		move.w	d0,(a1)
 		addq.l	#4,a1
 		dbf	d1,.prompt
 		rts

@@ -220,8 +220,10 @@ LevelSelect_Controls:
 .sound:
 		andi.b	#btnL+btnR+btnA,d1
 		beq.s	.return
-		bsr.s	MenuScreen_AdjustSound
-		bra.w	LevelSelect_TextLoad
+		bsr.w	MenuScreen_AdjustSound
+		move.w	#MenuScreen_Highlight,d3
+		move.l	#vdpComm(vram_fg+24*128+13*2,VRAM,WRITE),d0
+		bra.w	MenuScreen_UpdateSound
 .return:
 		rts
 
@@ -463,6 +465,19 @@ MenuScreen_WriteCharacter:
 		lea	MenuScreen_Characters(pc),a1
 		movea.l	(a1,d0.w),a1
 		bra.s	MenuScreen_WriteString
+
+; d0 = VDP destination command, d3 = palette. Caller masks interrupts.
+; Reuse the ordinary number formatter, writing only its three tile words.
+MenuScreen_UpdateSound:
+		move.l	d0,-(sp)
+		subq.l	#6,sp
+		movea.l	sp,a2
+		bsr.w	MenuScreen_WriteSound
+		move.l	6(sp),(vdp_control_port).l
+		move.l	(sp)+,(vdp_data_port).l
+		move.w	(sp)+,(vdp_data_port).l
+		addq.l	#4,sp
+		rts
 
 MenuScreen_WriteSound:
 		move.w	(v_levselsound).w,d1

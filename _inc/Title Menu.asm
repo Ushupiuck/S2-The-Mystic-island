@@ -169,7 +169,12 @@ Options_Loop:
 		andi.b	#btnL+btnR+btnA,d2
 		beq.s	.soundPlay
 		jsr	(MenuScreen_AdjustSound).l
-		bra.w	Options_Redraw
+		disable_ints
+		move.w	#MenuScreen_Highlight,d3
+		move.l	#vdpComm(vram_fg+(TitleMenu_ThirdBox+3)*128+18*2,VRAM,WRITE),d0
+		jsr	(MenuScreen_UpdateSound).l
+		enable_ints
+		bra.w	Options_Loop
 .soundPlay:
 		andi.b	#btnC+btnStart,d1
 		beq.w	Options_Loop
@@ -339,6 +344,8 @@ BlueSpheres_Menu:
 		jsr	(MenuScreen_Prepare).l
 		bsr.w	BlueSpheres_MenuEncode
 		bsr.w	BlueSpheres_MenuDraw
+		move.w	#MusID_Options,d0
+		jsr	(PlayMusic).l
 		jsr	(MenuScreen_Show).l
 BlueSpheres_MenuLoop:
 		jsr	(MenuScreen_Frame).l

@@ -178,9 +178,9 @@ BlueSpheres_MainLoop:
 .next:
 		bra.w	BlueSpheres_MainLoop
 
-; Layout and reward are independent. Campaign difficulty will set the policy.
-; Until Hidden Palace exists, only Chaos Emeralds are awarded in the campaign.
-; Debug still exposes all fourteen official layouts plus a procedural preview.
+; Layout and reward are independent. Easy/Normal use the fourteen official
+; boards, Hard uses generated boards. Until Hidden Palace, campaign rewards
+; remain Chaos-only. Debug and standalone entries never award campaign gems.
 BlueSpheres_ChooseStage:
 		clr.b	(BSph_State+BSph_Reward).l
 		clr.b	(BSph_State+BSph_StandaloneRules).l
@@ -212,11 +212,11 @@ BlueSpheres_ChooseStage:
 .noReward:
 		cmpi.b	#BSph_CampaignOfficial,(v_bsph_campaign_policy).w
 		bne.s	.procedural
-		; All seven owned: official policy keeps using Chaos layouts.
-		; Super layouts remain debug-accessible until the Hidden Palace route.
+		; All seven Chaos Emeralds owned: all fourteen official layouts are
+		; eligible, without granting Super Emeralds before Hidden Palace.
 		jsr	(RandomNumber).l
 		andi.l	#$FFFF,d0
-		divu.w	#7,d0
+		divu.w	#BSph_StageCount,d0
 		swap	d0
 		andi.l	#$FFFF,d0
 		rts

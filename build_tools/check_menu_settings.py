@@ -11,6 +11,14 @@ for difficulty in range(3):
     m.write('v_emeralds', 0)
     m.act('BlueSpheres_ChooseStage')
     assert m.cpu.reg_read(UC_M68K_REG_D0) == (14 if difficulty == 2 else 0)
+m.act('MenuScreen_SetDifficulty', regs={UC_M68K_REG_D0: 1})
+m.write('v_emeralds', 7)
+seen = set()
+for seed in range(1, 65):
+    m.write('v_random', seed*0x1234567 & 0xffffffff, 4)
+    m.act('BlueSpheres_ChooseStage')
+    seen.add(m.cpu.reg_read(UC_M68K_REG_D0))
+assert seen <= set(range(14)) and any(index >= 7 for index in seen)
 for value in range(3):
     for bit, step in ((s['btnL'], -1), (s['btnR'], 1)):
         m.act('MenuScreen_AdjustValue', regs={UC_M68K_REG_D0: value, UC_M68K_REG_D1: bit, UC_M68K_REG_D2: 2})
