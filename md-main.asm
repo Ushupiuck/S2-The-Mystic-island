@@ -7168,10 +7168,10 @@ ExecuteObjects:
 		; The tail and shields follow after transports move their owners.
 		lea	(v_shieldobj2+object_size).w,a0
 		moveq	#(v_lvlobjspace-v_shieldobj2)/object_size-2,d7
-		bsr.w	RunObject
-		moveq	#Collision_response_capacity-1,d7
+		bsr.s	RunObject
+		moveq	#dynamic_object_slots-1,d7
 		tst.w	(Collision_response_list).l
-		bmi.w	RunTouchObject_RunDense
+		bmi.s	RunTouchObject_RunDense
 
 ; Register after updating, including invisible hitboxes and newly initialized
 ; objects. Legacy composite records overlay obColType; attachments retain it.
@@ -7192,7 +7192,7 @@ RunTouchObject:
 		lea	(Collision_response_list).l,a1
 		move.w	(a1),d0
 		cmpi.w	#Collision_response_bytes,d0
-		bhs.s	RunTouchObject_Dense
+		bhs.s	RunTouchObject_Insert
 		move.w	a0,d1
 		tst.w	d0
 		beq.s	.append
@@ -7227,20 +7227,19 @@ RunObject:
 		dbf	d7,RunObject
 		rts
 
-; Dense pass uses the ordinary object loop, then rejoins the inline pass.
+; Both dense entry paths share the ordinary object loop.
 RunTouchObject_RunDense:
 		bsr.s	RunObject
 		bra.s	RunTouchObject.tail
 
+
+; Full, out-of-order or duplicate candidates use the same insertion path.
 RunTouchObject_Insert:
 		jsr	(Add_SpriteToCollisionResponseList.validated).l
 		tst.w	(Collision_response_list).l
 		bpl.s	RunTouchObject.skip
-RunTouchObject_Dense:
-		move.w	#-1,(Collision_response_list).l
-		move.w	#v_lvlobjspace,(Collision_response_dense_cursor).l
-		clr.w	(Collision_response_dense_count).l
-		; Finish a crowded probe without further registration overhead.
+;	The shared insertion path owns dense-mode initialization.
+		; Finish the remaining SSTs without registering again.
 		lea	object_size(a0),a0
 		dbf	d7,RunTouchObject_RunDense
 		bra.s	RunTouchObject.tail
