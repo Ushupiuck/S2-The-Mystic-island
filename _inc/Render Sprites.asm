@@ -612,10 +612,9 @@ Render_Mappings_FlipX:
 		add.w	d5,d2
 		eori.w	#$800,d2
 		move.w	d2,(a6)+
-		move.w	(a1)+,d2
-		neg.w	d2
-		move.b	Render_Mappings_XSize(pc,d6.w),d6
-		sub.w	d6,d2
+		move.b	Render_Mappings_NegXSize(pc,d6.w),d2
+		ext.w	d2
+		sub.w	(a1)+,d2
 		add.w	d0,d2
 		andi.w	#$1FF,d2
 		bne.s	Render_Mappings_FlipX_XReady
@@ -627,11 +626,9 @@ Render_Mappings_FlipX_XReady:
 		dbmi	d4,Render_Mappings_FlipX
 		bra.w	Render_Sprites_NextObj
 ; ---------------------------------------------------------------------------
-Render_Mappings_XSize:
-		dc.b    8,   8,   8,   8
-		dc.b  $10, $10, $10, $10
-		dc.b  $18, $18, $18, $18
-		dc.b  $20, $20, $20, $20
+Render_Mappings_NegXSize:
+		; -width - signed word X; keep the full word coordinate range.
+		dc.b -8,-8,-8,-8,-16,-16,-16,-16,-24,-24,-24,-24,-32,-32,-32,-32
 		even
 ; ---------------------------------------------------------------------------
 
@@ -651,10 +648,9 @@ Render_Mappings_FlipXY:
 		add.w	d5,d2
 		eori.w	#$1800,d2
 		move.w	d2,(a6)+
-		move.w	(a1)+,d2
-		neg.w	d2
-		move.b	Render_Mappings_XSize(pc,d6.w),d6
-		sub.w	d6,d2
+		move.b	Render_Mappings_NegXSize(pc,d6.w),d2
+		ext.w	d2
+		sub.w	(a1)+,d2
 		add.w	d0,d2
 		andi.w	#$1FF,d2
 		bne.s	Render_Mappings_FlipXY_XReady
@@ -770,10 +766,9 @@ Render_Composite_FlipX:
 		add.w	d5,d2
 		eori.w	#$800,d2
 		move.w	d2,(a6)+
-		move.w	(a1)+,d2
-		neg.w	d2
-		move.b	Render_Composite_XSize(pc,d6.w),d6
-		sub.w	d6,d2
+		move.b	Render_Composite_NegXSize(pc,d6.w),d2
+		ext.w	d2
+		sub.w	(a1)+,d2
 		add.w	d0,d2
 		cmpi.w	#-32+128,d2
 		bls.s	Render_Composite_FlipX_SkipX
@@ -797,8 +792,9 @@ Render_Composite_FlipX_SkipY:
 		bra.w	Render_Sprites_Composite.next_piece
 ; ---------------------------------------------------------------------------
 
-Render_Composite_XSize:
-		dc.b 8,8,8,8,$10,$10,$10,$10,$18,$18,$18,$18,$20,$20,$20,$20
+Render_Composite_NegXSize:
+		; -width - signed word X; keep the full word coordinate range.
+		dc.b -8,-8,-8,-8,-16,-16,-16,-16,-24,-24,-24,-24,-32,-32,-32,-32
 		even
 
 Render_Composite_FlipXY:
@@ -821,10 +817,9 @@ Render_Composite_FlipXY:
 		add.w	d5,d2
 		eori.w	#$1800,d2
 		move.w	d2,(a6)+
-		move.w	(a1)+,d2
-		neg.w	d2
-		move.b	Render_Composite_XSize(pc,d6.w),d6
-		sub.w	d6,d2
+		move.b	Render_Composite_NegXSize(pc,d6.w),d2
+		ext.w	d2
+		sub.w	(a1)+,d2
 		add.w	d0,d2
 		cmpi.w	#-32+128,d2
 		bls.s	Render_Composite_FlipXY_SkipX
