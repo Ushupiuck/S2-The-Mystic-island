@@ -5,6 +5,7 @@ on:
     branches: [Mystic-Island-(Experimental)]
     paths:
       - build_tools/compare_ghz_demo.py
+      - build_tools/calibrate_ghz_demo.py
       - .github/workflows/ghz-demo-calibration.yml
       - 'demodata/WIP/Intro - GHZ.bin'
 permissions:
@@ -12,7 +13,7 @@ permissions:
 jobs:
   compare:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
       - name: Install tools
@@ -38,6 +39,9 @@ jobs:
       - name: Compare actual attract-mode playback
         run: |
           python build_tools/compare_ghz_demo.py --core "$RUNNER_TEMP/gpgx/genesis_plus_gx_libretro.so" --rom s2built.bin --listing md-main.lst --reference-rom "$RUNNER_TEMP/s1/s1built.bin" --reference-listing "$RUNNER_TEMP/s1/sonic.lst" --output test-results/ghz-demo
+      - name: Search input durations and cold-replay candidate
+        run: |
+          python build_tools/calibrate_ghz_demo.py --core "$RUNNER_TEMP/gpgx/genesis_plus_gx_libretro.so" --rom s2built.bin --listing md-main.lst --reference-rom "$RUNNER_TEMP/s1/s1built.bin" --reference-listing "$RUNNER_TEMP/s1/sonic.lst" --output test-results/ghz-demo
       - uses: actions/upload-artifact@v7
         if: always()
         with:

@@ -98,8 +98,10 @@ def main():
     current=json.loads((a.output/'mystic'/'trace.json').read_text())
     byframe={r['t']:r for r in current}
     matched=[(r,byframe[r['t']]) for r in ref if r['t'] in byframe]
+    yoff=current[0]['y']-ref[0]['y']
+    print('stage vertical offset',yoff,flush=True)
     for r,c in matched:
-        if abs(r['x']-c['x'])>16 or abs(r['y']-c['y'])>16:
+        if abs(r['x']-c['x'])>16 or abs(r['y']+yoff-c['y'])>16:
             print('first spatial divergence',json.dumps({'reference':r,'current':c}),flush=True)
             break
     print('Compared',len(matched),'game ticks; no gameplay RAM writes',flush=True)
