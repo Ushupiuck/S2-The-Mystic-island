@@ -135,7 +135,7 @@ def main():
 										row['configured_subtype'] = configured
 									g.buttons = {0}; g.run(); g.buttons = set(); g.run()
 									assert not g.read('Debug_placement_mode', 2)
-									g.put('v_player', 'flashtime', 1800, 2)
+									g.hold_flash('v_player', 1800)
 									row.update(ride(g, disc, 360, trace))
 									if args.captures:
 										g.video.save(args.captures/(stem+'-laps.png'))

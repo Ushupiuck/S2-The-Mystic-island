@@ -231,7 +231,7 @@ def traversal(g, initial, role, output):
             g.put('v_player2', 'code', 0)
         for i, actor in enumerate(actors):
             place(g, actor, sx + (8 if speed > 0 else -8) * i, sy)
-            g.put(actor, 'flashtime', 6000, 2)
+            g.hold_flash(actor, 6000)
         g.buttons2 = {4} if role == 'both' else set()
         g.write('Camera_X_pos', max(0, sx - 160), 2)
         g.write('Camera_Y_pos', max(0, sy - 100), 2)

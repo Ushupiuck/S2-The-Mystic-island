@@ -199,7 +199,7 @@ def live(args):
 	for actor in actors:
 		for field,value,size in (('obX',x-8 if packed&0x2000 else x+8,2),('obY',y,2),
 				('obControl',0x81,1),('obVelX',0,2),('obVelY',0,2),('obInertia',0,2),
-				('obRoutine',2,1),('obStatusSecondary',2 if args.stars else 1,1),('invtime',1200,2),('flashtime',600,2)):
+				('obRoutine',2,1),('obStatusSecondary',2 if args.stars else 1,1),('invtime',1200,2),('flashtime',255,1)):
 			g.put(actor,field,value,size)
 	g.write('v_rings',99,2)
 	g.write('Tails_CPU_idle_timer',6000,2)
@@ -229,7 +229,7 @@ def live(args):
 		return any(g.s['ExecuteObjects']<=g.read(sp+i,4)<g.s['Obj_Index']
 					for i in range(0,max(0,depth-3),2))
 	for tick in range(400):
-		for actor in actors:g.put(actor,'flashtime',13,2)	# visible phase while protecting the staged actors
+		for actor in actors:g.put(actor,'flashtime',13,1)	# visible phase while protecting the staged actors
 		g.run()
 		assert not g.read('v_errortype')
 		if object_pass_active():

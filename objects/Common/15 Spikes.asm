@@ -158,7 +158,7 @@ Spike_HurtCharacter:
 		bne.s	.return
 		btst	#obStatusSecondary_isInvincible,obStatusSecondary(a1)
 		bne.s	.return
-		tst.w	flashtime(a1)		; Mystic Island uses a word, unlike S3&K's byte
+		tst.b	flashtime(a1)
 		bne.s	.return
 		cmpi.b	#4,obRoutine(a1)
 		bhs.s	.return

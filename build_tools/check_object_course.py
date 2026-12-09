@@ -51,7 +51,7 @@ def position(g,x,y=0x4ED,frozen=True):
                              ('obVelY',0,2),('obInertia',0,2),('obStatus',0,1),
                              ('obControl',1 if frozen else 0,1),('obRoutine',2,1),
                              ('obStatusSecondary',2,1),('invtime',6000,2),
-                             ('flashtime',0,2)]:
+                             ('flashtime',0,1)]:
         g.put('v_player',field,value,size)
     g.write('v_rings',99,2)
     g.write('Camera_X_pos',max(0,min(0x3FFF,x-160)),2)

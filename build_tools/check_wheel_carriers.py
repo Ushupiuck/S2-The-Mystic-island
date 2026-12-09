@@ -159,7 +159,7 @@ def main():
 			for actor in ('v_player', 'v_player2'):
 				radius = g.get(actor, 'default_y_radius')
 				place(g, actor, g.get(child, 'obX', 2), 803-15-radius-3)
-				g.put(actor, 'flashtime', 6000, 2)
+				g.hold_flash(actor, 6000)
 			g.buttons2 = {4}
 			both = 0
 			turns = 0

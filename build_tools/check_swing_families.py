@@ -112,7 +112,7 @@ def main():
                     x,y=g.get(obj,'obX',2),g.get(obj,'obY',2)
                     place(g,who,x,y-g.get(obj,'obHeight')-g.get(who,'default_y_radius')+3)
                     g.put(who,'obVelY',0x100,2)
-                    g.put(who,'flashtime',0x100 if immune else 0,2)
+                    g.put(who,'flashtime',0x80 if immune else 0,1)
                     g.put(who,'obStatusSecondary',0)
                     g.write('v_rings',40,2)
                     g.put(obj,'obRender',0x84)
@@ -146,7 +146,7 @@ def main():
                 g.put(obj,'obRender',0x84);g.put(body,'obRender',0x84)
                 g.write('Debug_placement_mode',debug_type,2)
                 fields=(('obX',4),('obY',4),('obVelX',2),('obVelY',2),
-                        ('obRoutine',1),('obStatusSecondary',1),('flashtime',2))
+                        ('obRoutine',1),('obStatusSecondary',1),('flashtime',1))
                 before=[g.get(who,f,n) for f,n in fields]
                 act('SwingingPtfm_Interact',obj)
                 record(f'debug-damage-{profile}-{who}-{debug_type}',
@@ -189,7 +189,7 @@ def main():
         g.put('v_player2','code',0)
         g.write('Debug_mode_flag',1)
         g.put('v_player','obStatusSecondary',1)
-        g.put('v_player','flashtime',0,2)
+        g.put('v_player','flashtime',0,1)
         press_debug(g,debug_type)
         x,y=g.get('v_player','obX',2),g.get('v_player','obY',2)
         obj=spawn(g,'SwingingPtfm_ArtBall',x,y-104,0xA26)
@@ -201,7 +201,7 @@ def main():
             g.put('v_player','obY',g.get(body,'obY',2),2)
             g.run()
             untouched &= (g.get('v_player','obRoutine')==2 and
-                          not g.get('v_player','flashtime',2) and
+                          not g.get('v_player','flashtime',1) and
                           bool(g.get('v_player','obStatusSecondary')&1))
             assert not g.read('v_errortype')
         record(f'debug-ball-frames-{debug_type}',untouched)
@@ -210,7 +210,7 @@ def main():
         g.run(3)
         record(f'debug-ball-exit-{debug_type}',
                g.get('v_player','obRoutine')==4 and
-               bool(g.get('v_player','flashtime',2)) and
+               bool(g.get('v_player','flashtime',1)) and
                not g.get('v_player','obStatusSecondary')&1)
     g.close()
     report = dict(region='PAL' if args.pal else 'NTSC', rows=rows)

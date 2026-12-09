@@ -84,6 +84,7 @@ class Genesis:
 		self.output = output
 		output.mkdir(parents=True,exist_ok=True)
 		self.frame, self.buttons, self.buttons2 = 0, set(), set()
+		self._flash_fixtures = {}
 		self.check_exceptions = check_exceptions
 		self.video, self.pixel_format = None, 0
 		self.directory = str(system_directory or output).encode()
@@ -307,7 +308,19 @@ class Genesis:
 			field,value,size='code',self.object_codes[value] if value else 0,4
 		elif field=='obSubtype': size=2
 		elif field in ('code','obID'): size=4
+		if field == 'flashtime':
+			self._flash_fixtures.pop((self.s[actor] if isinstance(actor,str) else actor) & 0xFFFFFF, None)
 		self.write((self.s[actor] if isinstance(actor,str) else actor)+self.s[field],value,size)
+
+	def hold_flash(self, actor, frames):
+		"""Synthetic long protection for tests, not an extended in-game timer."""
+		if self.s.get('Player_FlashTimeSize', 2) == 2:
+			self.put(actor, 'flashtime', frames, 2)
+			return
+		assert frames > 255
+		self.put(actor, 'flashtime', 240 + (frames & 15), 1)
+		address = (self.s[actor] if isinstance(actor,str) else actor) & 0xFFFFFF
+		self._flash_fixtures[address] = frames
 
 	def title_ready(self):
 		if self.read('v_vbla_routine', 2) != self.s['Vint_Title']:
@@ -337,6 +350,16 @@ class Genesis:
 
 	def run(self, frames=1):
 		for _ in range(frames):
+			# Reproduce only the old synthetic long protection; keep its blink phase.
+			# The actual byte timer handles the final 255 frames without intervention.
+			for actor, remaining in tuple(self._flash_fixtures.items()):
+				address = actor + self.s['flashtime']
+				if remaining <= 255:
+					self.write(address, remaining, 1)
+					del self._flash_fixtures[actor]
+				else:
+					self.write(address, 240 + (remaining & 15), 1)
+					self._flash_fixtures[actor] = remaining - 1
 			self.core.retro_run()
 			self.frame += 1
 			if self.check_exceptions and 'Genesis Plus GX' in self.emulator:
@@ -366,10 +389,12 @@ class Genesis:
 	def save(self):
 		state = C.create_string_buffer(self.core.retro_serialize_size())
 		assert self.core.retro_serialize(state,len(state))
+		state.flash_fixtures = self._flash_fixtures.copy()
 		return state
 
 	def restore(self,state):
 		assert self.core.retro_unserialize(state,len(state))
+		self._flash_fixtures = getattr(state, 'flash_fixtures', {}).copy()
 		self.buttons,self.buttons2 = set(),set()
 
 	def close(self):

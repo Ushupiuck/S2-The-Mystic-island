@@ -73,7 +73,7 @@ def main():
 				py = y & 0xFFF
 				place(g, 'v_player', x-80, max(32, py-64))
 				g.put('v_player', 'obControl', 0x81)
-				g.put('v_player', 'flashtime', 6000, 2)
+				g.hold_flash('v_player', 6000)
 				g.put('v_player2', 'code', 0)
 				camera = max(0, x-160)
 				g.write('Camera_X_pos', camera, 2)

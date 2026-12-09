@@ -444,7 +444,7 @@ Payload presets and object properties belong in the
 
 Spikes (`$15`) retain S3&K's floor/side/ceiling and movement behavior for both
 actors. The damage path preserves simultaneous contact flags and checks the
-full word `flashtime`. High subtypes `$00-$70` select S3 sizes/orientations;
+player SST byte `flashtime`. High subtypes `$00-$70` select S3 sizes/orientations;
 `$80-$D0` add S1 arrangements using the same resident art. Low `$0-$3` select
 stationary, vertical, horizontal or pushable movement. Y flip selects ceiling
 behavior. See SonLVL for arrangement dimensions; reverse gravity, competition

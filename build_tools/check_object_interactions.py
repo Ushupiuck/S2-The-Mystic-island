@@ -43,7 +43,7 @@ def main():
                       ('obInertia',vx,2),('obStatus',6 if rolling else 2,1),
                       ('obControl',0,1),('obAnim',2 if rolling else 0,1),
                       ('obRoutine',2,1),('obHeight',radius,1),('obWidth',7 if rolling else 9,1),
-                      ('flashtime',0,2),('obAngle',0,1)]:g.put('v_player',f,v,z)
+                      ('flashtime',0,1),('obAngle',0,1)]:g.put('v_player',f,v,z)
 
     def run_check(name,fn):
         if args.filter and not re.search(args.filter,name):

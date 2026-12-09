@@ -195,7 +195,7 @@ def native(args):
     for kind in ('swing', 'ordinary'):
         for profile in range(12):
             for who,other in [('v_player','v_player2'),('v_player2','v_player')]:
-                for inv in (0,0x100,-1):
+                for inv in (0,0x80,-1):
                     def body():
                         if kind == 'swing':
                             return fixture(m,(profile<<8)|0x26), 'SwingingPtfm_Interact'
@@ -210,7 +210,7 @@ def native(args):
                         m.put(who,'obX',x+(m.get(o,'obActWid')+6 if side=='side' else 0),2)
                         m.put(who,'obY',y-height-19+3 if side=='top' else y+height+14 if side=='bottom' else y,2)
                         m.put(who,'obVelY',0x100 if side=='top' else 0xFF00,2);m.put(who,'obStatus',2)
-                        m.put(who,'flashtime',max(0,inv),2);m.put(who,'obStatusSecondary',2 if inv<0 else 0)
+                        m.put(who,'flashtime',max(0,inv),1);m.put(who,'obStatusSecondary',2 if inv<0 else 0)
                         m.write('v_rings',40,2);visible(m,o,0x94)
                         m.act(entry,o)
                         hurt=(profile>=10 or (side=='bottom' and profile in (2,5))) and not inv
@@ -223,7 +223,7 @@ def native(args):
                         elif side=='side' and not hurt:
                             assert (m.get(who,'obX',2)>x+m.get(o,'obActWid')+6)==(profile in (1,2,4,5,7,9,11)),(kind,profile,who,inv,'side solidity')
                         contacts+=1
-    checks.append(f'{contacts} native contacts: both objects, twelve shared profiles, both players, word flash and stars')
+    checks.append(f'{contacts} native contacts: both objects, twelve shared profiles, both players, byte flash and stars')
 
     belts=0
     for kind in ('swing','ordinary'):

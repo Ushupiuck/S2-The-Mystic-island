@@ -8046,7 +8046,7 @@ Touch_Rings:
 +
 		cmpa.l	a1,a2
 		beq.w	locret_DA36
-		cmpi.w	#90,flashtime(a0)
+		cmpi.b	#90,flashtime(a0)
 		bhs.w	locret_DA36
 	if FixBugs
 		jsr	(Player_TouchBounds).l
@@ -8795,7 +8795,7 @@ loc_198C0:
 		andi.b	#$3F,d0
 		cmpi.b	#6,d0
 		beq.s	loc_198FA
-		cmpi.w	#90,flashtime(a0)
+		cmpi.b	#90,flashtime(a0)
 		bhs.s	.return
 		cmpi.b	#7,d0
 		bne.s	.other_item
@@ -9072,7 +9072,7 @@ Touch_Hurt:
 .no_element:
 		btst	#obStatusSecondary_isInvincible,obStatusSecondary(a0)
 		bne.w	Hurt_ChkSpikes.exit
-		tst.w	flashtime(a0)
+		tst.b	flashtime(a0)
 		bne.w	Hurt_ChkSpikes.exit
 		movea.l	a1,a2
 ; End of function TouchResponse
@@ -9120,7 +9120,7 @@ Hurt_Reverse:
 Hurt_ChkSpikes:
 		clr.w	obInertia(a0)
 		move.b	#AniIDSonAni_Hurt,obAnim(a0)
-		move.w	#60*2,flashtime(a0)
+		move.b	#Player_HurtFlashTime,flashtime(a0)
 -		move.w	#SndID_Hurt,d0
 		cmpi.l	#Spikes,code(a2)
 		bne.s	+

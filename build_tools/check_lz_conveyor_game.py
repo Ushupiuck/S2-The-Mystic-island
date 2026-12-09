@@ -58,7 +58,7 @@ def position(x, y):
                 ('obInertia', 0, 2), ('obControl', 1, 1), ('obStatus', 2, 1),
                 ('obAnim', 0, 1), ('jumping', 0, 1), ('standonobject', 0, 1),
                 ('obRoutine', 2, 1), ('obStatusSecondary', 2, 1),
-                ('invtime', 6000, 2), ('flashtime', 0, 2)):
+                ('invtime', 6000, 2), ('flashtime', 0, 1)):
             g.put(actor, field, value, size)
         g.put(actor, 'obHeight', g.get(actor, 'default_y_radius'))
         g.put(actor, 'obWidth', g.get(actor, 'default_x_radius'))
@@ -184,7 +184,7 @@ for actor, dx in zip(actors, (-4, 4)):
     g.put(actor, 'obVelY', -0x100, 2)
     g.put(actor, 'obStatusSecondary', 0)
     g.put(actor, 'invtime', 0, 2)
-    g.put(actor, 'flashtime', 0, 2)
+    g.put(actor, 'flashtime', 0, 1)
 # A libretro frame may begin partway through the current object pass. Hold the
 # rising contact until a complete pass sees it, without resetting a hurt actor.
 for tick in range(4):
@@ -197,7 +197,7 @@ for tick in range(4):
             g.put(actor, 'obVelY', -0x100, 2)
 assert {g.get(actor, 'obRoutine') for actor in actors} == {4 if args.spiked else 2}, {
     'platform': [g.get(platform, f, n) for f, n in (('obRoutine', 1), ('obRender', 1), ('obFrame', 1), ('LCon_settings', 1), ('obX', 2), ('obY', 2))],
-    'actors': {a: [g.get(a, f, n) for f, n in (('obRoutine', 1), ('obX', 2), ('obY', 2), ('obVelY', 2), ('obStatus', 1), ('obStatusSecondary', 1), ('flashtime', 2), ('obControl', 1))] for a in actors},
+    'actors': {a: [g.get(a, f, n) for f, n in (('obRoutine', 1), ('obX', 2), ('obY', 2), ('obVelY', 2), ('obStatus', 1), ('obStatusSecondary', 1), ('flashtime', 1), ('obControl', 1))] for a in actors},
     'global_control': g.read('f_playerctrl'), 'debug': g.read('Debug_placement_mode', 2)}
 g.video.save(args.output / 'underside.png')
 report = {'region': 'PAL' if args.pal else 'NTSC', 'player_mode': args.player,

@@ -39,7 +39,7 @@ def place(g, actor, x, y, airborne=True):
                     ('obStatus', 2 if airborne else 0, 1), ('obControl', 0, 1),
                     ('obRoutine', 2, 1), ('obAnim', 0, 1), ('obPrevAni', 255, 1),
                     ('spindash_flag', 0, 1), ('jumping', 0, 1), ('move_lock', 0, 2),
-                    ('tails_flight_flag', 0, 1), ('flashtime', 0, 2)]:
+                    ('tails_flight_flag', 0, 1), ('flashtime', 0, 1)]:
         g.put(actor, f, v, n)
     g.put(actor, 'obHeight', g.get(actor, 'default_y_radius'))
     g.put(actor, 'obWidth', g.get(actor, 'default_x_radius'))

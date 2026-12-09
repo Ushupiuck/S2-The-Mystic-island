@@ -205,7 +205,7 @@ checks.append(['recipe settings', 'one spiked member inside a normal group'])
 
 for harmful in (0, 1):
     for contact in ('top', 'side', 'underside'):
-        for protection in ('none', 'invincible', 'flashing-word'):
+        for protection in ('none', 'invincible', 'flashing-byte'):
             m.start()
             obj = pool[0]
             m.put(obj, 'code', m.s['LabyrinthConvey'])
@@ -223,13 +223,15 @@ for harmful in (0, 1):
                 m.put(who, 'obY', y + (21 if contact == 'underside' else -27 if contact == 'top' else -2), 2)
                 m.put(who, 'obStatus', 2)
                 m.put(who, 'obVelY', -0x100 if contact == 'underside' else 0x100, 2)
+                m.put(who, 'objoff_35', 0xA5)
                 if protection == 'invincible':
                     m.put(who, 'obStatusSecondary', 1 << m.s['obStatusSecondary_isInvincible'])
-                if protection == 'flashing-word':
-                    m.put(who, 'flashtime', 0x100, 2)
+                if protection == 'flashing-byte':
+                    m.put(who, 'flashtime', 0x80, 1)
             m.act('LabyrinthConvey', obj)
             hurt = harmful and contact == 'underside' and protection == 'none'
             assert {m.get(who, 'obRoutine') for who in ('v_player', 'v_player2')} == {4 if hurt else 2}
+            assert all(m.get(who, 'objoff_35') == 0xA5 for who in ('v_player', 'v_player2'))
             checks.append(['contact', harmful, contact, protection, bool(hurt)])
 
 # The diagonal calculation must retain the division remainder on the correct

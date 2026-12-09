@@ -137,10 +137,10 @@ Obj02_Modes:
 		dc.w Obj02_MdJump2-Obj02_Modes
 
 Tails_Display:
-		move.w	flashtime(a0),d0
+		move.b	flashtime(a0),d0
 		beq.s	.show
-		subq.w	#1,flashtime(a0)
-		lsr.w	#3,d0
+		subq.b	#1,flashtime(a0)
+		lsr.b	#3,d0
 		bcs.s	.show
 		st	tails_hidden(a0)		; the tail still animates/uploads while hidden
 		bra.w	Obj01_Display.effects	; shared power-up timers; no second flash decrement
@@ -422,7 +422,7 @@ TailS3_loc_13B78:
 		move.b	d0,flips_remaining(a0)
 		move.b	d0,flip_speed(a0)
 		move.w	d0,move_lock(a0)
-		move.w	d0,flashtime(a0)
+		move.b	d0,flashtime(a0)
 		move.b	d0,scroll_delay_counter(a0)
 		move.w	d0,next_tilt(a0)	; and tilt
 		move.b	d0,stick_to_convex(a0)
@@ -2368,7 +2368,7 @@ Tails_HurtStop:
 		move.b	#AniIDSonAni_Walk,obAnim(a0)
 		move.w	#$100,obPriority(a0)
 		subq.b	#2,obRoutine(a0)
-		move.w	#Player_HurtFlashTime,flashtime(a0)
+		move.b	#Player_HurtFlashTime,flashtime(a0)
 		move.b	d0,spindash_flag(a0)
 .return:	rts
 ; End of function Tails_HurtStop

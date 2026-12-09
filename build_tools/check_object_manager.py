@@ -322,7 +322,7 @@ for player,character in [('v_player',1),('v_player',2),('v_player2',2)]:
 		m.write('Player_mode',m.s['PlayerMode_Tails'] if player=='v_player' and character==2 else 0,2)
 		m.write('v_rings',rings,2)
 		m.put(player,'obStatusSecondary',int(shield)|(int(invincible)<<m.s['obStatusSecondary_isInvincible']))
-		m.put(player,'flashtime',8 if flashing else 0,2)
+		m.put(player,'flashtime',8 if flashing else 0,1)
 		icon=pool()[0]
 		for field,value,size in [('code',m.s['Monitor_Broken'],4),('Monitor_IconLive',1,1),
 				('obParent',m.s[player]&65535,2)]:

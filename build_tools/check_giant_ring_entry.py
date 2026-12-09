@@ -38,7 +38,7 @@ def main():
         for field, value, size in [('obX', x, 2), ('obY', start_y, 2),
                 ('obVelX', 0, 2), ('obVelY', velocity, 2), ('obInertia', 0, 2),
                 ('obStatus', 2, 1), ('obControl', 0, 1), ('obRoutine', 2, 1),
-                ('obStatusSecondary', 0, 1), ('flashtime', 0, 2)]:
+                ('obStatusSecondary', 0, 1), ('flashtime', 0, 1)]:
             g.put('v_player', field, value, size)
         seen_flash = False
         vanished = False

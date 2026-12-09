@@ -214,7 +214,7 @@ def main():
             for field, value, size in [('obY', y - 110, 2), ('obStatus', 6, 1),
                     ('obAnim', g.s['AniIDSonAni_Roll'], 1),
                     ('obPrevAni', 0xFF, 1), ('obStatusSecondary', 0, 1),
-                    ('flashtime', 0, 2), ('obVelX', 0, 2), ('obVelY', 0, 2),
+                    ('flashtime', 0, 1), ('obVelX', 0, 2), ('obVelY', 0, 2),
                     ('obHeight', g.s['tails_roll_height' if args.player else 'sonic_roll_height'], 1),
                     ('obWidth', g.s['tails_roll_width' if args.player else 'sonic_roll_width'], 1)]:
                 g.put('v_player', field, value, size)

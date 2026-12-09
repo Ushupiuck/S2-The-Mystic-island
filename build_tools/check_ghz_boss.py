@@ -642,8 +642,9 @@ def live_checks(args, decoded):
         for field, value, size in (
                 ('obX', s['BGHZ_CenterX'], 2), ('obY', s['boss_ghz_y'] + 0xB0, 2),
                 ('obVelX', 0, 2), ('obVelY', 0, 2), ('obInertia', 0, 2),
-                ('obControl', 1, 1), ('obRoutine', 2, 1), ('flashtime', 6000, 2)):
+                ('obControl', 1, 1), ('obRoutine', 2, 1)):
             g.put('v_player', field, value, size)
+        g.hold_flash('v_player', 6000)
 
     def valid():
         assert not g.read('v_errortype'), ('Error handler', hex(g.core.m68k_get_reg(16)))
@@ -700,8 +701,9 @@ def live_checks(args, decoded):
                 ('obY', g.get(body, 'obY', 2) - 24, 2), ('obVelX', 0, 2),
                 ('obVelY', 0x300, 2), ('obInertia', 0, 2), ('obStatus', 6, 1),
                 ('obHeight', 14, 1), ('obWidth', 7, 1),
-                ('obAnim', s['AniIDSonAni_Roll'], 1), ('flashtime', 6000, 2)):
+                ('obAnim', s['AniIDSonAni_Roll'], 1)):
             g.put('v_player', field, value, size)
+        g.hold_flash('v_player', 6000)
         for _ in range(8):
             g.run()
             valid()

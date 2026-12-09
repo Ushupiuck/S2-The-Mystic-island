@@ -439,7 +439,7 @@ AttractedRing_Move:
 		; with other objects or hazards.
 		btst	#1,obControl(a2)
 		beq.s	.display
-		cmpi.w	#90,flashtime(a2)
+		cmpi.b	#90,flashtime(a2)
 		bhs.s	.display
 		movea.l	a0,a1
 		movea.l	a2,a0

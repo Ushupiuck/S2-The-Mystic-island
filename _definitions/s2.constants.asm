@@ -185,7 +185,8 @@ obStatusSecondary:	equ $2F     ; byte; shield, invincibility, shoes and sliding
 flips_remaining:	equ $30     ; byte
 flip_speed:		equ $31     ; byte
 move_lock:		equ $32     ; word; horizontal control lock timer
-flashtime:		equ $34     ; word; post-hit invulnerability/blinking timer
+flashtime:		equ $34     ; byte; post-hit invulnerability/blinking timer
+				    ; $35 free in the player SST
 invtime:		equ $36     ; word; invincibility duration
 shoetime:		equ $38     ; word; speed shoes duration
 next_tilt:		equ $3A     ; byte; forward ground sensor angle
@@ -606,6 +607,7 @@ Sonic_UpwardSpeedLimit:		equ $FC0
 Sonic_WaterExitSpeedLimit:	equ $1000
 Sonic_DeathScreenMargin:		equ $100	; pixels below the frozen camera
 Player_HurtFlashTime:		equ 2*60	; frames
+Player_FlashTimeSize:		equ 1	; player SST field width (bytes)
 Player_AirGravity:		equ $38
 Player_WaterGravity:		equ $10
 Sonic_SlopeStandingThreshold:	equ $D

@@ -130,7 +130,7 @@ def live(a,act):
 	def park():
 		place(g,'v_player',s['EHZBoss_LandingX']-64,s['EHZBoss_LandingY']-30,False)
 		g.put('v_player','obControl',0x81)
-		g.put('v_player','flashtime',6000,2)
+		g.hold_flash('v_player', 6000)
 	def valid():
 		assert vram(s['ArtTile_Monitor'],monitor_tiles) == monitor_art, 'Boss/capsule PLC replaced monitor art'
 		if palette_monitor is not None:
@@ -249,9 +249,9 @@ def live(a,act):
 			('obHeight',14,1),
 			('obWidth',7,1),
 			('obAnim',s['AniIDSonAni_Roll'],1),
-			('flashtime',6000,2),
 		):
 			g.put('v_player',field,value,size)
+		g.hold_flash('v_player', 6000)
 		for _ in range(10):
 			g.run()
 			valid()

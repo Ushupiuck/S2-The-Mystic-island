@@ -756,7 +756,9 @@ notable shared-service fields are:
 | `$2C` | 1 | `air_left` for companion Tails |
 | `$2E`, `$2F` | 1 each | `obControl`, `obStatusSecondary` |
 | `$32` | 2 | `move_lock` |
-| `$34`, `$36`, `$38` | 2 each | `flashtime`, `invtime`, `shoetime` |
+| `$34` | 1 | `flashtime` (post-hit invulnerability / blinking) |
+| `$35` | 1 | Free player SST byte |
+| `$36`, `$38` | 2 each | `invtime`, `shoetime` |
 | `$3D`, `$3E` | 1, 2 | `spindash_flag`, `spindash_counter` |
 | `$40`, `$41` | 1 each | `jumping`, `standonobject` slot index |
 | `$42`, `$43` | 1 each | `obTopSolidBit`, `obLRBSolidBit` |

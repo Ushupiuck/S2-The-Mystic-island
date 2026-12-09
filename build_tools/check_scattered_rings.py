@@ -214,7 +214,7 @@ def check(args):
 			for actor in ('v_player', 'v_player2'):
 				m.put(actor, 'obX', 160, 2)
 				m.put(actor, 'obY', 300, 2)
-				m.put(actor, 'flashtime', 0, 2)
+				m.put(actor, 'flashtime', 0, 1)
 			m.put('v_player', 'layout_id', primary)
 			m.put(a, 'obX', 160, 2)
 			m.put(a, 'obY', 300, 2)
@@ -379,7 +379,7 @@ def game_checks(args):
 	peak = 0
 	for tick in range(90):
 		# Keep Sonic in the no-pickup interval: every recovered ring is Tails's.
-		g.put('v_player', 'flashtime', 120, 2)
+		g.put('v_player', 'flashtime', 120, 1)
 		g.run()
 		assert not g.read('v_errortype')
 		assert g.get('v_player', 'obRoutine') < 4, ('primary left normal play', tick)

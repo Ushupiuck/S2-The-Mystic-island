@@ -137,10 +137,10 @@ Obj01_Modes:	dc.w Obj01_MdNormal_Checks-Obj01_Modes
 
 
 Sonic_Display:
-		move.w	flashtime(a0),d0
+		move.b	flashtime(a0),d0
 		beq.s	Obj01_Display
-		subq.w	#1,flashtime(a0)
-		lsr.w	#3,d0
+		subq.b	#1,flashtime(a0)
+		lsr.b	#3,d0
 		bhs.s	Obj01_Display.effects
 ; loc_FB2E:
 Obj01_Display:
@@ -1896,7 +1896,7 @@ Sonic_HurtStop:
 		move.b	#AniIDSonAni_Walk,obAnim(a0)
 		move.w	#$100,obPriority(a0)
 		subq.b	#2,obRoutine(a0)
-		move.w	#Player_HurtFlashTime,flashtime(a0)
+		move.b	#Player_HurtFlashTime,flashtime(a0)
 		move.b	d0,spindash_flag(a0)
 .return:	rts
 ; End of function Sonic_HurtStop

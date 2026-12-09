@@ -70,7 +70,7 @@ def check_disc_laps(base):
 	disc = next(obj for obj in objects(g, 0xA1) if g.get(obj, 'SMZ_disc_origX', 2) == x)
 	for actor, rise in (('v_player', 67), ('v_player2', 63)):
 		place(g, actor, x, y - rise, False)
-		g.put(actor, 'flashtime', 1800, 2)
+		g.hold_flash(actor, 1800)
 	reset_cpu(g)
 	prime_history()
 	g.write('Timer_frames', 9, 2)
@@ -108,7 +108,7 @@ def check_center_ledge(base):
 		place(g, 'v_player', x, 1117)
 		place(g, 'v_player2', x, 1263)
 		for actor in ('v_player', 'v_player2'):
-			g.put(actor, 'flashtime', 1800, 2)
+			g.hold_flash(actor, 1800)
 		reset_cpu(g)
 		prime_history()
 		landings = []
