@@ -19,7 +19,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     for n in ('core','rom','listing','reference-rom','reference-listing','output'):
         p.add_argument('--'+n,type=Path,required=True)
-    p.add_argument('--beam',type=int,default=2)
+    p.add_argument('--beam',type=int,default=4)
     a=p.parse_args()
     reference=json.loads((a.output/'s1'/'trace.json').read_text())
     baseline=json.loads((a.output/'mystic'/'trace.json').read_text())
@@ -78,10 +78,13 @@ def main():
             target=targets[i+1]
             original_duration=durations[i]
             candidates=[]
-            for oldscore,history,state,last in beams:
+            for oldscore,history,state,last,*_ in beams:
                 radius=min(36,max(6,original_duration//4))
                 step=3 if radius>14 else 1 if radius<=8 else 2
                 values={original_duration}
+                if i in (10,11,36,37,38):
+                    # Exhaustive single-frame adjustment around the critical takeoffs.
+                    values.update(range(max(1,original_duration-16),min(256,original_duration+16)+1))
                 values.update(range(max(1,original_duration-radius),min(256,original_duration+radius)+1,step))
                 # A separate center compensates for displacement inherited from
                 # the previous segment; only input timing, not position, changes.
@@ -94,11 +97,25 @@ def main():
                     if r is None: continue
                     local=cost(r,target)+.05*abs(n-original_duration)
                     score=oldscore+local
-                    candidates.append((score,history+[n],g.save(),r))
+                    state_after=g.save()
+                    # The first crab ledge and the yellow spring are route
+                    # constraints, not just positions. Look beyond the takeoff:
+                    # a locally accurate X can still miss the next object.
+                    lookahead=0
+                    if i in (10,11,36,37):
+                        end=min(max(targets), i+(3 if i in (10,36) else 2))
+                        for j in range(i+1,end):
+                            future=advance(j,durations[j])
+                            if future is None:
+                                lookahead+=5000
+                                break
+                            weight=2 if i in (36,37) else 1.2
+                            lookahead+=weight*cost(future,targets[j+1])
+                    candidates.append((score,history+[n],state_after,r,lookahead))
             if not candidates:
                 print('search stopped at run',i,flush=True)
                 break
-            candidates.sort(key=lambda q:q[0])
+            candidates.sort(key=lambda q:q[0]+q[4])
             # Avoid retaining identical route/velocity states from multiple paths.
             beams=[]; seen=set()
             for q in candidates:
