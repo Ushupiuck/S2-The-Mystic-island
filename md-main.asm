@@ -4078,14 +4078,23 @@ BS_ShowLayout:
 		move.w	d0,(a2)+
 		subq.w	#1,d5
 		dbmi	d1,.draw_piece		; mapping count and SAT limit together
-		bmi.s	.full
+		; DBcc and address arithmetic preserve N from the capacity counter.
+		; Cascade through the cell/row loops, testing exhaustion only at exit.
+		addq.w	#4,a4
+		dbmi	d6,.cell
+		lea	S1SS_LayoutStride-16(a0),a0
+		dbmi	d7,.row
+		bra.s	.finish
 
 .nextcell:
+		; Rejected cells have clipping flags, not the capacity flags.
 		addq.w	#4,a4
 		dbf	d6,.cell
 		lea	S1SS_LayoutStride-16(a0),a0
 		dbf	d7,.row
-
+.finish:
+		tst.w	d5
+		bmi.s	.full
 		moveq	#Sprite_Table_Max-1,d0
 		sub.w	d5,d0
 		move.b	d0,(v_spritecount).w
