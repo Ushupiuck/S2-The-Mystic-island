@@ -35,12 +35,11 @@ RingStatus_Attracted:	equ $8000 ; reserved in-flight ring, never serialized as c
 MonitorArt_SlotCount:	equ 4
 MonitorArt_IconTiles:	equ 4
 ; ---------------------------------------------------------------------------
-; ---------------------------------------------------------------------------
 ; Shared checkpoint/time-pole word subtype
 ; ---------------------------------------------------------------------------
 PoleType_Checkpoint:	equ $000
 PoleType_Past:		equ $100
-PoleType_Future:		equ $200
+PoleType_Future:	equ $200
 PoleType_Mask:		equ $300
 Pole_Yellow:		equ $400 ; checkpoint portal flash starts on yellow
 Object_SecondaryPath:	equ $800 ; word subtype: require the secondary path
@@ -65,7 +64,7 @@ omTimeZones:	equ	5
 omSubtype:	equ	6
 omSize:		equ	8
 ; Sonic CD time-presence bits. Both future variants share the Future bit.
-ObjectTime_Past:		equ	$20
+ObjectTime_Past:	equ	$20
 ObjectTime_Present:	equ	$40
 ObjectTime_Future:	equ	$80
 ObjectTime_All:		equ	ObjectTime_Past|ObjectTime_Present|ObjectTime_Future
@@ -101,7 +100,7 @@ Level_YWrapMask:	equ $7FF	; the existing camera wraps at $800 pixels
 PLCKos_IndexFlag:	equ 1
 PLCKos_SourceBit:	equ 31
 PLCKos_SubmittedBit:	equ 6
-PLCKos_DrainBit:		equ 5
+PLCKos_DrainBit:	equ 5
 PLCKos_FrameMask:	equ $1F
 PLCKos_DrainFlags:	equ $E0
 ; Raw PLC format: source bits 31-24 contain $40 | ((tile count-1)>>5).
@@ -115,49 +114,49 @@ PLCRaw_Final:		equ $20	; final batch queued; retire after source bit 0 clears
 ; ---------------------------------------------------------------------------
 ; Shared display/dispatch header, $00-$17. All normal object fields use
 ; these offsets; an object may overlay a field it does not use.
-code:                   equ $00     ; long; routine address; zero = empty slot
-obID =                  code        ; legacy spelling; longword, not a layout ID
-obRender:               equ $04     ; byte; rendering flags
-obFrame:                equ $05     ; byte; displayed mapping frame
-height_pixels:          equ $06     ; byte; display half-height
-obActWid:               equ $07     ; byte; display half-width
+code:			equ $00     ; long; routine address; zero = empty slot
+obID =			code        ; legacy spelling; longword, not a layout ID
+obRender:		equ $04     ; byte; rendering flags
+obFrame:		equ $05     ; byte; displayed mapping frame
+height_pixels:		equ $06     ; byte; display half-height
+obActWid:		equ $07     ; byte; display half-width
 width_pixels =          obActWid
-obPriority:             equ $08     ; word; sprite queue offset, in units of $80
-obGfx:                  equ $0A     ; word; base tile and VDP attributes
-obMap:                  equ $0C     ; long; mappings address
-obX:                    equ $10     ; word, or long including fractional position
-obXSub:                 equ $12     ; word; X fractional position
-obY:                    equ $14     ; word, or long including fractional position
-obYSub:                 equ $16     ; word; Y fractional position
+obPriority:		equ $08     ; word; sprite queue offset, in units of $80
+obGfx:			equ $0A     ; word; base tile and VDP attributes
+obMap:			equ $0C     ; long; mappings address
+obX:			equ $10     ; word, or long including fractional position
+obXSub:			equ $12     ; word; X fractional position
+obY:			equ $14     ; word, or long including fractional position
+obYSub:			equ $16     ; word; Y fractional position
 ; S3&K spellings for imported objects.
-render_flags =          obRender
-mapping_frame =         obFrame
-priority =              obPriority
-art_tile =              obGfx
-mappings =              obMap
-x_pos =                 obX
-y_pos =                 obY
-x_sub =                 obXSub
-y_sub =                 obYSub
+render_flags =		obRender
+mapping_frame =		obFrame
+priority =		obPriority
+art_tile =		obGfx
+mappings =		obMap
+x_pos =			obX
+y_pos =			obY
+x_sub =			obXSub
+y_sub =			obYSub
 ; ---------------------------------------------------------------------------
 ; Conventions followed by most objects, $18-$2D.
-obVelX:                 equ $18     ; word; X velocity
-obVelY:                 equ $1A     ; word; Y velocity
-obHeight:               equ $1C     ; byte; collision Y radius
-obWidth:                equ $1D     ; byte; collision X radius
-obTimeFrame:            equ $1E     ; byte; animation frame timer
-obAniFrame:             equ $1F     ; byte; position in animation script
-obAnim:                 equ $20     ; byte; current animation
-obPrevAni:              equ $21     ; byte; previous animation
-respawn_addr:           equ $22     ; word; placement index+1 on CD; zero for dynamic/Debug objects
-obRoutine:              equ $24     ; byte; main routine
-ob2ndRout:              equ $25     ; byte; secondary routine
-obAngle:                equ $26     ; byte; angle about the Z axis
-obColType:              equ $28     ; byte; NPC collision response type
-obColProp:              equ $29     ; byte; NPC collision property
-obStatus:               equ $2A     ; byte; meaning depends on object type
-shield_reaction:        equ $2B     ; harmful NPC: bit3 deflect, bits4/5/6 elemental immunity
-obSubtype:              equ $2C     ; word; complete placement subtype
+obVelX:			equ $18     ; word; X velocity
+obVelY:			equ $1A     ; word; Y velocity
+obHeight:		equ $1C     ; byte; collision Y radius
+obWidth:		equ $1D     ; byte; collision X radius
+obTimeFrame:		equ $1E     ; byte; animation frame timer
+obAniFrame:		equ $1F     ; byte; position in animation script
+obAnim:			equ $20     ; byte; current animation
+obPrevAni:		equ $21     ; byte; previous animation
+respawn_addr:		equ $22     ; word; placement index+1 on CD; zero for dynamic/Debug objects
+obRoutine:		equ $24     ; byte; main routine
+ob2ndRout:		equ $25     ; byte; secondary routine
+obAngle:		equ $26     ; byte; angle about the Z axis
+obColType:		equ $28     ; byte; NPC collision response type
+obColProp:		equ $29     ; byte; NPC collision property
+obStatus:		equ $2A     ; byte; meaning depends on object type
+shield_reaction:	equ $2B     ; harmful NPC: bit3 deflect, bits4/5/6 elemental immunity
+obSubtype:		equ $2C     ; word; complete placement subtype
 ; Shared ordinary/swinging platform interaction nibble, subtype bits 8-11.
 platform_top = 0
 platform_full = 1
@@ -175,42 +174,42 @@ platform_profile_count = 12
 ; Animation delay counters remain local to the objects that need them.
 ; ---------------------------------------------------------------------------
 ; Player meanings. These bytes are private scratch in other object types.
-obInertia:              equ $28     ; word; ground speed; overlays NPC collision type/property
-scroll_delay_counter:   equ $2B     ; byte; camera look delay
-flip_angle:             equ $27     ; byte; twist/tumble angle
-air_left:               equ $2C     ; byte; companion Tails' independent air supply
-flip_turned:            equ $2D     ; byte; tumble orientation
-player_support_x:       equ respawn_addr ; word; position at the last supported contact
-obControl:              equ $2E     ; byte; control override flags
-obStatusSecondary:      equ $2F     ; byte; shield, invincibility, shoes and sliding
-flips_remaining:        equ $30     ; byte
-flip_speed:             equ $31     ; byte
-move_lock:              equ $32     ; word; horizontal control lock timer
-flashtime:              equ $34     ; word; post-hit invulnerability/blinking timer
-invtime:                equ $36     ; word; invincibility duration
-shoetime:               equ $38     ; word; speed shoes duration
-next_tilt:              equ $3A     ; byte; forward ground sensor angle
-tilt:                   equ $3B     ; byte; ground sensor angle
-stick_to_convex:        equ $3C     ; byte; 0 off, running disc slot + 1 while attached
-spindash_flag:          equ $3D     ; byte; charging/forced rolling state
-pinball_mode =          spindash_flag
-spindash_counter:       equ $3E     ; word; 8.8 spindash charge
-restart_countdown =     spindash_counter
-jumping:                equ $40     ; byte
-standonobject:          equ $41     ; byte; object-slot index
-obTopSolidBit:          equ $42     ; byte; top solidity bit
-obLRBSolidBit:          equ $43     ; byte; side/bottom solidity bit
-tails_hidden:           equ $44     ; byte; body's damage-blink decision
-player_unfolding:       equ $45     ; byte; compact pose requested standing this update
-player_dust_ptr:        equ $46     ; word; validated dust-controller pointer
-default_y_radius:       equ $48     ; byte; standing collision Y radius
-default_x_radius:       equ $49     ; byte; standing collision X radius
-character_id:           equ $4A     ; byte; Sonic = 0, Tails = 1
-CharacterID_Tails:      equ 1
+flip_angle:		equ $27     ; byte; twist/tumble angle
+obInertia:		equ $28     ; word; ground speed; overlays NPC collision type/property
+scroll_delay_counter:	equ $2B     ; byte; camera look delay
+air_left:		equ $2C     ; byte; companion Tails' independent air supply
+flip_turned:		equ $2D     ; byte; tumble orientation
+player_support_x:	equ respawn_addr ; word; position at the last supported contact
+obControl:		equ $2E     ; byte; control override flags
+obStatusSecondary:	equ $2F     ; byte; shield, invincibility, shoes and sliding
+flips_remaining:	equ $30     ; byte
+flip_speed:		equ $31     ; byte
+move_lock:		equ $32     ; word; horizontal control lock timer
+flashtime:		equ $34     ; word; post-hit invulnerability/blinking timer
+invtime:		equ $36     ; word; invincibility duration
+shoetime:		equ $38     ; word; speed shoes duration
+next_tilt:		equ $3A     ; byte; forward ground sensor angle
+tilt:			equ $3B     ; byte; ground sensor angle
+stick_to_convex:	equ $3C     ; byte; 0 off, running disc slot + 1 while attached
+spindash_flag:		equ $3D     ; byte; charging/forced rolling state
+pinball_mode:		equ spindash_flag
+spindash_counter:	equ $3E     ; word; 8.8 spindash charge
+restart_countdown:	equ spindash_counter
+jumping:		equ $40     ; byte
+standonobject:		equ $41     ; byte; object-slot index
+obTopSolidBit:		equ $42     ; byte; top solidity bit
+obLRBSolidBit:		equ $43     ; byte; side/bottom solidity bit
+tails_hidden:		equ $44     ; byte; body's damage-blink decision
+player_unfolding:	equ $45     ; byte; compact pose requested standing this update
+player_dust_ptr:	equ $46     ; word; validated dust-controller pointer
+default_y_radius:	equ $48     ; byte; standing collision Y radius
+default_x_radius:	equ $49     ; byte; standing collision X radius
+character_id:		equ $4A     ; byte; Sonic = 0, Tails = 1
+CharacterID_Tails:	equ 1
 double_jump_flag:	equ $4B	; character-specific aerial ability state
 knuckles_glide_flag:	equ double_jump_flag
 tails_flight_flag:	equ double_jump_flag
-tails_flight_energy:    equ $4C     ; byte; half-frame flight budget
+tails_flight_energy:	equ $4C     ; byte; half-frame flight budget
 conveyor_applied:	equ $4D	; byte; prevents stacked belt pushes in one player update
 tails_width:		equ 9
 tails_roll_height:	equ 14
@@ -233,9 +232,9 @@ Tails_CPU_StepApproach:	equ 2	; jump towards the intermediate terrain ledge
 Tails_CPU_StepReturn:	equ 3	; jump from that ledge back to Sonic
 Tails_CPU_StepArrived:	equ 4	; settle near Sonic on the reached ledge
 Tails_CPU_CrumbleFlight:	equ -1	; approach state becomes the collapse marker in CPU flight state 4
-Tails_CPU_FlyHorizontalMax: equ 6	; local collapse pursuit; offscreen respawn keeps stock speed
+Tails_CPU_FlyHorizontalMax:	equ 6	; local collapse pursuit; offscreen respawn keeps stock speed
 Tails_CPU_CatchUpVerticalMax:	equ 6	; respawn flight must keep up with a descending camera
-Tails_FlightAttackMinAngle: equ $20	; S3&K's upward contact sector
+Tails_FlightAttackMinAngle:	equ $20	; S3&K's upward contact sector
 Tails_FlightAttackArc:	equ $40
 Tails_CarriedYOffset:	equ 28
 Sonic_CarriedFrameDelay:	equ 11
@@ -260,65 +259,65 @@ Tails_Carry_SavedYSpeed:	equ v_player2tails+objoff_40
 ; ---------------------------------------------------------------------------
 ; Raw scratch aliases name their actual offsets. Their availability depends
 ; on the services used by an object; they do not reserve extra RAM.
-objoff_25:             equ $25
-objoff_26:             equ $26
-objoff_27:             equ $27
-objoff_28:             equ $28
-objoff_29:             equ $29
-objoff_2A:             equ $2A
-objoff_2B:             equ $2B
-objoff_2C:             equ $2C
-objoff_2D:             equ $2D
-objoff_2E:             equ $2E
-objoff_2F:             equ $2F
-objoff_30:             equ $30
-objoff_31:             equ $31
-objoff_32:             equ $32
-objoff_33:             equ $33
-objoff_34:             equ $34
-objoff_35:             equ $35
-objoff_36:             equ $36
-objoff_37:             equ $37
-objoff_38:             equ $38
-objoff_39:             equ $39
-objoff_3A:             equ $3A
-objoff_3B:             equ $3B
-objoff_3C:             equ $3C
-objoff_3D:             equ $3D
-objoff_3E:             equ $3E
-objoff_3F:             equ $3F
-objoff_40:             equ $40
-objoff_41:             equ $41
-objoff_42:             equ $42
-objoff_43:             equ $43
-objoff_44:             equ $44
-objoff_45:             equ $45
-objoff_46:             equ $46
-objoff_47:             equ $47
-objoff_48:             equ $48
-objoff_49:             equ $49
-objoff_4A:             equ $4A
-objoff_4B:             equ $4B
-objoff_4C:             equ $4C
-objoff_4D:             equ $4D
+objoff_25:		equ $25
+objoff_26:		equ $26
+objoff_27:		equ $27
+objoff_28:		equ $28
+objoff_29:		equ $29
+objoff_2A:		equ $2A
+objoff_2B:		equ $2B
+objoff_2C:		equ $2C
+objoff_2D:		equ $2D
+objoff_2E:		equ $2E
+objoff_2F:		equ $2F
+objoff_30:		equ $30
+objoff_31:		equ $31
+objoff_32:		equ $32
+objoff_33:		equ $33
+objoff_34:		equ $34
+objoff_35:		equ $35
+objoff_36:		equ $36
+objoff_37:		equ $37
+objoff_38:		equ $38
+objoff_39:		equ $39
+objoff_3A:		equ $3A
+objoff_3B:		equ $3B
+objoff_3C:		equ $3C
+objoff_3D:		equ $3D
+objoff_3E:		equ $3E
+objoff_3F:		equ $3F
+objoff_40:		equ $40
+objoff_41:		equ $41
+objoff_42:		equ $42
+objoff_43:		equ $43
+objoff_44:		equ $44
+objoff_45:		equ $45
+objoff_46:		equ $46
+objoff_47:		equ $47
+objoff_48:		equ $48
+objoff_49:		equ $49
+objoff_4A:		equ $4A
+objoff_4B:		equ $4B
+objoff_4C:		equ $4C
+objoff_4D:		equ $4D
 ; ---------------------------------------------------------------------------
 ; Screen-space and parent/child overlays.
-obScreenX =             obX
-obScreenY =             obXSub     ; retained S2 screen Y convention
-obParent =              objoff_42  ; word
-obParent2 =             objoff_44  ; word
-obParent3 =             objoff_46  ; word
-child_dx =              objoff_46  ; byte; alternative to obParent3
-child_dy =              objoff_47  ; byte
-object_size_bits:       equ 6      ; allocator lookup buckets, not SST stride
-object_size:            equ $4E    ; 78 bytes; player flight energy ends at $4C
-reserved_object_slots: equ 23
-dynamic_object_slots:  equ 90
-MCD_ObjectSlotCount:		equ	dynamic_object_slots
-MCD_ObjectSlotBytes:		equ	(MCD_ObjectSlotCount+7)/8
-object_slot_count:      equ reserved_object_slots+dynamic_object_slots
-object_ram_size:        equ object_size*object_slot_count ; $226E; keep all 113 slots
-next_object =           object_size
+obScreenX =		obX
+obScreenY =		obXSub     ; retained S2 screen Y convention
+obParent =		objoff_42  ; word
+obParent2 =		objoff_44  ; word
+obParent3 =		objoff_46  ; word
+child_dx =		objoff_46  ; byte; alternative to obParent3
+child_dy =		objoff_47  ; byte
+object_size_bits:	equ 6      ; allocator lookup buckets, not SST stride
+object_size:		equ $4E    ; 78 bytes; player flight energy ends at $4C
+reserved_object_slots:	equ 23
+dynamic_object_slots:	equ 90
+MCD_ObjectSlotCount:	equ	dynamic_object_slots
+MCD_ObjectSlotBytes:	equ	(MCD_ObjectSlotCount+7)/8
+object_slot_count:	equ reserved_object_slots+dynamic_object_slots
+object_ram_size:	equ object_size*object_slot_count ; $226E; keep all 113 slots
+next_object =		object_size
 	if	(object_size<(1<<object_size_bits))||((object_size&1)<>0)
 		fatal	"SSTs must be even-sized and at least as large as an allocator lookup bucket."
 	endif
