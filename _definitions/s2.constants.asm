@@ -1591,16 +1591,6 @@ Music_ServiceReady:	ds.b	1
 Music_BusSignal:		ds.b	1	; Z80 posts page and song requests here
 			even
 Music_RAM_End:
-; Cold boss-head art-cache state.
-BossFace_ArtReady:	ds.b	1
-			even
-; Immutable DMA sources for the shared boss-head DPLCs. Each character's
-; bank is decoded at first use, retained through the arena and reset on entry.
-Art_EggmanFace:		ds.b	42*tile_size
-Art_EggmanFace_End:
-Art_EggRoboHead:		ds.b	32*tile_size
-Art_EggRoboHead_End:
-BossFace_RAM_End:
 ; State shared by the outgoing and incoming era loaders.
 TimeWarp_RingBankBytes = ((Ring_Positions_Active_End-Ring_Positions)/6-1+7)/8
 TimeWarp_Target:		ds.b	1	; destination era + 1, zero during ordinary play
@@ -1634,6 +1624,16 @@ BSph_CompletedCapacity equ LevelActCount
 BSph_CompletedCount:	ds.w	1
 BSph_CompletedIDs:	ds.l	BSph_CompletedCapacity
 BSph_CompletedEnd:
+; Cold boss-head art-cache state.
+BossFace_ArtReady:	ds.b	1
+			even
+; Immutable DMA sources for the shared boss-head DPLCs. Each character's
+; bank is decoded at first use, retained through the arena and reset on entry.
+Art_EggmanFace:		ds.b	42*tile_size
+Art_EggmanFace_End:
+Art_EggRoboHead:		ds.b	32*tile_size
+Art_EggRoboHead_End:
+BossFace_RAM_End:
 Free_RAM_Start:		ds.b	MCD_MainWorkStart-Free_RAM_Start
 Free_RAM_End:
 	if (MOMPASS>1)&&((Music_BusSignal&$FF8000)<>$FF0000)
