@@ -122,13 +122,7 @@ def main():
 	address = lambda name: symbols[name] & 0xFFFFFF
 	assert address('Collision_response_list') == 0xFF0000
 	assert address('Music_StageData') == address('Collision_response_list_end')
-	assert address('BossFace_ArtReady') == address('Music_RAM_End')
-	assert address('Art_EggmanFace') == address('BossFace_ArtReady') + 2
-	assert address('Art_EggmanFace_End') - address('Art_EggmanFace') == 42*32
-	assert address('Art_EggRoboHead') == address('Art_EggmanFace_End')
-	assert address('Art_EggRoboHead_End') - address('Art_EggRoboHead') == 32*32
-	assert address('BossFace_RAM_End') == address('Art_EggRoboHead_End')
-	assert address('TimeWarp_Target') == address('BossFace_RAM_End')
+	assert address('TimeWarp_Target') == address('Music_RAM_End')
 	if 'Starpost_BonusState_End' in symbols:
 		assert address('Starpost_BonusActive') == address('TimeWarp_RingFlags_End')
 		assert address('HScroll_DMACommand') == address('Starpost_BonusState_End')
@@ -136,17 +130,35 @@ def main():
 		assert address('BSph_CompletedCount') == address('HScroll_DMACommand') + 4
 		assert address('BSph_CompletedIDs') == address('BSph_CompletedCount') + 2
 		assert address('BSph_CompletedEnd') == address('BSph_CompletedIDs') + symbols['BSph_CompletedCapacity'] * 4
-		assert address('Free_RAM_Start') == address('BSph_CompletedEnd')
+		assert address('MCD_MainWorkStart') == address('BSph_CompletedEnd')
 	else:
-		assert address('Free_RAM_Start') == address('TimeWarp_RingFlags_End')
+		assert address('MCD_MainWorkStart') == address('TimeWarp_RingFlags_End')
+	assert address('MCD_MainWorkStart') < 0xFF8000
+	assert address('MCD_MainWorkEnd') - address('MCD_MainWorkStart') == 2 * symbols['MCD_RingSlots'] + 30
+	assert address('MCD_MainWorkEnd') == address('Decompressed_Art_Start')
+	assert address('Decompressed_Art_Start') == address('Player_Art_Buffer_Start') == address('Art_Shield')
+	assert address('Art_Shield_End') - address('Art_Shield') == 0x360
+	assert address('Art_Invincibility') == address('Art_Shield_End')
+	assert address('Art_Invincibility_End') - address('Art_Invincibility') == 0x440
+	assert address('Art_Ring') == address('Art_Invincibility_End')
+	assert address('Art_Ring_End') - address('Art_Ring') == 0x400
+	assert address('Art_StarpostStars') == address('Art_Ring_End')
+	assert address('Player_Art_Buffer_End') == address('BossFace_ArtReady')
+	assert address('Art_EggmanFace') == address('BossFace_ArtReady') + 2
+	assert address('Art_EggmanFace_End') - address('Art_EggmanFace') == 42*32
+	assert address('Art_EggRoboHead') == address('Art_EggmanFace_End')
+	assert address('Art_EggRoboHead_End') - address('Art_EggRoboHead') == 32*32
+	assert address('BossFace_RAM_End') == address('Art_EggRoboHead_End')
+	assert address('Decompressed_Art_End') == address('BossFace_RAM_End')
+	assert address('Free_RAM_Start') == address('Decompressed_Art_End')
+	assert address('Free_RAM_Start') < 0xFF8000
 	if 'v_sscontact_count' in symbols:
 		assert address('v_sscontact_count') == address('v_ssitembuffer_end')
 		assert address('v_sscontacts') == address('v_sscontact_count') + 2
 		assert address('v_sscontacts_end') - address('v_sscontacts') == symbols['S1SS_ContactCapacity'] * 4
 		assert address('v_sscontacts_end') <= address('v_ssbuffer3')
-	assert address('Free_RAM_End') == address('MCD_MainWorkStart')
-	assert address('MCD_MainWorkEnd') == address('Player_Art_Buffer_Start')
-	assert address('Player_Art_Buffer_End') == address('Main_RAM_Start')
+	assert address('Free_RAM_End') == address('Main_RAM_Start')
+	assert address('Free_RAM_Start') < 0xFF8000 < address('Free_RAM_End')
 	assert address('Main_RAM_Start') >= 0xFF8000
 	assert address('Main_RAM_End') == 0
 	assert (address('f_vramclear')+1)&0xFFFFFF == address('Main_RAM_End')

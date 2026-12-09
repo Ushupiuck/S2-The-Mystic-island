@@ -137,24 +137,17 @@ def main():
 	assert symbols['Object_Display_Lists'] == symbols['Debug_saved_height'] + 1
 	assert not symbols['Debug_saved_mappings'] & 1
 	assert symbols['Collision_response_list'] == symbols['RAM_Start']
-	if 'Music_RAM_End' in symbols:
-		assert symbols['Music_StageData'] == symbols['Collision_response_list_end']
-		if 'BossFace_RAM_End' in symbols:
-			assert symbols['BossFace_ArtReady'] == symbols['Music_RAM_End']
-			assert symbols['TimeWarp_Target'] == symbols['BossFace_RAM_End']
-			free_start = symbols['TimeWarp_RingFlags_End']
-			if 'Starpost_BonusState_End' in symbols:
-				assert symbols['Starpost_BonusActive'] == free_start
-				free_start = symbols['Starpost_BonusState_End']
-			elif symbols.get('Art_TwinWalker') == free_start:  # older builds decode the art here
-				free_start = symbols['Art_TwinWalker_End']
-			assert symbols['Free_RAM_Start'] == free_start
-		else:
-			assert symbols['Free_RAM_Start'] == symbols['Music_RAM_End']
-	else:
-		assert symbols['Free_RAM_Start'] == symbols['Collision_response_list_end']
-	assert symbols['Free_RAM_End'] == symbols['MCD_MainWorkStart']
-	assert symbols['Player_Art_Buffer_End'] == symbols['Main_RAM_Start']
+	assert symbols['Music_StageData'] == symbols['Collision_response_list_end']
+	assert symbols['TimeWarp_Target'] == symbols['Music_RAM_End']
+	assert symbols['Starpost_BonusActive'] == symbols['TimeWarp_RingFlags_End']
+	assert symbols['HScroll_DMACommand'] == symbols['Starpost_BonusState_End']
+	assert symbols['BSph_CompletedCount'] == symbols['HScroll_DMACommand'] + 4
+	assert symbols['MCD_MainWorkStart'] == symbols['BSph_CompletedEnd']
+	assert symbols['MCD_MainWorkStart'] < 0xFF8000
+	assert symbols['MCD_MainWorkEnd'] == symbols['Player_Art_Buffer_Start'] == symbols['Decompressed_Art_Start']
+	assert symbols['Player_Art_Buffer_End'] == symbols['BossFace_ArtReady']
+	assert symbols['BossFace_RAM_End'] == symbols['Decompressed_Art_End'] == symbols['Free_RAM_Start']
+	assert symbols['Free_RAM_End'] == symbols['Main_RAM_Start']
 	assert symbols['Main_RAM_Start'] & 0xFFFFFF >= 0xFF8000
 	assert symbols['Main_RAM_End'] == 0
 	assert symbols['Debug_placement_type'] == symbols['Debug_placement_routine'] + 1

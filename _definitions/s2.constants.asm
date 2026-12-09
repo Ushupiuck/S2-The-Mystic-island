@@ -957,40 +957,9 @@ v_start:
 RAM_Start:
 	dephase
 
-; Pack the engine against the top of RAM, with long-addressed CD work/art
-; immediately below it. Forward differences are allocation sizes, so adding
-; a field moves the boundary automatically rather than leaving address holes.
-	phase	Main_RAM_Start-(Player_Art_Buffer_End-MCD_MainWorkStart)
-MCD_MainWorkStart:
-MCD_RingEvents:		ds.w	MCD_RingSlots
-MCD_RingEventCount:	ds.w	1
-MCD_RingActiveCount:	ds.w	1
-MCD_RingJobPending:	ds.w	1
-MCD_TerrainReady:	ds.b	1
-			ds.b	1
-MCD_TerrainPending:	ds.w	1	; 0 idle, 1 CD frame, 2 MD strip stream, 3 CD art-only frame
-MCD_TerrainStreamBytes:	ds.w	1
-MCD_TerrainIndexBytes:	ds.w	1	; level-load index size derived from decoded blocks
-MCD_ObjectReplyPending:	ds.w	1
-MCD_DecompCachedStart:	ds.l	1
-MCD_DecompCachedEnd:	ds.l	1
-MCD_KosDMAWords:	ds.w	1
-MCD_KosDMADest:		ds.w	1
-MCD_PLCPrepared:	ds.w	1
-MCD_MainWorkEnd:
-; Uncompressed sources for the existing effect DPLCs and ring-frame uploads.
-; Rebuild effects on level entry, and rings on either level or S1 stage entry.
-Player_Art_Buffer_Start:
-Art_Shield:		ds.b	$360
-Art_Shield_End:
-Art_Invincibility:	ds.b	$400
-Art_Invincibility_End:	ds.b	$40	; retain the rest of the effect scratch allocation
-Art_Ring:		ds.b	$400
-Art_Ring_End:
-Art_StarpostStars:	ds.b	6*tile_size ; first star set, rebuilt on ordinary level entry
-Art_StarpostStars_End:
-Player_Art_Buffer_End:
-	dephase
+; Keep the engine and short-addressed object globals packed against the
+; upper end of MD RAM. The CD mailbox and decoded art live with the other
+; lower-RAM allocations, immediately before the free region.
 	phase	-(Main_RAM_End-Main_RAM_Start)
 Main_RAM_Start:
 v_128x128:=	Chunk_Table
@@ -1557,7 +1526,7 @@ Collision_response_dense_count = Collision_response_entries+2
 	if (MOMPASS>1)&&((Main_RAM_Start&$FF8000)<>$FF8000)
 		fatal "Short-addressed engine RAM exceeds the upper 32 KB."
 	endif
-	if (MOMPASS>1)&&(MCD_MainWorkStart<Collision_response_list_end)
+	if (MOMPASS>1)&&(Main_RAM_Start<Collision_response_list_end)
 		fatal "Live MD allocations exceed 64 KB."
 	endif
 ; Whole decoded songs live in MD RAM. The slots cover the live song, the
@@ -1624,6 +1593,37 @@ BSph_CompletedCapacity equ LevelActCount
 BSph_CompletedCount:	ds.w	1
 BSph_CompletedIDs:	ds.l	BSph_CompletedCapacity
 BSph_CompletedEnd:
+; MD-side Mega-CD coordination buffers; callers must use long addressing.
+MCD_MainWorkStart:
+MCD_RingEvents:		ds.w	MCD_RingSlots
+MCD_RingEventCount:	ds.w	1
+MCD_RingActiveCount:	ds.w	1
+MCD_RingJobPending:	ds.w	1
+MCD_TerrainReady:	ds.b	1
+			ds.b	1
+MCD_TerrainPending:	ds.w	1	; 0 idle, 1 CD frame, 2 MD strip stream, 3 CD art-only frame
+MCD_TerrainStreamBytes:	ds.w	1
+MCD_TerrainIndexBytes:	ds.w	1	; level-load index size derived from decoded blocks
+MCD_ObjectReplyPending:	ds.w	1
+MCD_DecompCachedStart:	ds.l	1
+MCD_DecompCachedEnd:	ds.l	1
+MCD_KosDMAWords:	ds.w	1
+MCD_KosDMADest:		ds.w	1
+MCD_PLCPrepared:	ds.w	1
+MCD_MainWorkEnd:
+; Uncompressed sources for the existing effect DPLCs and ring-frame uploads.
+; Rebuild effects on level entry, and rings on either level or S1 stage entry.
+Decompressed_Art_Start:
+Player_Art_Buffer_Start:
+Art_Shield:		ds.b	$360
+Art_Shield_End:
+Art_Invincibility:	ds.b	$400
+Art_Invincibility_End:	ds.b	$40	; retain the rest of the effect scratch allocation
+Art_Ring:		ds.b	$400
+Art_Ring_End:
+Art_StarpostStars:	ds.b	6*tile_size ; first star set, rebuilt on ordinary level entry
+Art_StarpostStars_End:
+Player_Art_Buffer_End:
 ; Cold boss-head art-cache state.
 BossFace_ArtReady:	ds.b	1
 			even
@@ -1634,19 +1634,20 @@ Art_EggmanFace_End:
 Art_EggRoboHead:		ds.b	32*tile_size
 Art_EggRoboHead_End:
 BossFace_RAM_End:
-Free_RAM_Start:		ds.b	MCD_MainWorkStart-Free_RAM_Start
+Decompressed_Art_End:
+Free_RAM_Start:		ds.b	Main_RAM_Start-Free_RAM_Start
 Free_RAM_End:
 	if (MOMPASS>1)&&((Music_BusSignal&$FF8000)<>$FF0000)
 		fatal "The music mailbox must be in the lower half of MD RAM."
 	endif
-	if (MOMPASS>1)&&(Free_RAM_Start>MCD_MainWorkStart)
-		fatal "Player, sound, time-warp, bonus and H-scroll storage overlaps CD work storage."
+	if (MOMPASS>1)&&(Free_RAM_Start>Main_RAM_Start)
+		fatal "Lower-RAM allocations overlap the upper engine allocations."
 	endif
 	if (MOMPASS>1)&&(HScroll_DMACommand&1)
 		fatal "H-scroll DMA command must be word-aligned."
 	endif
-	if Free_RAM_End<>MCD_MainWorkStart
-		fatal "Free RAM must end at the first live allocation."
+	if Free_RAM_End<>Main_RAM_Start
+		fatal "Free RAM must end at the start of the upper engine allocations."
 	endif
 	dephase
 	phase	0
