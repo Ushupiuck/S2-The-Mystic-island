@@ -7227,22 +7227,19 @@ RunObject:
 		dbf	d7,RunObject
 		rts
 
-; Both dense entry paths share the ordinary object loop.
+; Dense from the start: run every dynamic SST without registration.
 RunTouchObject_RunDense:
-		bsr.s	RunObject
-		bra.s	RunTouchObject.tail
-
+		pea	RunTouchObject.tail(pc)
+		bra.s	RunObject
 
 ; Full, out-of-order or duplicate candidates use the same insertion path.
 RunTouchObject_Insert:
 		jsr	(Add_SpriteToCollisionResponseList.validated).l
 		tst.w	(Collision_response_list).l
 		bpl.s	RunTouchObject.skip
-;	The shared insertion path owns dense-mode initialization.
-		; Finish the remaining SSTs without registering again.
-		lea	object_size(a0),a0
-		dbf	d7,RunTouchObject_RunDense
-		bra.s	RunTouchObject.tail
+		; The current SST already ran. Resume at the ordinary loop's advance.
+		pea	RunTouchObject.tail(pc)
+		bra.s	RunObject.skip
 ; ---------------------------------------------------------------------------
 ; End of function ExecuteObjects
 
