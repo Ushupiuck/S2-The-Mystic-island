@@ -148,29 +148,6 @@ def main():
 		act('ExecuteObjects')
 		assert all(m.get(slots[i],'obRoutine')==2 for i in indices)
 	checks.append('mid-pass and final-slot capacity exhaustion preserve execution count and D7 through dense fallback')
-	# Temporary GHZ instrumentation must be transparent to the object ABI.
-	if 'ObjectTraceStart' in m.s:
-		reset()
-		m.act('ObjectTraceStart',regs={c.UC_M68K_REG_D0:0})
-		trace_obj=0x3E0400
-		# MOVE.L #$12345678,D4; SWAP D7; MOVE.W #$A55A,D7; SWAP D7; RTS
-		m.cpu.mem_write(trace_obj,bytes.fromhex('283C1234567848473E3CA55A48474E75'))
-		target(slots[20]);m.put(slots[20],'code',trace_obj,4)
-		act('ExecuteObjects')
-		assert m.read('ObjectTraceMagic',4)==0x4F545231
-		assert m.read('ObjectTraceCalls',4)==1 and m.read('ObjectTraceUsed',2)==1
-		base=m.s['ObjectTraceRecords']&0xFFFFFF
-		raw=bytes(m.cpu.mem_read(base,216))
-		key,count,path,first,last,before_sr,after_sr,sr_mask,ret=struct.unpack_from('>IIHHHHHHI',raw)
-		before=struct.unpack_from('>16I',raw,24);after=struct.unpack_from('>16I',raw,88)
-		masks=struct.unpack_from('>16I',raw,152)
-		assert key==trace_obj and count==1 and path in (4,8)
-		assert before[7]==capacity-1-20 and after[7]==0xA55A0000|(capacity-1-20)
-		assert after[4]==0x12345678 and masks[4]==before[4]^after[4]
-		assert before[8]&0xFFFFFF==slots[20]&0xFFFFFF and before[9]==trace_obj
-		assert after[15]==before[15]+4 and sr_mask==before_sr^after_sr
-		assert m.read('ObjectTraceActive')==1 and m.read('ObjectTraceDropped',4)==0
-		checks.append('temporary demo trace preserves dispatch ABI and captures full register pairs and cumulative masks')
 	# Compare every existing size with the pre-port rectangle code, at exact
 	# outside/touching/inside boundaries, ducking and rolling, for both actors.
 	compared=0

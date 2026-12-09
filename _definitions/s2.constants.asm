@@ -1510,7 +1510,7 @@ Main_RAM_End:
 ; Touch-response candidates live in previously free RAM. Keep every existing
 ; engine global/SST addresses fixed; queued pointers use long addressing.
 Collision_response_capacity = (v_lvlobjend-v_lvlobjspace)/object_size
-Collision_response_list_capacity = 48 ; 48 hit candidates and a count word occupy 98 bytes
+Collision_response_list_capacity = 64 ; 64 hit candidates and a count word occupy 130 bytes
 Collision_response_bytes = Collision_response_list_capacity*2
 Collision_response_probe_slots = 4 ; amortize the dense census across updates
 	phase RAM_Start
