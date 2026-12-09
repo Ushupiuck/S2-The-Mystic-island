@@ -185,33 +185,35 @@ obStatusSecondary:	equ $2F     ; byte; shield, invincibility, shoes and sliding
 flips_remaining:	equ $30     ; byte
 flip_speed:		equ $31     ; byte
 move_lock:		equ $32     ; byte; horizontal control lock timer
-flashtime:		equ $34     ; byte; post-hit invulnerability/blinking timer
-				    ; $35 free in the player SST
-invtime:		equ $36     ; word; invincibility duration
-shoetime:		equ $38     ; word; speed shoes duration
-next_tilt:		equ $3A     ; byte; forward ground sensor angle
-tilt:			equ $3B     ; byte; ground sensor angle
-stick_to_convex:	equ $3C     ; byte; 0 off, running disc slot + 1 while attached
-spindash_flag:		equ $3D     ; byte; charging/forced rolling state
+flashtime:		equ $33     ; byte; post-hit invulnerability/blinking timer
+invtime:		equ $34     ; word; invincibility duration
+shoetime:		equ $36     ; word; speed shoes duration
+next_tilt:		equ $38     ; byte; forward ground sensor angle
+tilt:			equ $39     ; byte; ground sensor angle
+stick_to_convex:	equ $3A     ; byte; 0 off, running disc slot + 1 while attached
+spindash_flag:		equ $3B     ; byte; charging/forced rolling state
 pinball_mode:		equ spindash_flag
-spindash_counter:	equ $3E     ; word; 8.8 spindash charge
+spindash_counter:	equ $3C     ; word; 8.8 spindash charge
 restart_countdown:	equ spindash_counter
-jumping:		equ $40     ; byte
-standonobject:		equ $41     ; byte; object-slot index
-obTopSolidBit:		equ $42     ; byte; top solidity bit
-obLRBSolidBit:		equ $43     ; byte; side/bottom solidity bit
-tails_hidden:		equ $44     ; byte; body's damage-blink decision
-player_unfolding:	equ $45     ; byte; compact pose requested standing this update
-player_dust_ptr:	equ $46     ; word; validated dust-controller pointer
-default_y_radius:	equ $48     ; byte; standing collision Y radius
-default_x_radius:	equ $49     ; byte; standing collision X radius
-character_id:		equ $4A     ; byte; Sonic = 0, Tails = 1
-CharacterID_Tails:	equ 1
-double_jump_flag:	equ $4B	; character-specific aerial ability state
+jumping:		equ $3E     ; byte
+standonobject:		equ $3F     ; byte; object-slot index
+obTopSolidBit:		equ $40     ; byte; top solidity bit
+obLRBSolidBit:		equ $41     ; byte; side/bottom solidity bit
+tails_hidden:		equ $42     ; byte; body's damage-blink decision
+player_unfolding:	equ $43     ; byte; compact pose requested standing this update
+player_dust_ptr:	equ $44     ; word; validated dust-controller pointer
+default_y_radius:	equ $46     ; byte; standing collision Y radius
+default_x_radius:	equ $47     ; byte; standing collision X radius
+character_id:		equ $48     ; byte; Sonic = 0, Tails = 1
+double_jump_flag:	equ $49     ; character-specific aerial ability state
 knuckles_glide_flag:	equ double_jump_flag
 tails_flight_flag:	equ double_jump_flag
-tails_flight_energy:	equ $4C     ; byte; half-frame flight budget
-conveyor_applied:	equ $4D	; byte; prevents stacked belt pushes in one player update
+tails_flight_energy:	equ $4A     ; byte; half-frame flight budget
+conveyor_applied:	equ $4B     ; byte; prevents stacked belt pushes in one player update
+			; $4C & 4D are free in the player SST
+; ---------------------------------------------------------------------------
+; Tails CPU Flags
+CharacterID_Tails:	equ 1
 tails_width:		equ 9
 tails_roll_height:	equ 14
 tails_roll_width:	equ 7
