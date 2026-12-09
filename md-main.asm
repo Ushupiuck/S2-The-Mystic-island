@@ -4034,9 +4034,9 @@ BS_ShowLayout:
 		moveq	#16-1,d6
 .cell:
 		move.b	(a0)+,d0
-		beq.s	.nextcell
+		beq.w	.nextcell
 		cmpi.b	#$4E,d0			; last valid layout item
-		bhi.s	.nextcell
+		bhi.w	.nextcell
 		; Clip relative coordinates first; only accepted cells need SAT bias.
 		move.w	(a4),d3
 		cmpi.w	#112-288,d3
