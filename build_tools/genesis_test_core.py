@@ -314,9 +314,6 @@ class Genesis:
 
 	def hold_flash(self, actor, frames):
 		"""Synthetic long protection for tests, not an extended in-game timer."""
-		if self.s.get('Player_FlashTimeSize', 2) == 2:
-			self.put(actor, 'flashtime', frames, 2)
-			return
 		assert frames > 255
 		self.put(actor, 'flashtime', 240 + (frames & 15), 1)
 		address = (self.s[actor] if isinstance(actor,str) else actor) & 0xFFFFFF

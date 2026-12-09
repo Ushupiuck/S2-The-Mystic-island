@@ -607,7 +607,6 @@ Sonic_UpwardSpeedLimit:		equ $FC0
 Sonic_WaterExitSpeedLimit:	equ $1000
 Sonic_DeathScreenMargin:		equ $100	; pixels below the frozen camera
 Player_HurtFlashTime:		equ 2*60	; frames
-Player_FlashTimeSize:		equ 1	; player SST field width (bytes)
 Player_AirGravity:		equ $38
 Player_WaterGravity:		equ $10
 Sonic_SlopeStandingThreshold:	equ $D

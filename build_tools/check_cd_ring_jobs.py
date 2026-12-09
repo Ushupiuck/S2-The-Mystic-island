@@ -210,7 +210,7 @@ def main():
             assert address < (0xFF0000 | end), (zone, act_number, 'No visible ring')
             x, y = g.read(address+2, 2), g.read(address+4, 2)
             for field, value, size in (('obX', x, 2), ('obY', y, 2), ('obVelX', 0, 2),
-                                       ('obVelY', 0, 2), ('obInertia', 0, 2), ('flashtime', 0, g.s.get('Player_FlashTimeSize', 2))):
+                                       ('obVelY', 0, 2), ('obInertia', 0, 2), ('flashtime', 0, 2 if args.baseline else 1)):
                 g.put('v_player', field, value, size)
             g.put('v_player', 'obRoutine', 2)
             g.put('v_player', 'obControl', 0)

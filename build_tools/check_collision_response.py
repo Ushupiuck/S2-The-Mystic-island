@@ -129,7 +129,7 @@ def main():
 								machine.act('Add_SpriteToCollisionResponseList',a)
 								if dense:machine.write('Collision_response_list',65535,2)
 							machine.act('TouchResponse',who)
-							snapshots.append(([machine.get(a,f,n) for f,n in [('obRoutine',1),('ob2ndRout',1),('obParent',2),('obColType',1)]],[machine.get(who,f,n) for f,n in [('obVelY',2),('obRoutine',1),('flashtime',machine.s.get('Player_FlashTimeSize',2))]]))
+							snapshots.append(([machine.get(a,f,n) for f,n in [('obRoutine',1),('ob2ndRout',1),('obParent',2),('obColType',1)]],[machine.get(who,f,n) for f,n in [('obVelY',2),('obRoutine',1),('flashtime',2 if machine is old else 1)]]))
 						assert snapshots[0]==snapshots[1]==snapshots[2],(size,who,duck,dx,dy,snapshots)
 						compared+=2
 		for flag in (9,0x46,0x47,0x81,0x87,0x98,0xD7):
@@ -146,7 +146,7 @@ def main():
 								machine.act('Add_SpriteToCollisionResponseList',a)
 								if dense:machine.write('Collision_response_list',65535,2)
 							machine.act('TouchResponse',who)
-							snapshots.append(([machine.get(who,f,n) for f,n in [('obRoutine',1),('obAnim',1),('obVelX',2),('obVelY',2),('flashtime',machine.s.get('Player_FlashTimeSize',2)),('obStatusSecondary',1)]],[machine.get(a,f,n) for f,n in [('obRoutine',1),('obColType',1),('obColProp',1),('obParent',2)]],machine.get(a,'code')==machine.s['Explosion'],machine.read('v_score',4),machine.read('v_rings',2)))
+							snapshots.append(([machine.get(who,f,n) for f,n in [('obRoutine',1),('obAnim',1),('obVelX',2),('obVelY',2),('flashtime',2 if machine is old else 1),('obStatusSecondary',1)]],[machine.get(a,f,n) for f,n in [('obRoutine',1),('obColType',1),('obColProp',1),('obParent',2)]],machine.get(a,'code')==machine.s['Explosion'],machine.read('v_score',4),machine.read('v_rings',2)))
 						assert snapshots[0]==snapshots[1]==snapshots[2],('response',hex(flag),who,anim,protection,snapshots)
 						compared+=2
 		# All existing engine globals stay put; only the free allocation's
