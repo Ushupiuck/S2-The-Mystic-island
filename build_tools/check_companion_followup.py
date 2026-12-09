@@ -285,7 +285,7 @@ def main():
         g.write('Camera_Y_pos', 480, 2)
         for actor in ('v_player', 'v_player2'):
             g.put(actor, 'obStatusSecondary', 2)
-            g.put(actor, 'invtime', 1200, 2)
+            g.put(actor, 'invtime', 150, 1)
         g.write('Tails_CPU_idle_timer', 120, 2)
         g.run(settle)
         if entry == 'riding':

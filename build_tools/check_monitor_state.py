@@ -162,7 +162,7 @@ def main():
         for visit in range(2):
             place(g, 'v_player', 4636, 1480)
             g.put('v_player', 'obVelY', 0x200, 2)
-            g.put('v_player', 'invtime', 1800, 2)
+            g.put('v_player', 'invtime', 225, 1)
             g.write('Camera_X_pos', 4512, 2)
             g.write('Camera_Y_pos', 1408, 2)
             landed = broken = False

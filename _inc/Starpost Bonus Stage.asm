@@ -38,7 +38,7 @@ Starpost_BonusSave:
 		andi.b	#PlayerPowerup_Mask,d0 ; retain shield kind, invincibility and shoes; no slide lock
 		move.b	d0,(a1)+
 		clr.b	(a1)+
-		move.l	invtime(a0),(a1)+
+		move.w	invtime(a0),(a1)+
 		rts
 
 ; Before selecting destination art, restore the act and era and request the
@@ -109,7 +109,7 @@ Starpost_BonusRestorePlayers:
 		tst.l	code(a2)
 		beq.s	.absent
 		move.b	(a4),obStatusSecondary(a2)
-		move.l	2(a4),invtime(a2)
+		move.w	2(a4),invtime(a2)
 		jsr	(Player_UpdateSpeed).l
 		btst	#obStatusSecondary_hasShield,obStatusSecondary(a2)
 		beq.s	.absent

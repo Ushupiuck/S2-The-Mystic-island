@@ -173,7 +173,7 @@ def main():
                 ('obVelX', 0, 2), ('obVelY', 0, 2), ('obInertia', 0, 2),
                 ('obRoutine', 2, 1), ('obControl', 0, 1),
                 ('obStatus', 2 if charge else 6, 1), ('obStatusSecondary', 0, 1),
-                ('flashtime', 0, 1), ('invtime', 0, 2),
+                ('flashtime', 0, 1), ('invtime', 0, 1),
                 ('obAnim', g.s['AniIDSonAni_Spindash'] if charge else g.s['AniIDSonAni_Roll'], 1),
                 ('obPrevAni', 0xFF, 1), ('spindash_flag', int(charge), 1),
                 ('spindash_counter', 0x600 if charge else 0, 2)]:
@@ -214,7 +214,7 @@ def main():
         obj = setup(subtype)
         g.write('v_rings', rings, 2)
         g.put('v_player', 'obStatusSecondary', int(shield) | (int(invincible) << 1))
-        g.put('v_player', 'invtime', 600 if invincible else 0, 2)
+        g.put('v_player', 'invtime', 75 if invincible else 0, 1)
         g.put('v_player', 'flashtime', 180 if flashing else 0, 1)
         broke = False
         hurt = False

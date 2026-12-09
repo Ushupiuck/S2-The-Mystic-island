@@ -69,7 +69,7 @@ def card(scene):
 def event(name, frame):
 	report['events'].append({'event': name, 'frame': frame,
 		'zone_act': f"{g.read('Current_ZoneAndAct', 2):04X}",
-		'primary_shoes': g.get('v_player', 'shoetime', 2), 'partner_shoes': g.get('v_player2', 'shoetime', 2),
+		'primary_shoes': g.get('v_player', 'shoetime', 1), 'partner_shoes': g.get('v_player2', 'shoetime', 1),
 		'music_speed': int(zram[g.s['zAbsVar.SpeedUpFlag']]),
 		'no_speed_up': int(zram[g.s['zCanNotBeSpedUp']])})
 	g.video.save(a.output / (name + '.png'))

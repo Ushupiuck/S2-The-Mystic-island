@@ -86,7 +86,7 @@ def tunnel(g, act, player, path, output):
 		('obHeight',14,1),('obWidth',7,1),('obAnim',2,1),
 		('obStatus',4,1),('obVelX',0x900,2),('obInertia',0x900,2),
 		('obAngle',0,1),('obTopSolidBit',12+path*2,1),
-		('obLRBSolidBit',13+path*2,1),('invtime',6000,2)):
+		('obLRBSolidBit',13+path*2,1),('invtime',255,1)):
 		g.put('v_player',field,value,size)
 	trace, pictures = [], []
 	for tick in range(100):
@@ -124,7 +124,7 @@ def platforms(g, act, rom, output):
 			a = spawn(g,'Obj18',640,672,shape<<4)
 			g.put(a,'obStatus',flip)
 			place(g,'v_player',640,608)
-			g.put('v_player','invtime',6000,2)
+			g.put('v_player','invtime',255,1)
 			trace = []
 			for _ in range(48):
 				run(g)
@@ -162,7 +162,7 @@ def seesaws(g,zone,act,output):
 			run(g)
 		place(g,'v_player',640+(40 if flip else -40),592)
 		g.put('v_player','obStatusSecondary',2)
-		g.put('v_player','invtime',6000,2)
+		g.put('v_player','invtime',255,1)
 		stood = launched = False
 		seen = set()
 		pictures = []

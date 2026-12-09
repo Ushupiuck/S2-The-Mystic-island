@@ -45,7 +45,7 @@ def position(x, y):
                 ('obVelY', 0x100, 2), ('obInertia', 0, 2), ('obControl', 1, 1),
                 ('obStatus', 2, 1), ('obRoutine', 2, 1), ('obAnim', 0, 1),
                 ('jumping', 0, 1), ('standonobject', 0, 1),
-                ('obStatusSecondary', 2, 1), ('invtime', 6000, 2), ('flashtime', 0, 1)):
+                ('obStatusSecondary', 2, 1), ('invtime', 255, 1), ('flashtime', 0, 1)):
             g.put(actor, field, value, size)
         g.put(actor, 'obHeight', g.get(actor, 'default_y_radius'))
         g.put(actor, 'obWidth', g.get(actor, 'default_x_radius'))

@@ -50,7 +50,7 @@ def position(g,x,y=0x4ED,frozen=True):
     for field,value,size in [('obX',x,2),('obY',y,2),('obVelX',0,2),
                              ('obVelY',0,2),('obInertia',0,2),('obStatus',0,1),
                              ('obControl',1 if frozen else 0,1),('obRoutine',2,1),
-                             ('obStatusSecondary',2,1),('invtime',6000,2),
+                             ('obStatusSecondary',2,1),('invtime',255,1),
                              ('flashtime',0,1)]:
         g.put('v_player',field,value,size)
     g.write('v_rings',99,2)

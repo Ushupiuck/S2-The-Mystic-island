@@ -186,32 +186,35 @@ flips_remaining:	equ $30     ; byte
 flip_speed:		equ $31     ; byte
 move_lock:		equ $32     ; byte; horizontal control lock timer
 flashtime:		equ $33     ; byte; post-hit invulnerability/blinking timer
-invtime:		equ $34     ; word; invincibility duration
-shoetime:		equ $36     ; word; speed shoes duration
-next_tilt:		equ $38     ; byte; forward ground sensor angle
-tilt:			equ $39     ; byte; ground sensor angle
-stick_to_convex:	equ $3A     ; byte; 0 off, running disc slot + 1 while attached
-spindash_flag:		equ $3B     ; byte; charging/forced rolling state
+invtime:		equ $34     ; byte; invincibility duration in 8-frame ticks
+shoetime:		equ $35     ; byte; speed shoes duration in 8-frame ticks
+next_tilt:		equ $36     ; byte; forward ground sensor angle
+tilt:			equ $37     ; byte; ground sensor angle
+stick_to_convex:	equ $38     ; byte; 0 off, running disc slot + 1 while attached
+spindash_flag:		equ $39     ; byte; charging/forced rolling state
 pinball_mode:		equ spindash_flag
-spindash_counter:	equ $3C     ; word; 8.8 spindash charge
+spindash_counter:	equ $3A     ; word; 8.8 spindash charge
 restart_countdown:	equ spindash_counter
-jumping:		equ $3E     ; byte
-standonobject:		equ $3F     ; byte; object-slot index
-obTopSolidBit:		equ $40     ; byte; top solidity bit
-obLRBSolidBit:		equ $41     ; byte; side/bottom solidity bit
-tails_hidden:		equ $42     ; byte; body's damage-blink decision
-player_unfolding:	equ $43     ; byte; compact pose requested standing this update
-player_dust_ptr:	equ $44     ; word; validated dust-controller pointer
-default_y_radius:	equ $46     ; byte; standing collision Y radius
-default_x_radius:	equ $47     ; byte; standing collision X radius
-character_id:		equ $48     ; byte; Sonic = 0, Tails = 1
-double_jump_flag:	equ $49     ; character-specific aerial ability state
+jumping:		equ $3C     ; byte
+standonobject:		equ $3D     ; byte; object-slot index
+obTopSolidBit:		equ $3E     ; byte; top solidity bit
+obLRBSolidBit:		equ $3F     ; byte; side/bottom solidity bit
+tails_hidden:		equ $40     ; byte; body's damage-blink decision
+player_unfolding:	equ $41     ; byte; compact pose requested standing this update
+player_dust_ptr:	equ $42     ; word; validated dust-controller pointer
+default_y_radius:	equ $44     ; byte; standing collision Y radius
+default_x_radius:	equ $45     ; byte; standing collision X radius
+character_id:		equ $46     ; byte; Sonic = 0, Tails = 1
+double_jump_flag:	equ $47     ; character-specific aerial ability state
 knuckles_glide_flag:	equ double_jump_flag
 tails_flight_flag:	equ double_jump_flag
-tails_flight_energy:	equ $4A     ; byte; half-frame flight budget
-conveyor_applied:	equ $4B     ; byte; prevents stacked belt pushes in one player update
-			; $4C & 4D are free in the player SST
+tails_flight_energy:	equ $48     ; byte; half-frame flight budget
+conveyor_applied:	equ $49     ; byte; prevents stacked belt pushes in one player update
+			; $4A-$4D are free in the player SST
 ; ---------------------------------------------------------------------------
+; Timed monitor effects use the shared level frame phase (not V-int).
+Powerup_TimerTickFrames:	equ 8
+Powerup_TimerDuration:	equ (20*60)/Powerup_TimerTickFrames
 ; Tails CPU Flags
 CharacterID_Tails:	equ 1
 tails_width:		equ 9
@@ -313,7 +316,7 @@ obParent3 =		objoff_46  ; word
 child_dx =		objoff_46  ; byte; alternative to obParent3
 child_dy =		objoff_47  ; byte
 object_size_bits:	equ 6      ; allocator lookup buckets, not SST stride
-object_size:		equ $4E    ; 78 bytes; player flight energy ends at $4C
+object_size:		equ $4E    ; 78 bytes; player fields end at $49 (other objects retain full SST)
 reserved_object_slots:	equ 23
 dynamic_object_slots:	equ 90
 MCD_ObjectSlotCount:	equ	dynamic_object_slots
@@ -1623,7 +1626,7 @@ Starpost_BonusSizeFlags:	ds.b	1
 Starpost_BonusTime:	ds.l	1
 Starpost_BonusSwitches:	ds.b	$10
 Starpost_BonusSwitchCounts: ds.b	$10
-Starpost_PlayerStateSize = 6	; status byte, padding, invincibility/shoes words
+Starpost_PlayerStateSize = 4	; status byte, padding, invincibility/shoes bytes
 Starpost_BonusPlayers:	ds.b	2*Starpost_PlayerStateSize
 S1SS_EntryShield:	ds.b	1	; primary shield carried through any rotating-stage entrance
 			ds.b	1

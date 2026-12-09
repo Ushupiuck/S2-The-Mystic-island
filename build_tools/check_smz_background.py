@@ -120,7 +120,7 @@ for act in (0, 1):
                     ('obX', tx + 160, 2), ('obY', ty + g.s['Camera_LookCenter'], 2),
                     ('obVelX', 0, 2), ('obVelY', 0, 2), ('obInertia', 0, 2),
                     ('obControl', 0x81, 1), ('obRoutine', 2, 1), ('obStatus', 0, 1),
-                    ('invtime', 6000, 2)):
+                    ('invtime', 255, 1)):
                 g.put('v_player', field, value, size)
             g.write('Camera_Min_Y_pos', 0, 2)
             g.write('Camera_Max_Y_pos', 0x720, 2)

@@ -272,7 +272,7 @@ def hpz_ledge(g, output):
 			height = g.get(who, 'default_y_radius')
 			place(g, who, 3066 if who == actor else 3096, 767-height, False)
 			g.put(who, 'obControl', 0x81)
-			g.put(who, 'invtime', 6000, 2)
+			g.put(who, 'invtime', 255, 1)
 			g.put(who, 'obStatusSecondary', 2)
 		g.write('Camera_X_pos', 2936, 2)
 		g.write('Camera_X_pos_coarse_back', (2936-128) & 0xFF80, 2)

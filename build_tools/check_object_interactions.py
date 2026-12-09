@@ -34,7 +34,7 @@ def main():
         g.run(90)
         actors=owner(g,obj)
         assert actors,('missing before contact',name)
-        g.put('v_player','obStatusSecondary',0);g.put('v_player','invtime',0,2)
+        g.put('v_player','obStatusSecondary',0);g.put('v_player','invtime',0,1)
         return obj,actors[0]
 
     def player(x,y,vx=0,vy=0x100,rolling=False):

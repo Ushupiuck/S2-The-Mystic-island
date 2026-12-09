@@ -110,7 +110,7 @@ def main():
         place(g,who,x,y-80)
         for f,v,n in [('obStatus',6,1),('obAnim',g.s['AniIDSonAni_Roll'],1),
                       ('obHeight',14,1),('obWidth',7,1),('obVelY',0x100,2),
-                      ('obStatusSecondary',0,1),('invtime',0,2)]:g.put(who,f,v,n)
+                      ('obStatusSecondary',0,1),('invtime',0,1)]:g.put(who,f,v,n)
         g.write('v_rings',40,2)
         run(100)
         assert g.get(child,'obRoutine')>=6 and g.get(body,'PlatformMount_flags')&2, ('monitor break',who)
@@ -125,7 +125,7 @@ def main():
         other='v_player2' if who=='v_player' else 'v_player'
         place(g,other,x-80,y-20);g.put(other,'obControl',1)
         place(g,who,x,y-16-g.get(who,'default_y_radius')+3)
-        g.put(who,'obVelY',0x100,2);g.put(who,'obStatusSecondary',0);g.put(who,'invtime',0,2)
+        g.put(who,'obVelY',0x100,2);g.put(who,'obStatusSecondary',0);g.put(who,'invtime',0,1)
         g.write('v_rings',40,2)
         run(5)
         assert g.get(who,'obRoutine')==4, ('mounted spikes damage',who)

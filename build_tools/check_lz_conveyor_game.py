@@ -58,7 +58,7 @@ def position(x, y):
                 ('obInertia', 0, 2), ('obControl', 1, 1), ('obStatus', 2, 1),
                 ('obAnim', 0, 1), ('jumping', 0, 1), ('standonobject', 0, 1),
                 ('obRoutine', 2, 1), ('obStatusSecondary', 2, 1),
-                ('invtime', 6000, 2), ('flashtime', 0, 1)):
+                ('invtime', 255, 1), ('flashtime', 0, 1)):
             g.put(actor, field, value, size)
         g.put(actor, 'obHeight', g.get(actor, 'default_y_radius'))
         g.put(actor, 'obWidth', g.get(actor, 'default_x_radius'))
@@ -183,7 +183,7 @@ for actor, dx in zip(actors, (-4, 4)):
     g.put(actor, 'obY', y + 8 + g.get(actor, 'obHeight') - 6, 2)
     g.put(actor, 'obVelY', -0x100, 2)
     g.put(actor, 'obStatusSecondary', 0)
-    g.put(actor, 'invtime', 0, 2)
+    g.put(actor, 'invtime', 0, 1)
     g.put(actor, 'flashtime', 0, 1)
 # A libretro frame may begin partway through the current object pass. Hold the
 # rising contact until a complete pass sees it, without resetting a hurt actor.

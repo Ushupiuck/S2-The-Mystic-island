@@ -145,7 +145,7 @@ def game_checks(args):
             place(g,actor,x,y)
             g.put(actor,'obVelY',vy,2)
             g.put(actor,'obStatusSecondary',2)
-            g.put(actor,'invtime',6000,2)
+            g.put(actor,'invtime',255,1)
             g.buttons2={4}
             g.write('Tails_CPU_idle_timer',600,2)
             g.write('Camera_X_pos',max(0,x-160),2)
@@ -205,7 +205,7 @@ def pipe_checks(g,args,base):
         for actor in actors:
             place(g,actor,x-8 if packed_y&0x2000 else x+8,y,False)
             g.put(actor,'obControl',0x81)
-            g.put(actor,'obStatusSecondary',2);g.put(actor,'invtime',6000,2)
+            g.put(actor,'obStatusSecondary',2);g.put(actor,'invtime',255,1)
         g.write('v_rings',99,2)
         g.buttons=g.buttons2=set();reset_cpu(g)
         g.buttons2={4};g.write('Tails_CPU_idle_timer',6000,2)

@@ -286,7 +286,7 @@ def game(a):
 			place(g, 'v_player', g.get(enemy,'obX',2), g.get(enemy,'obY',2))
 			g.put('v_player', 'obControl', 1)
 			g.put('v_player', 'obStatusSecondary', 2)
-			g.put('v_player', 'invtime', 900, 2)
+			g.put('v_player', 'invtime', 113, 1)
 			run(8)
 			assert g.get(enemy,'code') == s['Explosion']
 			park(badnik[0], badnik[1]&0xFFF)
@@ -323,8 +323,8 @@ def game(a):
 			powers = {'v_player': primary_power, 'v_player2': partner_power}
 			for actor, power in powers.items():
 				g.put(actor, 'obStatusSecondary', shield|power)
-				g.put(actor, 'invtime', 900 if power&2 else 0, 2)
-				g.put(actor, 'shoetime', 1100 if power&4 else 0, 2)
+				g.put(actor, 'invtime', 113 if power&2 else 0, 1)
+				g.put(actor, 'shoetime', 138 if power&4 else 0, 1)
 			g.write('v_time', 0x00020304, 4)
 			expected_consumed = consumed()
 			x, y = g.read(group+s['subspr_data'], 2), g.read(group+s['subspr_data']+2, 2)
@@ -459,9 +459,9 @@ def game(a):
 			for actor in active_actors:
 				power = powers[actor]
 				assert g.get(actor, 'obStatusSecondary')&s['PlayerPowerup_Mask'] == shield|power
-				inv, shoes = g.get(actor, 'invtime', 2), g.get(actor, 'shoetime', 2)
-				assert (850 < inv <= 900) if power&2 else inv == 0
-				assert (1050 < shoes <= 1100) if power&4 else shoes == 0
+				inv, shoes = g.get(actor, 'invtime', 1)*8, g.get(actor, 'shoetime', 1)*8
+				assert (848 <= inv <= 904) if power&2 else inv == 0
+				assert (1048 <= shoes <= 1104) if power&4 else shoes == 0
 			assert not any(g.get(q, 'code') == s['Checkpoint_Stars'] for q in pool)
 			assert g.get(owner(post_index), 'obFrame') == 1
 			g.video.save(g.output/f'return-player{player}-era{era}.png')
@@ -470,7 +470,7 @@ def game(a):
 				# interrupt their partner. Keep any remaining shoes in effect.
 				for i, actor in enumerate(active_actors):
 					if powers[actor]&2:
-						g.put(actor, 'invtime', 6+6*i, 2)
+						g.put(actor, 'invtime', 1+i, 1)
 				for _ in range(48):
 					run()
 					track = current_music(g, rom, g.zram)
@@ -496,7 +496,7 @@ def game(a):
 			g.put('v_player', 'obY', g.read('Camera_Y_pos',2)+512, 2)
 			g.put('v_player', 'obVelY', 0, 2)
 			g.put('v_player', 'obStatusSecondary', 0)
-			g.put('v_player', 'invtime', 0, 4)
+			g.put('v_player', 'invtime', 0, 2)
 			reloaded = False
 			for _ in range(1800):
 				run()

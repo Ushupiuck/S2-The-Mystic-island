@@ -119,7 +119,7 @@ def main():
 	g.video.save(args.output / 'stars.png')
 	for player in ('v_player', 'v_player2'):
 		g.put(player, 'obStatusSecondary', g.get(player, 'obStatusSecondary') & ~2)
-		g.put(player, 'invtime', 0, 2)
+		g.put(player, 'invtime', 0, 1)
 	resumed = shields('shields-restored.png')
 	# Use a real sky-drop sign to retain both actors on screen during results
 	# and observe concurrent shield, glyph and bonus-digit uploads.

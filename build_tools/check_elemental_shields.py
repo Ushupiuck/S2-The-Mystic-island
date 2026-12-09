@@ -719,11 +719,11 @@ def game(a):
 		g.restore(base);reward(4,'v_player');reward(3,'v_player2');reward(7,'v_player')
 		assert g.get('v_player','obStatusSecondary')==0x13
 		assert g.get('v_player2','obStatusSecondary')==0x43
-		g.put('v_player','invtime',1,2);g.put('v_player2','invtime',100,2);run(4)
+		g.put('v_player','invtime',1,1);g.put('v_player2','invtime',13,1);run(12)
 		assert g.get('v_player','obStatusSecondary')==0x11
 		assert g.get('v_shieldobj','obGfx',2)&2047==s['ArtTile_Shield_2']
 		assert g.get('v_shieldobj','effect_loaded_frame')==s['PlayerEffects_StarsLoaded']
-		g.put('v_player2','invtime',1,2);run(4)
+		g.put('v_player2','invtime',1,1);run(12)
 		assert g.get('v_player2','obStatusSecondary')==0x41
 		assert g.get('v_shieldobj','obGfx',2)&2047==s['ArtTile_Shield']
 		g.video.save(g.output/'mixed-after-invincibility.png')

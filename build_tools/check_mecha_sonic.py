@@ -387,7 +387,7 @@ def game(args):
 		g.write('Camera_Y_pos',y,2);g.write('Camera_Max_Y_pos',max(0x510,y+8),2)
 		place(g,'v_player',0x1ED8,0x4A0 if args.approach=='above' else 0x5AD,args.approach=='above')
 		g.put('v_player','obVelY',0x300 if args.approach=='above' else 0,2)
-	for actor in actors:g.put(actor,'obStatusSecondary',2);g.put(actor,'invtime',2000,2)
+	for actor in actors:g.put(actor,'obStatusSecondary',2);g.put(actor,'invtime',250,1)
 	address=g.s['zAbsVar.QueueToPlay']
 	zram[address:address+2]=g.s['MusID_Invincible'].to_bytes(2,'little')
 	g.put('v_player','obControl',0);g.put('v_player','obVelX',0x600,2);g.put('v_player','obInertia',0x600,2);g.buttons={7};spin=set();seen=set();broken=False;boss=None
@@ -433,14 +433,14 @@ def game(args):
 	assert g.read('Camera_Min_X_pos',2)==g.read('Camera_Max_X_pos',2)==0x1E40
 	assert not objects('Signpost')
 	assert g.read('f_lockscreen') and playing_song()==song_entry('MusID_Boss3')
-	for actor in actors:g.put(actor,'invtime',1,2)
-	run(4)
+	for actor in actors:g.put(actor,'invtime',1,1)
+	run(12)
 	assert playing_song()==song_entry('MusID_Boss3') and all(not g.get(a,'obStatusSecondary')&2 for a in actors)
 	(args.output/'game/camera.json').write_bytes((json.dumps({'approach':args.approach,'y':camera})+'\n').replace('\n','\r\n').encode())
 	checks=['authored SMZ2 sign: controller crossing, Eggman/Mecha mixed frames, side entry, debris and no early results']
 	checks.append(f'Mecha starts the entry dash {entry-settled} frames after the visible portrait; {warning_ticks}-update warning overlaps camera travel')
 	fight=g.save()
-	place(g,'v_player',0x1F60,0x5AD,False);g.put('v_player','obStatusSecondary',2);g.put('v_player','invtime',600,2)
+	place(g,'v_player',0x1F60,0x5AD,False);g.put('v_player','obStatusSecondary',2);g.put('v_player','invtime',75,1)
 	g.buttons={7}
 	for _ in range(120):
 		run();assert g.get('v_player','obX',2)<=0x1F68,('Escaped right edge',g.get('v_player','obX',2))

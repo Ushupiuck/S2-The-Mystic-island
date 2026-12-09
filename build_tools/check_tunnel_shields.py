@@ -199,7 +199,7 @@ def live(args):
 	for actor in actors:
 		for field,value,size in (('obX',x-8 if packed&0x2000 else x+8,2),('obY',y,2),
 				('obControl',0x81,1),('obVelX',0,2),('obVelY',0,2),('obInertia',0,2),
-				('obRoutine',2,1),('obStatusSecondary',2 if args.stars else 1,1),('invtime',1200,2),('flashtime',255,1)):
+				('obRoutine',2,1),('obStatusSecondary',2 if args.stars else 1,1),('invtime',150,1),('flashtime',255,1)):
 			g.put(actor,field,value,size)
 	g.write('v_rings',99,2)
 	g.write('Tails_CPU_idle_timer',6000,2)

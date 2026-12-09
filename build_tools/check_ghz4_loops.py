@@ -44,7 +44,7 @@ for ox, oy in loops:
             ('obVelX', 0xB00, 2), ('obVelY', 0, 2), ('obInertia', 0xB00, 2),
             ('obAngle', 0, 1), ('obStatus', 0, 1), ('obAnim', 0, 1),
             ('obRoutine', 2, 1), ('obControl', 0, 1), ('obTopSolidBit', 12, 1),
-            ('obLRBSolidBit', 13, 1), ('obStatusSecondary', 2, 1), ('invtime', 6000, 2)):
+            ('obLRBSolidBit', 13, 1), ('obStatusSecondary', 2, 1), ('invtime', 255, 1)):
         g.put('v_player', field, value, size)
     g.write('Camera_X_pos', x - 160, 2)
     g.write('Camera_Y_pos', floor - 112, 2)

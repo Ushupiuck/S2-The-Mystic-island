@@ -756,18 +756,19 @@ notable shared-service fields are:
 | `$2C` | 1 | `air_left` for companion Tails |
 | `$2E`, `$2F` | 1 each | `obControl`, `obStatusSecondary` |
 | `$32` | 1 | `move_lock` |
-| `$33` | 1 | Free player SST byte |
-| `$34` | 1 | `flashtime` (post-hit invulnerability / blinking) |
-| `$35` | 1 | Free player SST byte |
-| `$36`, `$38` | 2 each | `invtime`, `shoetime` |
-| `$3D`, `$3E` | 1, 2 | `spindash_flag`, `spindash_counter` |
-| `$40`, `$41` | 1 each | `jumping`, `standonobject` slot index |
-| `$42`, `$43` | 1 each | `obTopSolidBit`, `obLRBSolidBit` |
-| `$44` | 1 | `tails_hidden` blink decision |
-| `$46` | 2 | `player_dust_ptr` |
-| `$48`, `$49` | 1 each | `default_y_radius`, `default_x_radius` |
-| `$4A-$4C` | 1 each | `character_id`, `tails_flight_flag`, `tails_flight_energy` |
-| `$4D` | 1 | `conveyor_applied`; not free scratch |
+| `$33` | 1 | `flashtime` (post-hit invulnerability / blinking) |
+| `$34`, `$35` | 1 each | `invtime`, `shoetime` (one tick per eight level frames) |
+| `$36`, `$37` | 1 each | `next_tilt`, `tilt` |
+| `$38`, `$39` | 1 each | `stick_to_convex`, `spindash_flag` |
+| `$3A` | 2 | `spindash_counter` |
+| `$3C`, `$3D` | 1 each | `jumping`, `standonobject` slot index |
+| `$3E`, `$3F` | 1 each | `obTopSolidBit`, `obLRBSolidBit` |
+| `$40`, `$41` | 1 each | `tails_hidden`, `player_unfolding` |
+| `$42` | 2 | `player_dust_ptr` |
+| `$44`, `$45` | 1 each | `default_y_radius`, `default_x_radius` |
+| `$46-$48` | 1 each | `character_id`, `double_jump_flag` (also Tails flight), `tails_flight_energy` |
+| `$49` | 1 | `conveyor_applied` |
+| `$4A-$4D` | 4 | Free in the player SST; other object types may use these offsets |
 
 Word/long operands must be even and fit within `$4E`. Object-private `objoff_XX`
 aliases name actual offsets; check the services using them before adding state.

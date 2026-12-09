@@ -100,14 +100,14 @@ def game_checks(args):
                 system_directory=args.system_directory)
     boot_level(g,zone=8,act=1)
     place(g,'v_player',0x88C,0x190,False);g.put('v_player','obControl',1)
-    g.put('v_player','invtime',6000,2)
+    g.put('v_player','invtime',255,1)
     place(g,'v_player2',0x800,0x190);g.put('v_player2','obControl',1);reset_cpu(g)
     g.write('Camera_X_pos',0x7F4,2);g.write('Camera_Y_pos',0x100,2)
     g.write('Screen_redraw_flag',1);g.run(16)
     gate = next(a for a in objects(g,0xAB) if g.get(a,'obSubtype',2)==7)
     g.write('v_rings',49,2);g.put('v_player','obControl',0);g.run()
     assert not g.get('v_player','obControl'), '49 rings opened the gate'
-    place(g,'v_player',0x88C,0x190,False);g.put('v_player','invtime',6000,2)
+    place(g,'v_player',0x88C,0x190,False);g.put('v_player','invtime',255,1)
     g.write('v_rings',50,2);g.run()
     assert g.get('v_player','obControl')==0x81 and g.get(gate,'objoff_30')==1
     for tick in range(180):
@@ -150,7 +150,7 @@ def game_checks(args):
         for actor in pool:
             if g.get(actor,'layout_id')==0x10:g.write(actor,0,g.s['object_size'])
         place(g,'v_player',sx,y,False);g.put('v_player','obControl',1)
-        g.put('v_player','invtime',6000,2);g.run(30)
+        g.put('v_player','invtime',255,1);g.run(30)
         g.write('v_rings',32,2);spawn(g,'LostRings',sx+80,y);g.run()
         rings=[a for a in pool if g.get(a,'layout_id')==0x10]
         assert len(rings)==32 and not g.read('v_rings',2), 'Real scatter did not create 32 rings'

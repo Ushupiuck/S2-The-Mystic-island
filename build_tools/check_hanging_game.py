@@ -330,7 +330,7 @@ def main():
 					g.write('Tails_CPU_routine',6,2)
 					g.put(top,'obVelY',0x100,2)
 					# Stars protect against damage, never against physical crushing.
-					g.put(bottom,'obStatusSecondary',2);g.put(bottom,'invtime',600,2)
+					g.put(bottom,'obStatusSecondary',2);g.put(bottom,'invtime',75,1)
 					run(5)
 					assert g.get(bottom,'obControl')==3,(family,profile,bottom,'pre-crush grip',terrain_floor,delta,g.get(parent,'obY',2),g.get(child,'obY',2),[(a,g.get(a,'obX',2),g.get(a,'obY',2),g.get(a,'obHeight'),g.get(a,'obStatus'),g.get(a,'obRoutine'),g.get(a,'obControl')) for a in actors])
 					if family=='swing':g.put(controller,'swing_mode_timer',29,2)

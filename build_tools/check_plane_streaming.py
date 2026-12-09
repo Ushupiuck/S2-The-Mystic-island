@@ -69,7 +69,7 @@ for zone,name in ((0,'GHZ'),(1,'LZ'),(2,'CPZ'),(3,'EHZ'),(4,'HPZ'),(5,'HTZ'),(6,
 	if wraps:targets.extend(((0x180,0x7D0),(0x180,0),(0x180,0x7D0)))
 	for index,(tx,ty) in enumerate(targets):
 		for tick in range(100):
-			for field,value,size in (('obX',tx+160,2),('obY',ty+96,2),('obVelX',0,2),('obVelY',0,2),('obInertia',0,2),('obControl',0x81,1),('obRoutine',2,1),('obStatus',0,1),('invtime',6000,2)):
+			for field,value,size in (('obX',tx+160,2),('obY',ty+96,2),('obVelX',0,2),('obVelY',0,2),('obInertia',0,2),('obControl',0x81,1),('obRoutine',2,1),('obStatus',0,1),('invtime',255,1)):
 				g.put('v_player',field,value,size)
 			g.write('Camera_Min_Y_pos',min_y,2);g.write('Camera_Max_Y_pos',max_y,2);g.write('Camera_Max_Y_pos_target',max_y,2)
 			g.run()

@@ -185,7 +185,7 @@ def main():
 				g.restore(state)
 				place(g, actor, g.get(a, 'obX', 2), g.get(b, 'obY', 2) if contact.startswith('invincible') else 322)
 				g.put(actor, 'obStatusSecondary', 2 if contact.startswith('invincible') else 0)
-				g.put(actor, 'invtime', 100, 2)
+				g.put(actor, 'invtime', 13, 1)
 				g.buttons2 = {4}
 				g.run()
 				assert g.get(actor, 'obRoutine') == 2

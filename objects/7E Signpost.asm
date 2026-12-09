@@ -244,8 +244,8 @@ Load_EndOfAct:
 		move.w	(Camera_Max_X_pos).w,(Camera_Min_X_pos).w
 		bclr	#obStatusSecondary_isInvincible,(v_player+obStatusSecondary).w
 		bclr	#obStatusSecondary_isInvincible,(v_player2+obStatusSecondary).w
-		clr.w	(v_player+invtime).w
-		clr.w	(v_player2+invtime).w
+		clr.b	(v_player+invtime).w
+		clr.b	(v_player2+invtime).w
 		clr.b	(f_timecount).w
 		move.l	#GotThrough,(v_endcard).w
 		moveq	#plcid_TitleCard,d0

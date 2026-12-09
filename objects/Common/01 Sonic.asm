@@ -164,9 +164,12 @@ Obj01_Display:
 Player_ChkInvincibility:
 		btst	#obStatusSecondary_isInvincible,obStatusSecondary(a0)
 		beq.w	Player_ChkSpeedShoes.return
-		tst.w	invtime(a0)
+		tst.b	invtime(a0)
 		beq.w	Player_ChkSpeedShoes.return
-		subq.w	#1,invtime(a0)
+		moveq	#Powerup_TimerTickFrames-1,d0
+		and.b	(Timer_frames+1).w,d0
+		bne.w	Player_ChkSpeedShoes.return
+		subq.b	#1,invtime(a0)
 		bne.w	Player_ChkSpeedShoes.return
 		bclr	#obStatusSecondary_isInvincible,obStatusSecondary(a0)
 		move.b	(v_player+obStatusSecondary).w,d0
@@ -189,13 +192,16 @@ Player_ChkInvincibility:
 Player_ChkSpeedShoes:
 		btst	#obStatusSecondary_hasSpeedShoes,obStatusSecondary(a0)
 		beq.s	.return
-		tst.w	shoetime(a0)
+		tst.b	shoetime(a0)
 		beq.s	.return
-		subq.w	#1,shoetime(a0)
+		moveq	#Powerup_TimerTickFrames-1,d0
+		and.b	(Timer_frames+1).w,d0
+		bne.s	.return
+		subq.b	#1,shoetime(a0)
 		bne.s	.return
 		bclr	#obStatusSecondary_hasSpeedShoes,obStatusSecondary(a0)
 		beq.s	.return
-		clr.w	shoetime(a0)
+		clr.b	shoetime(a0)
 		movem.l	a2-a3,-(sp)
 		movea.l	a0,a2
 		bsr.w	Player_UpdateSpeed
@@ -211,19 +217,19 @@ Player_ChkSpeedShoes:
 
 ; ---------------------------------------------------------------------------
 ; Clear only this player's effects on death or when leaving the level.
-; Clear the adjacent invtime/shoetime words, then end speed shoes below.
+; Clear the adjacent invtime/shoetime bytes, then end speed shoes below.
 ; ---------------------------------------------------------------------------
 Player_ClearPowerUps:
 		clr.b	double_jump_flag(a0)
 		andi.b	#~(PlayerShield_AllMask|obStatusSecondary_isInvincible_mask)&$FF,obStatusSecondary(a0)
-		clr.l	invtime(a0)
+		clr.w	invtime(a0)
 ; ---------------------------------------------------------------------------
 ; End this player's speed shoes and restore their movement stats. Retain
 ; the faster shared music while their partner still has speed shoes.
 ; ---------------------------------------------------------------------------
 		bclr	#obStatusSecondary_hasSpeedShoes,obStatusSecondary(a0)
 		beq.s	Player_ChkSpeedShoes.return
-		clr.w	shoetime(a0)
+		clr.b	shoetime(a0)
 		movem.l	a2-a3,-(sp)
 		movea.l	a0,a2
 		bsr.w	Player_UpdateSpeed

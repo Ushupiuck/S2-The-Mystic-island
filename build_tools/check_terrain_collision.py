@@ -84,7 +84,7 @@ def runtime(args):
 			assert g.read('v_colladdr1', 4) & 0xFFFFFF == g.s[f'Col_{names[zone]}{act+1}']
 			first = g.get('v_player', 'obX', 2)
 			g.put('v_player', 'obStatusSecondary', 2)
-			g.put('v_player', 'invtime', 6000, 2)
+			g.put('v_player', 'invtime', 255, 1)
 			if zone == 0 and act == 0:
 				loop_bases[player] = g.save()
 			# Short, repeatable entrance route. Longer blind input reaches

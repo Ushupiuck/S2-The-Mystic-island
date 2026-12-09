@@ -90,16 +90,38 @@ def main():
             g.write('Super_Sonic_flag', 0)
             for player in ('v_player', 'v_player2'):
                 g.put(player, 'obStatusSecondary', 2 if player == who else 0)
-            g.put(who, 'invtime', 1, 2)
+            g.write('Timer_frames', 0, 2)
+            g.put(who, 'invtime', 1, 1)
             actual = act('Player_ChkInvincibility', 'PlayMusic', who)
             assert actual == (g.s['PlayMusic'], expected), ('Invincibility restore', index, who, expected, actual)
-            assert not g.get(who, 'invtime', 2)
+            assert not g.get(who, 'invtime', 1)
             assert not g.get(who, 'obStatusSecondary') & 2
         g.restore(base)
         g.write('Current_ZoneAndAct', (index // 4) * 256 + index % 4, 2)
         g.write('f_lockscreen', 1)
         assert act('EHZBoss_PlayLevelMusic', 'PlayMusic') == (g.s['PlayMusic'], expected)
         assert not g.read('f_lockscreen')
+
+    # Both byte timers count only on every eighth level update. Neither
+    # timer may overwrite the other or the adjacent ground sensor angles.
+    for who in ('v_player', 'v_player2'):
+        for phase in range(8):
+            g.restore(base)
+            g.write('Timer_frames', phase, 2)
+            g.put(who, 'obStatusSecondary', 6)
+            g.put(who, 'invtime', 2, 1)
+            g.put(who, 'shoetime', 3, 1)
+            g.put(who, 'next_tilt', 0xA5, 1)
+            g.put(who, 'tilt', 0x5A, 1)
+            act('Player_ChkInvincibility', actor=who)
+            assert g.get(who, 'invtime', 1) == 2-int(phase == 0)
+            assert g.get(who, 'shoetime', 1) == 3
+            act('Player_ChkSpeedShoes', actor=who)
+            assert g.get(who, 'shoetime', 1) == 3-int(phase == 0)
+            assert g.get(who, 'invtime', 1) == 2-int(phase == 0)
+            assert g.get(who, 'next_tilt', 1) == 0xA5
+            assert g.get(who, 'tilt', 1) == 0x5A
+            assert g.get(who, 'obStatusSecondary') & 6 == 6
 
     # Expiry must not interrupt the partner, boss, Super or drowning themes.
     guards = ('partner', 'boss', 'super', 'drowning', 'timer_active', 'timer_zero', 'no_effect')
@@ -111,7 +133,8 @@ def main():
             g.write('Super_Sonic_flag', int(guard == 'super'))
             g.put(who, 'obStatusSecondary', 0 if guard == 'no_effect' else 2)
             g.put(other, 'obStatusSecondary', 2 if guard == 'partner' else 0)
-            g.put(who, 'invtime', {'timer_active': 2, 'timer_zero': 0}.get(guard, 1), 2)
+            g.write('Timer_frames', 0, 2)
+            g.put(who, 'invtime', {'timer_active': 2, 'timer_zero': 0}.get(guard, 1), 1)
             assert act('Player_ChkInvincibility', 'PlayMusic', who)[0] == 0xFF7F00, (who, guard)
     for invincible, boss, expected in ((True, False, g.s['MusID_Invincible']),
                                       (False, True, g.s['MusID_Boss']),
@@ -164,7 +187,7 @@ def main():
                 assert playing_song() == g.s['MusID_Invincible']
                 for who in ('v_player', 'v_player2'):
                     if g.get(who, 'code'):
-                        g.put(who, 'invtime', 1, 2)
+                        g.put(who, 'invtime', 1, 1)
                 g.run(30)
                 assert not g.read('v_errortype')
                 assert not g.get('v_player', 'obStatusSecondary') & 2

@@ -133,7 +133,7 @@ def main():
         assert started, ('authored momentum rail',who)
         root,b,group=visit(0x900,0x480);child=group[0]
         place(g,who,g.get(child,'obX',2),g.get(child,'obY',2)-g.get(who,'default_y_radius')-20)
-        g.put(who,'obVelY',0x100,2);g.put(who,'obStatusSecondary',0);g.put(who,'invtime',0,2)
+        g.put(who,'obVelY',0x100,2);g.put(who,'obStatusSecondary',0);g.put(who,'invtime',0,1)
         g.write('v_rings',40,2);hurt=False
         for _ in range(20):run();hurt|=g.get(who,'obRoutine')==4
         assert hurt, ('spike damage',who)

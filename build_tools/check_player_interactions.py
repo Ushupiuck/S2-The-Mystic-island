@@ -249,7 +249,7 @@ def spiral(g, act, mode, direction, output):
 	place(g, 'v_player', x-direction*216, y+32, False)
 	for field, value, size in (('obStatus', int(direction < 0), 1), ('obAngle', 0, 1),
 		('flip_angle', 0, 1), ('obVelX', direction*0x900 & 65535, 2),
-		('obInertia', direction*0x900 & 65535, 2), ('obStatusSecondary', 2, 1), ('invtime', 6000, 2)):
+		('obInertia', direction*0x900 & 65535, 2), ('obStatusSecondary', 2, 1), ('invtime', 255, 1)):
 		g.put('v_player', field, value, size)
 	g.buttons = {7 if direction > 0 else 6}
 	pictures, poses, trace, visited = [], set(), [], set()

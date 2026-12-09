@@ -365,7 +365,7 @@ def game_checks(args):
 	isolate(g)
 	for actor in ('v_player', 'v_player2'):
 		place(g, actor, origin_x if actor == 'v_player' else origin_x+8, floor-19, False)
-		g.put(actor, 'invtime', 0, 2)
+		g.put(actor, 'invtime', 0, 1)
 		g.put(actor, 'obStatusSecondary', 0)
 		g.put(actor, 'obControl', 0)
 	g.write('v_rings', 32, 2)
