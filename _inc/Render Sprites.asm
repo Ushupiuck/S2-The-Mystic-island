@@ -612,8 +612,8 @@ Render_Mappings_FlipX:
 		add.w	d5,d2
 		eori.w	#$800,d2
 		move.w	d2,(a6)+
-		move.b	Render_Mappings_NegXSize(pc,d6.w),d2
-		ext.w	d2
+		add.w	d6,d6
+		move.w	Render_Mappings_NegXSize(pc,d6.w),d2
 		sub.w	(a1)+,d2
 		add.w	d0,d2
 		andi.w	#$1FF,d2
@@ -628,7 +628,7 @@ Render_Mappings_FlipX_XReady:
 ; ---------------------------------------------------------------------------
 Render_Mappings_NegXSize:
 		; -width - signed word X; keep the full word coordinate range.
-		dc.b -8,-8,-8,-8,-16,-16,-16,-16,-24,-24,-24,-24,-32,-32,-32,-32
+		dc.w -8,-8,-8,-8,-16,-16,-16,-16,-24,-24,-24,-24,-32,-32,-32,-32
 		even
 ; ---------------------------------------------------------------------------
 
@@ -637,19 +637,17 @@ Render_Mappings_FlipXY:
 		ext.w	d2
 		neg.w	d2
 		move.b	(a1),d6
-		move.b	Render_Mappings_YSize(pc,d6.w),d6
-		sub.w	d6,d2
+		add.w	d6,d6		; retain the size index for both axes
+		sub.w	Render_Mappings_YSize(pc,d6.w),d2
 		add.w	d1,d2
 		move.w	d2,(a6)+
-		move.b	(a1)+,d6
-		move.b	d6,(a6)+
+		move.b	(a1)+,(a6)+	; emit size without destroying the index
 		addq.w	#1,a6
 		move.w	(a1)+,d2
 		add.w	d5,d2
 		eori.w	#$1800,d2
 		move.w	d2,(a6)+
-		move.b	Render_Mappings_NegXSize(pc,d6.w),d2
-		ext.w	d2
+		move.w	Render_Mappings_NegXSize(pc,d6.w),d2
 		sub.w	(a1)+,d2
 		add.w	d0,d2
 		andi.w	#$1FF,d2
@@ -663,10 +661,10 @@ Render_Mappings_FlipXY_XReady:
 		bra.w	Render_Sprites_NextObj
 ; ---------------------------------------------------------------------------
 Render_Mappings_YSize:
-		dc.b    8, $10, $18, $20
-		dc.b    8, $10, $18, $20
-		dc.b    8, $10, $18, $20
-		dc.b    8, $10, $18, $20
+		dc.w    8, $10, $18, $20
+		dc.w    8, $10, $18, $20
+		dc.w    8, $10, $18, $20
+		dc.w    8, $10, $18, $20
 		even
 ; ---------------------------------------------------------------------------
 
@@ -674,13 +672,13 @@ Render_Mappings_FlipY:
 		move.b	(a1)+,d2
 		ext.w	d2
 		neg.w	d2
-		move.b	(a1)+,d6
-		move.b	d6,2(a6)
-		move.b	Render_Mappings_YSize(pc,d6.w),d6
-		sub.w	d6,d2
+		move.b	(a1),d6
+		add.w	d6,d6
+		sub.w	Render_Mappings_YSize(pc,d6.w),d2
 		add.w	d1,d2
 		move.w	d2,(a6)+
-		addq.w	#2,a6
+		move.b	(a1)+,(a6)+	; size is consumed only after Y acceptance
+		addq.w	#1,a6
 		move.w	(a1)+,d2
 		add.w	d5,d2
 		eori.w	#$1000,d2
@@ -766,8 +764,8 @@ Render_Composite_FlipX:
 		add.w	d5,d2
 		eori.w	#$800,d2
 		move.w	d2,(a6)+
-		move.b	Render_Composite_NegXSize(pc,d6.w),d2
-		ext.w	d2
+		add.w	d6,d6
+		move.w	Render_Composite_NegXSize(pc,d6.w),d2
 		sub.w	(a1)+,d2
 		add.w	d0,d2
 		cmpi.w	#-32+128,d2
@@ -794,7 +792,7 @@ Render_Composite_FlipX_SkipY:
 
 Render_Composite_NegXSize:
 		; -width - signed word X; keep the full word coordinate range.
-		dc.b -8,-8,-8,-8,-16,-16,-16,-16,-24,-24,-24,-24,-32,-32,-32,-32
+		dc.w -8,-8,-8,-8,-16,-16,-16,-16,-24,-24,-24,-24,-32,-32,-32,-32
 		even
 
 Render_Composite_FlipXY:
@@ -802,23 +800,21 @@ Render_Composite_FlipXY:
 		ext.w	d2
 		neg.w	d2
 		move.b	(a1),d6
-		move.b	Render_Composite_YSize(pc,d6.w),d6
-		sub.w	d6,d2
+		add.w	d6,d6		; retain the size index for both axes
+		sub.w	Render_Composite_YSize(pc,d6.w),d2
 		add.w	d1,d2
 		cmpi.w	#-32+128,d2
 		bls.s	Render_Composite_FlipXY_SkipY
 		cmpi.w	#224+128,d2
 		bhs.s	Render_Composite_FlipXY_SkipY
 		move.w	d2,(a6)+
-		move.b	(a1)+,d6
-		move.b	d6,(a6)+
+		move.b	(a1)+,(a6)+	; emit size without destroying the index
 		addq.w	#1,a6
 		move.w	(a1)+,d2
 		add.w	d5,d2
 		eori.w	#$1800,d2
 		move.w	d2,(a6)+
-		move.b	Render_Composite_NegXSize(pc,d6.w),d2
-		ext.w	d2
+		move.w	Render_Composite_NegXSize(pc,d6.w),d2
 		sub.w	(a1)+,d2
 		add.w	d0,d2
 		cmpi.w	#-32+128,d2
@@ -844,24 +840,24 @@ Render_Composite_FlipXY_SkipY:
 ; ---------------------------------------------------------------------------
 
 Render_Composite_YSize:
-		dc.b 8,$10,$18,$20,8,$10,$18,$20,8,$10,$18,$20,8,$10,$18,$20
+		dc.w 8,$10,$18,$20,8,$10,$18,$20,8,$10,$18,$20,8,$10,$18,$20
 		even
 
 Render_Composite_FlipY:
 		move.b	(a1)+,d2
 		ext.w	d2
 		neg.w	d2
-		move.b	(a1)+,d6
-		move.b	d6,2(a6)
-		move.b	Render_Composite_YSize(pc,d6.w),d6
-		sub.w	d6,d2
+		move.b	(a1),d6
+		add.w	d6,d6
+		sub.w	Render_Composite_YSize(pc,d6.w),d2
 		add.w	d1,d2
 		cmpi.w	#-32+128,d2
 		bls.s	Render_Composite_FlipY_SkipY
 		cmpi.w	#224+128,d2
 		bhs.s	Render_Composite_FlipY_SkipY
 		move.w	d2,(a6)+
-		addq.w	#2,a6
+		move.b	(a1)+,(a6)+	; size is consumed only after Y acceptance
+		addq.w	#1,a6
 		move.w	(a1)+,d2
 		add.w	d5,d2
 		eori.w	#$1000,d2
@@ -885,6 +881,6 @@ Render_Composite_FlipY_SkipX:
 ; ---------------------------------------------------------------------------
 
 Render_Composite_FlipY_SkipY:
-		addq.w	#4,a1
+		addq.w	#5,a1
 		dbf	d4,Render_Composite_FlipY
 		bra.w	Render_Sprites_Composite.next_piece

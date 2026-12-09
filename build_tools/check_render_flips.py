@@ -21,10 +21,15 @@ def main():
         (0, 0, 0, 159), (0, 0, 0, 160),
         (-120, 15, 0, 0), (-112, 0, 0, 0),
     ]
+    # Rejecting a Y-flipped piece must still consume exactly six mapping bytes.
+    # Alternate sizes to catch a stale/doubled index across loop iterations.
+    alternating = [(y, size, (size & 3) << 11, x)
+                   for size in range(16)
+                   for y, x in ((-128, 16), (127, -16), (0, 24), (0, -24))]
     cases = 0
     for clipped in (False, True):
         for flip in range(4):
-            for pieces in (edges, shapes * 6):
+            for pieces in (edges, shapes * 6, alternating):
                 m.start()
                 m.write('Level_started_flag', 0)
                 obj = m.s['v_lvlobjspace']
