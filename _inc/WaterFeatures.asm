@@ -541,7 +541,7 @@ WaterSlides:
 .character_in_air:
 		tst.b	(f_slidemode).w
 		beq.s	.return
-		move.w	#5,move_lock(a1)	; In NA, move_lock changes from $3E, to $2E.
+		move.b	#5,move_lock(a1)
 		clr.b	(f_slidemode).w
 .return:	rts
 ; ---------------------------------------------------------------------------

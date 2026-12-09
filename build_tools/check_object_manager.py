@@ -472,7 +472,7 @@ for who,objid,mode,mapname,h,w in [('Sonic',1,1,'Map_Sonic',19,9),('Tails',2,2,'
 	placed=[a for a in pool() if m.get(a,'layout_id')==0x0F]
 	assert len(placed)==1 and m.get(placed[0],'respawn_addr',2)==0
 	assert m.get(placed[0],'obStatus')==1, 'Debug placement lost the facing flag'
-	for f,v,n in [('obVelX',0x1234,2),('obVelY',0x3456,2),('spindash_counter',0x9876,2),('obControl',0x81,1),('move_lock',0xABCD,2),('stick_to_convex',1,1),('tails_flight_flag',7,1),('tails_flight_energy',24,1)]:
+	for f,v,n in [('obVelX',0x1234,2),('obVelY',0x3456,2),('spindash_counter',0x9876,2),('obControl',0x81,1),('move_lock',0xAB,1),('stick_to_convex',1,1),('tails_flight_flag',7,1),('tails_flight_energy',24,1)]:
 		m.put('v_player',f,v,n)
 	m.write('v_jpadpress1',m.s['btnB'])
 	m.act('DebugMode','v_player')
@@ -480,7 +480,7 @@ for who,objid,mode,mapname,h,w in [('Sonic',1,1,'Map_Sonic',19,9),('Tails',2,2,'
 	assert m.get('v_player','obMap',4)==m.s[mapname] and m.get('v_player','obGfx',2)==m.s['ArtTile_'+who]
 	assert m.get('v_player','obHeight')==h and m.get('v_player','obWidth')==w
 	assert m.get('v_player','obStatus')==3
-	assert all(m.get('v_player',f,n)==0 for f,n in [('obVelX',2),('obVelY',2),('spindash_counter',2),('move_lock',2),('obControl',1),('stick_to_convex',1)])
+	assert all(m.get('v_player',f,n)==0 for f,n in [('obVelX',2),('obVelY',2),('spindash_counter',2),('move_lock',1),('obControl',1),('stick_to_convex',1)])
 	assert m.read('Camera_Min_Y_pos',2)==0x80 and m.read('Camera_Max_Y_pos_target',2)==0x280
 	if objid==2:
 		assert m.get('v_player','tails_flight_flag')==m.get('v_player','tails_hidden')==0
@@ -951,6 +951,20 @@ for height in (24,48,132,256):
 		assert m.read('Tails_CPU_reach_state',2) in (0,1)
 report['unreachable_platforms_keep_normal_jump_approach']=1680
 
+# The timer is a byte: test full unsigned range and independence of the
+# neighboring player scratch byte on both player slots.
+for who,other in (('v_player','v_player2'),('v_player2','v_player')):
+	for duration in (0,1,30,0x80,0xFF):
+		m.start();m.put(who,'obAngle',0);m.put(who,'stick_to_convex',0)
+		m.put(who,'move_lock',duration);m.put(who,'objoff_33',0xA5)
+		m.put(other,'move_lock',0x5A)
+		for remaining in range(duration,-1,-1):
+			assert m.get(who,'move_lock')==remaining
+			m.act('Sonic_SlopeRepel',who)
+			assert m.get(who,'objoff_33')==0xA5 and m.get(other,'move_lock')==0x5A
+		assert m.get(who,'move_lock')==0
+report['byte_move_lock_counts_down_without_touching_neighbor_or_partner']=True
+
 # A stopped slope lock still recovers after the floor angle has reset. Moving
 # backwards needs an actual slope: a flat spring landing must keep steering.
 for side,inertia,locked,air,manual,angle in product((-1,1),(-0x80,0,0x80),
@@ -959,7 +973,7 @@ for side,inertia,locked,air,manual,angle in product((-1,1),(-0x80,0,0x80),
 	m.put('v_player2','obX',600,2);m.put('v_player2','obY',116,2)
 	m.put('v_player2','obRender',0x80);m.put('v_player2','obStatus',2 if air else 0)
 	m.put('v_player2','obAngle',angle)
-	m.put('v_player2','obInertia',inertia,2);m.put('v_player2','move_lock',30 if locked else 0,2)
+	m.put('v_player2','obInertia',inertia,2);m.put('v_player2','move_lock',30 if locked else 0,1)
 	m.write('Tails_CPU_routine',6,2);m.write('Tails_CPU_idle_timer',120 if manual else 0,2)
 	m.act('TailS3_loc_13D78','v_player2',{UC_M68K_REG_A1:m.s['v_player']})
 	slope=angle in (0x18,0x30,0xE7)

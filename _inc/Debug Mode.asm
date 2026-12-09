@@ -264,7 +264,7 @@ Debug_ResetPlayerStats:
 		move.b	d0,obControl(a1)
 		move.b	d0,spindash_flag(a1)
 		move.w	d0,spindash_counter(a1)
-		move.w	d0,move_lock(a1)
+		move.b	d0,move_lock(a1)
 		move.b	d0,stick_to_convex(a1)
 		move.b	d0,jumping(a1)
 		move.b	d0,standonobject(a1)

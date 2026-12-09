@@ -184,7 +184,7 @@ obControl:		equ $2E     ; byte; control override flags
 obStatusSecondary:	equ $2F     ; byte; shield, invincibility, shoes and sliding
 flips_remaining:	equ $30     ; byte
 flip_speed:		equ $31     ; byte
-move_lock:		equ $32     ; word; horizontal control lock timer
+move_lock:		equ $32     ; byte; horizontal control lock timer
 flashtime:		equ $34     ; byte; post-hit invulnerability/blinking timer
 				    ; $35 free in the player SST
 invtime:		equ $36     ; word; invincibility duration

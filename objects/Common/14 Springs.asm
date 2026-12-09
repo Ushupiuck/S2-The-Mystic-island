@@ -249,7 +249,7 @@ sub_E474:
 		subi.w	#$10,obX(a1)
 
 loc_E4A2:
-		move.w	#$F,move_lock(a1)
+		move.b	#$F,move_lock(a1)
 		move.w	obVelX(a1),obInertia(a1)
 		btst	#2,obStatus(a1)
 		bne.s	loc_E4BC

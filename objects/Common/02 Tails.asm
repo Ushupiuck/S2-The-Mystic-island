@@ -421,7 +421,7 @@ TailS3_loc_13B78:
 		move.b	#$81,obControl(a0)
 		move.b	d0,flips_remaining(a0)
 		move.b	d0,flip_speed(a0)
-		move.w	d0,move_lock(a0)
+		move.b	d0,move_lock(a0)
 		move.b	d0,flashtime(a0)
 		move.b	d0,scroll_delay_counter(a0)
 		move.w	d0,next_tilt(a0)	; and tilt
@@ -591,7 +591,7 @@ Tails_CPU_EndFlight:
 		move.w	#0,obInertia(a0)
 		andi.b	#1<<status.player.underwater,obStatus(a0)
 		ori.b	#1<<status.player.in_air,obStatus(a0)
-		move.w	#0,move_lock(a0)
+		move.b	#0,move_lock(a0)
 		andi.w	#drawing_mask,obGfx(a0)
 		tst.b	obGfx(a1)
 		bpl.s	TailS3_loc_13D34
@@ -633,7 +633,7 @@ TailS3_loc_13D78:
 		clr.b	(Tails_CPU_auto_jump_flag).w
 		rts				; a shared disc supplies the route, keep Sonic's pace
 .slope_lock:
-		tst.w	move_lock(a0)
+		tst.b	move_lock(a0)
 		beq.s	TailS3_loc_13DA6
 		btst	#status.player.in_air,obStatus(a0)
 		bne.s	TailS3_loc_13DA6
@@ -1143,7 +1143,7 @@ TailS3_loc_13F40:
 		bsr.w	TailS3_sub_13EFC
 		tst.w	(Tails_CPU_idle_timer).w
 		bne.w	TailS3_locret_13FBE
-		tst.w	move_lock(a0)
+		tst.b	move_lock(a0)
 		bne.s	TailS3_locret_13FBE
 		tst.b	spindash_flag(a0)
 		bne.s	TailS3_loc_13F94
@@ -1525,7 +1525,7 @@ Tails_InputAcceleration_Path:
 		move.w	(Tails_deceleration).w,d4
 		tst.b	obStatusSecondary(a0)
 		bmi.w	TailS3_loc_14B5C
-		tst.w	move_lock(a0)
+		tst.b	move_lock(a0)
 		bne.w	Tails_ResetScr
 		btst	#button_left,(v_jpadholdlogical2).w
 		beq.s	TailS3_loc_14A0A
@@ -1808,7 +1808,7 @@ Tails_RollSpeed:
 		bne.w	.velocity
 		btst	#status_secondary.sliding,obStatusSecondary(a0)
 		bne.w	.velocity
-		tst.w	move_lock(a0)
+		tst.b	move_lock(a0)
 		bne.s	.friction
 		btst	#button_left,(v_jpadholdlogical2).w
 		beq.s	.notleft

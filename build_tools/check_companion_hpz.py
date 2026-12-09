@@ -37,7 +37,7 @@ def main():
                     ('routine', 'obRoutine', 1), ('render', 'obRender', 1),
                     ('angle', 'obAngle', 1), ('vx', 'obVelX', 2),
                     ('inertia', 'obInertia', 2), ('spin', 'spindash_flag', 1),
-                    ('jump', 'jumping', 1), ('lock', 'move_lock', 2)):
+                    ('jump', 'jumping', 1), ('lock', 'move_lock', 1)):
                 r[prefix + key] = g.get(actor, field, size)
             if r[prefix + 'status'] & 8:
                 index = g.get(actor, 'standonobject')

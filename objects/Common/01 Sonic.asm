@@ -486,7 +486,7 @@ Sonic_Move:
 		bne.w	Sonic_ResetScr_Traction
 		btst	#status_secondary.sliding,obStatusSecondary(a0)
 		bne.w	Sonic_ResetScr_Traction
-		tst.w	move_lock(a0)
+		tst.b	move_lock(a0)
 		bne.w	Sonic_ResetScr
 		btst	#button_left,(v_jpadholdlogical).w
 		beq.s	.notleft
@@ -863,7 +863,7 @@ Sonic_RollSpeed:
 		bne.w	.velocity
 		btst	#status_secondary.sliding,obStatusSecondary(a0)
 		bne.w	.velocity
-		tst.w	move_lock(a0)
+		tst.b	move_lock(a0)
 		bne.s	.friction
 		btst	#button_left,(v_jpadholdlogical).w
 		beq.s	.notleft
@@ -1674,7 +1674,7 @@ locret_1045E:
 Sonic_SlopeRepel:
 		tst.b	stick_to_convex(a0)
 		bne.s	.return
-		tst.w	move_lock(a0)
+		tst.b	move_lock(a0)
 		bne.s	.locked
 		move.b	obAngle(a0),d0
 		addi.b	#$18,d0
@@ -1683,7 +1683,7 @@ Sonic_SlopeRepel:
 		mvabs.w	obInertia(a0),d0
 		cmpi.w	#Sonic_SlopeDetachSpeed,d0
 		bhs.s	.return
-		move.w	#Sonic_SlopeLockTime,move_lock(a0)
+		move.b	#Sonic_SlopeLockTime,move_lock(a0)
 		move.b	obAngle(a0),d0
 		addi.b	#$30,d0
 		cmpi.b	#$60,d0
@@ -1700,7 +1700,7 @@ Sonic_SlopeRepel:
 		subi.w	#Sonic_SlopeSlipStep,obInertia(a0)
 		rts
 .locked:
-		subq.w	#1,move_lock(a0)
+		subq.b	#1,move_lock(a0)
 		rts
 
 

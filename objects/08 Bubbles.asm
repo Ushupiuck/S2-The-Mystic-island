@@ -98,7 +98,7 @@ Bub_ChkWater:	; Routine 4
 		clr.w	obVelY(a1)
 		clr.w	obInertia(a1)
 		move.b	#$15,obAnim(a1) ; use bubble-collecting animation
-		move.w	#$23,move_lock(a1)
+		move.b	#$23,move_lock(a1)
 		clr.b	jumping(a1)
 		clr.b	double_jump_flag(a1)
 		bclr	#status.player.pushing,obStatus(a1)
