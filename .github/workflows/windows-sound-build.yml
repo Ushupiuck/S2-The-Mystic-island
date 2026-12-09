@@ -16,6 +16,7 @@ on:
       - build_tools/check_sound_tools.py
       - build_tools/check_blue_spheres.py
       - build_tools/check_palette_transitions.py
+      - build_tools/check_collision_response.py
       - _inc/Blue Spheres*.asm
       - build_tools/Windows-*/**
       - _definitions/**
@@ -47,6 +48,9 @@ jobs:
         run: python -m pip install unicorn && python build_tools\check_blue_spheres.py
       - name: Test assembled asynchronous palette transitions
         run: python build_tools\\check_palette_transitions.py
+      - name: Test live object traversal and collision response
+        if: ${{ github.ref_name == 'Mystic-Island-(Experimental)' }}
+        run: python build_tools\check_collision_response.py --rom s2built.bin --listing md-main.lst --output object-traversal-report.json
       - name: Rebuild and check sound tools
         run: python build_tools\sound\build.py --check
       - name: Build ROM with rebuilt sound tools
