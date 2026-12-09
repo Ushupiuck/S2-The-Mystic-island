@@ -415,7 +415,7 @@ Monitor_Shoes:
 ; ---------------------------------------------------------------------------
 Monitor_GiveShoes:
 		bset	#obStatusSecondary_hasSpeedShoes,obStatusSecondary(a2)
-		move.b	#Powerup_TimerDuration,shoetime(a2)
+		move.b	#(20*60)/8,shoetime(a2)
 		jmp	(Player_UpdateSpeed).l
 ; ---------------------------------------------------------------------------
 ; Give the monitor's shield to the player who broke it, replacing any shield
@@ -483,11 +483,11 @@ Monitor_Invincibility:
 		tst.b	(Super_Sonic_flag).w	; is Sonic super?
 		bne.s	.return			; if yes, branch
 		bset	#obStatusSecondary_isInvincible,obStatusSecondary(a1)	; give invincibility status
-		move.b	#Powerup_TimerDuration,invtime(a1)	; 20 seconds
+		move.b	#(20*60)/8,invtime(a1)	; 20 seconds
 		bsr.s	Monitor_GetPartner	; either player's pickup also covers the live partner
 		beq.s	.shared_ready
 		bset	#obStatusSecondary_isInvincible,obStatusSecondary(a2)
-		move.b	#Powerup_TimerDuration,invtime(a2)
+		move.b	#(20*60)/8,invtime(a2)
 .shared_ready:
 		tst.b	(f_lockscreen).w	; keep the boss track
 		bne.s	.stars

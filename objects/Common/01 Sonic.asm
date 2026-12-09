@@ -166,7 +166,7 @@ Player_ChkInvincibility:
 		beq.w	Player_ChkSpeedShoes.return
 		tst.b	invtime(a0)
 		beq.w	Player_ChkSpeedShoes.return
-		moveq	#Powerup_TimerTickFrames-1,d0
+		moveq	#7,d0			; tick once every 8 level frames
 		and.b	(Timer_frames+1).w,d0
 		bne.w	Player_ChkSpeedShoes.return
 		subq.b	#1,invtime(a0)
@@ -194,7 +194,7 @@ Player_ChkSpeedShoes:
 		beq.s	.return
 		tst.b	shoetime(a0)
 		beq.s	.return
-		moveq	#Powerup_TimerTickFrames-1,d0
+		moveq	#7,d0			; tick once every 8 level frames
 		and.b	(Timer_frames+1).w,d0
 		bne.s	.return
 		subq.b	#1,shoetime(a0)

@@ -212,9 +212,6 @@ tails_flight_energy:	equ $48     ; byte; half-frame flight budget
 conveyor_applied:	equ $49     ; byte; prevents stacked belt pushes in one player update
 			; $4A-$4D are free in the player SST
 ; ---------------------------------------------------------------------------
-; Timed monitor effects use the shared level frame phase (not V-int).
-Powerup_TimerTickFrames:	equ 8
-Powerup_TimerDuration:	equ (20*60)/Powerup_TimerTickFrames
 ; Tails CPU Flags
 CharacterID_Tails:	equ 1
 tails_width:		equ 9
