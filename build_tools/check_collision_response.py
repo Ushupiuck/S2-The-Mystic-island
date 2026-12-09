@@ -107,6 +107,47 @@ def main():
 		if m.read('Collision_response_list',2)!=65535:break
 	assert queue()==[a&65535 for a in slots[:4]]
 	checks.append('bounded dense census returns to a fully rebuilt list when the crowd clears')
+	# Execute live code-pointer writes, not a host-side occupancy notification.
+	# The fixtures deliberately preserve the low word and change D7's high word.
+	record=0x3E0300;alternate=0x3E0320;mutator=0x3E0340
+	def recorder(marker):
+		return (bytes.fromhex('2147')+struct.pack('>H',m.s['obX'])+
+			bytes.fromhex('117C')+struct.pack('>HH',marker,m.s['obRoutine'])+
+			bytes.fromhex('4E75'))
+	m.cpu.mem_write(record,recorder(1));m.cpu.mem_write(alternate,recorder(2))
+	early,parent,later,victim,replaced=(slots[i] for i in (0,10,20,30,40))
+	def write_code(a,ptr):
+		return bytes.fromhex('23FC')+struct.pack('>II',ptr,a&0xFFFFFF)
+	m.cpu.mem_write(mutator,write_code(early,record)+write_code(later,record)+
+		write_code(victim,0)+write_code(replaced,alternate)+
+		bytes.fromhex('48473E3CA55A48474E75'))
+	reset()
+	for a,ptr in ((parent,mutator),(victim,record),(replaced,record)):m.put(a,'code',ptr,4)
+	act('ExecuteObjects')
+	assert m.get(early,'obRoutine')==0 and m.get(victim,'obRoutine')==0
+	assert m.get(later,'obRoutine')==1 and m.get(replaced,'obRoutine')==2
+	assert m.get(later,'obX',4)==0xA55A0000|(capacity-1-20)
+	assert m.get(replaced,'obX',4)==0xA55A0000|(capacity-1-40)
+	act('ExecuteObjects')
+	assert m.get(early,'obRoutine')==1 and m.get(early,'obX',4)==capacity-1
+	checks.append('live creation, deletion, routine replacement, earlier/later ordering and full D7 preserved')
+	# All eligible objects must run exactly once, including the object which
+	# exhausts the list and the final slot when overflow happens there.
+	counter=0x3E03C0
+	m.cpu.mem_write(counter,bytes.fromhex('5228')+struct.pack('>H',m.s['obRoutine'])+
+		bytes.fromhex('2147')+struct.pack('>H',m.s['obX'])+bytes.fromhex('4E75'))
+	for indices in (list(range(capacity)),list(range(m.s['Collision_response_list_capacity']))+[capacity-1]):
+		reset()
+		for i in indices:
+			target(slots[i]);m.put(slots[i],'code',counter,4)
+		act('ExecuteObjects')
+		assert m.read('Collision_response_list',2)==65535
+		for i in indices:
+			assert m.get(slots[i],'obRoutine')==1,(i,'duplicate or missed update')
+			assert m.get(slots[i],'obX',4)==capacity-1-i,(i,'D7 counter')
+		act('ExecuteObjects')
+		assert all(m.get(slots[i],'obRoutine')==2 for i in indices)
+	checks.append('mid-pass and final-slot capacity exhaustion preserve execution count and D7 through dense fallback')
 	# Compare every existing size with the pre-port rectangle code, at exact
 	# outside/touching/inside boundaries, ducking and rolling, for both actors.
 	compared=0
