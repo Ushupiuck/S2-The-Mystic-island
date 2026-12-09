@@ -7145,7 +7145,7 @@ DynResize_SLZ4:
 ExecuteObjects:
 		lea	(v_objspace).w,a0
 		moveq	#(v_player2tails-v_objspace)/object_size-1,d7
-		bsr.s	RunObject
+		bsr.w	RunObject
 		; A score page can arrive during the player updates. Refill it before
 		; running the level object pool, rather than delaying it to frame end.
 		tst.b	(Music_BusSignal).l
@@ -7168,14 +7168,43 @@ ExecuteObjects:
 		; The tail and shields follow after transports move their owners.
 		lea	(v_shieldobj2+object_size).w,a0
 		moveq	#(v_lvlobjspace-v_shieldobj2)/object_size-2,d7
-		bsr.s	RunObject
+		bsr.w	RunObject
 		moveq	#Collision_response_capacity-1,d7
 		tst.w	(Collision_response_list).l
-		bmi.s	.dense
-		bsr.s	RunTouchObject
-		bra.s	.tail
-.dense:
-		bsr.s	RunObject
+		bmi.w	RunTouchObject_RunDense
+
+; Register after updating, including invisible hitboxes and newly initialized
+; objects. Legacy composite records overlay obColType; attachments retain it.
+RunTouchObject:
+		move.l	code(a0),d0
+		beq.s	.skip
+		movea.l	d0,a1
+		jsr	(a1)
+		tst.b	obColType(a0)
+		beq.s	.skip
+		btst	#obRender.multi_sprite,obRender(a0)
+		beq.s	.hitbox
+		btst	#obRender.static_mappings,obRender(a0)
+		beq.s	.skip
+.hitbox:
+		; Normal execution registers in increasing-slot order. Append here
+		; without another JSR/RTS; the rare external insertion stays shared.
+		lea	(Collision_response_list).l,a1
+		move.w	(a1),d0
+		cmpi.w	#Collision_response_bytes,d0
+		bhs.s	RunTouchObject_Dense
+		move.w	a0,d1
+		tst.w	d0
+		beq.s	.append
+		cmp.w	(a1,d0.w),d1
+		bls.s	RunTouchObject_Insert
+.append:
+		addq.w	#2,d0
+		move.w	d0,(a1)
+		move.w	a0,(a1,d0.w)
+.skip:
+		lea	object_size(a0),a0
+		dbf	d7,RunTouchObject
 .tail:
 		lea	(v_shieldobj).w,a0
 		moveq	#1,d7
@@ -7198,51 +7227,23 @@ RunObject:
 		dbf	d7,RunObject
 		rts
 
-; Register after updating, including invisible hitboxes and newly initialized
-; objects. Legacy composite records overlay obColType; attachments retain it.
-RunTouchObject:
-		move.l	code(a0),d0
-		beq.s	.skip
-		movea.l	d0,a1
-		jsr	(a1)
-		tst.b	obColType(a0)
-		beq.s	.skip
-		btst	#obRender.multi_sprite,obRender(a0)
-		beq.s	.hitbox
-		btst	#obRender.static_mappings,obRender(a0)
-		beq.s	.skip
-.hitbox:
-		; Normal execution registers in increasing-slot order. Append here
-		; without another JSR/RTS; the rare external insertion stays shared.
-		lea	(Collision_response_list).l,a1
-		move.w	(a1),d0
-		cmpi.w	#Collision_response_bytes,d0
-		bhs.s	.dense
-		move.w	a0,d1
-		tst.w	d0
-		beq.s	.append
-		cmp.w	(a1,d0.w),d1
-		bls.s	.insert
-.append:
-		addq.w	#2,d0
-		move.w	d0,(a1)
-		move.w	a0,(a1,d0.w)
-.skip:
-		lea	object_size(a0),a0
-		dbf	d7,RunTouchObject
-		rts
-.insert:
+; Dense pass uses the ordinary object loop, then rejoins the inline pass.
+RunTouchObject_RunDense:
+		bsr.s	RunObject
+		bra.s	RunTouchObject.tail
+
+RunTouchObject_Insert:
 		jsr	(Add_SpriteToCollisionResponseList.validated).l
 		tst.w	(Collision_response_list).l
-		bpl.s	.skip
-.dense:
+		bpl.s	RunTouchObject.skip
+RunTouchObject_Dense:
 		move.w	#-1,(Collision_response_list).l
 		move.w	#v_lvlobjspace,(Collision_response_dense_cursor).l
 		clr.w	(Collision_response_dense_count).l
 		; Finish a crowded probe without further registration overhead.
 		lea	object_size(a0),a0
-		dbf	d7,RunObject
-		rts
+		dbf	d7,RunTouchObject_RunDense
+		bra.s	RunTouchObject.tail
 ; ---------------------------------------------------------------------------
 ; End of function ExecuteObjects
 
