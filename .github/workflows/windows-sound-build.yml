@@ -20,6 +20,9 @@ on:
       - build_tools/check_render_flips.py
       - build_tools/check_maze_renderer.py
       - _inc/Render Sprites.asm
+      - _inc/LevelSelect.asm
+      - _inc/Title Menu.asm
+      - build_tools/check_menu_settings.py
       - _inc/Blue Spheres*.asm
       - build_tools/Windows-*/**
       - _definitions/**
@@ -60,6 +63,9 @@ jobs:
       - name: Test rotating maze sprite renderer
         if: ${{ github.ref_name == 'Mystic-Island-(Experimental)' }}
         run: python build_tools\check_maze_renderer.py
+      - name: Test shared menu settings and standalone progression
+        if: ${{ github.ref_name == 'Mystic-Island-(Experimental)' }}
+        run: python build_tools\check_menu_settings.py
       - name: Rebuild and check sound tools
         run: python build_tools\sound\build.py --check
       - name: Build ROM with rebuilt sound tools

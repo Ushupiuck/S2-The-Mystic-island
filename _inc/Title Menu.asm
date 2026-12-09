@@ -1,36 +1,148 @@
-; ---------------------------------------------------------------------------
-; Title selector and Options (MD CPU).
-; S2 Final's boxed options and directional input use Mystic Island's shared
-; menu loader, font, animated background and sound-test controls.
-; ---------------------------------------------------------------------------
-TitleMenu_OnePlayer	equ 0
-TitleMenu_Options	equ 1
-TitleMenu_LevelSelect	equ 2
-TitleMenu_PlayerChoice	equ 4
-TitleMenu_SoundTest	equ 5
-
-TitleMenu_TopRow	equ 7
-TitleMenu_FirstBox	equ 7
-TitleMenu_SecondBox	equ 14
-TitleMenu_OnlyBox	equ 11
-TitleMenu_LastRow	equ 21
-TitleMenu_Rows		equ TitleMenu_LastRow-TitleMenu_TopRow+1
-TitleMenu_BoxLeft	equ 8
-TitleMenu_BoxWidth	equ 24
-TitleMenu_BoxHeight	equ 5
-TitleMenu_Star		equ make_art_tile(ArtTile_LevelSelect_MenuFont+$A,3,0) ; ASCII asterisk
-; The original backdrop remains in the first 40x28 cells of Chunk_Table.
-TitleMenu_Backdrop	equ Chunk_Table+40*28*2
-TitleMenu_Text		equ TitleMenu_Backdrop+TitleMenu_Rows*80
+; Title selector stays in the live title scene. Options uses the shared menu engine.
+TitleMenu_OnePlayer equ 0
+TitleMenu_Options equ 1
+TitleMenu_LevelSelect equ 2
+Options_Difficulty equ 0
+Options_BlueSpheres equ 1
+Options_SoundTest equ 2
+TitleMenu_TopRow equ 3
+TitleMenu_FirstBox equ 3
+TitleMenu_SecondBox equ 10
+TitleMenu_ThirdBox equ 17
+TitleMenu_LastRow equ 24
+TitleMenu_Rows equ TitleMenu_LastRow-TitleMenu_TopRow+1
+TitleMenu_BoxLeft equ 8
+TitleMenu_BoxWidth equ 24
+TitleMenu_BoxHeight equ 5
+TitleMenu_Star equ make_art_tile(ArtTile_LevelSelect_MenuFont+$A,3,0)
+TitleMenu_Backdrop equ Chunk_Table+40*28*2
+TitleMenu_Text equ TitleMenu_Backdrop+TitleMenu_Rows*80
 	if TitleMenu_Text+TitleMenu_Rows*80>Chunk_Table_End
-		fatal "Title menu planes exceed the chunk table overlay."
+		fatal "Options tilemaps exceed the chunk table overlay."
 	endif
 
-TitleMenu_Init:
+TitleMenu_OpenTitle:
+		clr.l	(v_pressstart).w
+		clr.w	(Player_option).w
 		move.w	#SndID_Blip,d0
 		jsr	(PlaySound_Special).l
+		bsr.w	TitleMenu_DrawTitle
+		jmp	(TitleScreen_Loop).l
+
+TitleMenu_TitleControls:
+		move.b	(v_jpadpress1).w,d1
+		or.b	(v_jpadpress2).w,d1
+		btst	#bitB,d1
+		bne.w	.back
+		move.w	(Player_option).w,d0
+		tst.b	(f_levselcheat).w
+		beq.s	.vertical
+		btst	#bitR,d1
+		bne.s	.debug
+		btst	#bitL,d1
+		bne.s	.first
+.vertical:
+		move.b	d1,d2
+		andi.b	#btnUp+btnDn,d2
+		beq.s	.confirm
+		moveq	#TitleMenu_Options,d2
+		tst.b	(f_levselcheat).w
+		beq.s	.adjust
+		moveq	#TitleMenu_LevelSelect,d2
+.adjust:
+		jsr	(MenuScreen_AdjustCursor).l
+		bra.s	.choose
+.debug:
+		moveq	#TitleMenu_LevelSelect,d0
+		bra.s	.choose
+.first:
+		moveq	#TitleMenu_OnePlayer,d0
+.choose:
+		move.w	d0,(Player_option).w
+		move.w	#SndID_Blip,d0
+		jsr	(PlaySound_Special).l
+		bsr.w	TitleMenu_DrawTitle
+		jmp	(TitleScreen_Loop).l
+.confirm:
+		andi.b	#btnStart+btnA+btnC,d1
+		beq.w	.stay
+		tst.w	d0
+		beq.w	.play
+		cmpi.w	#TitleMenu_Options,d0
+		beq.w	Options_Init
+		jmp	(LevelSelect_Init).l
+.play:
+		jmp	(PlayLevel).l
+.back:
+		move.w	#-1,(Player_option).w
+		bsr.w	TitleMenu_ClearTitle
+		move.l	#PressStartButton,(v_pressstart).w
+		move.b	#-1,(v_pressstart+ob2ndRout).w
+		move.w	#640,(v_generictimer).w
+.stay:
+		jmp	(TitleScreen_Loop).l
+
+; Three centered, fixed-width rows; unselected labels use the same title palette.
+TitleMenu_DrawTitle:
+		moveq	#0,d6
+		lea	TitleMenu_TitleRows(pc),a3
+.loop:
+		move.l	(a3)+,d1
+		move.l	(a3)+,d0
+		cmp.w	(Player_option).w,d6
+		bne.s	.normal
+		move.l	d0,d1
+.normal:
+		cmpi.w	#TitleMenu_LevelSelect,d6
+		bne.s	.upload
+		tst.b	(f_levselcheat).w
+		bne.s	.upload
+		move.l	#TitleMenu_BlankRow,d1
+.upload:
+		move.w	d6,d2
+		lsl.w	#7,d2
+		addi.w	#vram_fg+22*128+12*2,d2
+		moveq	#16,d3
+		jsr	(QueueDMATransfer).l
+		addq.w	#1,d6
+		cmpi.w	#3,d6
+		blo.s	.loop
+		rts
+TitleMenu_ClearTitle:
+		moveq	#0,d6
+.loop:
+		move.l	#TitleMenu_BlankRow,d1
+		move.w	d6,d2
+		lsl.w	#7,d2
+		addi.w	#vram_fg+22*128+12*2,d2
+		moveq	#16,d3
+		jsr	(QueueDMATransfer).l
+		addq.w	#1,d6
+		cmpi.w	#3,d6
+		blo.s	.loop
+		rts
+TitleMenu_TitleRows:
+		dc.l TitleMenu_PlayRow,TitleMenu_PlaySelected
+		dc.l TitleMenu_OptionsRow,TitleMenu_OptionsSelected
+		dc.l TitleMenu_DebugRow,TitleMenu_DebugSelected
+TitleMenu_PlayRow:
+		dc.w 0,0,0,0,$E000+ArtTile_Title_MenuFont+$11,0,$E000+ArtTile_Title_MenuFont+$30,$E000+ArtTile_Title_MenuFont+$2C,$E000+ArtTile_Title_MenuFont+$21,$E000+ArtTile_Title_MenuFont+$39,$E000+ArtTile_Title_MenuFont+$25,$E000+ArtTile_Title_MenuFont+$32,0,0,0,0
+TitleMenu_PlaySelected:
+		dc.w 0,0,0,$E000+ArtTile_Title_MenuFont+$A,$E000+ArtTile_Title_MenuFont+$11,0,$E000+ArtTile_Title_MenuFont+$30,$E000+ArtTile_Title_MenuFont+$2C,$E000+ArtTile_Title_MenuFont+$21,$E000+ArtTile_Title_MenuFont+$39,$E000+ArtTile_Title_MenuFont+$25,$E000+ArtTile_Title_MenuFont+$32,$E000+ArtTile_Title_MenuFont+$A,0,0,0
+TitleMenu_OptionsRow:
+		dc.w 0,0,0,0,$E000+ArtTile_Title_MenuFont+$2F,$E000+ArtTile_Title_MenuFont+$30,$E000+ArtTile_Title_MenuFont+$34,$E000+ArtTile_Title_MenuFont+$29,$E000+ArtTile_Title_MenuFont+$2F,$E000+ArtTile_Title_MenuFont+$2E,$E000+ArtTile_Title_MenuFont+$33,0,0,0,0,0
+TitleMenu_OptionsSelected:
+		dc.w 0,0,0,$E000+ArtTile_Title_MenuFont+$A,$E000+ArtTile_Title_MenuFont+$2F,$E000+ArtTile_Title_MenuFont+$30,$E000+ArtTile_Title_MenuFont+$34,$E000+ArtTile_Title_MenuFont+$29,$E000+ArtTile_Title_MenuFont+$2F,$E000+ArtTile_Title_MenuFont+$2E,$E000+ArtTile_Title_MenuFont+$33,$E000+ArtTile_Title_MenuFont+$A,0,0,0,0
+TitleMenu_DebugRow:
+		dc.w 0,0,$E000+ArtTile_Title_MenuFont+$2C,$E000+ArtTile_Title_MenuFont+$25,$E000+ArtTile_Title_MenuFont+$36,$E000+ArtTile_Title_MenuFont+$25,$E000+ArtTile_Title_MenuFont+$2C,0,$E000+ArtTile_Title_MenuFont+$33,$E000+ArtTile_Title_MenuFont+$25,$E000+ArtTile_Title_MenuFont+$2C,$E000+ArtTile_Title_MenuFont+$25,$E000+ArtTile_Title_MenuFont+$23,$E000+ArtTile_Title_MenuFont+$34,0,0
+TitleMenu_DebugSelected:
+		dc.w 0,$E000+ArtTile_Title_MenuFont+$A,$E000+ArtTile_Title_MenuFont+$2C,$E000+ArtTile_Title_MenuFont+$25,$E000+ArtTile_Title_MenuFont+$36,$E000+ArtTile_Title_MenuFont+$25,$E000+ArtTile_Title_MenuFont+$2C,0,$E000+ArtTile_Title_MenuFont+$33,$E000+ArtTile_Title_MenuFont+$25,$E000+ArtTile_Title_MenuFont+$2C,$E000+ArtTile_Title_MenuFont+$25,$E000+ArtTile_Title_MenuFont+$23,$E000+ArtTile_Title_MenuFont+$34,$E000+ArtTile_Title_MenuFont+$A,0
+TitleMenu_BlankRow:
+		dc.w 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+
+Options_Init:
 		clr.w	(Player_option).w
-		clr.w	(v_generictimer).w
+		clr.w	(v_levseldelay).w
 		jsr	(MenuScreen_Prepare).l
 		lea	TitleMenu_BoxArt(pc),a1
 		locVRAM	tiles_to_bytes(ArtTile_TitleMenu_Box)
@@ -38,121 +150,60 @@ TitleMenu_Init:
 .art:
 		move.l	(a1)+,(vdp_data_port).l
 		dbf	d0,.art
-		bsr.w	TitleMenu_Draw
-		jsr	(MenuScreen_Show).l
-
-TitleMenu_Loop:
-		move.w	#Vint_Title,(v_vbla_routine).w
-		jsr	(WaitForVint).l
-		disable_ints
-		jsr	(MenuScreen_AnimateBackground).l
-		enable_ints
-		move.b	(v_jpadpress1).w,d1
-		or.b	(v_jpadpress2).w,d1
-		beq.s	TitleMenu_Loop
-		move.w	(Player_option).w,d0
-		cmpi.w	#TitleMenu_PlayerChoice,d0
-		bhs.w	TitleMenu_OptionControls
-		btst	#bitB,d1
-		bne.s	.title
-		cmpi.w	#TitleMenu_LevelSelect,d0
-		bne.s	.firstPage
-		btst	#bitL,d1
-		beq.s	.confirm
-		moveq	#TitleMenu_OnePlayer,d0
-		bra.w	TitleMenu_Choose
-.firstPage:
-		btst	#bitR,d1
-		beq.s	.vertical
-		tst.b	(f_levselcheat).w
-		beq.s	.vertical
-		moveq	#TitleMenu_LevelSelect,d0
-		bra.w	TitleMenu_Choose
-.vertical:
-		move.b	d1,d2
-		andi.b	#btnUp+btnDn,d2
-		beq.s	.confirm
-		eori.w	#1,d0
-		bra.w	TitleMenu_Choose
-.confirm:
-		andi.b	#btnStart+btnA+btnC,d1
-		beq.s	TitleMenu_Loop
-		tst.w	d0
-		bne.s	.otherEntry
-		jmp	(PlayLevel).l		; launch directly until save selection exists
-.otherEntry:
-		cmpi.w	#TitleMenu_Options,d0
-		beq.s	.options
-		tst.b	(f_levselcheat).w
-		beq.w	TitleMenu_Loop
-		jmp	(LevelSelect_Init).l
-.options:
-		move.w	#TitleMenu_PlayerChoice,(Player_option).w
+		bsr.w	Options_Draw
 		move.w	#MusID_Options,d0
 		jsr	(PlayMusic).l
-		bra.w	TitleMenu_Redraw
-.title:
-		rts				; the dispatcher re-enters the title screen
+		jsr	(MenuScreen_Show).l
 
-TitleMenu_OptionControls:
-		move.b	d1,d2
-		andi.b	#btnB+btnStart,d2
-		bne.s	.leave
-		move.b	d1,d2
-		andi.b	#btnUp+btnDn,d2
-		bne.s	.toggle
-		cmpi.w	#TitleMenu_SoundTest,d0
-		beq.s	.sound
-		andi.b	#btnL+btnR,d1
-		beq.w	TitleMenu_Loop
-		move.w	(Player_mode).w,d0
-		btst	#bitL,d1
-		beq.s	.next
-		subq.w	#1,d0
-		bpl.s	.store
-		moveq	#PlayerMode_Tails,d0
-		bra.s	.store
-.next:
-		addq.w	#1,d0
-		cmpi.w	#PlayerMode_Tails+1,d0
-		blo.s	.store
-		moveq	#PlayerMode_SonicAndTails,d0
-.store:
-		move.w	d0,(Player_mode).w
-		bra.s	TitleMenu_Redraw
-.toggle:
-		eori.w	#1,d0
-		bra.s	TitleMenu_Choose
-.sound:
-		move.b	d1,d2
-		andi.b	#btnL+btnR,d2
-		beq.s	.play
-		move.b	d2,d1
-		jsr	(MenuScreen_AdjustSound).l
-		bra.s	TitleMenu_Redraw
-.play:
-		andi.b	#btnA+btnC,d1
-		beq.w	TitleMenu_Loop
-		move.w	(v_levselsound).w,d0
-		jsr	(PlaySound_Special).l
-		bra.w	TitleMenu_Loop
-.leave:
-		move.w	#TitleMenu_Options,(Player_option).w
-		move.w	#MusID_Title,d0
-		jsr	(PlayMusic).l
-		bra.s	TitleMenu_Redraw
-
-TitleMenu_Choose:
+Options_Loop:
+		jsr	(MenuScreen_Frame).l
+		btst	#bitB,d1
+		bne.w	.leave
+		jsr	(MenuScreen_VerticalInput).l
+		beq.s	.field
+		move.w	(Player_option).w,d0
+		moveq	#Options_SoundTest,d2
+		jsr	(MenuScreen_AdjustCursor).l
 		move.w	d0,(Player_option).w
 		move.w	#SndID_Blip,d0
 		jsr	(PlaySound_Special).l
-TitleMenu_Redraw:
-		bsr.s	TitleMenu_Draw
-		bra.w	TitleMenu_Loop
+		bra.w	Options_Redraw
+.field:
+		move.b	(v_jpadpress1).w,d1
+		move.w	(Player_option).w,d0
+		beq.s	.difficulty
+		cmpi.w	#Options_BlueSpheres,d0
+		beq.s	.blue
+		move.b	d1,d2
+		andi.b	#btnL+btnR+btnA,d2
+		beq.s	.soundPlay
+		jsr	(MenuScreen_AdjustSound).l
+		bra.w	Options_Redraw
+.soundPlay:
+		andi.b	#btnC+btnStart,d1
+		beq.w	Options_Loop
+		jsr	(MenuScreen_PlaySound).l
+		bra.w	Options_Loop
+.difficulty:
+		andi.b	#btnL+btnR,d1
+		beq.w	Options_Loop
+		move.w	(Game_difficulty).l,d0
+		moveq	#Difficulty_Hard,d2
+		jsr	(MenuScreen_AdjustValue).l
+		jsr	(MenuScreen_SetDifficulty).l
+		bra.w	Options_Redraw
+.blue:
+		andi.b	#btnA+btnC+btnStart,d1
+		beq.w	Options_Loop
+		jmp	(BlueSpheres_Menu).l
+.leave:
+		move.w	#TitleScreen,(v_gamemode).w
+		rts
+Options_Redraw:
+		bsr.w	Options_Draw
+		bra.w	Options_Loop
 
-; Composite only the rows the menu uses. Reuse the decoded backdrop on page
-; changes so the unoccupied cells reveal the current animation frame.
-TitleMenu_Draw:
+Options_Draw:
 		disable_ints
 		lea	(Chunk_Table+TitleMenu_TopRow*80).l,a1
 		lea	(TitleMenu_Backdrop).l,a2
@@ -164,15 +215,10 @@ TitleMenu_Draw:
 		dbf	d0,.clear
 		lea	(TitleMenu_Text).l,a4
 		move.w	(Player_option).w,d7
-		lea	TitleMenu_MainBoxes(pc),a5
-		cmpi.w	#TitleMenu_LevelSelect,d7
-		blo.s	.box
-		lea	TitleMenu_DebugBoxes(pc),a5
-		beq.s	.box
-		lea	TitleMenu_OptionBoxes(pc),a5
+		lea	Options_Boxes(pc),a5
 .box:
 		move.w	(a5)+,d0
-		bmi.s	.extras
+		bmi.s	.values
 		moveq	#0,d3
 		cmp.w	(a5)+,d7
 		bne.s	.frame
@@ -191,34 +237,27 @@ TitleMenu_Draw:
 		beq.s	.box
 		move.w	#TitleMenu_Star,(a2)
 		bra.s	.box
-.extras:
-		cmpi.w	#TitleMenu_PlayerChoice,d7
-		bhs.s	.values
-		tst.b	(f_levselcheat).w
-		beq.s	.backHint
-		move.w	#make_art_tile(ArtTile_LevelSelect_MenuFont+$1E,3,0),d0
-		lea	(13-TitleMenu_TopRow)*80+34*2(a4),a2
-		cmpi.w	#TitleMenu_LevelSelect,d7
-		bne.s	.arrow
-		subq.w	#2,d0
-		lea	(13-TitleMenu_TopRow)*80+5*2(a4),a2
-.arrow:
-		move.w	d0,(a2)
-		bra.s	.backHint
 .values:
 		moveq	#0,d3
-		cmpi.w	#TitleMenu_PlayerChoice,d7
-		bne.s	.character
+		tst.w	d7
+		bne.s	.diff
 		move.w	#MenuScreen_Highlight,d3
-.character:
-		lea	(TitleMenu_FirstBox+3-TitleMenu_TopRow)*80+12*2(a4),a2
-		jsr	(MenuScreen_WriteCharacter).l
-		eori.w	#MenuScreen_Highlight,d3
-		lea	(TitleMenu_SecondBox+3-TitleMenu_TopRow)*80+12*2(a4),a2
-		jsr	(MenuScreen_WriteSound).l
-.backHint:
+.diff:
+		move.w	(Game_difficulty).l,d0
+		lsl.w	#2,d0
+		lea	Options_DifficultyNames(pc),a1
+		movea.l	(a1,d0.w),a1
+		lea	(TitleMenu_FirstBox+3-TitleMenu_TopRow)*80+17*2(a4),a2
+		jsr	(MenuScreen_WriteString).l
 		moveq	#0,d3
-		lea	TitleMenu_BackHint(pc),a1
+		cmpi.w	#Options_SoundTest,d7
+		bne.s	.sound
+		move.w	#MenuScreen_Highlight,d3
+.sound:
+		lea	(TitleMenu_ThirdBox+3-TitleMenu_TopRow)*80+18*2(a4),a2
+		jsr	(MenuScreen_WriteSound).l
+		moveq	#0,d3
+		lea	Options_BackHint(pc),a1
 		lea	(TitleMenu_LastRow-TitleMenu_TopRow)*80+17*2(a4),a2
 		jsr	(MenuScreen_WriteString).l
 		lea	(TitleMenu_Backdrop).l,a1
@@ -234,8 +273,6 @@ TitleMenu_Draw:
 		moveq	#TitleMenu_Rows-1,d2
 		jmp	(PlaneMapToVRAM_H40).l
 
-; One corner, top edge, left edge and solid fill form every box. Mirror the
-; outer pieces on the right and bottom, and reuse the font's palette ramps.
 TitleMenu_DrawBox:
 		lea	(TitleMenu_Backdrop+TitleMenu_BoxLeft*2).l,a2
 		adda.w	d0,a2
@@ -264,36 +301,26 @@ TitleMenu_DrawBox:
 .middle:	dc.w ArtTile_TitleMenu_Box+2,ArtTile_TitleMenu_Box+3,ArtTile_TitleMenu_Box+2+$800
 .bottom:	dc.w ArtTile_TitleMenu_Box+$1000,ArtTile_TitleMenu_Box+1+$1000,ArtTile_TitleMenu_Box+$1800
 
-TitleMenu_MainBoxes:
-		dc.w (TitleMenu_FirstBox-TitleMenu_TopRow)*80,TitleMenu_OnePlayer
-		dc.w (TitleMenu_FirstBox+2-TitleMenu_TopRow)*80+16*2
-		dc.l TitleMenu_OnePlayerText
-		dc.w (TitleMenu_SecondBox-TitleMenu_TopRow)*80,TitleMenu_Options
-		dc.w (TitleMenu_SecondBox+2-TitleMenu_TopRow)*80+16*2
-		dc.l TitleMenu_OptionsText
+Options_Boxes:
+		dc.w (TitleMenu_FirstBox-TitleMenu_TopRow)*80,Options_Difficulty
+		dc.w (TitleMenu_FirstBox+1-TitleMenu_TopRow)*80+15*2
+		dc.l Options_DifficultyText
+		dc.w (TitleMenu_SecondBox-TitleMenu_TopRow)*80,Options_BlueSpheres
+		dc.w (TitleMenu_SecondBox+2-TitleMenu_TopRow)*80+14*2
+		dc.l Options_BlueText
+		dc.w (TitleMenu_ThirdBox-TitleMenu_TopRow)*80,Options_SoundTest
+		dc.w (TitleMenu_ThirdBox+1-TitleMenu_TopRow)*80+15*2
+		dc.l Options_SoundText
 		dc.w -1
-TitleMenu_DebugBoxes:
-		dc.w (TitleMenu_OnlyBox-TitleMenu_TopRow)*80,TitleMenu_LevelSelect
-		dc.w (TitleMenu_OnlyBox+2-TitleMenu_TopRow)*80+14*2
-		dc.l TitleMenu_LevelSelectText
-		dc.w -1
-TitleMenu_OptionBoxes:
-		dc.w (TitleMenu_FirstBox-TitleMenu_TopRow)*80,TitleMenu_PlayerChoice
-		dc.w (TitleMenu_FirstBox+1-TitleMenu_TopRow)*80+12*2
-		dc.l TitleMenu_PlayerText
-		dc.w (TitleMenu_SecondBox-TitleMenu_TopRow)*80,TitleMenu_SoundTest
-		dc.w (TitleMenu_SecondBox+1-TitleMenu_TopRow)*80+12*2
-		dc.l TitleMenu_SoundText
-		dc.w -1
-
-TitleMenu_OnePlayerText:	dc.b "1 PLAYER",$FF
-TitleMenu_OptionsText:	dc.b "OPTIONS",$FF
-TitleMenu_LevelSelectText:	dc.b "LEVEL SELECT",$FF
-TitleMenu_PlayerText:	dc.b "PLAYER SELECT",$FF
-TitleMenu_SoundText:	dc.b "SOUND TEST",$FF
-TitleMenu_BackHint:	dc.b "B BACK",$FF
+Options_DifficultyText: dc.b "DIFFICULTY",$FF
+Options_BlueText: dc.b "BLUE SPHERES",$FF
+Options_SoundText: dc.b "SOUND TEST",$FF
+Options_BackHint: dc.b "B BACK",$FF
+Options_Easy: dc.b " EASY ",$FF
+Options_Normal: dc.b "NORMAL",$FF
+Options_Hard: dc.b " HARD ",$FF
 		even
-
+Options_DifficultyNames: dc.l Options_Easy,Options_Normal,Options_Hard
 TitleMenu_BoxArt:
 		; Top-left corner
 		dc.l $00111111,$01777777,$17666666,$17688888
@@ -310,3 +337,184 @@ TitleMenu_BoxArt_End:
 		if TitleMenu_BoxArt_End-TitleMenu_BoxArt<>TitleMenu_BoxTiles*tile_size
 			fatal "Title menu box art size does not match its VRAM bank."
 		endif
+
+; Standalone Blue Spheres: shared menu scene, original password codec, no
+; campaign rewards. A code can represent either a single board or progression.
+BlueSpheres_Menu:
+		move.w	#TitleScreen,(v_gamemode).w
+		clr.b	(v_bsph_entry).w
+		clr.w	(Player_option).w
+		clr.b	(BSph_CodeCursor).l
+		jsr	(MenuScreen_Prepare).l
+		bsr.w	BlueSpheres_MenuEncode
+		bsr.w	BlueSpheres_MenuDraw
+		jsr	(MenuScreen_Show).l
+BlueSpheres_MenuLoop:
+		jsr	(MenuScreen_Frame).l
+		move.w	(Player_option).w,d0
+		bne.w	.edit
+		btst	#bitB,d1
+		bne.w	Options_Init
+		btst	#bitA,d1
+		bne.s	.beginEdit
+		andi.b	#btnC+btnStart,d1
+		beq.s	BlueSpheres_MenuLoop
+		move.b	#BSph_EntryStandalone,(v_bsph_entry).w
+		move.w	#BlueSpheres,(v_gamemode).w
+		move.b	#3,(v_lives).w
+		rts
+.beginEdit:
+		move.w	#1,(Player_option).w
+		clr.b	(BSph_CodeCursor).l
+		bra.w	.redraw
+.edit:
+		btst	#bitB,d1
+		bne.s	.cancel
+		move.b	d1,d2
+		andi.b	#btnStart+btnC,d2
+		bne.s	.accept
+		moveq	#0,d0
+		move.b	(BSph_CodeCursor).l,d0
+		move.b	d1,d2
+		andi.b	#btnL+btnR,d2
+		beq.s	.digit
+		moveq	#11,d2
+		jsr	(MenuScreen_AdjustValue).l
+		move.b	d0,(BSph_CodeCursor).l
+		bra.s	.redraw
+.digit:
+		andi.b	#btnUp+btnDn,d1
+		beq.w	BlueSpheres_MenuLoop
+		lea	(BSph_CodeDigits).l,a0
+		adda.w	d0,a0
+		moveq	#0,d0
+		move.b	(a0),d0
+		moveq	#9,d2
+		jsr	(MenuScreen_AdjustCursor).l
+		move.b	d0,(a0)
+		bra.s	.redraw
+.accept:
+		lea	(BSph_CodeDigits).l,a0
+		jsr	(BlueSpheres_DigitsToCode).l
+		jsr	(BlueSpheres_DecodeCode).l
+		tst.l	d0
+		bmi.s	.invalid
+		move.l	d0,(BSph_StandaloneLevel).l
+		move.b	d1,(BSph_StandaloneProgress).l
+.cancel:
+		clr.w	(Player_option).w
+		bsr.s	BlueSpheres_MenuEncode
+		bra.s	.redraw
+.invalid:
+		move.w	#SndID_Blip,d0
+		jsr	(PlaySound_Special).l
+		bra.w	BlueSpheres_MenuLoop
+.redraw:
+		bsr.w	BlueSpheres_MenuDraw
+		bra.w	BlueSpheres_MenuLoop
+
+BlueSpheres_MenuEncode:
+		move.l	(BSph_StandaloneLevel).l,d0
+		moveq	#0,d1
+		move.b	(BSph_StandaloneProgress).l,d1
+		jsr	(BlueSpheres_EncodeCode).l
+		lea	(BSph_CodeDigits).l,a0
+		jmp	(BlueSpheres_CodeToDigits).l
+
+BlueSpheres_MenuDraw:
+		disable_ints
+		lea	(Chunk_Table).l,a4
+		movea.l	a4,a2
+		move.w	#40*28/2-1,d0
+.clear:
+		clr.l	(a2)+
+		dbf	d0,.clear
+		move.w	#MenuScreen_Highlight,d3
+		lea	BSMenu_Heading(pc),a1
+		lea	5*80+11*2(a4),a2
+		jsr	(MenuScreen_WriteString).l
+		moveq	#0,d3
+		lea	BSMenu_Level(pc),a1
+		lea	9*80+12*2(a4),a2
+		jsr	(MenuScreen_WriteString).l
+		move.l	(BSph_StandaloneLevel).l,d0
+		addq.l	#1,d0
+		lea	BSMenu_Powers(pc),a1
+		moveq	#8,d5
+.decimal:
+		moveq	#0,d2
+		move.l	(a1)+,d4
+.divide:
+		cmp.l	d4,d0
+		blo.s	.digitReady
+		sub.l	d4,d0
+		addq.w	#1,d2
+		bra.s	.divide
+.digitReady:
+		addi.w	#ArtTile_LevelSelect_MenuFont+$10,d2
+		move.w	d2,(a2)+
+		dbf	d5,.decimal
+		lea	BSMenu_Code(pc),a1
+		lea	12*80+10*2(a4),a2
+		jsr	(MenuScreen_WriteString).l
+		lea	(BSph_CodeDigits).l,a0
+		moveq	#0,d5
+.code:
+		moveq	#0,d3
+		tst.w	(Player_option).w
+		beq.s	.codeDigit
+		cmp.b	(BSph_CodeCursor).l,d5
+		bne.s	.codeDigit
+		move.w	#MenuScreen_Highlight,d3
+.codeDigit:
+		moveq	#0,d0
+		move.b	(a0)+,d0
+		jsr	(MenuScreen_WriteHex).l
+		addq.w	#1,d5
+		cmpi.w	#12,d5
+		blo.s	.code
+		moveq	#0,d3
+		lea	BSMenu_Play(pc),a1
+		tst.w	(Player_option).w
+		beq.s	.hint
+		lea	BSMenu_Edit(pc),a1
+.hint:
+		lea	18*80+5*2(a4),a2
+		jsr	(MenuScreen_WriteString).l
+		lea	BSMenu_Back(pc),a1
+		lea	21*80+13*2(a4),a2
+		jsr	(MenuScreen_WriteString).l
+		copyTilemap	Chunk_Table,vram_fg,40,28
+		enable_ints
+		rts
+BSMenu_Powers: dc.l 100000000,10000000,1000000,100000,10000,1000,100,10,1
+BSMenu_Heading: dc.b "GET BLUE SPHERES!",$FF
+BSMenu_Level: dc.b "LEVEL ",$FF
+BSMenu_Code: dc.b "CODE: ",$FF
+BSMenu_Play: dc.b "START PLAY   A ENTER CODE",$FF
+BSMenu_Edit: dc.b "D-PAD EDIT   C ACCEPT",$FF
+BSMenu_Back: dc.b "B BACK/CANCEL",$FF
+		even
+
+BlueSpheres_StandaloneFinish:
+		bsr.s	BlueSpheres_AdvanceStandalone
+BlueSpheres_StandaloneReturn:
+		jsr	(BlueSpheres_ResetVDP).l
+		bra.w	BlueSpheres_Menu
+
+BlueSpheres_AdvanceStandalone:
+		tst.b	(BSph_State+BSph_Failed).l
+		bne.s	.return
+		tst.b	(BSph_State+BSph_Cleared).l
+		beq.s	.return
+		tst.b	(BSph_StandaloneProgress).l
+		beq.s	.return
+		moveq	#1,d0
+		tst.w	(BSph_State+BSph_RingsLeft).l
+		bne.s	.advance
+		moveq	#10,d0
+.advance:
+		add.l	d0,(BSph_StandaloneLevel).l
+		andi.l	#$7FFFFFF,(BSph_StandaloneLevel).l
+.return:
+		rts

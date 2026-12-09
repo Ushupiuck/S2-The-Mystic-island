@@ -231,6 +231,9 @@ GameProgram:
 -		move.l	d7,(a6)+
 		dbf	d6,-
 		move.b	#1,(f_vramclear).w	; development default; retained until menu toggle/reset
+		moveq	#Difficulty_Normal,d0
+		bsr.w	MenuScreen_SetDifficulty
+		move.b	#1,(BSph_StandaloneProgress).l
 		move.b	(HW_Version).l,d0
 		andi.b	#$C0,d0
 		move.b	d0,(v_megadrive).w
@@ -2127,6 +2130,7 @@ TitleScreen:
 		copyTilemap	Chunk_Table,vram_bg+64,32,28
 		jsr	(TitlePalette_Prepare).l
 		clr.b	(Debug_mode_flag).w
+		move.w	#-1,(Player_option).w	; blinking prompt, not an open selector
 		move.w	#640,(v_generictimer).w
 		clr.b	(v_jpadpress1).w
 		clr.b	(v_jpadpress2).w
@@ -2156,6 +2160,8 @@ TitleScreen_Loop:
 		jsr	(TitleIslands_Append).l
 		jsr	(TitleIntro_ApplyMask).l
 		bsr.w	RunPLC_RAM
+		tst.w	(Player_option).w
+		bpl.w	TitleMenu_TitleControls
 		lea	(LvlSelCode).l,a0
 		move.w	(v_title_dcount).w,d0
 		adda.w	d0,a0
@@ -2210,7 +2216,7 @@ Title_Cheat_NoC:
 		beq.w	TitleScreen_Loop
 
 Title_StartMenu:
-		jmp	(TitleMenu_Init).l
+		jmp	(TitleMenu_OpenTitle).l
 
 PlayLevel:
 		clr.w	(TimeWarp_Target).l	; no pending travel or generator state on a new game

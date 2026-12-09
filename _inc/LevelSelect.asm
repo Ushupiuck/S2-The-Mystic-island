@@ -74,11 +74,9 @@ LevelSelect_Init:
 		bsr.w	LevelSelect_TextLoad
 		bsr.w	MenuScreen_Show
 LevelSelect_Loop:
-		move.w	#Vint_Title,(v_vbla_routine).w
-		bsr.w	WaitForVint
+		bsr.w	MenuScreen_Frame
 		disable_ints
 		bsr.w	LevelSelect_Controls
-		bsr.w	MenuScreen_AnimateBackground
 		enable_ints
 		move.b	(v_jpadpress1).w,d1
 		move.w	(v_levselitem).w,d0
@@ -91,11 +89,11 @@ LevelSelect_Loop:
 		beq.w	.page
 		btst	#bitC,d1
 		beq.w	.launch
-		addq.w	#1,(Player_mode).w
-		cmpi.w	#3,(Player_mode).w
-		blo.w	.characterReady
-		clr.w	(Player_mode).w
-.characterReady:
+		moveq	#btnR,d1
+		move.w	(Player_mode).w,d0
+		moveq	#PlayerMode_Tails,d2
+		bsr.w	MenuScreen_AdjustValue
+		move.w	d0,(Player_mode).w
 		disable_ints
 		bsr.w	LevelSelect_TextLoad
 		enable_ints
@@ -154,8 +152,7 @@ LevelSelect_Loop:
 
 ; Play requests, rather than cursor changes, advance the Debug unlock code.
 LevelSelect_PlaySound:
-		move.w	(v_levselsound).w,d0
-		jsr	(PlaySound_Special).l
+		bsr.w	MenuScreen_PlaySound
 		moveq	#0,d0
 		move.b	(v_debugcheat_count).w,d0
 		move.w	(v_levselsound).w,d1
@@ -184,29 +181,12 @@ LevelSelect_DebugCode_End:
 		even
 
 LevelSelect_Controls:
-		move.b	(v_jpadpress1).w,d1
-		andi.b	#btnUp+btnDn,d1
-		bne.w	.repeat
-		subq.w	#1,(v_levseldelay).w
-		bpl.w	.horizontal
-.repeat:
-		move.w	#11,(v_levseldelay).w
-		move.b	(v_jpadhold1).w,d1
-		andi.b	#btnUp+btnDn,d1
+		bsr.w	MenuScreen_VerticalInput
 		beq.w	.horizontal
 		moveq	#0,d0
 		move.b	(v_levselitem+1).w,d0
-		btst	#bitUp,d1
-		beq.w	.down
-		subq.b	#1,d0
-		bcc.w	.store
-		moveq	#LevelSelect_BlueItem,d0
-		bra.w	.store
-.down:
-		addq.b	#1,d0
-		cmpi.b	#LevelSelect_BlueItem+1,d0
-		blo.w	.store
-		moveq	#0,d0
+		moveq	#LevelSelect_BlueItem,d2
+		bsr.w	MenuScreen_AdjustCursor
 .store:
 		move.b	d0,(v_levselitem+1).w
 		bra.w	LevelSelect_TextLoad
@@ -229,17 +209,8 @@ LevelSelect_Controls:
 .blueStage:
 		moveq	#0,d0
 		move.b	(v_bsph_select).w,d0
-		btst	#bitL,d1
-		beq.w	.blueRight
-		subq.w	#1,d0
-		bpl.w	.blueStore
-		moveq	#BSph_StageCount,d0
-		bra.w	.blueStore
-.blueRight:
-		addq.w	#1,d0
-		cmpi.w	#BSph_StageCount+1,d0
-		blo.w	.blueStore
-		moveq	#0,d0
+		moveq	#BSph_StageCount,d2
+		bsr.w	MenuScreen_AdjustValue
 .blueStore:
 		move.b	d0,(v_bsph_select).w
 		bra.w	LevelSelect_TextLoad
@@ -253,6 +224,63 @@ LevelSelect_Controls:
 		bra.w	LevelSelect_TextLoad
 .return:
 		rts
+
+; Shared menu frame, repeat handling, bounded selectors, playback and settings.
+MenuScreen_Frame:
+		move.w	#Vint_Title,(v_vbla_routine).w
+		bsr.w	WaitForVint
+		disable_ints
+		bsr.w	MenuScreen_AnimateBackground
+		enable_ints
+		move.b	(v_jpadpress1).w,d1
+		rts
+
+MenuScreen_VerticalInput:
+		move.b	(v_jpadpress1).w,d1
+		andi.b	#btnUp+btnDn,d1
+		bne.s	.repeat
+		subq.w	#1,(v_levseldelay).w
+		bmi.s	.repeat
+		moveq	#0,d1
+		rts
+.repeat:
+		move.w	#11,(v_levseldelay).w
+		move.b	(v_jpadhold1).w,d1
+		andi.b	#btnUp+btnDn,d1
+		rts
+
+; d0=current, d2=inclusive upper bound, d1=direction; return wrapped value.
+MenuScreen_AdjustCursor:
+		btst	#bitUp,d1
+		bra.s	MenuScreen_AdjustValue_Direction
+MenuScreen_AdjustValue:
+		btst	#bitL,d1
+MenuScreen_AdjustValue_Direction:
+		beq.s	.forward
+		subq.w	#1,d0
+		bpl.s	.return
+		move.w	d2,d0
+		rts
+.forward:
+		addq.w	#1,d0
+		cmp.w	d2,d0
+		bls.s	.return
+		moveq	#0,d0
+.return:
+		rts
+
+MenuScreen_SetDifficulty:
+		move.w	d0,(Game_difficulty).l
+		move.b	#BSph_CampaignOfficial,(v_bsph_campaign_policy).w
+		cmpi.w	#Difficulty_Hard,d0
+		bne.s	.return
+		move.b	#BSph_CampaignRandom,(v_bsph_campaign_policy).w
+.return:
+		rts
+
+MenuScreen_PlaySound:
+		move.w	(v_levselsound).w,d0
+		jmp	(PlaySound_Special).l
 
 ; d1.b carries Left/Right and the optional A shortcut for a $10 step.
 MenuScreen_AdjustSound:

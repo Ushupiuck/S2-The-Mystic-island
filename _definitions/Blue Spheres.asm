@@ -3,6 +3,10 @@
 BSph_StageCount		equ 14
 BSph_CampaignRandom	equ 0
 BSph_CampaignOfficial	equ 1
+BSph_EntryStandalone	equ 1
+Difficulty_Easy		equ 0
+Difficulty_Normal	equ 1
+Difficulty_Hard		equ 2
 	phase 0
 BSph_Board:		ds.b $400
 BSph_LoopStack:		ds.l $400	; one DFS record per board cell

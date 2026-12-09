@@ -187,11 +187,17 @@ BlueSpheres_ChooseStage:
 		moveq	#0,d0
 		tst.b	(v_bsph_entry).w
 		beq.s	.normal
+		cmpi.b	#BSph_EntryStandalone,(v_bsph_entry).w
+		beq.s	.standalone
 		move.b	(v_bsph_select).w,d0
 		cmpi.w	#BSph_StageCount,d0
 		blo.s	.return
 		st	(BSph_State+BSph_StandaloneRules).l
 .return:
+		rts
+.standalone:
+		st	(BSph_State+BSph_StandaloneRules).l
+		moveq	#BSph_StageCount,d0
 		rts
 .normal:
 		bsr.w	BlueSpheres_FirstMissingChaos
@@ -248,6 +254,11 @@ BlueSpheres_FirstMissingChaos:
 ; d0.l = random canonical 27-bit ID. Only the campaign checks its history.
 ; Bound RNG retries; linear probing guarantees progress even for a bad seed.
 BlueSpheres_ChooseRandom:
+		cmpi.b	#BSph_EntryStandalone,(v_bsph_entry).w
+		bne.s	.rng
+		move.l	(BSph_StandaloneLevel).l,d0
+		rts
+.rng:
 		moveq	#7,d2
 .roll:
 		jsr	(RandomNumber).l
@@ -872,6 +883,8 @@ BlueSpheres_Finish:
 		beq.w	.normal
 		bsr.w	BlueSpheres_ResultsRun
 .normal:
+		cmpi.b	#BSph_EntryStandalone,(v_bsph_entry).w
+		beq.w	BlueSpheres_StandaloneFinish
 		tst.b	(v_bsph_entry).w
 		bne.w	.debug
 		bsr.w	BlueSpheres_Award
@@ -879,6 +892,8 @@ BlueSpheres_Finish:
 .debug:
 		move.w	#TitleScreen,(v_gamemode).w
 BlueSpheres_Abort:
+		cmpi.b	#BSph_EntryStandalone,(v_bsph_entry).w
+		beq.w	BlueSpheres_StandaloneReturn
 		clr.b	(v_bsph_entry).w
 		; fall through to restore the VDP and return directly
 

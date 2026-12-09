@@ -27,6 +27,11 @@ Pause_AlreadyPaused:
 Pause_Loop:
 		move.w	#Vint_Pause,(v_vbla_routine).w
 		bsr.w	WaitForVint
+		cmpi.b	#BSph_EntryStandalone,(v_bsph_entry).w
+		bne.s	.checkCheat
+		btst	#bitB,(v_jpadpress1).w
+		bne.s	Pause_Exit
+.checkCheat:
 		tst.b	(f_slomocheat).w
 		beq.s	Pause_ChkStart
 		btst	#bitA,(v_jpadpress1).w

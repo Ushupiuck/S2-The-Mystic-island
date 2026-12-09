@@ -1383,7 +1383,7 @@ v_vbla_byte =		*				; see next line
 Vint_runcount:		ds.l	1			; v_vbla_byte in Sonic 1; the number of times V-int has run
 
 Player_mode		ds.w	1			; PlayerMode_*; Knuckles remains reserved
-Player_option		ds.w	1			; selected TitleMenu_* entry while the selector or Options is open
+Player_option		ds.w	1			; title selection (-1 prompt), Options or code menu cursor
 Current_ZoneAndAct =	*
 v_zone:			; For compatibility
 Current_Zone:		ds.b	1			; (1 byte)
@@ -1444,7 +1444,7 @@ v_ss_emerald_collected:	ds.b	1		; this attempt awarded a new emerald
 v_bsph_select:		ds.b	1		; level select: Chaos 0-6, Super 7-13, procedural 14
 v_bsph_entry:		ds.b	1		; nonzero: debug entry, no persistent reward
 v_bsph_super_mask:	ds.b	1		; one bit per collected Super Emerald (reserved until Hidden Palace)
-v_bsph_campaign_policy:	ds.b	1		; 0 procedural, 1 official; future difficulty setting
+v_bsph_campaign_policy:	ds.b	1		; 0 procedural, 1 official; set by difficulty
 v_oscillate:		ds.w	1			; oscillation bitfield
 
 
@@ -1593,6 +1593,12 @@ BSph_CompletedCapacity equ LevelActCount
 BSph_CompletedCount:	ds.w	1
 BSph_CompletedIDs:	ds.l	BSph_CompletedCapacity
 BSph_CompletedEnd:
+; Settings and standalone Blue Spheres session survive all scene clears.
+Game_difficulty:	ds.w	1
+BSph_StandaloneLevel:	ds.l	1
+BSph_StandaloneProgress:	ds.b	1
+BSph_CodeCursor:	ds.b	1
+BSph_CodeDigits:	ds.b	12
 ; MD-side Mega-CD coordination buffers; callers must use long addressing.
 MCD_MainWorkStart:
 MCD_RingEvents:		ds.w	MCD_RingSlots
