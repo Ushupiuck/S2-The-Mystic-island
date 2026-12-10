@@ -46,8 +46,8 @@ try:
     def title_line(row):
         return line(row,12,16,title_font).strip()
     def expect_normal(selection):
-        assert title_line(play_row) == ('*1 PLAYER*' if selection == 0 else '1 PLAYER')
-        assert title_line(options_row) == ('*OPTIONS*' if selection == 1 else 'OPTIONS')
+        assert title_line(play_row) == ('* 1 PLAYER *' if selection == 0 else '1 PLAYER')
+        assert title_line(options_row) == ('* OPTIONS *' if selection == 1 else 'OPTIONS')
         assert title_line(debug_row) == ''
         for y in range(options_row*8, options_row*8+8):
             assert g.read(s['v_hscrolltablebuffer']+y*4,2) == 4
@@ -55,7 +55,7 @@ try:
         assert g.read('Player_option',2) == s['TitleMenu_LevelSelect']
         assert title_line(play_row) == ''
         assert title_line(options_row) == ''
-        assert title_line(debug_row) == '*LEVEL SELECT*'
+        assert title_line(debug_row) == '* LEVEL SELECT *'
         for y in range(debug_row*8, debug_row*8+8):
             assert g.read(s['v_hscrolltablebuffer']+y*4,2) == 0
     expect_normal(0)

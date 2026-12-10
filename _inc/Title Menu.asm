@@ -5,7 +5,7 @@ TitleMenu_LevelSelect equ 2
 TitleMenu_PlayTitleRow equ 22
 TitleMenu_OptionsTitleRow equ 24
 TitleMenu_DebugTitleRow equ 23
-TitleMenu_OptionsShift equ 4 ; seven letters (+ two selection stars): half-tile centering
+TitleMenu_OptionsShift equ 4 ; seven letters (+ two spaced selection stars): half-tile centering
 Options_Difficulty equ 0
 Options_BlueSpheres equ 1
 Options_SoundTest equ 2
@@ -113,13 +113,13 @@ TitleMenu_TitleRows:
 TitleMenu_PlayRow:
 		dc.w 0,0,0,0,$E000+ArtTile_Title_MenuFont+$11,0,$E000+ArtTile_Title_MenuFont+$30,$E000+ArtTile_Title_MenuFont+$2C,$E000+ArtTile_Title_MenuFont+$21,$E000+ArtTile_Title_MenuFont+$39,$E000+ArtTile_Title_MenuFont+$25,$E000+ArtTile_Title_MenuFont+$32,0,0,0,0
 TitleMenu_PlaySelected:
-		dc.w 0,0,0,$E000+ArtTile_Title_MenuFont+$A,$E000+ArtTile_Title_MenuFont+$11,0,$E000+ArtTile_Title_MenuFont+$30,$E000+ArtTile_Title_MenuFont+$2C,$E000+ArtTile_Title_MenuFont+$21,$E000+ArtTile_Title_MenuFont+$39,$E000+ArtTile_Title_MenuFont+$25,$E000+ArtTile_Title_MenuFont+$32,$E000+ArtTile_Title_MenuFont+$A,0,0,0
+		dc.w 0,0,$E000+ArtTile_Title_MenuFont+$A,0,$E000+ArtTile_Title_MenuFont+$11,0,$E000+ArtTile_Title_MenuFont+$30,$E000+ArtTile_Title_MenuFont+$2C,$E000+ArtTile_Title_MenuFont+$21,$E000+ArtTile_Title_MenuFont+$39,$E000+ArtTile_Title_MenuFont+$25,$E000+ArtTile_Title_MenuFont+$32,0,$E000+ArtTile_Title_MenuFont+$A,0,0
 TitleMenu_OptionsRow:
 		dc.w 0,0,0,0,$E000+ArtTile_Title_MenuFont+$2F,$E000+ArtTile_Title_MenuFont+$30,$E000+ArtTile_Title_MenuFont+$34,$E000+ArtTile_Title_MenuFont+$29,$E000+ArtTile_Title_MenuFont+$2F,$E000+ArtTile_Title_MenuFont+$2E,$E000+ArtTile_Title_MenuFont+$33,0,0,0,0,0
 TitleMenu_OptionsSelected:
-		dc.w 0,0,0,$E000+ArtTile_Title_MenuFont+$A,$E000+ArtTile_Title_MenuFont+$2F,$E000+ArtTile_Title_MenuFont+$30,$E000+ArtTile_Title_MenuFont+$34,$E000+ArtTile_Title_MenuFont+$29,$E000+ArtTile_Title_MenuFont+$2F,$E000+ArtTile_Title_MenuFont+$2E,$E000+ArtTile_Title_MenuFont+$33,$E000+ArtTile_Title_MenuFont+$A,0,0,0,0
+		dc.w 0,0,$E000+ArtTile_Title_MenuFont+$A,0,$E000+ArtTile_Title_MenuFont+$2F,$E000+ArtTile_Title_MenuFont+$30,$E000+ArtTile_Title_MenuFont+$34,$E000+ArtTile_Title_MenuFont+$29,$E000+ArtTile_Title_MenuFont+$2F,$E000+ArtTile_Title_MenuFont+$2E,$E000+ArtTile_Title_MenuFont+$33,0,$E000+ArtTile_Title_MenuFont+$A,0,0,0
 TitleMenu_DebugSelected:
-		dc.w 0,$E000+ArtTile_Title_MenuFont+$A,$E000+ArtTile_Title_MenuFont+$2C,$E000+ArtTile_Title_MenuFont+$25,$E000+ArtTile_Title_MenuFont+$36,$E000+ArtTile_Title_MenuFont+$25,$E000+ArtTile_Title_MenuFont+$2C,0,$E000+ArtTile_Title_MenuFont+$33,$E000+ArtTile_Title_MenuFont+$25,$E000+ArtTile_Title_MenuFont+$2C,$E000+ArtTile_Title_MenuFont+$25,$E000+ArtTile_Title_MenuFont+$23,$E000+ArtTile_Title_MenuFont+$34,$E000+ArtTile_Title_MenuFont+$A,0
+		dc.w $E000+ArtTile_Title_MenuFont+$A,0,$E000+ArtTile_Title_MenuFont+$2C,$E000+ArtTile_Title_MenuFont+$25,$E000+ArtTile_Title_MenuFont+$36,$E000+ArtTile_Title_MenuFont+$25,$E000+ArtTile_Title_MenuFont+$2C,0,$E000+ArtTile_Title_MenuFont+$33,$E000+ArtTile_Title_MenuFont+$25,$E000+ArtTile_Title_MenuFont+$2C,$E000+ArtTile_Title_MenuFont+$25,$E000+ArtTile_Title_MenuFont+$23,$E000+ArtTile_Title_MenuFont+$34,0,$E000+ArtTile_Title_MenuFont+$A
 TitleMenu_BlankRow:
 		dc.w 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
 
