@@ -2,6 +2,10 @@
 TitleMenu_OnePlayer equ 0
 TitleMenu_Options equ 1
 TitleMenu_LevelSelect equ 2
+TitleMenu_PlayTitleRow equ 22
+TitleMenu_OptionsTitleRow equ 24
+TitleMenu_DebugTitleRow equ 23
+TitleMenu_OptionsShift equ 4 ; seven letters (+ two selection stars): half-tile centering
 Options_Difficulty equ 0
 Options_BlueSpheres equ 1
 Options_SoundTest equ 2
@@ -35,13 +39,6 @@ TitleMenu_TitleControls:
 		btst	#bitB,d1
 		bne.w	.back
 		move.w	(Player_option).w,d0
-		tst.b	(f_levselcheat).w
-		beq.s	.vertical
-		btst	#bitR,d1
-		bne.s	.debug
-		btst	#bitL,d1
-		bne.s	.first
-.vertical:
 		move.b	d1,d2
 		andi.b	#btnUp+btnDn,d2
 		beq.s	.confirm
@@ -51,13 +48,6 @@ TitleMenu_TitleControls:
 		moveq	#TitleMenu_LevelSelect,d2
 .adjust:
 		jsr	(MenuScreen_AdjustCursor).l
-		bra.s	.choose
-.debug:
-		moveq	#TitleMenu_LevelSelect,d0
-		bra.s	.choose
-.first:
-		moveq	#TitleMenu_OnePlayer,d0
-.choose:
 		move.w	d0,(Player_option).w
 		move.w	#SndID_Blip,d0
 		jsr	(PlaySound_Special).l
@@ -82,30 +72,31 @@ TitleMenu_TitleControls:
 .stay:
 		jmp	(TitleScreen_Loop).l
 
-; Three centered, fixed-width rows; unselected labels use the same title palette.
+; Normal page: 1 PLAYER, blank line, OPTIONS. Debug page: LEVEL SELECT alone.
+; The logical order is 1 PLAYER -> OPTIONS -> LEVEL SELECT (if unlocked).
+; The row table retains logical order; a hidden page replaces both normal rows.
 TitleMenu_ClearTitle:
 TitleMenu_DrawTitle:
 		moveq	#0,d6
 		lea	TitleMenu_TitleRows(pc),a3
 .loop:
+		move.w	(a3)+,d2
 		move.l	(a3)+,d1
 		move.l	(a3)+,d0
-		cmp.w	(Player_option).w,d6
-		bne.s	.normal
-		move.l	d0,d1
-.normal:
-		tst.w	(Player_option).w
+		move.w	(Player_option).w,d4
 		bmi.s	.blank
+		cmp.w	d4,d6
+		beq.s	.selected
+		cmpi.w	#TitleMenu_LevelSelect,d4
+		beq.s	.blank
 		cmpi.w	#TitleMenu_LevelSelect,d6
-		bne.s	.upload
-		tst.b	(f_levselcheat).w
 		bne.s	.upload
 .blank:
 		move.l	#TitleMenu_BlankRow,d1
+		bra.s	.upload
+.selected:
+		move.l	d0,d1
 .upload:
-		move.w	d6,d2
-		lsl.w	#7,d2
-		addi.w	#vram_fg+22*128+12*2,d2
 		moveq	#16,d3
 		jsr	(QueueDMATransfer).l
 		addq.w	#1,d6
@@ -113,9 +104,12 @@ TitleMenu_DrawTitle:
 		blo.s	.loop
 		rts
 TitleMenu_TitleRows:
+		dc.w vram_fg+TitleMenu_PlayTitleRow*128+12*2
 		dc.l TitleMenu_PlayRow,TitleMenu_PlaySelected
+		dc.w vram_fg+TitleMenu_OptionsTitleRow*128+12*2
 		dc.l TitleMenu_OptionsRow,TitleMenu_OptionsSelected
-		dc.l TitleMenu_DebugRow,TitleMenu_DebugSelected
+		dc.w vram_fg+TitleMenu_DebugTitleRow*128+12*2
+		dc.l TitleMenu_BlankRow,TitleMenu_DebugSelected
 TitleMenu_PlayRow:
 		dc.w 0,0,0,0,$E000+ArtTile_Title_MenuFont+$11,0,$E000+ArtTile_Title_MenuFont+$30,$E000+ArtTile_Title_MenuFont+$2C,$E000+ArtTile_Title_MenuFont+$21,$E000+ArtTile_Title_MenuFont+$39,$E000+ArtTile_Title_MenuFont+$25,$E000+ArtTile_Title_MenuFont+$32,0,0,0,0
 TitleMenu_PlaySelected:
@@ -124,8 +118,6 @@ TitleMenu_OptionsRow:
 		dc.w 0,0,0,0,$E000+ArtTile_Title_MenuFont+$2F,$E000+ArtTile_Title_MenuFont+$30,$E000+ArtTile_Title_MenuFont+$34,$E000+ArtTile_Title_MenuFont+$29,$E000+ArtTile_Title_MenuFont+$2F,$E000+ArtTile_Title_MenuFont+$2E,$E000+ArtTile_Title_MenuFont+$33,0,0,0,0,0
 TitleMenu_OptionsSelected:
 		dc.w 0,0,0,$E000+ArtTile_Title_MenuFont+$A,$E000+ArtTile_Title_MenuFont+$2F,$E000+ArtTile_Title_MenuFont+$30,$E000+ArtTile_Title_MenuFont+$34,$E000+ArtTile_Title_MenuFont+$29,$E000+ArtTile_Title_MenuFont+$2F,$E000+ArtTile_Title_MenuFont+$2E,$E000+ArtTile_Title_MenuFont+$33,$E000+ArtTile_Title_MenuFont+$A,0,0,0,0
-TitleMenu_DebugRow:
-		dc.w 0,0,$E000+ArtTile_Title_MenuFont+$2C,$E000+ArtTile_Title_MenuFont+$25,$E000+ArtTile_Title_MenuFont+$36,$E000+ArtTile_Title_MenuFont+$25,$E000+ArtTile_Title_MenuFont+$2C,0,$E000+ArtTile_Title_MenuFont+$33,$E000+ArtTile_Title_MenuFont+$25,$E000+ArtTile_Title_MenuFont+$2C,$E000+ArtTile_Title_MenuFont+$25,$E000+ArtTile_Title_MenuFont+$23,$E000+ArtTile_Title_MenuFont+$34,0,0
 TitleMenu_DebugSelected:
 		dc.w 0,$E000+ArtTile_Title_MenuFont+$A,$E000+ArtTile_Title_MenuFont+$2C,$E000+ArtTile_Title_MenuFont+$25,$E000+ArtTile_Title_MenuFont+$36,$E000+ArtTile_Title_MenuFont+$25,$E000+ArtTile_Title_MenuFont+$2C,0,$E000+ArtTile_Title_MenuFont+$33,$E000+ArtTile_Title_MenuFont+$25,$E000+ArtTile_Title_MenuFont+$2C,$E000+ArtTile_Title_MenuFont+$25,$E000+ArtTile_Title_MenuFont+$23,$E000+ArtTile_Title_MenuFont+$34,$E000+ArtTile_Title_MenuFont+$A,0
 TitleMenu_BlankRow:

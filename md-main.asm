@@ -5237,18 +5237,24 @@ Deform_TitleScreen:
 .lower:
 		move.l	d0,(a1)+
 		dbf	d1,.lower
-		; Center the odd-width prompt on its eight Plane A scanlines.
+		; Center odd-width labels using the foreground half-tile shift.
+		; The normal menu's OPTIONS row is odd; 1 PLAYER and LEVEL SELECT
+		; (with or without their two stars) are already tile-centered.
 		lea	(v_hscrolltablebuffer+TitlePrompt_Row*8*4).w,a1
-		moveq	#0,d0			; selector rows are already centered
-		tst.w	(Player_option).w
-		bpl.s	.promptSetup
 		moveq	#TitlePrompt_Shift,d0
+		move.w	(Player_option).w,d1
+		bmi.s	.promptSetup
+		cmpi.w	#TitleMenu_LevelSelect,d1
+		beq.s	.menuDone
+		lea	(v_hscrolltablebuffer+TitleMenu_OptionsTitleRow*8*4).w,a1
+		moveq	#TitleMenu_OptionsShift,d0
 .promptSetup:
 		moveq	#8-1,d1
 .prompt:
 		move.w	d0,(a1)
 		addq.l	#4,a1
 		dbf	d1,.prompt
+.menuDone:
 		rts
 ; ---------------------------------------------------------------------------
 

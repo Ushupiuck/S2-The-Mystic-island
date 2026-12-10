@@ -8,7 +8,14 @@ p = argparse.ArgumentParser()
 for name in ('core', 'rom', 'listing', 'output'):
     p.add_argument('--'+name, type=Path, required=True)
 a = p.parse_args()
-g = Genesis(a.core, a.rom, a.listing, a.output)
+# Same Mode 1 identification fixture used by the existing stage tests.
+bios = a.output/'identification-fixture'
+bios.mkdir(parents=True, exist_ok=True)
+data = bytearray(0x20000)
+data[0x100:0x104] = b'SEGA'
+for region in 'UEJ':
+    (bios/f'bios_CD_{region}.bin').write_bytes(data)
+g = Genesis(a.core, a.rom, a.listing, a.output, system_directory=bios)
 s = g.s
 def press(button, settle=4):
     g.buttons = {button}
@@ -32,10 +39,44 @@ try:
     intro = g.get('v_titlesonic','code')
     press(3)
     assert g.get('v_titlesonic','code') == intro, 'Selector rebuilt title'
-    assert '*1 PLAYER*' in line(22,12,16,s['ArtTile_Title_MenuFont'])
-    assert 'OPTIONS' in line(23,12,16,s['ArtTile_Title_MenuFont'])
+    title_font = s['ArtTile_Title_MenuFont']
+    play_row = s['TitleMenu_PlayTitleRow']
+    options_row = s['TitleMenu_OptionsTitleRow']
+    debug_row = s['TitleMenu_DebugTitleRow']
+    def title_line(row):
+        return line(row,12,16,title_font).strip()
+    def expect_normal(selection):
+        assert title_line(play_row) == ('*1 PLAYER*' if selection == 0 else '1 PLAYER')
+        assert title_line(options_row) == ('*OPTIONS*' if selection == 1 else 'OPTIONS')
+        assert title_line(debug_row) == ''
+        for y in range(options_row*8, options_row*8+8):
+            assert g.read(s['v_hscrolltablebuffer']+y*4,2) == 4
+    def expect_debug():
+        assert g.read('Player_option',2) == s['TitleMenu_LevelSelect']
+        assert title_line(play_row) == ''
+        assert title_line(options_row) == ''
+        assert title_line(debug_row) == '*LEVEL SELECT*'
+        for y in range(debug_row*8, debug_row*8+8):
+            assert g.read(s['v_hscrolltablebuffer']+y*4,2) == 0
+    expect_normal(0)
+    press(4) # No cheat: Up wraps directly to Options.
+    expect_normal(1)
+    press(5)
+    expect_normal(0)
+    g.write('f_levselcheat',1)
+    expect_normal(0) # Unlocking does not make the third entry visible.
+    press(4)
+    expect_debug()
+    g.video.save(a.output/'title-level-select.png')
+    press(5)
+    expect_normal(0)
+    press(5)
+    expect_normal(1)
     g.video.save(a.output/'title-selector.png')
-    press(5) # Down
+    press(5)
+    expect_debug()
+    press(4)
+    expect_normal(1)
     press(3,100)
     assert g.read('Player_option',2) == s['Options_Difficulty']
     font = s['ArtTile_LevelSelect_MenuFont']

@@ -335,7 +335,7 @@ class Genesis:
 		self.buttons = set()
 		self.run(100 if 'LevelSelect_Names' in self.s else 5)
 		if 'TitleMenu_LevelSelect' in self.s:
-			self.buttons = {7}
+			self.buttons = {4 if 'TitleMenu_DebugTitleRow' in self.s else 7}
 			self.run(2)
 			self.buttons = set()
 			self.run(2)
