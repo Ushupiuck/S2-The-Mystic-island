@@ -78,6 +78,7 @@ Music_Index:
 	MusicEntry	Mus_BonusStage2,$82E,0
 	MusicEntry	Mus_BonusStage3,$B16,0
 	MusicEntry	Mus_SpecialStage,$60E,0
+	MusicEntry	Mus_BlueSpheres,$860,0
 	MusicEntry	Mus_Invincible,$1CA,0
 	MusicEntry	Mus_SuperSonic,$2F3,0
 	MusicEntry	Mus_S3Menu,$A39,0
@@ -89,4 +90,3 @@ Music_Index:
 	MusicEntry	Mus_Continue,$15D,0
 	MusicEntry	Mus_Emerald,$CE,0
 	MusicEntry	Mus_Countdown,$12A,0|musprop_palmode|musprop_nospeedup
-	MusicEntry	Mus_BlueSpheres,$898,0

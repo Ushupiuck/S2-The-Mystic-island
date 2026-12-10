@@ -15,6 +15,10 @@ BlueSpheresMusic_Header:
 	smpsHeaderPSG       BlueSpheresMusic_PSG2,	$0C, $05, $00, sTone_0C
 	smpsHeaderPSG       BlueSpheresMusic_PSG3,	$00, $04, $00, sTone_02
 
+; Redundant duration bytes and same-envelope PSG writes removed after
+; tracing all reachable note/loop/call states in the original KeH score.
+; sTone_01 and sTone_02 both map to fTone_02 in this driver.
+
 ; FM1 Data
 BlueSpheresMusic_FM1:
 	smpsSetvoice        $01
@@ -37,19 +41,16 @@ BlueSpheresMusic_Jump03:
 	smpsFMAlterVol      $FA
 	smpsJump            BlueSpheresMusic_Jump03
 
-; Unreachable
-	smpsStop
-
 BlueSpheresMusic_Call00:
 	dc.b	nA5, $0C, nE5, $06, nA5, nRst, nB5, nRst, nC6, $02, smpsNoAttack, nCs6
-	dc.b	smpsNoAttack, nD6, $08, nCs6, $06, nB5, nRst, nA5, $0C, nB5, nA5, $0C
-	dc.b	nE5, $06, nA5, nRst, nB5, nRst, nC6, $02, smpsNoAttack, nCs6, smpsNoAttack, nD6
-	dc.b	$08, nCs6, $06, nB5, nRst, nA5, $18
+	dc.b	smpsNoAttack, nD6, $08, nCs6, $06, nB5, nRst, nA5, $0C, nB5, nA5, nE5
+	dc.b	$06, nA5, nRst, nB5, nRst, nC6, $02, smpsNoAttack, nCs6, smpsNoAttack, nD6, $08
+	dc.b	nCs6, $06, nB5, nRst, nA5, $18
 	smpsLoop            $00, $02, BlueSpheresMusic_Call00
 	dc.b	nFs5, $12, nAb5, nA5, $0C, nBb5, $03, smpsNoAttack, nB5, $09, nA5, $06
-	dc.b	nAb5, nRst, nFs5, $12, nE5, $12, nB5, nA5, $24, nE5, $18, nFs5
-	dc.b	$12, nAb5, nA5, $0C, nAb5, $12, nA5, nB5, $0C, nCs6, $18, nB5
-	dc.b	nCs6, nE6
+	dc.b	nAb5, nRst, nFs5, $12, nE5, nB5, nA5, $24, nE5, $18, nFs5, $12
+	dc.b	nAb5, nA5, $0C, nAb5, $12, nA5, nB5, $0C, nCs6, $18, nB5, nCs6
+	dc.b	nE6
 	smpsReturn
 
 BlueSpheresMusic_Call01:
@@ -126,9 +127,6 @@ BlueSpheresMusic_Loop11:
 	dc.b	nA2, $12, nE3, nA2, $0C, nG2, $06, $0C, nG3, $12, nA3, $0C
 	smpsJump            BlueSpheresMusic_Loop0D
 
-; Unreachable
-	smpsStop
-
 ; FM3 Data
 BlueSpheresMusic_FM3:
 	smpsSetvoice        $01
@@ -180,9 +178,6 @@ BlueSpheresMusic_Loop0C:
 	dc.b	nG4, $0C, $12, nA4, $0C
 	smpsFMAlterVol      $05
 	smpsJump            BlueSpheresMusic_Jump02
-
-; Unreachable
-	smpsStop
 
 ; FM4 Data
 BlueSpheresMusic_FM4:
@@ -236,9 +231,6 @@ BlueSpheresMusic_Loop08:
 	smpsFMAlterVol      $05
 	smpsJump            BlueSpheresMusic_Jump01
 
-; Unreachable
-	smpsStop
-
 ; FM5 Data
 BlueSpheresMusic_FM5:
 	smpsSetvoice        $02
@@ -263,9 +255,6 @@ BlueSpheresMusic_Jump00:
 	smpsCall            BlueSpheresMusic_Call03
 	smpsFMAlterVol      $FB
 	smpsJump            BlueSpheresMusic_Jump00
-
-; Unreachable
-	smpsStop
 
 ; PSG1 Data
 BlueSpheresMusic_PSG1:
@@ -306,9 +295,6 @@ BlueSpheresMusic_Loop21:
 	dc.b	nE2, $0C, nA2, $06, nCs2, nRst, nE2, nRst, nD2, $0C, nG2, $0C
 	dc.b	$12, nA2, $0C
 	smpsJump            BlueSpheresMusic_Loop1E
-
-; Unreachable
-	smpsStop
 
 ; PSG2 Data
 BlueSpheresMusic_PSG2:
@@ -351,9 +337,6 @@ BlueSpheresMusic_Loop1D:
 	dc.b	$12, nCs2, $0C
 	smpsJump            BlueSpheresMusic_Loop1A
 
-; Unreachable
-	smpsStop
-
 BlueSpheresMusic_Call04:
 	dc.b	nD2, $24, $06, $06, $12, nCs2, nB1, $0C, nCs2, $60, nA1, $24
 	dc.b	$06, $06, $12, $12, nE1, $0C, nA1, $48, nAb1, $18, nFs1, $24
@@ -366,66 +349,42 @@ BlueSpheresMusic_Call04:
 ; PSG3 Data
 BlueSpheresMusic_PSG3:
 	smpsPSGform         $E7
-	smpsPSGvoice        sTone_02
-	dc.b	nMaxPSG2, $06, nMaxPSG2
-	smpsPSGvoice        sTone_01
-	dc.b	nMaxPSG2, $0C
+	dc.b	nMaxPSG2, $06, nMaxPSG2, nMaxPSG2, $0C
 
 BlueSpheresMusic_Loop12:
-	smpsPSGvoice        sTone_02
-	dc.b	nMaxPSG2, $06
-	smpsPSGvoice        sTone_01
-	dc.b	nMaxPSG2
-	smpsPSGvoice        sTone_02
-	dc.b	nMaxPSG2
-	smpsPSGvoice        sTone_01
-	dc.b	nMaxPSG2
+	dc.b	nMaxPSG2, $06, nMaxPSG2, nMaxPSG2, nMaxPSG2
 	smpsLoop            $00, $03, BlueSpheresMusic_Loop12
 
 BlueSpheresMusic_Loop13:
-	smpsPSGvoice        sTone_02
 	dc.b	nMaxPSG2, nMaxPSG2
 	smpsPSGAlterVol     $FC
 	dc.b	nMaxPSG2
 	smpsPSGAlterVol     $04
 	dc.b	nMaxPSG2
 	smpsLoop            $00, $07, BlueSpheresMusic_Loop13
-	dc.b	nMaxPSG2, nMaxPSG2, nMaxPSG2
-	smpsPSGvoice        sTone_01
-	dc.b	nMaxPSG2
+	dc.b	nMaxPSG2, nMaxPSG2, nMaxPSG2, nMaxPSG2
 
 BlueSpheresMusic_Loop14:
-	smpsPSGvoice        sTone_02
 	dc.b	nMaxPSG2, nMaxPSG2
 	smpsPSGAlterVol     $FC
 	dc.b	nMaxPSG2
 	smpsPSGAlterVol     $04
 	dc.b	nMaxPSG2
 	smpsLoop            $00, $03, BlueSpheresMusic_Loop14
-	dc.b	nMaxPSG2, nMaxPSG2, nMaxPSG2
-	smpsPSGvoice        sTone_01
-	dc.b	nMaxPSG2
+	dc.b	nMaxPSG2, nMaxPSG2, nMaxPSG2, nMaxPSG2
 	smpsLoop            $01, $04, BlueSpheresMusic_Loop14
 
 BlueSpheresMusic_Loop15:
-	smpsPSGvoice        sTone_02
 	dc.b	nMaxPSG2, nMaxPSG2
 	smpsPSGAlterVol     $FC
 	dc.b	nMaxPSG2
 	smpsPSGAlterVol     $04
 	dc.b	nMaxPSG2
 	smpsLoop            $00, $0F, BlueSpheresMusic_Loop15
-	dc.b	nMaxPSG2, nMaxPSG2, nMaxPSG2
-	smpsPSGvoice        sTone_01
-	dc.b	nMaxPSG2
+	dc.b	nMaxPSG2, nMaxPSG2, nMaxPSG2, nMaxPSG2
 
 BlueSpheresMusic_Loop16:
-	smpsPSGvoice        sTone_02
-	dc.b	nMaxPSG2, $06, nMaxPSG2
-	smpsPSGvoice        sTone_01
-	dc.b	nMaxPSG2, $0C
-	smpsPSGvoice        sTone_02
-	dc.b	nMaxPSG2, $06, nMaxPSG2
+	dc.b	nMaxPSG2, nMaxPSG2, nMaxPSG2, $0C, nMaxPSG2, $06, nMaxPSG2
 	smpsPSGAlterVol     $FC
 	dc.b	nMaxPSG2
 	smpsPSGAlterVol     $04
@@ -433,20 +392,17 @@ BlueSpheresMusic_Loop16:
 	smpsLoop            $00, $10, BlueSpheresMusic_Loop16
 
 BlueSpheresMusic_Loop17:
-	dc.b	nMaxPSG2, $06, nMaxPSG2
+	dc.b	nMaxPSG2, nMaxPSG2
 	smpsPSGAlterVol     $FC
 	dc.b	nMaxPSG2
 	smpsPSGAlterVol     $04
 	dc.b	nMaxPSG2
 	smpsLoop            $00, $03, BlueSpheresMusic_Loop17
-	dc.b	nMaxPSG2, $06, nMaxPSG2, nMaxPSG2
-	smpsPSGvoice        sTone_01
-	dc.b	nMaxPSG2
-	smpsPSGvoice        sTone_02
+	dc.b	nMaxPSG2, nMaxPSG2, nMaxPSG2, nMaxPSG2
 	smpsLoop            $01, $02, BlueSpheresMusic_Loop17
 
 BlueSpheresMusic_Loop18:
-	dc.b	nMaxPSG2, $06, nMaxPSG2
+	dc.b	nMaxPSG2, nMaxPSG2
 	smpsPSGAlterVol     $FC
 	dc.b	nMaxPSG2
 	smpsPSGAlterVol     $04
@@ -454,36 +410,30 @@ BlueSpheresMusic_Loop18:
 	smpsLoop            $00, $20, BlueSpheresMusic_Loop18
 
 BlueSpheresMusic_Loop19:
-	smpsPSGvoice        sTone_02
 	dc.b	nMaxPSG2, nMaxPSG2
 	smpsPSGAlterVol     $FC
 	dc.b	nMaxPSG2
 	smpsPSGAlterVol     $04
 	dc.b	nMaxPSG2
 	smpsLoop            $00, $03, BlueSpheresMusic_Loop19
-	dc.b	nMaxPSG2, nMaxPSG2, nMaxPSG2
-	smpsPSGvoice        sTone_01
-	dc.b	nMaxPSG2
+	dc.b	nMaxPSG2, nMaxPSG2, nMaxPSG2, nMaxPSG2
 	smpsLoop            $01, $08, BlueSpheresMusic_Loop19
 	smpsJump            BlueSpheresMusic_Loop14
-
-; Unreachable
-	smpsStop
 
 ; DAC Data
 BlueSpheresMusic_DAC:
 	dc.b	dQuickLooseSnare, $06, dKickS3, $0C, dQuickLooseSnare, $06, dKickS3, $0C, dKickS3, dKickS3, dKickS3, dQuickLooseSnare
 	dc.b	dKickS3, dQuickLooseSnare, $06, dQuickLooseSnare, $0C, dQuickLooseSnare, $06, dKickS3, $0C, dQuickLooseSnare, $06, dQuickLooseSnare
-	dc.b	$0C, dKickS3, dKickS3, $06, dQuickLooseSnare, $0C, dQuickLooseSnare, $06, dQuickLooseSnare, dKickS3, $06, dElectricHighTom
-	dc.b	$03, dElectricHighTom, dElectricHighTom, $06, dElectricHighTom, dElectricMidTom, dElectricMidTom, dElectricMidTom, dElectricLowTom, dElectricLowTom, dElectricLowTom, dKickS3
-	dc.b	dKickS3, dQuickLooseSnare, dKickS3, $12
+	dc.b	$0C, dKickS3, dKickS3, $06, dQuickLooseSnare, $0C, dQuickLooseSnare, $06, dQuickLooseSnare, dKickS3, dElectricHighTom, $03
+	dc.b	dElectricHighTom, dElectricHighTom, $06, dElectricHighTom, dElectricMidTom, dElectricMidTom, dElectricMidTom, dElectricLowTom, dElectricLowTom, dElectricLowTom, dKickS3, dKickS3
+	dc.b	dQuickLooseSnare, dKickS3, $12
 
 BlueSpheresMusic_Loop00:
 	dc.b	dKickS3, $12, dKickS3, $06, dQuickLooseSnare, dKickS3, $0C, dKickS3, dKickS3, $12, dQuickLooseSnare, $06
 	dc.b	dKickS3, $12
 	smpsLoop            $00, $03, BlueSpheresMusic_Loop00
-	dc.b	dKickS3, $12, dKickS3, $06, dQuickLooseSnare, dKickS3, $0C, dKickS3, dKickS3, $12, dQuickLooseSnare, $0C
-	dc.b	dQuickLooseSnare, $06, dQuickLooseSnare
+	dc.b	dKickS3, dKickS3, $06, dQuickLooseSnare, dKickS3, $0C, dKickS3, dKickS3, $12, dQuickLooseSnare, $0C, dQuickLooseSnare
+	dc.b	$06, dQuickLooseSnare
 
 BlueSpheresMusic_Loop01:
 	dc.b	dKickS3, $12, dKickS3, $06, dQuickLooseSnare, $0C, dKickS3, $06, dQuickLooseSnare, $12, dKickS3, $0C
@@ -496,7 +446,7 @@ BlueSpheresMusic_Loop02:
 	smpsLoop            $00, $10, BlueSpheresMusic_Loop02
 	dc.b	dKickS3, $12, dKickS3, $06, dQuickLooseSnare, $0C, dKickS3, $12, dKickS3, dQuickLooseSnare, $06, dKickS3
 	dc.b	$12, dQuickLooseSnare, $06, dQuickLooseSnare, $0C, dQuickLooseSnare, $06, dKickS3, $0C, dQuickLooseSnare, $06, dQuickLooseSnare
-	dc.b	$0C, dKickS3, dKickS3, $06, dQuickLooseSnare, $0C, dQuickLooseSnare, $06, dQuickLooseSnare, $06
+	dc.b	$0C, dKickS3, dKickS3, $06, dQuickLooseSnare, $0C, dQuickLooseSnare, $06, dQuickLooseSnare
 
 BlueSpheresMusic_Loop03:
 	dc.b	dKickS3, $12, dKickS3, dKickS3, $24, dQuickLooseSnare, $18
@@ -511,9 +461,6 @@ BlueSpheresMusic_Loop04:
 	dc.b	dKickS3, $06, dKickS3, dQuickLooseSnare, dKickS3, dKickS3, dQuickLooseSnare, $0C, dQuickLooseSnare, $06, dKickS3, dElectricHighTom
 	dc.b	$03, dElectricHighTom, dElectricHighTom, $06, dElectricHighTom, dElectricMidTom, dElectricMidTom, dElectricLowTom, dElectricLowTom
 	smpsJump            BlueSpheresMusic_Loop00
-
-; Unreachable
-	smpsStop
 
 BlueSpheresMusic_Voices:
 ;	Voice $00

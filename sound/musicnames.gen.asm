@@ -79,6 +79,7 @@ SongNames:	offsetTable
 	offsetTableEntry.w	MusNam_BonusStage2
 	offsetTableEntry.w	MusNam_BonusStage3
 	offsetTableEntry.w	MusNam_SpecialStage
+	offsetTableEntry.w	MusNam_BlueSpheres
 	offsetTableEntry.w	MusNam_Invincible
 	offsetTableEntry.w	MusNam_SuperSonic
 	offsetTableEntry.w	MusNam_S3Menu
@@ -90,7 +91,6 @@ SongNames:	offsetTable
 	offsetTableEntry.w	MusNam_Continue
 	offsetTableEntry.w	MusNam_Emerald
 	offsetTableEntry.w	MusNam_Countdown
-	offsetTableEntry.w	MusNam_BlueSpheres
 
 MusNam_Null:	dc.b 0,' '
 MusNam_EggUtopia:	songtext	"EGG UTOPIA"
@@ -172,6 +172,7 @@ MusNam_BonusStage:	songtext	"BONUS STAGE"
 MusNam_BonusStage2:	songtext	"BONUS STAGE 2"
 MusNam_BonusStage3:	songtext	"BONUS STAGE 3"
 MusNam_SpecialStage:	songtext	"SPECIAL STAGE"
+MusNam_BlueSpheres:	songtext	"BLUE SPHERES (S3&K SPECIAL STAGE)"
 MusNam_Invincible:	songtext	"INVINCIBILITY"
 MusNam_SuperSonic:	songtext	"SUPER SONIC"
 MusNam_S3Menu:	songtext	"UNUSED S3 MENU"
@@ -183,5 +184,4 @@ MusNam_DoubleLife:	songtext	"DOUBLE LIFE"
 MusNam_Continue:	songtext	"CONTINUE"
 MusNam_Emerald:	songtext	"CHAOS EMERALD"
 MusNam_Countdown:	songtext	"DROWNING"
-MusNam_BlueSpheres:	songtext	"BLUE SPHERES (S3&K SPECIAL STAGE)"
 	even

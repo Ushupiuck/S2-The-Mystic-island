@@ -126,6 +126,8 @@ Mus_BonusStage3:	MusicPacked "sound/music/../generated/BonusStage3_cmp.bin" ; $6
 	even
 Mus_SpecialStage:	MusicPacked "sound/music/../generated/SpecialStage_cmp.bin" ; $385 bytes
 	even
+Mus_BlueSpheres:	MusicPacked "sound/music/../generated/BlueSpheres_cmp.bin" ; $5B1 bytes
+	even
 Mus_Invincible:	MusicPacked "sound/music/../generated/Invincible_cmp.bin" ; $16F bytes
 	even
 Mus_SuperSonic:	MusicPacked "sound/music/../generated/SuperSonic_cmp.bin" ; $272 bytes
@@ -147,6 +149,4 @@ Mus_Continue:	MusicPacked "sound/music/../generated/Continue_cmp.bin" ; $140 byt
 Mus_Emerald:	MusicPacked "sound/music/../generated/Emerald_cmp.bin" ; $B8 bytes
 	even
 Mus_Countdown:	MusicPacked "sound/music/../generated/Countdown_cmp.bin" ; $105 bytes
-	even
-Mus_BlueSpheres:	MusicPacked "sound/music/../generated/BlueSpheres_cmp.bin" ; $5CA bytes
 	even
