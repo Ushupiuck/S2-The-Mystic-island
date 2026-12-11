@@ -19,6 +19,11 @@ on:
       - build_tools/check_blue_spheres.py
       - build_tools/check_palette_transitions.py
       - build_tools/check_card_art.py
+      - build_tools/check_knuckles_assets.py
+      - build_tools/sprite_palette.py
+      - art/uncompressed/Knuckles.unc
+      - mappings/sprite/Knuckles.bin
+      - mappings/spriteDPLC/Knuckles.bin
       - build_tools/check_signpost.py
       - build_tools/check_collision_response.py
       - build_tools/check_render_flips.py
@@ -70,6 +75,9 @@ jobs:
       - name: Test live object traversal and collision response
         if: ${{ github.ref_name == 'Mystic-Island-(Experimental)' }}
         run: python build_tools\check_collision_response.py --rom s2built.bin --listing md-main.lst --output object-traversal-report.json
+      - name: Verify imported Knuckles art, mappings and DPLCs
+        if: ${{ github.ref_name == 'Mystic-Island-(Experimental)' }}
+        run: python build_tools\check_knuckles_assets.py
       - name: Test assembled title and results card art and movement
         if: ${{ github.ref_name == 'Mystic-Island-(Experimental)' }}
         run: python build_tools\check_card_art.py --rom s2built.bin --listing md-main.lst --output card-art-report.json

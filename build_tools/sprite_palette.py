@@ -12,6 +12,10 @@ PLAYER_FROM_LEGACY = (0, 1, 12, 11, 15, 10, 6, 7, 8, 9, 5, 2, 13, 14, 4, 3)
 ENEMY_FROM_LEGACY = (0, 1, 12, 11, 4, 10, 6, 7, 8, 9, 5, 2, 13, 14, 15, 3)
 MECHA_FROM_SK = (0, 6, 2, 3, 4, 13, 14, 5, 10, 11, 12, 8, 9, 7, 1, 15)
 PLAYER_FROM_SK = (0, 6, 10, 11, 12, 15, 13, 14, 4, 3, 5, 2, 7, 8, 9, 1)
+# Knuckles replaces S&K's blue body ramp with three pink/red fur shades.
+# Merge these and the two shoe reds into the shared D/E/F red ramp.
+# The original green shoe cuff (5) uses the darkest orange (2).
+KNUCKLES_FROM_SK = (0, 6, 13, 14, 15, 2, 13, 14, 4, 3, 5, 2, 7, 8, 9, 1)
 # The S1 stage's shared brown/gold/cream slots form three distinct fur shades.
 # Slot A also supplies cream highlights; black/grays, shoes and blues retain
 # their stage positions. See palette/Special Stage.bin and docs/Special-stage.md.

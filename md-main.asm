@@ -13635,6 +13635,23 @@ LiveObjectIndex := LiveObjectIndex+1
 		jmp	(RunTouchObject.tail).l
 	endif
 
+; Knuckles player assets from S&K (not yet selected by character code).
+; Keep the added bank after existing data so other DMA source addresses stay put.
+; Shared player palette, standard S3K six-byte mappings and packed DPLCs.
+Knuckles_FrameCount = 251
+Art_Knuckles:	binclude "art/uncompressed/Knuckles.unc"
+Art_Knuckles_End:
+		even
+Map_Knuckles:	binclude "mappings/sprite/Knuckles.bin"
+Map_Knuckles_End:
+		even
+KnucklesDynPLC:	binclude "mappings/spriteDPLC/Knuckles.bin"
+KnucklesDynPLC_End:
+		even
+	if (Art_Knuckles_End-Art_Knuckles)<>4092*tile_size
+		fatal "Knuckles art source tile count changed"
+	endif
+
 ; ConvSym appends debugger symbols immediately after this last data block.
 EndOfRom:
 	if (EndOfRom>$400000)
