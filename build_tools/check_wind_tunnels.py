@@ -1,0 +1,115 @@
+"""Native regression for the assembled current engine.
+
+Inject regions into the mapped ROM index, never enable a real level's
+placeholder coordinates. Use real bounds/movement and isolate terrain
+collision with RTS stubs: this is not a terrain-layout/emulator test.
+"""
+import struct
+from native_test_core import Native, UC_M68K_REG_D0, UC_M68K_REG_D6
+
+m = Native()
+s = m.s
+m.start()
+p1, p2 = 'v_player', 'v_player2'
+m.put(p1, 'character_id', 0)
+m.put(p2, 'character_id', s['CharacterID_Tails'])
+m.write('Camera_Max_X_pos', 0x1000, 2)
+m.write('Camera_Max_Y_pos', 0x1000, 2)
+m.write('Camera_Max_Y_pos_target', 0x1000, 2)
+for name in ('Sonic_DoLevelCollision', 'Tails_DoLevelCollision'):
+    m.cpu.mem_write(s[name], b'\x4e\x75')
+
+def act(obj=p1, held=0):
+    m.act('WindTunnel_Player', obj, regs={UC_M68K_REG_D6: held})
+    return m.cpu.reg_read(UC_M68K_REG_D0) & 255
+
+def pos(obj, x, y):
+    m.put(obj, 'obX', x << 16, 4)
+    m.put(obj, 'obY', y << 16, 4)
+
+def checkpos(obj, x, y):
+    assert m.get(obj, 'obX', 4) == x, (obj, 'X', hex(m.get(obj, 'obX', 4)), hex(x))
+    assert m.get(obj, 'obY', 4) == y, (obj, 'Y', hex(m.get(obj, 'obY', 4)), hex(y))
+
+# Every real act defaults to a zero-count list. Don't accidentally activate
+# any of the old filler regions when the engine is linked into player updates.
+for zone in range(s['LevelCount']):
+    for act_id in range(s['ActsPerZone']):
+        m.write('Current_ZoneAndAct', (zone << 8) | act_id, 2)
+        m.act('WindTunnel_FindRegion', p1)
+        assert m.cpu.reg_read(UC_M68K_REG_D0) == 0, (zone, act_id)
+assert s['WindTunnel_Index_End'] - s['WindTunnel_Index'] == 128
+assert s['wt_size'] == 14
+
+index = s['WindTunnel_Index']
+# Use unused entries at the end of the table as a test-only ROM data buffer.
+fixture = index + 96
+m.cpu.mem_write(index + 2 * (4 * 1 + 2), struct.pack('>h', fixture - index))
+m.cpu.mem_write(fixture, struct.pack('>H4HhhH4HhhH', 2,
+    600, 80, 640, 160, 0x180, -0x80, 0,
+    640, 80, 700, 160, -0x80, 0x240, 1))
+m.write('Current_ZoneAndAct', 0x0102, 2)
+pos(p1, 600, 116)
+pos(p2, 650, 116)
+m.put(p1, 'double_jump_flag', 1)
+m.put(p2, 'double_jump_flag', 1)
+
+assert act(p1, s['btnDn']) == 1
+checkpos(p1, (601 << 16) + 0x8000, (116 << 16) + 0x8000)
+assert m.get(p1, 'obVelX', 2) == 0x180
+assert m.get(p1, 'obVelY', 2) == 0x80
+assert m.get(p1, 'double_jump_flag') == 0
+assert m.read('f_wtunnelmode') == 1
+assert act(p2, s['btnL']) == 1
+checkpos(p2, (648 << 16) + 0x8000, (118 << 16) + 0x4000)
+assert m.get(p2, 'double_jump_flag') == 0
+assert m.read('f_wtunnelmode') == 3
+
+# Exclusive upper bound, no state leakage between actors.
+pos(p1, 700, 116)
+assert act(p1) == 0
+assert m.read('f_wtunnelmode') == 2
+checkpos(p1, 700 << 16, 116 << 16)
+pos(p1, 640, 116)
+assert act(p1) == 1
+checkpos(p1, (639 << 16) + 0x8000, (118 << 16) + 0x4000)
+
+# A shared gate inhibits both, while P2's own flag only inhibits P2.
+pos(p1, 600, 116)
+pos(p2, 650, 116)
+m.write('f_wtunnelallow_p2', 1)
+assert act(p2) == 0
+assert m.read('f_wtunnelmode') == 1
+assert act(p1) == 1
+m.write('f_wtunnelallow_p2', 0)
+m.write('f_wtunnelallow', 1)
+assert act(p1) == 0 and act(p2) == 0
+assert m.read('f_wtunnelmode') == 0
+m.write('f_wtunnelallow', 0)
+
+# Scripted ownership and carrying take priority.
+m.put(p1, 'obControl', 1)
+before = m.get(p1, 'obX', 4)
+assert act(p1) == 0 and m.get(p1, 'obX', 4) == before
+m.put(p1, 'obControl', 0)
+m.write('Flying_carrying_Sonic_flag', 1)
+assert act(p2) == 0
+m.write('Flying_carrying_Sonic_flag', 0)
+
+# S1 suction and disabled steering are independent flags.
+m.cpu.mem_write(fixture + 2 + 12, struct.pack('>H', 2 | 8))
+pos(p1, 600, 116)
+assert act(p1, s['btnUp']) == 1
+checkpos(p1, (601 << 16) + 0x8000, (117 << 16) + 0x8000)
+
+# Standalone Tails uses the primary bit, not the character's identity.
+m.put(p1, 'character_id', s['CharacterID_Tails'])
+m.write('Player_mode', s['PlayerMode_Tails'], 2)
+pos(p1, 600, 116)
+assert act(p1) == 1 and m.read('f_wtunnelmode') == 1
+
+# Wrong act has no data, even at a matching coordinate.
+m.write('Current_ZoneAndAct', 0x0101, 2)
+pos(p1, 600, 116)
+assert act(p1) == 0 and m.read('f_wtunnelmode') == 0
+print('Current engine: all 64 empty acts, region boundaries, exact signed movement, steering, suction, gate/ownership and independent players passed.')

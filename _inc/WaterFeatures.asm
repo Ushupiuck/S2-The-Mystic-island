@@ -444,8 +444,15 @@ wt_no_steer = 3
 WindTunnel_Player:
 		moveq	#0,d5
 		cmpa.w	#v_player,a0
-		beq.s	.primary
+		beq.s	.lookup
 		moveq	#1,d5
+.lookup:
+		; Most levels have no regions. Bail before the interaction checks.
+		bsr.w	WindTunnel_FindRegion
+		tst.b	d0
+		beq.w	.leave
+		tst.b	d5
+		beq.s	.primary
 		tst.b	(f_wtunnelallow_p2).w
 		bne.w	.leave
 		bra.s	.check
@@ -468,10 +475,6 @@ WindTunnel_Player:
 		tst.b	(Flying_carrying_Sonic_flag).w
 		bne.w	.leave		; do not separate a carrying pair
 .find:
-		bsr.w	WindTunnel_FindRegion
-		tst.b	d0
-		beq.w	.leave
-
 		bset	d5,(f_wtunnelmode).w
 		bclr	#status.player.on_object,obStatus(a0)
 		beq.s	.detached
@@ -572,6 +575,11 @@ WindTunnel_Player:
 		beq.s	.inactive
 		tst.b	obControl(a0)
 		bne.s	.inactive
+		tst.b	d5
+		bne.s	+
+		tst.b	(f_playerctrl).w
+		bne.s	.inactive
++
 		tst.b	(f_lockctrl).w
 		bne.s	.inactive
 		tst.w	(Debug_placement_mode).w
@@ -662,12 +670,12 @@ WindTunnel_Empty:
 		dc.w 0
 	; Region: min X, min Y, max X, max Y, signed 8.8 X/Y, flags.
 	; GHZ4 development fixture at its $80,$5AE player start.
-	; Test eastward flow then upward/leftward flow with X steering.
+	; Test eastward flow then upward flow with fractional rightward drift and X steering.
 	if WindTunnel_TestBasin
 WindTunnel_BasinTest:
 		dc.w 2
 		dc.w $60,$560,$120,$600,$400,0,0
-		dc.w $120,$4E0,$180,$600,-$80,-$400,1<<wt_steer_x
+		dc.w $120,$4E0,$180,$600,$80,-$400,1<<wt_steer_x
 	endif
 	if WindTunnel_LegacyLZ
 WindTunnel_LZ1:
