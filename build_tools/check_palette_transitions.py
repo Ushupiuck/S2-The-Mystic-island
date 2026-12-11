@@ -105,4 +105,32 @@ for slot in slots:
     m.put(slot, 'code', s['ObjNull'])
 start(normal, target, 1, 1, 7, 'Pal_TransitionRGB', False)
 assert all(m.get(slot, 'code') == s['ObjNull'] for slot in slots)
+# Every descriptor must copy exactly its declared span to each destination.
+# Distinct sentinel bytes in all four banks detect writes into the wrong bank.
+m.start()
+banks = ('v_palette_fading', 'v_palette', 'v_palette_water', 'v_palette_water_fading')
+loaders = ('PalLoad1', 'PalLoad2', 'PalLoad3_Water', 'PalLoad4_Water')
+count = (s['PalPointers_End'] - s['PalPointers']) // 8
+assert count >= 38
+for palette_id in range(count):
+    desc = s['PalPointers'] + palette_id * 8
+    source, offset, last = struct.unpack('>IHH', bytes(m.cpu.mem_read(desc, 8)))
+    size = (last + 1) * 4
+    assert offset % 2 == 0 and offset + size <= 128
+    data = bytes(m.cpu.mem_read(source, size))
+    for i, loader in enumerate(loaders):
+        for j, bank in enumerate(banks):
+            m.cpu.mem_write(s[bank] & 0xFFFFFF, bytes([0x50 + j]) * 128)
+        m.act(loader, regs={UC_M68K_REG_D0: palette_id})
+        for j, bank in enumerate(banks):
+            expected = bytearray([0x50 + j] * 128)
+            if i == j:
+                expected[offset:offset + size] = data
+            assert bytes(m.cpu.mem_read(s[bank] & 0xFFFFFF, 128)) == expected, (palette_id, loader, bank)
+    m.cpu.mem_write(s['v_palette'] & 0xFFFFFF, bytes([0x5A]) * 128)
+    m.act('PalLoad', regs={UC_M68K_REG_D0: palette_id, UC_M68K_REG_A3: s['v_palette']})
+    expected = bytearray([0x5A] * 128)
+    expected[offset:offset + size] = data
+    assert bytes(m.cpu.mem_read(s['v_palette'] & 0xFFFFFF, 128)) == expected
+print('Palette loaders: every descriptor, four destination banks and explicit destination passed.')
 print('Direct palette transitions: concurrent timing, range isolation, RGB, legacy fade, cancellation and allocation passed.')

@@ -1615,78 +1615,36 @@ loc_23A0:
 ; d0 = index number for palette
 ; ---------------------------------------------------------------------------
 
-; PalLoad_Fade
+; Select a destination bank, then share the descriptor lookup and copy.
+; Legacy entry labels remain for existing callers; new callers can supply a3
+; directly to PalLoad. d0.w = palette ID, a3 = destination palette base.
+; Clobbers d0.w, d7.w, a1-a3 (as before); other registers are preserved.
 PalLoad1:
-		lea	PalPointers(pc),a1
-		lsl.w	#3,d0
-		adda.w	d0,a1
-		movea.l	(a1)+,a2	; get palette data address
-		movea.w	(a1)+,a3	; get target RAM address
-		adda.w	#v_palette_fading-v_palette,a3	; skip to "main" RAM address
-		move.w	(a1)+,d7	; get length of palette data
-
-.loop:
-		move.l	(a2)+,(a3)+	; move data to RAM
-		dbf	d7,.loop
-		rts
-; End of function PalLoad1
-
-
-; =============== S U B R O U T I N E =======================================
-
-
-PalLoad2:
-		lea	PalPointers(pc),a1
-		lsl.w	#3,d0
-		adda.w	d0,a1
-		movea.l	(a1)+,a2
-		movea.w	(a1)+,a3
-		move.w	(a1)+,d7
-
-.loop:
-		move.l	(a2)+,(a3)+
-		dbf	d7,.loop
-		rts
-; End of function PalLoad2
-
-
-; =============== S U B R O U T I N E =======================================
-
-
+PalLoad_Fade:
+		lea	(v_palette_fading).w,a3
+		bra.s	PalLoad
 PalLoad3_Water:
-		lea	PalPointers(pc),a1
-		lsl.w	#3,d0
-		adda.w	d0,a1
-		movea.l	(a1)+,a2
-		movea.w	(a1)+,a3
-		suba.l	#palette_size,a3
-		move.w	(a1)+,d7
-
-.loop:
-		move.l	(a2)+,(a3)+
-		dbf	d7,.loop
-		rts
-; End of function PalLoad3_Water
-
-
-; =============== S U B R O U T I N E =======================================
-
-
+PalLoad_Water:
+		lea	(v_palette_water).w,a3
+		bra.s	PalLoad
 PalLoad4_Water:
+PalLoad_WaterFade:
+		lea	(v_palette_water_fading).w,a3
+		bra.s	PalLoad
+PalLoad2:
+PalLoad_Immediate:
+		lea	(v_palette).w,a3
+PalLoad:
 		lea	PalPointers(pc),a1
 		lsl.w	#3,d0
 		adda.w	d0,a1
-		movea.l	(a1)+,a2
-		movea.w	(a1)+,a3
-		suba.l	#palette_size*2,a3
-		move.w	(a1)+,d7
-
+		movea.l	(a1)+,a2	; ROM palette
+		adda.w	(a1)+,a3	; byte offset within selected palette bank
+		move.w	(a1)+,d7	; longword count minus one
 .loop:
 		move.l	(a2)+,(a3)+
 		dbf	d7,.loop
 		rts
-; End of function PalLoad4_Water
-
 ; ===========================================================================
 
 		include	"_inc/Palette Pointers.asm"
