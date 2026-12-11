@@ -25,6 +25,7 @@ on:
       - _inc/LevelSelect.asm
       - _inc/Title Menu.asm
       - build_tools/check_menu_settings.py
+      - build_tools/check_water_tables.py
       - build_tools/check_wind_tunnels.py
       - _inc/WaterFeatures.asm
       - _inc/Blue Spheres*.asm
@@ -73,6 +74,9 @@ jobs:
       - name: Test shared menu settings and standalone progression
         if: ${{ github.ref_name == 'Mystic-Island-(Experimental)' }}
         run: python build_tools\check_menu_settings.py
+      - name: Test assembled water configuration tables
+        if: ${{ github.ref_name == 'Mystic-Island-(Experimental)' }}
+        run: python build_tools\check_water_tables.py
       - name: Test assembled wind and water currents
         if: ${{ github.ref_name == 'Mystic-Island-(Experimental)' }}
         run: python build_tools\check_wind_tunnels.py

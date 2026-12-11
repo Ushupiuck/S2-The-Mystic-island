@@ -15,6 +15,7 @@ m = m68k.Native(args.rom, args.listing)
 assert m.s['ActsPerZone'] == 4
 assert m.s['WaterFlags_End'] - m.s['WaterFlags'] == m.s['LevelActCount']
 assert m.s['WaterHeight_End'] - m.s['WaterHeight'] == 2 * m.s['LevelActCount']
+assert m.s['WaterPaletteIDs_End'] - m.s['WaterPaletteIDs'] == m.s['LevelActCount']
 assert m.s['DynWater_Index_End'] - m.s['DynWater_Index'] == 2 * m.s['LevelActCount']
 # Stop at the level-entry boundary and at palette loading; the tested code is
 # the assembled selection/initialization, without entering VDP setup.
@@ -35,13 +36,15 @@ for zone in range(m.s['LevelCount']):
         assert bool(m.read('Water_flag')) == wet, (zone, act)
         m.write('v_waterpos1', 0x5A5A, 2)
         m.act('CheckLevelForWater')
+        palette = m.s['palid_GHZ4Water'] if ghz4 else m.s['palid_SBZ3Water'] if zone == m.s['id_LZ'] and act == 3 else m.s['palid_LZWater'] if zone == m.s['id_LZ'] else m.s['palid_HPZWater']
         if wet:
             height = 0x600 if ghz4 else (0x600, 0x328, 0x900, 0x228)[act]
             assert [m.read('v_waterpos' + str(i), 2) for i in (1, 2, 3)] == [height] * 3
-            palette = m.s['palid_GHZ4Water'] if ghz4 else m.s['palid_SBZ3Water'] if zone == m.s['id_LZ'] and act == 3 else m.s['palid_LZWater'] if zone == m.s['id_LZ'] else m.s['palid_HPZWater']
             assert m.cpu.reg_read(m68k.UC_M68K_REG_D0) == palette
         else:
             assert m.read('v_waterpos1', 2) == 0x5A5A
+        m.act('GetWaterPaletteID', regs={m68k.UC_M68K_REG_D0: 0xDEADBEEF})
+        assert m.cpu.reg_read(m68k.UC_M68K_REG_D0) == palette, (zone, act)
         visited.clear()
         m.act('DynamicWaterHeight')
         expected = ('Debug', 'LZ2', 'LZ3', 'LZ4')[act] if wet and not ghz4 else 'Null'
@@ -54,12 +57,16 @@ m.start()
 index = m.s['LevelActCount'] - 1
 m.cpu.mem_write(m.s['WaterFlags'] + index, b'\1')
 m.cpu.mem_write(m.s['WaterHeight'] + 2 * index, bytes.fromhex('05A0'))
+m.cpu.mem_write(m.s['WaterPaletteIDs'] + index, bytes((m.s['palid_GHZ4Water'],)))
 m.write('Current_ZoneAndAct', (m.s['LevelCount'] - 1) * 256 + 3, 2)
 m.act('Level_WaterFlagInit')
 m.act('CheckLevelForWater')
 assert m.read('Water_flag') == 1 and m.read('v_waterpos1', 2) == 0x5A0
+assert m.cpu.reg_read(m68k.UC_M68K_REG_D0) == m.s['palid_GHZ4Water']
+m.act('GetWaterPaletteID')
+assert m.cpu.reg_read(m68k.UC_M68K_REG_D0) == m.s['palid_GHZ4Water']
 report = {'acts': checks, 'last_slot_enabled_at_runtime': True}
 if args.output:
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, indent=2) + '\n')
-print('All 64 water flag/height/routine selections and final-slot enable passed.')
+print('All 64 water flag/height/palette/routine selections and final-slot enable passed.')

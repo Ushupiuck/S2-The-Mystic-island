@@ -7,34 +7,56 @@ CheckLevelForWater:
 .init:
 		; Keep H-int disabled while the title card and initial tiles are loaded.
 		; Vint_LevelLoad enables the water split during the first level VBlank.
+		moveq	#0,d0
 		move.w	(Current_ZoneAndAct).w,d0
 		ror.b	#2,d0
 		lsr.w	#5,d0			; (zone * ActsPerZone + act) * 2
 		lea	WaterHeight(pc),a1
-		move.w	(a1,d0.w),d0
-		move.w	d0,(v_waterpos1).w
-		move.w	d0,(v_waterpos2).w
-		move.w	d0,(v_waterpos3).w
+		move.w	(a1,d0.w),d1
+		move.w	d1,(v_waterpos1).w
+		move.w	d1,(v_waterpos2).w
+		move.w	d1,(v_waterpos3).w
+		lsr.w	#1,d0			; reuse word index for byte palette table
+		move.b	WaterPaletteIDs(pc,d0.w),d0
 		clr.w	(v_wtr_routine).w	; also clears adjacent f_wtr_state
 		move.b	#1,(Water_flag).w
 		move.w	#30,(v_air).w
-		bsr.w	GetWaterPaletteID
 
 .loadpalette:	move.b	(v_lamp_wtrstat).w,(f_wtr_state).w
 		bra.w	PalLoad3_Water
 ; ---------------------------------------------------------------------------
 GetWaterPaletteID:
-		moveq	#palid_GHZ4Water,d0
-		cmpi.w	#3,(Current_ZoneAndAct).w
-		beq.s	.return
-		moveq	#palid_HPZWater,d0
-		cmpi.b	#id_LZ,(Current_Zone).w
-		bne.s	.return
-		moveq	#palid_LZWater,d0
-		cmpi.b	#3,(Current_Act).w
-		bne.s	.return
-		moveq	#palid_SBZ3Water,d0
-.return:	rts
+		moveq	#0,d0
+		move.w	(Current_ZoneAndAct).w,d0
+		ror.b	#2,d0
+		lsr.w	#6,d0			; zone * ActsPerZone + act
+		move.b	WaterPaletteIDs(pc,d0.w),d0
+		rts
+
+; Keep this byte table within PC-indexed displacement range of both callers.
+; Dry slots retain the previous HPZ fallback until explicitly configured.
+WaterPaletteIDs:
+		dc.b palid_HPZWater, palid_HPZWater, palid_HPZWater, palid_GHZ4Water	; GHZ
+		dc.b palid_LZWater, palid_LZWater, palid_LZWater, palid_SBZ3Water	; LZ
+		dc.b palid_HPZWater, palid_HPZWater, palid_HPZWater, palid_HPZWater	; CPZ
+		dc.b palid_HPZWater, palid_HPZWater, palid_HPZWater, palid_HPZWater	; EHZ
+		dc.b palid_HPZWater, palid_HPZWater, palid_HPZWater, palid_HPZWater	; HPZ
+		dc.b palid_HPZWater, palid_HPZWater, palid_HPZWater, palid_HPZWater	; HTZ
+		dc.b palid_HPZWater, palid_HPZWater, palid_HPZWater, palid_HPZWater	; MTZ
+		dc.b palid_HPZWater, palid_HPZWater, palid_HPZWater, palid_HPZWater	; LV07
+		dc.b palid_HPZWater, palid_HPZWater, palid_HPZWater, palid_HPZWater	; SMZ
+		dc.b palid_HPZWater, palid_HPZWater, palid_HPZWater, palid_HPZWater	; LV09
+		dc.b palid_HPZWater, palid_HPZWater, palid_HPZWater, palid_HPZWater	; LV0A
+		dc.b palid_HPZWater, palid_HPZWater, palid_HPZWater, palid_HPZWater	; LV0B
+		dc.b palid_HPZWater, palid_HPZWater, palid_HPZWater, palid_HPZWater	; LV0C
+		dc.b palid_HPZWater, palid_HPZWater, palid_HPZWater, palid_HPZWater	; LV0D
+		dc.b palid_HPZWater, palid_HPZWater, palid_HPZWater, palid_HPZWater	; LV0E
+		dc.b palid_HPZWater, palid_HPZWater, palid_HPZWater, palid_HPZWater	; LV0F
+WaterPaletteIDs_End:
+	if WaterPaletteIDs_End-WaterPaletteIDs<>LevelActCount
+		fatal "Water palette IDs must cover every act"
+	endif
+		even
 ; ---------------------------------------------------------------------------
 ; Subroutine to move the water or oil surface sprites to where the screen is at
 ; (the closest match I could find to this subroutine in Sonic 1 is Obj1B_Action)

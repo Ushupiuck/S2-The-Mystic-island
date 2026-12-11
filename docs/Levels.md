@@ -454,9 +454,10 @@ before their existing escape, reward or results handoffs.
 
 ## Water configuration
 
-`_inc/WaterFeatures.asm` owns three explicit tables covering all 64 acts:
-`WaterFlags` enables water, `WaterHeight` supplies the initial surface Y, and
-`DynWater_Index` selects the target-height routine. Each zone has four entries
+`_inc/WaterFeatures.asm` owns four explicit tables covering all 64 acts:
+`WaterFlags` enables water, `WaterHeight` supplies the initial surface Y,
+`WaterPaletteIDs` selects the underwater palette, and `DynWater_Index` selects
+the target-height routine. Each zone has four entries
 in act order. This provides the full-table coverage of s2disasm's
 `useFullWaterTables`, adapted to this project's sixteen four-act zones; there
 is no reduced-table build mode. Level entry, height initialization and dynamic
@@ -466,7 +467,8 @@ LZ and HPZ retain their previous four heights and dynamic routines. GHZ4
 enables a stationary target at `$0600` for its entrance-gap raft test. Other
 slots start dry, with editable `$600` heights and `DynWater_Null`. Enabling a
 slot also enables its water surface, palette split and player water behavior;
-choose a suitable underwater palette/art allocation before designing that act.
+set the act's WaterPaletteIDs entry (dry slots retain the HPZ fallback) and
+choose a suitable art allocation before designing that act.
 LZ act 4 selects the SBZ3 underwater character palette. Checkpoints retain
 the existing saved water state and height behavior. Player physics and wave
 sprites read the world water height. A full level VBlank sets the palette
