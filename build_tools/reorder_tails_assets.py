@@ -1,0 +1,181 @@
+#!/usr/bin/env python3
+"""Reproduce live Tails body art and stage the shared frame layout.
+
+Source: sonicretro/skdisasm @ 73de97c6b55055bcb8089c1d55d006b02136f163.
+The live frame ABI is deliberately unchanged until the player rework.
+"""
+from argparse import ArgumentParser
+from pathlib import Path
+import re
+import struct
+from sprite_palette import PLAYER_FROM_SK, remap_pixels
+
+ROOT = Path(__file__).resolve().parents[1]
+STAGE = ROOT / 'objects/W.I.P Objects/Tails asset order'
+EXTRA_FIRST = 0xD1
+FRAME_COUNT = 251
+COMMON = (
+	# Blank, standing, waiting, balance and looking up
+	0, 0xAD, 0xAE, 0xAF, 0xB1, 0xB2, 0xB3, 0xB4, 0x82, 0x8D, 0x9A, 0x9B, 0xB0,
+	# Walk and run, including all four angles
+	*range(1, 0x31),
+	# Roll, spindash, push, duck
+	0x96, 0x97, 0x98, 0x86, 0x87, 0x88, 0xA9, 0xAA, 0xAB, 0xAC, 0x99,
+	# Hurt, skid, spring, hang, breathe and death
+	0x89, 0x8A, 0x8E, 0x8F, 0x8B, 0x8C, 0x9D, 0x9E, 0x91, 0x9F, 0x9C,
+	# Flight, carry, tired and swimming
+	0xA0, 0xA1, 0xA2, 0xA3, 0xA4, *range(0xBD, 0xC3), 0xCD, 0xCE, 0xCF, 0xD0,
+	# Tumble and high-speed run
+	*range(0x31, 0x3D), *range(0xC3, 0xCB),
+)
+FRAME_ORDER = COMMON + tuple(i for i in range(EXTRA_FIRST) if i not in COMMON) + tuple(range(EXTRA_FIRST, FRAME_COUNT))
+OLD_TO_NEW = {old: new for new, old in enumerate(FRAME_ORDER)}
+assert len(OLD_TO_NEW) == FRAME_COUNT and len(FRAME_ORDER) == FRAME_COUNT
+
+
+def source_cues(text):
+	refs, records = [], {}
+	current = None
+	for raw in text.splitlines():
+		line = raw.split(';')[0].strip()
+		match = re.fullmatch(r'dc.w (word_\w+)-\w+', line)
+		if match:
+			refs.append(match[1])
+			continue
+		match = re.fullmatch(r'(word_\w+):\s*dc.w\s*(\d+)', line)
+		if match:
+			current = match[1]
+			records[current] = []
+			continue
+		match = re.fullmatch(r'dc.w\s+(.+)', line)
+		if match:
+			for token in match[1].split(','):
+				run = int(token.strip().replace('$', '0x'), 0)
+				records[current].extend(range(run & 0xFFF, (run & 0xFFF) + (run >> 12) + 1))
+	assert len(refs) == FRAME_COUNT
+	return [records[ref] for ref in refs]
+
+
+def reorder_banks(banks, cues):
+	orders = []
+	for bank, art in enumerate(banks):
+		assert len(art) % 32 == 0
+		order = list(dict.fromkeys(tile for f in FRAME_ORDER
+			if int(f >= EXTRA_FIRST) == bank for tile in cues[f]))
+		used = set(order)
+		order += [t for t in range(len(art)//32) if t not in used]
+		assert len(order) == len(art)//32
+		orders.append(order)
+	new_art = [b''.join(art[t*32:(t+1)*32] for t in order)
+		for art, order in zip(banks, orders)]
+	indices = [{old: new for new, old in enumerate(order)} for order in orders]
+	new_cues = [[indices[int(f >= EXTRA_FIRST)][t] for t in cue] for f, cue in enumerate(cues)]
+	for f, cue in enumerate(cues):
+		bank = int(f >= EXTRA_FIRST)
+		assert all(banks[bank][a*32:(a+1)*32] == new_art[bank][b*32:(b+1)*32]
+			for a,b in zip(cue,new_cues[f]))
+	assert new_cues[0xAD][0] == 0
+	return new_art, new_cues
+
+
+def pack(tiles):
+	runs = []
+	for t in tiles:
+		if runs and runs[-1] >> 12 < 15 and (runs[-1] & 0xFFF) + (runs[-1] >> 12) + 1 == t:
+			runs[-1] += 0x1000
+		else:
+			runs.append(t)
+	return tuple(runs)
+
+
+def make_plc(cues, order):
+	refs, defs, seen = [], [], {}
+	for f in order:
+		runs = pack(cues[f])
+		if runs not in seen:
+			label = f'TailsCue_{len(seen):02X}'
+			seen[runs] = label
+			defs.append(f'{label}:\tdc.w {len(runs)}')
+			defs.extend(f'\t\tdc.w ${run:04X}' for run in runs)
+		refs.append(f'\t\tdc.w {seen[runs]}-PLC_Tails_\t; ${len(refs):02X}')
+	return '; Tails pattern load cues, packed against the reordered source art.\nPLC_Tails_:\n' + '\n'.join(refs) + '\n' + '\n'.join(defs) + '\n'
+
+
+def reorder_map(text):
+	lines = text.split('\n')
+	indices = [i for i,line in enumerate(lines) if re.search(r'dc.w word_\w+-Map_Tails_',line)]
+	assert len(indices) == FRAME_COUNT
+	original = [lines[i] for i in indices]
+	for new, old in enumerate(FRAME_ORDER):
+		lines[indices[new]] = original[old].split(';')[0].rstrip() + f'\t; ${new:02X}'
+	return '\n'.join(lines)
+
+
+def reorder_binary(data):
+	assert struct.unpack_from('>H',data)[0] == FRAME_COUNT*2
+	return b''.join(data[old*2:old*2+2] for old in FRAME_ORDER) + data[FRAME_COUNT*2:]
+
+
+def reorder_animation(text):
+	delay = operand = False
+	def token(match):
+		nonlocal delay, operand
+		v = int(match[0].replace('$','0x'),0)
+		if delay:
+			delay = False
+			return match[0]
+		if operand:
+			operand = False
+			return match[0]
+		if v >= 0xFC:
+			operand = v in (0xFD,0xFE)
+			return match[0]
+		return f'${OLD_TO_NEW[v]:02X}'
+	lines = []
+	for line in text.split('\n'):
+		if re.match(r'^AniTails[0-9A-F]{2}:|^\.(fly|ascend|carry|tired):',line):
+			delay, operand = True, False
+		match = re.match(r'^(.*?\bdc\.b\s+)([^;]*)(.*)$',line)
+		if match:
+			line = match[1] + re.sub(r'\$[0-9A-Fa-f]+|\b[0-9]+\b',token,match[2]) + match[3]
+		lines.append(line)
+	return '; Staged body animations: frame IDs remapped, timing and animation IDs unchanged.\n' + '\n'.join(lines)
+
+
+def source_assets(skdisasm):
+	src = skdisasm / 'General/Sprites/Tails'
+	banks = [remap_pixels((src/'Art'/name).read_bytes(), PLAYER_FROM_SK)
+		for name in ('Tails.unc','Tails Extra.unc')]
+	return reorder_banks(banks, source_cues((src/'DPLC - Tails.asm').read_text()))
+
+
+def main():
+	parser = ArgumentParser(description=__doc__)
+	parser.add_argument('--skdisasm', type=Path, required=True)
+	parser.add_argument('--write', action='store_true')
+	args = parser.parse_args()
+	banks, cues = source_assets(args.skdisasm)
+	files = {
+		ROOT/"art/uncompressed/Tails' art.bin": banks[0],
+		ROOT/'art/uncompressed/Tails extra.bin': banks[1],
+		ROOT/'mappings/spriteDPLC/Tails.asm': make_plc(cues, range(FRAME_COUNT)),
+		STAGE/'Tails mappings.asm': reorder_map((ROOT/'mappings/sprite/Tails.asm').read_text()),
+		STAGE/'Tails DPLC.asm': make_plc(cues, FRAME_ORDER),
+		STAGE/'Tails animations.asm': reorder_animation((ROOT/'animations/Tails.asm').read_text()),
+		STAGE/'Mini Tails mappings.bin': reorder_binary((ROOT/'mappings/sprite/Mini Tails.bin').read_bytes()),
+		STAGE/'Mini Tails DPLC.bin': reorder_binary((ROOT/'mappings/spriteDPLC/Mini Tails.bin').read_bytes()),
+	}
+	for path, value in files.items():
+		if args.write:
+			path.parent.mkdir(parents=True,exist_ok=True)
+			if isinstance(value,str):
+				path.write_text(value,newline='\r\n')
+			else:
+				path.write_bytes(value)
+		else:
+			assert (path.read_text() if isinstance(value,str) else path.read_bytes()) == value, path
+	print('Tails live art and staged frame order: source reproduction pass.')
+
+
+if __name__ == '__main__':
+	main()

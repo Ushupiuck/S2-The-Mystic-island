@@ -11,6 +11,7 @@ import struct
 
 ROOT = Path(__file__).resolve().parents[1]
 from sprite_palette import PLAYER_FROM_SK as TAILS_PALETTE_REMAP
+from reorder_tails_assets import source_assets as reordered_tails_source
 
 
 def frames(data, base=0, count=None):
@@ -314,9 +315,10 @@ def main():
 
 	if args.skdisasm:
 		source = args.skdisasm / 'General/Sprites/Tails/Art'
+		banks, _ = reordered_tails_source(args.skdisasm)
+		for name, expected in zip(("Tails' art.bin", 'Tails extra.bin'), banks):
+			assert expected == (ROOT / 'art/uncompressed' / name).read_bytes(), name
 		for original, remapped in (
-			('Tails.unc', "Tails' art.bin"),
-			('Tails Extra.unc', 'Tails extra.bin'),
 			('Tails tails.unc', 'Tails tails.bin'),
 		):
 			pixels = (source / original).read_bytes()
@@ -337,7 +339,7 @@ def main():
 	print('Life-monitor icon, 56 resident bubble tiles and both streamed splash/countdown banks pass.')
 	print('Contiguous finish banks end at vertical springs; ring/flash reuse the diagonal/support bank.')
 	if args.skdisasm:
-		print('All three Tails art files match the palette-remapped S&K source pixels.')
+		print('Tails body banks match reordered S&K source pixels; tail art matches source order.')
 
 
 if __name__ == '__main__':
