@@ -67,12 +67,12 @@ jobs:
       - name: Test assembled signpost launch, trap and terrain collision
         if: ${{ github.ref_name == 'Mystic-Island-(Experimental)' }}
         run: python build_tools\check_signpost.py --rom s2built.bin --listing md-main.lst --output signpost-report.json
-      - name: Test assembled title and results card art and movement
-        if: ${{ github.ref_name == 'Mystic-Island-(Experimental)' }}
-        run: python build_tools\check_card_art.py --rom s2built.bin --listing md-main.lst --output card-art-report.json
       - name: Test live object traversal and collision response
         if: ${{ github.ref_name == 'Mystic-Island-(Experimental)' }}
         run: python build_tools\check_collision_response.py --rom s2built.bin --listing md-main.lst --output object-traversal-report.json
+      - name: Test assembled title and results card art and movement
+        if: ${{ github.ref_name == 'Mystic-Island-(Experimental)' }}
+        run: python build_tools\check_card_art.py --rom s2built.bin --listing md-main.lst --output card-art-report.json
       - name: Test assembled sprite flip transforms
         if: ${{ github.ref_name == 'Mystic-Island-(Experimental)' }}
         run: python build_tools\check_render_flips.py
