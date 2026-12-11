@@ -153,8 +153,8 @@ assert read(water, 64) == (0x246,) * 64
 
 # Blocking transitions keep 22 VBlank/PLC calls and submit the final color.
 # Stub hardware waits, observe the RAM palette at each transfer.
-m.cpu.mem_write(s['WaitForVint'], b'\\x4e\\x75')
-m.cpu.mem_write(s['RunPLC_RAM'], b'\\x4e\\x75')
+m.cpu.mem_write(s['WaitForVint'], b'\x4e\x75')
+m.cpu.mem_write(s['RunPLC_RAM'], b'\x4e\x75')
 frames = []
 plc = []
 def observe_fade(cpu, address, size, unused):
