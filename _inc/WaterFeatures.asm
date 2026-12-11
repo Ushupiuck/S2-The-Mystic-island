@@ -442,6 +442,12 @@ wt_suction_up = 2
 wt_suction_right = wt_suction_down	; when Y is the dominant flow axis
 wt_suction_left = wt_suction_up
 wt_no_steer = 3
+wt_switch_enable = 4	; require active channel
+wt_switch_reverse = 5	; reverse vector while channel active
+wt_switch_invert = 6	; active when channel bit 0 is clear
+wt_steer_both = 7	; permit both axes (CD)
+wt_switch_shift = 8	; bits 8-11 select one of 16 switch channels
+wt_switch_mask = $F
 
 WindTunnel_Player:
 		moveq	#0,d5
@@ -502,7 +508,7 @@ WindTunnel_Player:
 		clr.b	obAngle(a0)
 		clr.w	obInertia(a0)
 		move.b	#AniIDSonAni_Float2,obAnim(a0)
-		move.l	wt_vel_x(a2),obVelX(a0)
+		move.l	d4,obVelX(a0)	; resolved vector, including switch reversal
 		move.w	wt_flags(a2),d3
 
 		; S1-style suction acts across the dominant flow axis, within the
@@ -510,7 +516,7 @@ WindTunnel_Player:
 		move.w	d3,d0
 		andi.w	#(1<<wt_suction_down)|(1<<wt_suction_up),d0
 		beq.w	.steer
-		movem.w	wt_vel_x(a2),d0-d1
+		movem.w	obVelX(a0),d0-d1
 		tst.w	d0
 		bpl.s	+
 		neg.w	d0
@@ -524,7 +530,7 @@ WindTunnel_Player:
 		tst.w	d0
 		beq.s	.steer		; no upstream edge for zero flow
 		move.w	obX(a0),d0
-		tst.w	wt_vel_x(a2)
+		tst.w	obVelX(a0)
 		bmi.s	.from_right
 		sub.w	wt_min_x(a2),d0
 		bra.s	.horizontal_range
@@ -545,7 +551,7 @@ WindTunnel_Player:
 
 .vertical_suction:
 		move.w	obY(a0),d0
-		tst.w	wt_vel_y(a2)
+		tst.w	obVelY(a0)
 		bmi.s	.from_bottom
 		sub.w	wt_min_y(a2),d0
 		bra.s	.vertical_range
@@ -565,16 +571,21 @@ WindTunnel_Player:
 .steer:
 		btst	#wt_no_steer,d3
 		bne.s	.move
+		btst	#wt_steer_both,d3
+		bne.s	.steer_y
 		btst	#wt_steer_x,d3
 		bne.s	.steer_x
+.steer_y:
 		btst	#bitUp,d6
 		beq.s	+
 		subi.w	#$100,obVelY(a0)
 +
 		btst	#bitDn,d6
-		beq.s	.move
+		beq.s	+
 		addi.w	#$100,obVelY(a0)
-		bra.s	.move
++
+		btst	#wt_steer_both,d3
+		beq.s	.move
 .steer_x:
 		btst	#bitL,d6
 		beq.s	+
@@ -641,33 +652,66 @@ WindTunnel_Player:
 		moveq	#0,d0
 		rts
 
-; a0 = actor (or bubble), a2 = matching record on success, d0.b = 1/0.
-; Min inclusive / max exclusive; first matching region wins.
-; d5/d6 preserved so the same routine works for either player.
+; a0 = actor (or bubble), a2 = matching record, d4.l = resolved XY
+; velocity on success, d0.b = 1/0. First ENABLED matching region wins.
+; Min inclusive / max exclusive. d5/d6 preserved for either player.
+; Switches and bubbles share the same lookup; no writable region copies.
 WindTunnel_FindRegion:
 		moveq	#0,d0
 		move.w	(Current_ZoneAndAct).w,d0
 		ror.b	#2,d0
 		lsr.w	#5,d0
 		cmpi.w	#LevelActCount*2,d0
-		bhs.s	.none
+		bhs.w	.none
 		lea	WindTunnel_Index(pc),a2
 		move.w	(a2,d0.w),d0
 		adda.w	d0,a2
 		move.w	(a2)+,d1
-		beq.s	.none
+		beq.w	.none
 		subq.w	#1,d1
 		move.w	obX(a0),d2
 		move.w	obY(a0),d3
 .loop:
 		cmp.w	wt_min_x(a2),d2
-		blo.s	.next
+		blo.w	.next
 		cmp.w	wt_max_x(a2),d2
-		bhs.s	.next
+		bhs.w	.next
 		cmp.w	wt_min_y(a2),d3
-		blo.s	.next
+		blo.w	.next
 		cmp.w	wt_max_y(a2),d3
-		bhs.s	.next
+		bhs.w	.next
+		; Ordinary currents never read the switch array.
+		move.w	wt_flags(a2),d0
+		move.w	d0,d4
+		andi.w	#(1<<wt_switch_enable)|(1<<wt_switch_reverse),d4
+		beq.s	.vector
+		move.w	d0,d4
+		lsr.w	#wt_switch_shift,d4
+		andi.w	#wt_switch_mask,d4
+		lea	(f_switch).w,a1
+		btst	#0,(a1,d4.w)	; engine's ordinary switch channel state
+		sne	d4
+		btst	#wt_switch_invert,d0
+		beq.s	+
+		not.b	d4
++
+		tst.b	d4
+		bne.s	.active_switch
+		btst	#wt_switch_enable,d0
+		bne.s	.next		; a disabled match must not mask later regions
+		bra.s	.vector
+.active_switch:
+		btst	#wt_switch_reverse,d0
+		beq.s	.vector
+		move.l	wt_vel_x(a2),d4
+		neg.w	d4
+		swap	d4
+		neg.w	d4
+		swap	d4
+		bra.s	.found
+.vector:
+		move.l	wt_vel_x(a2),d4
+.found:
 		moveq	#1,d0
 		rts
 .next:

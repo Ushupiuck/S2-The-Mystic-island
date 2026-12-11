@@ -5,7 +5,7 @@ placeholder coordinates. Use real bounds/movement and isolate terrain
 collision with RTS stubs: this is not a terrain-layout/emulator test.
 """
 import struct
-from native_test_core import Native, UC_M68K_REG_D0, UC_M68K_REG_D6
+from native_test_core import Native, UC_M68K_REG_D0, UC_M68K_REG_D4, UC_M68K_REG_D6
 
 m = Native()
 s = m.s
@@ -151,4 +151,61 @@ direction_case(0x80, 0x400, 1, 550, 550, -0x80, 0x400, held=s['btnL'], facing=0)
 direction_case(-0x80, 0x400, 1, 550, 550, 0x80, 0x400, held=s['btnR'], facing=1)
 direction_case(0x100, 0x400, 1, 550, 550, 0, 0x400, held=s['btnL'], facing=1)
 direction_case(0, -0x400, 1, 550, 550, 0, -0x400, facing=0)
-print('Current engine: all 64 empty acts, signed movement, steering, four-way suction, facing, gate/ownership and independent players passed.')
+# CD-style controls use the engine's existing 16 bit-0 switch channels.
+enable, reverse, invert, both = 0x10, 0x20, 0x40, 0x80
+channel = 15 << 8
+def switch(state):
+    m.cpu.mem_write((s['f_switch'] + 15) & 0xffffff, bytes([state]))
+
+switch(0)
+region(0x400, 0, enable|channel)
+pos(p1, 550, 550)
+assert act(p1) == 0
+checkpos(p1, 550 << 16, 550 << 16)
+switch(0x80) # unrelated flag bits must not activate a bit-0 channel
+assert act(p1) == 0
+switch(1)
+direction_case(0x400, 0, enable|channel, 550, 550, 0x400, 0)
+pos(p2, 550, 550)
+assert act(p2) == 1
+assert m.read('f_wtunnelmode') == 3
+switch(0)
+assert act(p1) == 0 and act(p2) == 0
+assert m.read('f_wtunnelmode') == 0
+direction_case(0x400, 0, enable|invert|channel, 550, 550, 0x400, 0)
+switch(1)
+assert act(p1) == 0
+
+# Complementary currents can occupy exactly the same rectangle.
+m.cpu.mem_write(fixture, struct.pack('>H4HhhH4HhhH', 2,
+    400, 400, 700, 700, 0x400, 0, enable|channel,
+    400, 400, 700, 700, -0x400, 0, enable|invert|channel))
+for state, dx in ((0, -0x400), (1, 0x400), (0, -0x400)):
+    switch(state)
+    pos(p1, 550, 550)
+    assert act(p1) == 1
+    checkpos(p1, (550 << 16) + dx*256, 550 << 16)
+
+# Reversal affects both components, upstream suction, facing and lookup
+# output used by bubbles. No mutation of the ROM vectors.
+for state, dx, dy in ((0, 0x400, -0x180), (1, -0x400, 0x180)):
+    switch(state)
+    direction_case(0x400, -0x180, reverse|channel, 550, 550, dx, dy)
+    m.act('WindTunnel_FindRegion', p1)
+    assert m.cpu.reg_read(UC_M68K_REG_D0) == 1
+    assert m.cpu.reg_read(UC_M68K_REG_D4) == ((dx & 65535) << 16 | (dy & 65535))
+switch(1)
+direction_case(0x400, 0, reverse|channel|2, 699, 550, -0x400, 0x200)
+direction_case(0x400, 0, reverse|channel|2, 400, 550, -0x400, 0)
+direction_case(0, -0x400, reverse|channel|4, 550, 400, -0x200, 0x400)
+switch(0)
+direction_case(0x400, 0, reverse|invert|channel, 550, 550, -0x400, 0)
+
+# Both axes (CD), including cancellation and explicit no-steering override.
+direction_case(0x400, -0x400, both, 550, 550, 0x300, -0x300,
+               held=s['btnL']|s['btnDn'])
+direction_case(0x400, -0x400, both|8, 550, 550, 0x400, -0x400,
+               held=s['btnL']|s['btnDn'])
+direction_case(0x400, -0x400, both, 550, 550, 0x400, -0x400,
+               held=s['btnL']|s['btnR']|s['btnUp']|s['btnDn'])
+print('Current engine: signed motion, suction, independent players, switch activation/reversal, overlapping regions and both-axis steering passed.')

@@ -69,7 +69,8 @@ loc_11F0A:
 		beq.s	loc_11F14
 		tst.b	(f_wtunnelallow).w
 		bne.s	loc_11F14
-		move.w	wt_vel_x(a2),d0
+		move.l	d4,d0		; same effective vector as the player, including switch state
+		swap	d0
 		ext.l	d0
 		lsl.l	#8,d0
 		; obXSub retains fractional drift; objoff_34 is the wobble origin.
