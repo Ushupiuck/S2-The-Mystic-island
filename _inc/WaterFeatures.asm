@@ -15,8 +15,7 @@ CheckLevelForWater:
 		move.w	d0,(v_waterpos1).w
 		move.w	d0,(v_waterpos2).w
 		move.w	d0,(v_waterpos3).w
-		sf	(v_wtr_routine).w
-		sf	(f_wtr_state).w
+		clr.w	(v_wtr_routine).w	; also clears adjacent f_wtr_state
 		move.b	#1,(Water_flag).w
 		move.w	#30,(v_air).w
 		bsr.w	GetWaterPaletteID
