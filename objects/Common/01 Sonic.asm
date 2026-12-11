@@ -1788,11 +1788,13 @@ Player_LandingPose:
 		bne.s	.normal
 		btst	#status_secondary.sliding,obStatusSecondary(a0)
 		bne.s	.normal
-		move.b	(v_jpadholdlogical).w,d0
-		cmpa.w	#v_player2,a0
-		bne.s	.input
-		move.b	(v_jpadholdlogical2).w,d0
-.input:
+		; Inertia alone is not enough: slope/vertical contacts can retain
+		; velocity. Select a stationary pose only at genuine rest.
+		move.w	obInertia(a0),d0
+		or.w	obVelX(a0),d0
+		or.w	obVelY(a0),d0
+		beq.w	Player_LandingStandstill
+		bsr.w	Player_LandingInput
 		andi.b	#button_down_mask|button_left_mask|button_right_mask,d0
 		cmpi.b	#button_down_mask,d0
 		bne.s	.normal
@@ -1810,12 +1812,52 @@ Player_LandingPose:
 .normal:
 		bsr.w	Player_RollLandingRoom
 		bmi.s	.return
-		bra.s	Player_UnrollOnLanding
+		bra.w	Player_UnrollOnLanding
+.return:
+		rts
+
+Player_LandingInput:
+		move.b	(v_jpadholdlogical).w,d0
+		cmpa.w	#v_player2,a0
+		bne.s	.return
+		move.b	(v_jpadholdlogical2).w,d0
+.return:
+		rts
+
+; Match the ordinary grounded look/duck rules, without running traction,
+; camera scrolling or the ground ability handlers inside the landing callback.
+; Keep the ball if expanding its current shape is unsafe.
+Player_LandingStandstill:
+		tst.b	move_lock(a0)
+		bne.s	Player_LandingPose.normal
+		move.b	obAngle(a0),d0
+		addi.b	#$20,d0
+		andi.b	#$C0,d0
+		bne.s	Player_LandingPose.normal
+		bsr.w	Player_RollLandingRoom
+		bmi.s	.return
+		bsr.s	Player_LandingInput
+		moveq	#AniIDSonAni_Wait,d1
+		move.b	d0,d2
+		andi.b	#button_left_mask|button_right_mask,d2
+		bne.s	.pose
+		btst	#button_down,d0
+		beq.s	.lookup
+		moveq	#AniIDSonAni_Duck,d1
+		bra.s	.pose
+.lookup:
+		btst	#button_up,d0
+		beq.s	.pose
+		moveq	#AniIDSonAni_LookUp,d1
+.pose:
+		move.b	d1,obAnim(a0)
+		bra.s	Player_ApplyStandingShape
 .return:
 		rts
 
 Player_UnrollOnLanding:
 		move.b	#AniIDSonAni_Walk,obAnim(a0)
+Player_ApplyStandingShape:
 		move.w	default_y_radius(a0),d0
 		bclr	#status.player.rolling,obStatus(a0)
 		bne.w	Player_Resize

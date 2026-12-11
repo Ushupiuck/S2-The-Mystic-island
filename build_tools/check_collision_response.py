@@ -198,13 +198,21 @@ def main():
 	# No one-frame walking pose or standing-radius expansion when landing
 	# with a valid roll command. Test Sonic, solo Tails and partner Tails.
 	roll=m.s['AniIDSonAni_Roll'];walk=m.s['AniIDSonAni_Walk']
-	down=m.s['button_down_mask'];left=m.s['button_left_mask']
+	idle=m.s['AniIDSonAni_Wait'];duck=m.s['AniIDSonAni_Duck'];look=m.s['AniIDSonAni_LookUp']
+	down=m.s['button_down_mask'];left=m.s['button_left_mask'];up=m.s['button_up_mask']
 	for actor,routine,mode,channel in (('v_player','Sonic_ResetOnFloor',0,'v_jpadholdlogical'),('v_player','Tails_ResetOnFloor',2,'v_jpadholdlogical'),('v_player2','Tails_ResetOnFloor',0,'v_jpadholdlogical2')):
-		for speed,held,rolling,forced,expected in (
-			(0x100,down,True,False,True),(0xff00,down,True,False,True),
-			(0x200,down,False,False,True),(0,down,True,False,False),
-			(0xff,down,True,False,False),(0x200,0,True,False,False),
-			(0x200,down|left,True,False,False),(0,0,True,True,True)):
+		for speed,vx,vy,angle,held,rolling,forced,expected_anim in (
+			(0x100,0x100,0,0,down,True,False,roll),(0xff00,0xff00,0,0,down,True,False,roll),
+			(0x200,0x200,0,0,down,False,False,roll),(0,0,0,0,down,True,False,duck),
+			(0xff,0xff,0,0,down,True,False,walk),(0x200,0x200,0,0,0,True,False,walk),
+			(0x200,0x200,0,0,down|left,True,False,walk),(0,0,0,0,0,True,True,roll),
+			(0,0,0,0,0,True,False,idle),(0,0,0,0,up,True,False,look),
+			(0,0,0,0,up|down,True,False,duck),(0,0,0,0,down|left,True,False,idle),
+			(0,0,0,0,up,False,False,look),(0,0,0,0,down,False,False,duck),
+			(0x200,0x200,0,0,up,True,False,walk),
+			(0,0x100,0,0,down,True,False,walk),(0,0,0x100,0,down,True,False,walk),
+			(0x100,0,0x100,0x10,down,True,False,roll)):
+			expected=expected_anim==roll
 			reset()
 			m.write('MCD_TerrainReady',0)
 			m.write('Player_mode',mode,2)
@@ -218,18 +226,19 @@ def main():
 				('obStatus',0x22|(4 if rolling else 0),1),('obAnim',roll if rolling else walk,1),
 				('obHeight',height,1),('obWidth',width,1),('default_y_radius',19,1),('default_x_radius',9,1),
 				('obX',600,2),('obY',200,2),('obInertia',speed,2),
+				('obVelX',vx,2),('obVelY',vy,2),('obAngle',angle,1),
 				('jumping',1,1),('flip_angle',9,1),('flip_turned',1,1),
 				('flips_remaining',2,1),('scroll_delay_counter',4,1),('spindash_flag',int(forced),1)):
 				m.put(actor,field,value,size)
 			act(routine,actor)
 			assert bool(m.get(actor,'obStatus')&4)==expected,(actor,speed,held,rolling,forced)
-			assert m.get(actor,'obAnim')==(roll if expected else walk)
+			assert m.get(actor,'obAnim')==expected_anim,(actor,speed,vx,vy,held,expected_anim)
 			assert m.get(actor,'obHeight')==(14 if expected else 19)
 			assert m.get(actor,'obWidth')==(7 if expected else 9)
 			assert m.get(actor,'obY',2)+m.get(actor,'obHeight')==200+height
 			assert not m.get(actor,'obStatus')&0x22
 			assert all(not m.get(actor,f) for f in ('jumping','flip_angle','flip_turned','flips_remaining','scroll_delay_counter'))
-	checks.append('both characters: landing roll continuity, logical input isolation, threshold, shape/support and reset cleanup')
+	checks.append('both characters: landing roll continuity, stationary idle/duck/look, logical input isolation, threshold, shape/support and reset cleanup')
 	args.output.parent.mkdir(parents=True,exist_ok=True)
 	args.output.write_text(json.dumps({'passed':True,'checks':checks,'differential_cases':compared},indent=2)+'\n')
 	print(f'{len(checks)} collision-list groups passed; {compared} old/new rectangle comparisons')
