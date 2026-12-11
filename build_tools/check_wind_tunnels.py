@@ -208,4 +208,51 @@ direction_case(0x400, -0x400, both|8, 550, 550, 0x400, -0x400,
                held=s['btnL']|s['btnDn'])
 direction_case(0x400, -0x400, both, 550, 550, 0x400, -0x400,
                held=s['btnL']|s['btnR']|s['btnUp']|s['btnDn'])
-print('Current engine: signed motion, suction, independent players, switch activation/reversal, overlapping regions and both-axis steering passed.')
+# Real AF button producer, isolating contact detection and drawing only.
+# Scripted rider flags represent fresh contact/release from either actor.
+for name in ('SolidObject', 'RememberState'):
+    m.cpu.mem_write(s[name], b'\x4e\x75')
+button, momentary = s['v_lvlobjspace'], s['v_lvlobjspace'] + s['object_size']
+for obj, subtype in ((button, 0x10f), (momentary, 0x0f)):
+    m.put(obj, 'code', s['SMZ_Button'], 4)
+    m.put(obj, 'obRoutine', 2)
+    m.put(obj, 'obSubtype', subtype, 2)
+    m.put(obj, 'obFrame', 0)
+    m.put(obj, 'Mount_parent', 0, 2)
+count = (s['f_switch_count'] + 15) & 0xffffff
+def press(obj, status):
+    m.put(obj, 'obStatus', status)
+    m.act('SMZ_Button_Behavior', obj)
+def channel_state():
+    return m.cpu.mem_read((s['f_switch'] + 15) & 0xffffff, 1)[0]
+switch(0)
+m.cpu.mem_write(count, b'\0')
+region(0x400, 0, reverse|channel)
+press(button, 8)
+assert channel_state() == 0x21 and m.cpu.mem_read(count, 1) == b'\0'
+for status in (8, 24, 16, 0):
+    press(button, status)
+    assert channel_state() == 0x21
+pos(p1, 550, 550)
+assert act(p1) == 1
+checkpos(p1, (546 << 16), 550 << 16)
+press(button, 16)
+assert channel_state() == 0
+press(button, 0)
+pos(p1, 550, 550)
+assert act(p1) == 1
+checkpos(p1, (554 << 16), 550 << 16)
+# A momentary hold and latch share a channel without clearing each other.
+press(button, 8)
+press(button, 0)
+press(momentary, 8)
+assert channel_state() == 0x21 and m.cpu.mem_read(count, 1) == b'\1'
+press(momentary, 0)
+assert channel_state() == 0x21 and m.cpu.mem_read(count, 1) == b'\0'
+press(momentary, 16)
+press(button, 16)
+assert channel_state() == 1 and m.cpu.mem_read(count, 1) == b'\1'
+press(button, 0)
+press(momentary, 0)
+assert channel_state() == 0 and m.cpu.mem_read(count, 1) == b'\0'
+print('Current engine: signed motion, suction, independent players, switch activation/reversal, overlapping regions, both-axis steering and AF toggle edges passed.')

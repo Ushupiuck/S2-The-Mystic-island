@@ -339,13 +339,17 @@ PlatformMount_DeleteChild:
 		tst.b	obFrame(a0)
 		beq.s	.release
 		clr.b	obFrame(a0)
+		btst	#0,obSubtype(a0)
+		bne.s	.release		; toggle buttons never increment the hold count
 		moveq	#$F,d0
 		and.w	obSubtype(a0),d0
 		lea	(f_switch_count).w,a1
 		subq.b	#1,(a1,d0.w)
 		bne.s	.release
 		lea	(f_switch).w,a1
-		bclr	#0,(a1,d0.w)
+		btst	#Switch_latched_bit,(a1,d0.w)
+		bne.s	.release
+		bclr	#Switch_active_bit,(a1,d0.w)
 
 .release:
 		jsr	(ReleaseObjectRiders).l

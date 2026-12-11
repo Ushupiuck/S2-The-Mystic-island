@@ -1,4 +1,5 @@
-; Original SBZ momentary switches, using both engine rider bits.
+; Original SBZ momentary switches and optional CD-style toggle switches.
+; Subtype $0100 = toggle on new press; low nibble = channel 0-15.
 ; ---------------------------------------------------------------------------
 ; Object AF - Button
 ; ---------------------------------------------------------------------------
@@ -43,12 +44,26 @@ SMZ_Button_Behavior:
 		moveq	#$F,d0
 		and.w	obSubtype(a0),d0
 
+		btst	#0,obSubtype(a0)	; bit 8 of the word subtype
+		bne.s	.toggle
 		lea	(f_switch_count).w,a1
 		addq.b	#1,(a1,d0.w)
-
 		lea	(f_switch).w,a1
-		bset	#0,(a1,d0.w)
+		bset	#Switch_active_bit,(a1,d0.w)
+		bra.s	.sound
 
+.toggle:
+		lea	(f_switch).w,a1
+		bchg	#Switch_latched_bit,(a1,d0.w)
+		beq.s	.set_active		; previously clear, now latched
+		lea	(f_switch_count).w,a2
+		tst.b	(a2,d0.w)
+		bne.s	.sound			; momentary holders still own the channel
+		bclr	#Switch_active_bit,(a1,d0.w)
+		bra.s	.sound
+.set_active:
+		bset	#Switch_active_bit,(a1,d0.w)
+.sound:
 		move.w	#SndID_Blip,d0
 		jsr	(PlaySound_Special).w
 
@@ -62,13 +77,17 @@ SMZ_Button_Behavior:
 		tst.b	obFrame(a0)
 		beq.s	.off_display
 		clr.b	obFrame(a0)
+		btst	#0,obSubtype(a0)
+		bne.s	.off_display		; release only rearms the toggle's press edge
 		moveq	#$F,d0
 		and.w	obSubtype(a0),d0
 		lea	(f_switch_count).w,a1
 		subq.b	#1,(a1,d0.w)
 		bne.s	.off_display
 		lea	(f_switch).w,a1
-		bclr	#0,(a1,d0.w)
+		btst	#Switch_latched_bit,(a1,d0.w)
+		bne.s	.off_display
+		bclr	#Switch_active_bit,(a1,d0.w)
 
 .off_display:
 		tst.w	Mount_parent(a0)

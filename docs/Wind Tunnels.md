@@ -54,9 +54,11 @@ is set, the channel and inversion fields are ignored.
 The first enabled overlapping region wins. Disabled regions are skipped, so
 another current may take over at the same location. Switch reversal is applied
 before entrance suction, player steering, facing and bubble drift. A momentary
-button produces momentary switching; a persistent channel stays active. This
-does not add CD's press-to-toggle button behavior: that belongs to the switch
-producer, not the current consumer. Avoid reversing the unrepresentable
+button produces momentary switching. An AF button with subtype $0100 OR
+channel ID toggles the latch on each fresh press; the effective bit 0 stays
+set after release until the next press. A held momentary button on the same
+channel also keeps it active. Visual fans can read the same bit, independently
+of water or current physics. Avoid reversing the unrepresentable
 opposite of -$8000; use normal gameplay speeds.
 
 The default table intentionally contains no live region placements: the old LZ

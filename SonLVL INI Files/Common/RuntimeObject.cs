@@ -352,7 +352,10 @@ namespace MysticIsland.ObjectDefinitions
 					Bits("Damage type", 8, 255, "High byte TT: matching elemental shield grants immunity. Other shields absorb one hit. Reserved types use legacy damage.", "Legacy (any shield pops)", "Water (bubble immunity)", "Fire (fire immunity)", "Thunder (lightning immunity)");
 					goto case "InvisibleSolid";
 				case "InvisibleSolid": Bits("Width", 4, 15, "Full width = (value + 1) * 16 pixels."); Bits("Height", 0, 15, "Full height = (value + 1) * 16 pixels."); break;
-				case "Button": Bits("Switch number", 0, 15, "Sets the corresponding f_switch entry."); break;
+				case "Button":
+					Bits("Switch number", 0, 15, "Sets the corresponding f_switch entry.");
+					Bits("Behavior", 8, 1, "Toggle changes the channel on each new press, not on release.", "Momentary", "Toggle");
+					break;
 			}
 		}
 

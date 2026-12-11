@@ -133,6 +133,14 @@ the last release clears the momentary bit. A standalone button that unloads
 while pressed keeps its channel active for distant mechanisms. Mounted buttons
 release their hold during carrier or child cleanup.
 
+Subtype `$0100` (combined with the low-nibble channel) makes `$AF` a toggle
+button: each new press flips the channel latch, holding does not repeat, and
+release only rearms it. `f_switch` bit 5 holds the latch; bit 0 is the effective
+OR of the latch and the existing momentary hold count. Either player can
+press it. The channel latch survives object unload and bonus-stage return;
+ordinary level reset clears it with the other switch flags. Platform mount
+codes still create momentary buttons.
+
 ## Collision path switches and doors
 
 `$0A` tracks which side of an invisible line each actor occupied last update.

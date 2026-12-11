@@ -1338,7 +1338,9 @@ v_ringbonus:		ds.w	1			; ring bonus at the end of an act
 f_endactbonus:		ds.b	1			; time/ring bonus update flag at the end of an act
 Water_flag:		ds.b	1			; flag set for water
 
-f_switch:		ds.b	$10			; flags set when Sonic stands on a switch
+Switch_active_bit = 0			; effective channel: momentary hold or toggle latch
+Switch_latched_bit = 5			; CD-style persistent toggle state
+f_switch:		ds.b	$10			; shared switch channel flags
 Anim_Counters:		ds.b	$10
 
 v_levelvariables_end:
