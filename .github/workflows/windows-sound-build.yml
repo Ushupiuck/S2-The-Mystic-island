@@ -19,6 +19,7 @@ on:
       - build_tools/check_blue_spheres.py
       - build_tools/check_palette_transitions.py
       - build_tools/check_card_art.py
+      - build_tools/check_signpost.py
       - build_tools/check_collision_response.py
       - build_tools/check_render_flips.py
       - build_tools/check_maze_renderer.py
@@ -66,6 +67,9 @@ jobs:
       - name: Test assembled title and results card art and movement
         if: ${{ github.ref_name == 'Mystic-Island-(Experimental)' }}
         run: python build_tools\check_card_art.py --rom s2built.bin --listing md-main.lst --output card-art-report.json
+      - name: Test assembled signpost launch, trap and terrain collision
+        if: ${{ github.ref_name == 'Mystic-Island-(Experimental)' }}
+        run: python build_tools\check_signpost.py --rom s2built.bin --listing md-main.lst --output signpost-report.json
       - name: Test live object traversal and collision response
         if: ${{ github.ref_name == 'Mystic-Island-(Experimental)' }}
         run: python build_tools\check_collision_response.py --rom s2built.bin --listing md-main.lst --output object-traversal-report.json

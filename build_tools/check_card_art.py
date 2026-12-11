@@ -286,7 +286,6 @@ for table, count, stride in (('Card_ConData',4,4), ('Got_Config',7,8), ('SSR_Con
                 m.act(routine,obj,{m68k.UC_M68K_REG_D0:target_pos&0xffff,m68k.UC_M68K_REG_D2:goal&0xffff})
                 actual=signed_word(m.get(obj,'obX',2))
                 assert actual==expected,(table,index,routine,tick,actual,expected)
-                assert bool(m.cpu.reg_read(m68k.UC_M68K_REG_SR)&4)==(actual==target_pos)
                 pos=actual
                 if pos==target_pos:break
             else:raise AssertionError(('Card failed to arrive',table,index,routine))

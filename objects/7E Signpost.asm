@@ -57,6 +57,9 @@ Signpost:
 
 signpost_loaded = objoff_3A	; byte: DPLC cache
 signpost_hit_delay = objoff_30	; byte: shared 32-update hit cooldown
+signpost_sky_pending = objoff_31	; ignore overhead terrain during initial sky entry
+signpost_origin_x = objoff_40	; authored boss arena anchor, not the moving sign
+signpost_origin_y = objoff_42
 signpost_previous_x = objoff_3C	; word: detect a crossing that skips the 32px window
 Signpost_LaunchSpeed = $800	; 8px/update, above ordinary running speed
 Signpost_LaunchY = -$400		; upward launch in place; later hits may move it sideways
@@ -85,9 +88,12 @@ Signpost_Init:
 		move.b	#Signpost_FootOffset,obHeight(a0)
 		move.b	#$18,obWidth(a0)
 		move.w	(v_player+obX).w,signpost_previous_x(a0)
+		move.w	obX(a0),signpost_origin_x(a0)
+		move.w	obY(a0),signpost_origin_y(a0)
 		move.w	obSubtype(a0),d0
 		btst	#0,d0
 		beq.s	Signpost_Main
+		st	signpost_sky_pending(a0)
 		move.w	(Camera_Y_pos).w,d0
 		subi.w	#$20,d0
 		move.w	d0,obY(a0)
@@ -111,18 +117,15 @@ Signpost_Main:
 .crossed:
 		move.w	obSubtype(a0),d0
 		btst	#2,d0
-		beq.s	.check_trap
+		beq.s	.crossing_ready
 		move.w	(v_player+obY).w,d1
 		sub.w	obY(a0),d1
 		addi.w	#$80,d1
 		cmpi.w	#$100,d1
 		bhs.w	Signpost_Sparkle.return
-.check_trap:
-		btst	#1,d0
-		beq.s	.normal_crossing
-		cmpi.w	#(id_SMZ<<8)+1,(Current_ZoneAndAct).w
-		beq.w	Signpost_TrapTrigger
-.normal_crossing:
+.crossing_ready:
+		; Fake and genuine signs use the same movement and clock/camera lock.
+		; Only the final settled state selects the trap.
 		bsr.s	Signpost_Activate
 		btst	#status.player.in_air,(v_player+obStatus).w
 		bne.s	.classic
@@ -162,6 +165,9 @@ Signpost_RingSparklePositions:
 ; ===========================================================================
 ; loc_F028:
 Signpost_Spin:
+		bsr.w	Signpost_CheckPlayerHit
+		cmpi.b	#10,obRoutine(a0)
+		beq.w	Signpost_Sparkle.return
 		subq.w	#1,objoff_34(a0)
 		bpl.s	Signpost_Sparkle
 		move.w	#60,objoff_34(a0)
@@ -217,6 +223,13 @@ Signpost_Sparkle:
 ; ===========================================================================
 ; loc_F0C4:
 Signpost_EndLevel:
+		; Only a completed spin can trigger the SMZ2 ambush. Full pool
+		; retries this state instead of consuming the trap or loading results.
+		btst	#1,obSubtype+1(a0)
+		beq.s	.normal
+		cmpi.w	#(id_SMZ<<8)+1,(Current_ZoneAndAct).w
+		beq.w	Signpost_TrapTrigger
+.normal:
 		; Both spins finish here. Player position/existence never gates results.
 		move.b	#8,obRoutine(a0)
 		bsr.s	Signpost_RunRight
@@ -326,25 +339,33 @@ Signpost_Fall:
 		addi.w	#$C,obVelY(a0)
 		jsr	(ObjectMove).l
 		bsr.w	Signpost_CheckWall
+		tst.b	signpost_sky_pending(a0)
+		beq.s	.vertical
 		move.w	(Camera_Y_pos).w,d0
 		addi.w	#$50,d0
 		cmp.w	obY(a0),d0
 		bhi.s	.return
+		sf	signpost_sky_pending(a0)
+.vertical:
 		tst.w	obVelY(a0)
-		bmi.s	.return
+		bmi.w	Signpost_CheckCeiling
 		jsr	(ObjHitFloor).l
 		tst.w	d1
 		bgt.s	.return
 		add.w	d1,obY(a0)
+		clr.w	obY+2(a0)
+		clr.l	obVelX(a0)
 		move.b	#12,obRoutine(a0)
 		move.w	#$40,objoff_34(a0)
 .return:
 		rts
 
 Signpost_Landed:
+		bsr.w	Signpost_CheckPlayerHit
+		cmpi.b	#10,obRoutine(a0)
+		beq.s	.return
 		subq.w	#1,objoff_34(a0)
 		bpl.s	.return
-		clr.l	obVelX(a0)
 		move.b	#14,obRoutine(a0)
 		move.b	#3,obAnim(a0)
 		cmpi.w	#PlayerMode_Tails,(Player_mode).w
@@ -386,6 +407,12 @@ Signpost_HitCharacter:
 .return:
 		rts
 .hit:
+		; A spinning sign on the ground can be relaunched just like a
+		; descending sign. Do not restart an already airborne animation.
+		cmpi.b	#10,obRoutine(a0)
+		beq.s	.airborne
+		bsr.w	Signpost_StartFall
+.airborne:
 		move.b	#$20,signpost_hit_delay(a0)
 		move.w	obX(a0),d0
 		sub.w	obX(a2),d0
@@ -412,27 +439,105 @@ Signpost_HitCharacter:
 		rts
 
 Signpost_CheckWall:
-		move.w	(Camera_X_pos).w,d0
 		tst.w	obVelX(a0)
+		beq.s	.return
 		bmi.s	.left
+		move.w	(Camera_X_pos).w,d0
 		addi.w	#$128,d0
 		cmp.w	obX(a0),d0
-		blo.s	.bounce
-		moveq	#$20,d3
-		jsr	(ObjHitWallRight).l
-		tst.w	d1
-		bmi.s	.bounce
-		rts
-.left:
-		addi.w	#$18,d0
-		cmp.w	obX(a0),d0
-		bhi.s	.bounce
-		moveq	#-$20,d3
-		jsr	(ObjHitWallLeft).l
+		blo.s	.edge
+		bsr.w	Signpost_ProbeRight
 		tst.w	d1
 		bpl.s	.return
+		add.w	d1,obX(a0)
+		bra.s	.bounce
+.left:
+		move.w	(Camera_X_pos).w,d0
+		addi.w	#$18,d0
+		cmp.w	obX(a0),d0
+		bhi.s	.edge
+		bsr.w	Signpost_ProbeLeft
+		tst.w	d1
+		bpl.s	.return
+		sub.w	d1,obX(a0)
+		bra.s	.bounce
+.edge:
+		move.w	d0,obX(a0)
 .bounce:
+		clr.w	obX+2(a0)
 		neg.w	obVelX(a0)
+.return:
+		rts
+
+; Probe the leading side at center and both vertical extremes. The
+; terrain service preserves d4-d6. Only d4 is relied upon here.
+; Restore Y before returning; take the deepest penetration.
+Signpost_ProbeRight:
+		moveq	#$18,d3
+		jsr	(ObjHitWallRight).l
+		move.w	d1,d4
+		subi.w	#$18,obY(a0)
+		moveq	#$18,d3
+		jsr	(ObjHitWallRight).l
+		cmp.w	d4,d1
+		bge.s	.lower
+		move.w	d1,d4
+.lower:
+		addi.w	#$30,obY(a0)
+		moveq	#$18,d3
+		jsr	(ObjHitWallRight).l
+		subi.w	#$18,obY(a0)
+		cmp.w	d4,d1
+		ble.s	.return
+		move.w	d4,d1
+.return:
+		rts
+
+Signpost_ProbeLeft:
+		moveq	#-$18,d3
+		jsr	(ObjHitWallLeft).l
+		move.w	d1,d4
+		subi.w	#$18,obY(a0)
+		moveq	#-$18,d3
+		jsr	(ObjHitWallLeft).l
+		cmp.w	d4,d1
+		bge.s	.lower
+		move.w	d1,d4
+.lower:
+		addi.w	#$30,obY(a0)
+		moveq	#-$18,d3
+		jsr	(ObjHitWallLeft).l
+		subi.w	#$18,obY(a0)
+		cmp.w	d4,d1
+		ble.s	.return
+		move.w	d4,d1
+.return:
+		rts
+
+; Upward motion needs its own roof collision. Sample the top center and
+; both shoulders, including the wall/ceiling corner. Resolve penetration
+; before reversing Y so the next update cannot remain embedded.
+Signpost_CheckCeiling:
+		jsr	(ObjHitCeiling).l
+		move.w	d1,d4
+		subi.w	#$10,obX(a0)
+		jsr	(ObjHitCeiling).l
+		cmp.w	d4,d1
+		bge.s	.right
+		move.w	d1,d4
+.right:
+		addi.w	#$20,obX(a0)
+		jsr	(ObjHitCeiling).l
+		subi.w	#$10,obX(a0)
+		cmp.w	d4,d1
+		ble.s	.distance
+		move.w	d4,d1
+.distance:
+		tst.w	d1
+		bpl.s	.return
+		sub.w	d1,obY(a0)
+		clr.w	obY+2(a0)
+		neg.w	obVelY(a0)
 .return:
 		rts
 

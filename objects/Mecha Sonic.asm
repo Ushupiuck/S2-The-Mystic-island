@@ -48,15 +48,15 @@ MS_CoreY = -2                   ; source -8 plus the standing chest's 6px shift
 MS_RevealTicksNTSC = 30          ; half-second portrait warning
 MS_RevealTicksPAL = 25
 
-; Called only after a crossing of subtype bit 1. A full pool retries without
-; consuming the crossing or entering results. The sign owns its placement.
+; Called only after the shared signpost spin has settled. A full pool
+; retries without entering results. The sign owns its placement.
 Signpost_TrapTrigger:
 	jsr	(FindFreeObj).l
 	bne.w	MS_Return
 	move.l	#MechaSonic,code(a1)
 	move.w	a0,MS_sign(a1)
-	move.w	obX(a0),obX(a1)
-	move.w	obY(a0),MS_sign_y(a1)
+	move.w	signpost_origin_x(a0),obX(a1)
+	move.w	signpost_origin_y(a0),MS_sign_y(a1)
 	move.w	#120,objoff_34(a0)
 	move.b	#16,obRoutine(a0)
 	move.b	#Signpost_Ani_MechaSpin,obAnim(a0)
@@ -64,7 +64,7 @@ Signpost_TrapTrigger:
 	move.l	d7,-(sp)
 	jsr	(PalLoad2).l
 	move.l	(sp)+,d7
-	jsr	(Signpost_Activate).l
+	; The shared crossing already played the signpost sound and locked X.
 	move.b	#1,(f_timecount).w
 	move.b	#1,(Dynamic_Resize_Routine).w
 	move.b	#1,(f_lockscreen).w

@@ -13,9 +13,13 @@ import native_test_core as c
 class SignpostNative(c.Manager):
 	floor = 1
 	wall = 1
+	ceiling = 1
 	def hook(self, cpu, address, size, unused):
-		for name, distance in (('ObjHitFloor', self.floor), ('ObjHitWallLeft', self.wall), ('ObjHitWallRight', self.wall)):
+		for name, distance in (('ObjHitFloor', self.floor), ('ObjHitWallLeft', self.wall), ('ObjHitWallRight', self.wall), ('ObjHitCeiling', self.ceiling)):
 			if address == self.s[name]:
+				if callable(distance):
+					actor=cpu.reg_read(c.UC_M68K_REG_A0)
+					distance=distance(self.get(actor,'obX',2),self.get(actor,'obY',2))
 				cpu.reg_write(c.UC_M68K_REG_D1, distance & 65535)
 				sp=cpu.reg_read(c.UC_M68K_REG_A7)&0xFFFFFF
 				target=int.from_bytes(cpu.mem_read(sp,4),'big')
@@ -98,7 +102,7 @@ def main():
 		m.act(label,obj,{c.UC_M68K_REG_D7:guard})
 		assert m.cpu.reg_read(c.UC_M68K_REG_D7)==guard,(label,'d7')
 	def setup(subtype=0,px=0x7F0):
-		m.start();m.floor=m.wall=1
+		m.start();m.floor=m.wall=m.ceiling=1
 		m.write('Camera_X_pos',0x780,2);m.write('Camera_Y_pos',0x200,2)
 		m.write('Camera_X_pos_coarse_back',0x700,2);m.write('Camera_Max_X_pos',0x780,2)
 		m.write('v_scorelife',5000,4);m.write('f_timecount',1)
@@ -117,7 +121,8 @@ def main():
 		assert m.get(obj,'obSubtype')==word
 	checks.append('placed entry remains stationary and preserves the complete subtype word')
 	obj=setup();act('Signpost_Init',obj);m.put('v_player','obX',0x801,2)
-	act('Signpost_Main',obj);m.write('v_rings',37,2);act('Signpost_Spin',obj)
+	act('Signpost_Main',obj);m.write('v_rings',37,2)
+	m.put('v_player','obVelY',0,2);m.put('v_player2','obVelY',0,2);act('Signpost_Spin',obj)
 	sparkle=next(a for a in m.pool() if m.get(a,'code')==m.s['Ring_Sparkle'])
 	assert m.get(sparkle,'obGfx',2)==m.s['ArtTile_Ring']
 	assert not m.get(sparkle,'obColType') and m.get(sparkle,'obFrame')==1
@@ -182,18 +187,59 @@ def main():
 	for y,vy,floor,land in ((0x24F,0, -2,False),(0x260,0xFF00,-2,False),(0x260,0,1,False),(0x260,0,0,True),(0x260,0,-2,True)):
 		obj=setup();m.put('v_player','code',0);m.put('v_player2','code',0)
 		m.put(obj,'obRoutine',10);m.put(obj,'obY',y,2);m.put(obj,'obVelY',vy,2);m.floor=floor;m.write('Vint_runcount',1,4)
+		m.put(obj,'signpost_sky_pending',int(y<0x250))
 		act('Signpost_Fall',obj)
 		assert m.get(obj,'obRoutine')==(12 if land else 10)
-		assert m.get(obj,'obVelY',2)==(vy+12)&65535
+		assert m.get(obj,'obVelY',2)==(0 if land else (vy+12)&65535)
 		if land:assert m.get(obj,'obY',2)==y+floor and m.get(obj,'objoff_34',2)==64
 	for mode in (0,1,2):
 		obj=setup();m.write('Player_mode',mode,2);m.put(obj,'objoff_34',64,2);m.put(obj,'obRoutine',12)
+		m.put('v_player','code',0);m.put('v_player2','code',0)
 		for _ in range(64):act('Signpost_Landed',obj)
 		assert m.get(obj,'obRoutine')==12
 		act('Signpost_Landed',obj)
 		assert m.get(obj,'obRoutine')==14 and m.get(obj,'obAnim')==(4 if mode==2 else 3)
 		assert not m.read('f_lockctrl'), 'Controls locked before results began'
 	checks.append('gravity $C, ascending/high-screen floor rejection, 65-update landing spin and character portraits')
+	# Corners only collide on one of the three probes. Deepest penetration
+	# must be corrected and the orthogonal coordinate restored.
+	for vx,corrected in ((0x100,0x7fb),(0xff00,0x805)):
+		obj=setup();m.put(obj,'obVelX',vx,2)
+		m.wall=lambda x,y: -5 if y==0x2e8 else (-2 if y==0x318 else 1)
+		act('Signpost_CheckWall',obj)
+		assert m.get(obj,'obX',2)==corrected and m.get(obj,'obY',2)==0x300
+		assert m.get(obj,'obVelX',2)==(-vx)&65535
+	obj=setup();m.put(obj,'obVelY',0xfe00,2)
+	m.ceiling=lambda x,y: -4 if x==0x810 else 1
+	act('Signpost_CheckCeiling',obj)
+	assert m.get(obj,'obX',2)==0x800 and m.get(obj,'obY',2)==0x304
+	assert m.get(obj,'obVelY',2)==0x200
+	# Fake fast launch and slow spin share physical states and never create
+	# a boss or results until settlement. Grounded spin and landing can rehit.
+	for speed,routine in ((0x800,10),(0x600,4)):
+		obj=setup(2)
+		m.write('Current_ZoneAndAct',m.s['id_SMZ']*256+1,2)
+		act('Signpost_Init',obj)
+		m.put('v_player','obX',0x801,2);m.put('v_player','obInertia',speed,2);m.put('v_player','obStatus',0)
+		act('Signpost_Main',obj)
+		assert m.get(obj,'obRoutine')==routine and not any(m.get(a,'code')==m.s['MechaSonic'] for a in m.pool())
+		assert not m.get('v_endcard','code') and not m.read('Dynamic_Resize_Routine')
+		if routine==4:
+			act('Signpost_Spin',obj);assert m.get(obj,'obRoutine')==10
+		m.put(obj,'obRoutine',12);m.put(obj,'signpost_hit_delay',0)
+		m.put(obj,'objoff_34',1,2)
+		act('Signpost_Landed',obj)
+		assert m.get(obj,'obRoutine')==10 and not any(m.get(a,'code')==m.s['MechaSonic'] for a in m.pool())
+		m.put('v_player','code',0);m.put('v_player2','code',0)
+		m.put(obj,'obRoutine',12);m.put(obj,'objoff_34',0,2)
+		m.put(obj,'obX',0x840,2)
+		act('Signpost_Landed',obj);assert m.get(obj,'obRoutine')==14
+		act('Signpost_EndLevel',obj)
+		boss=next(a for a in m.pool() if m.get(a,'code')==m.s['MechaSonic'])
+		assert m.get(boss,'obX',2)==0x800 and m.get(boss,'MS_sign_y',2)==0x300
+		assert m.get(obj,'obRoutine')==16 and m.read('Dynamic_Resize_Routine')==1
+		assert not m.get('v_endcard','code')
+	checks.append('trap launch, re-juggle during settling, deferred boss, original arena anchor, corner and roof rebounds')
 	check_finish_player_states(m,setup,act)
 	checks.append('both spins: unconditional results, shared rightward input, Debug recovery and death-lock precedence')
 	obj=setup();act('Signpost_SpawnAirSparkle',obj)
