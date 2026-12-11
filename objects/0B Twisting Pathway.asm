@@ -139,7 +139,7 @@ loc_14A98:
 		move.w	d2,obY(a1)
 		lsr.w	#3,d0
 		andi.w	#$3F,d0
-		move.b	TwistingPathway_PlayerAngleArray(pc,d0.w),objoff_27(a1)
+		move.b	TwistingPathway_PlayerAngleArray(pc,d0.w),flip_angle(a1)
 		rts
 ; End of function sub_149BC
 ; ---------------------------------------------------------------------------
