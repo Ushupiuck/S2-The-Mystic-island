@@ -1073,6 +1073,23 @@ The trap's thirteen debris
 frames reference the same loaded bust tiles, retiring before the reward
 sign reuses that bank.
 
+### Knuckles player assets (Experimental, not integrated)
+
+`build_tools/reorder_knuckles_assets.py --skdisasm /path/to/skdisasm --write`
+reproduces Knuckles' art, mappings, DPLCs and `animations/Knuckles.asm` from
+sonicretro/skdisasm at `73de97c6b55055bcb8089c1d55d006b02136f163`.
+Frame `$00` is blank and `$01` is the standing pose (original `$56`), with
+its tiles at source offset zero. Walk `$0D-$2C`, run `$2D-$3C`, roll
+`$3D-$41`, spindash `$42-$47`, push `$48-$4B` and duck `$4C-$4D`
+follow Sonic's corresponding frame groups. The remaining character-specific
+poses follow the explicit source-ID ordering in the importer; `OLD_TO_NEW`
+records the complete translation for later code integration. All 251 frames
+and 4,092 source tiles remain; the per-frame VRAM tile sequence, mappings,
+palette and animation timing/control operands are preserved. The maximum
+upload remains 29 tiles. Original hardcoded frame references in the unassembled
+S3K player reference still use upstream IDs; adapt them during the port.
+No player object or character selector is changed by this asset work.
+
 ### Mecha Sonic standard fight
 
 `import_mecha_sonic.py --source /path/to/skdisasm --extra-raw /path/to/decoded/Mecha_Sonic_Extra.unc`

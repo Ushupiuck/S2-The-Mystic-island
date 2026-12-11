@@ -20,6 +20,8 @@ on:
       - build_tools/check_palette_transitions.py
       - build_tools/check_card_art.py
       - build_tools/check_knuckles_assets.py
+      - build_tools/reorder_knuckles_assets.py
+      - animations/Knuckles.asm
       - build_tools/sprite_palette.py
       - art/uncompressed/Knuckles.unc
       - mappings/sprite/Knuckles.bin
