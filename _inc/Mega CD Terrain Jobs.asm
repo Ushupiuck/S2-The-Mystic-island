@@ -59,7 +59,14 @@ MCD_PlayerAirCollision:
 		move.w	obHeight(a0),(a5)+
 		move.b	obAngle(a0),(a5)+
 		move.b	obStatus(a0),(a5)+
-		move.b	(f_wtunnelmode).w,(MCD_MainFlags).l
+		; Send this actor's boolean, not the shared player bitfield.
+		move.b	(f_wtunnelmode).w,d0
+		cmpa.w	#v_player2,a0
+		bne.s	+
+		lsr.b	#1,d0
++
+		andi.b	#1,d0
+		move.b	d0,(MCD_MainFlags).l
 		moveq	#0,d0
 		move.b	obTopSolidBit(a0),d0
 		lsl.w	#4,d0

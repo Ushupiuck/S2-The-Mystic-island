@@ -90,6 +90,10 @@ loc_FAB0:
 		move.w	(v_jpadhold1).w,(v_jpadholdlogical).w	; copy new held buttons, to enable joypad
 
 loc_FABC:
+		move.b	(v_jpadholdlogical).w,d6
+		jsr	(WindTunnel_Player).l
+		tst.b	d0
+		bne.s	Obj01_ControlsLock
 		btst	#0,obControl(a0)
 		bne.s	Obj01_ControlsLock
 		btst	#0,(f_playerctrl).w		; is Sonic interacting with another object that holds him in place or controls his movement somehow?
@@ -109,7 +113,7 @@ Obj01_ControlsLock:
 		bsr.w	Sonic_Water
 		move.b	(Primary_Angle).w,next_tilt(a0)
 		move.b	(Secondary_Angle).w,tilt(a0)
-		tst.b	(f_wtunnelmode).w
+		btst	#0,(f_wtunnelmode).w
 		beq.s	loc_FAFE
 		tst.b	obAnim(a0)
 		bne.s	loc_FAFE

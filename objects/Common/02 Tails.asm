@@ -93,6 +93,10 @@ Obj02_Control:
 .normal:
 		lea	(Tails_top_speed).w,a4
 		bsr.w	Tails_Control
+		move.b	(v_jpadholdlogical2).w,d6
+		jsr	(WindTunnel_Player).l
+		tst.b	d0
+		bne.s	.update
 		btst	#0,obControl(a0)
 		bne.s	.update
 		cmpa.w	#v_player,a0
@@ -119,6 +123,17 @@ Obj02_Control:
 		bsr.w	Tails_Water
 		move.b	(Primary_Angle).w,next_tilt(a0)
 		move.b	(Secondary_Angle).w,tilt(a0)
+		move.b	(f_wtunnelmode).w,d0
+		cmpa.w	#v_player,a0
+		beq.s	+
+		lsr.b	#1,d0
++
+		btst	#0,d0
+		beq.s	+
+		tst.b	obAnim(a0)
+		bne.s	+
+		move.b	obPrevAni(a0),obAnim(a0)
++
 		btst	#1,obControl(a0)
 		bne.s	.touch
 		bsr.w	Tails_Animate

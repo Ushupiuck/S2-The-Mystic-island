@@ -70,6 +70,15 @@ ChangeWaterSurfacePos:
 ; ---------------------------------------------------------------------------
 ; LZWaterEffects:
 WaterEffects:
+		; Clear stale state for absent, hurt or dead players before the object pass.
+		cmpi.b	#2,(v_player+obRoutine).w
+		beq.s	+
+		bclr	#0,(f_wtunnelmode).w
++
+		cmpi.b	#2,(v_player2+obRoutine).w
+		beq.s	+
+		bclr	#1,(f_wtunnelmode).w
++
 		tst.b	(Water_flag).w	; does level have water?
 		beq.s	.return
 		tst.b	(Deform_lock).w
@@ -411,107 +420,270 @@ DynWater_LZ4:
 ; ||||||||||||||| S U B R O U T I N E |||||||||||||||||||||||||||||||||||||||
 
 
-WindTunnels:	; leftover from Sonic 1's LZ
-		tst.w	(Debug_placement_mode).w; is debug mode being used?
-		bne.w	.return			; if so, bail
-		cmpi.b	#1,(Current_Zone).w	; From Sonic 3 & knuckles
-		bne.w	.return			; if we're not in labyrinth/hidrocity, bail
-	;	cmpi.w	#PlayerMode_Tails,(Player_mode).w	; Tails only game?
-	;	beq.s	loc_6F82		; Branch if so
-	;	lea	(f_wtunnelallow).l,a3	; Sonic 3 & knuckles manually sets this to 1 later
-	;	lea	(f_wtunnelallow_p2).l,a3; For both players, conditionally. TODO
-		lea	(WindTunnel_Data).l,a2
-		moveq	#0,d0
-		move.b	(Current_Act).w,d0	; get act number
-		lsl.w	#3,d0			; multiply by 8
-		adda.w	d0,a2			; add to address for data
-		moveq	#0,d1
-		tst.b	(Current_Act).w		; is act number 1?
-		beq.s	.notact1		; if so, skip
-		lea	(WindTunnel_Data+8).l,a2
-		addq.w	#8,a2			; use different data for act 2
+; Configurable environmental currents, based on the S1/S2 wind tunnels
+; and S3&K HCZ_WaterTunnels. Data is shared by both actors, not the Water_flag:
+; a dry level can use exactly the same mechanism for wind.
+; The main player/sidekick calls this AFTER resolving logical input.
+; a0 = player, d6.b = held logical input. Return d0.b = 1 if movement handled.
+; d7/a4/a5/a6 are not used as local scratch (a4 is Tails' speed pointer).
+; One position integration per frame; ordinary air collision and bounds still
+; apply. Never steal a player owned by a scripted object.
+wt_min_x = 0
+wt_min_y = 2
+wt_max_x = 4
+wt_max_y = 6
+wt_vel_x = 8
+wt_vel_y = $A
+wt_flags = $C
+wt_size = $E
+wt_steer_x = 0
+wt_suction_down = 1
+wt_suction_up = 2
+wt_no_steer = 3
 
-.notact1:
-		lea	(v_player).w,a1
-	;	bsr.s	.chksonic
-	;	lea	(v_player2).w,a1
+WindTunnel_Player:
+		moveq	#0,d5
+		cmpa.w	#v_player,a0
+		beq.s	.primary
+		moveq	#1,d5
+		tst.b	(f_wtunnelallow_p2).w
+		bne.w	.leave
+		bra.s	.check
+.primary:
+		tst.b	(f_playerctrl).w
+		bne.w	.leave
+.check:
+		tst.w	(Debug_placement_mode).w
+		bne.w	.leave
+		tst.b	(f_lockctrl).w
+		bne.w	.leave
+		tst.b	obControl(a0)
+		bne.w	.leave
+		tst.b	stick_to_convex(a0)	; running disc or other attached movement
+		bne.w	.leave
+		tst.b	(f_wtunnelallow).w	; flapdoor is a shared physical gate
+		bne.w	.leave
+		cmpi.b	#CharacterID_Tails,character_id(a0)
+		bne.s	.find
+		tst.b	(Flying_carrying_Sonic_flag).w
+		bne.w	.leave		; do not separate a carrying pair
+.find:
+		bsr.w	WindTunnel_FindRegion
+		tst.b	d0
+		beq.w	.leave
 
-.chksonic:
-		move.w	obX(a1),d0
-		cmp.w	(a2),d0
-		bcs.w	.chknext
-		cmp.w	4(a2),d0
-		bcc.w	.chknext
-		move.w	obY(a1),d2
-		cmp.w	2(a2),d2
-		bcs.w	.chknext
-		cmp.w	6(a2),d2
-		bcc.s	.chknext	; branch if Sonic is outside a range
-		move.w	d0,d1		; backup d0; it'll be overwritten
-		move.b	(Vint_runcount+3).w,d0
-		andi.b	#$3F,d0		; does VInt counter fall on 0, $40, $80 or $C0?
-		bne.s	.skipsound	; if not, branch
-		move.w	#SoundID_None,d0
-		jsr	(PlaySound_Special).l	; play rushing water sound (only every $40 frames)
+		bset	d5,(f_wtunnelmode).w
+		bclr	#status.player.on_object,obStatus(a0)
+		beq.s	.detached
+		jsr	(Player_GetStandingObject).l
+		tst.l	code(a3)
+		beq.s	.detached
+		moveq	#status.npc.p1_standing,d0
+		add.w	d5,d0
+		bclr	d0,obStatus(a3)
+		addq.w	#2,d0
+		bclr	d0,obStatus(a3)
+.detached:
+		bset	#status.player.in_air,obStatus(a0)
+		bclr	#status.player.pushing,obStatus(a0)
+		bclr	#status_secondary.sliding,obStatusSecondary(a0)
+		clr.b	double_jump_flag(a0)
+		clr.b	jumping(a0)
+		clr.b	flip_angle(a0)
+		clr.b	flip_turned(a0)
+		clr.b	flips_remaining(a0)
+		clr.b	spindash_flag(a0)
+		clr.w	spindash_counter(a0)
+		clr.b	obAngle(a0)
+		clr.w	obInertia(a0)
+		move.b	#AniIDSonAni_Float2,obAnim(a0)
+		move.l	wt_vel_x(a2),obVelX(a0)
+		move.w	wt_flags(a2),d3
 
-.skipsound:
-		tst.b	(f_wtunnelallow).w ; are wind tunnels disabled?
-		bne.w	.return		; if yes, branch
-		cmpi.b	#4,obRoutine(a1)	; is Sonic hurt/dying?
-		bhs.s	.clrquit	; if yes, branch
-		move.b	#1,(f_wtunnelmode).w
-		move.w	d1,d0		; restore d0
-		subi.w	#$80,d0
-		cmp.w	(a2),d0
-		bcc.s	.movesonic
-		moveq	#2,d0
-		cmpi.b	#1,(Current_Act).w	; is act number 2?
-		bne.s	.notact2		; if not, branch
+		; Optional S1 entrance suction: first 128 pixels from the upstream
+		; boundary. Direction is per region, not hardcoded to an act.
+		move.w	d3,d0
+		andi.w	#(1<<wt_suction_down)|(1<<wt_suction_up),d0
+		beq.s	.steer
+		move.w	obX(a0),d0
+		tst.w	wt_vel_x(a2)
+		bmi.s	.from_right
+		sub.w	wt_min_x(a2),d0
+		bra.s	.suction_range
+.from_right:
 		neg.w	d0
-
-.notact2:
-		add.w	d0,obY(a1)		; adjust Sonic's y-axis for curve of tunnel
-
-.movesonic:
-		addi.w	#4,obX(a1)
-		move.w	#$400,obVelX(a1)	; move Sonic horizontally
-		clr.w	obVelY(a1)
-		move.b	#$F,obAnim(a1)		; use floating animation
-		bset	#1,obStatus(a1)		; set "in-air" bit
-		btst	#0,(v_jpadholdlogical).w	; is up pressed?
-		beq.s	.down			; if not, branch
-		subq.w	#1,obY(a1)		; move Sonic up on pole
-
-.down:
-		btst	#bitDn,(v_jpadhold2).w	; is down being pressed?
-		beq.s	.return			; if not, branch
-		addq.w	#1,obY(a1)		; move Sonic down on pole
+		add.w	wt_max_x(a2),d0
+.suction_range:
+		cmpi.w	#$80,d0
+		bhs.s	.steer
+		btst	#wt_suction_up,d3
+		bne.s	.suction_up
+		addi.w	#$200,obVelY(a0)
+		bra.s	.steer
+.suction_up:
+		subi.w	#$200,obVelY(a0)
+.steer:
+		btst	#wt_no_steer,d3
+		bne.s	.move
+		btst	#wt_steer_x,d3
+		bne.s	.steer_x
+		btst	#bitUp,d6
+		beq.s	+
+		subi.w	#$100,obVelY(a0)
++
+		btst	#bitDn,d6
+		beq.s	.move
+		addi.w	#$100,obVelY(a0)
+		bra.s	.move
+.steer_x:
+		btst	#bitL,d6
+		beq.s	+
+		subi.w	#$100,obVelX(a0)
++
+		btst	#bitR,d6
+		beq.s	.move
+		addi.w	#$100,obVelX(a0)
+.move:
+		jsr	(Player_LevelBound).l
+		cmpi.b	#2,obRoutine(a0)
+		bne.s	.interrupted
+		jsr	(ObjectMove).l	; integrate signed 8.8 into 16.16 exactly once
+		cmpi.b	#CharacterID_Tails,character_id(a0)
+		beq.s	.tails_collision
+		jsr	(Sonic_DoLevelCollision).l
+		bra.s	.handled
+.tails_collision:
+		jsr	(Tails_DoLevelCollision).l
+.handled:
+		moveq	#1,d0
 		rts
-; ---------------------------------------------------------------------------
+.interrupted:
+		; Level bounds can kill an actor. Do not resume ordinary movement.
+		cmpa.w	#v_player,a0
+		beq.s	+
+		bclr	#1,(f_wtunnelmode).w
+		bra.s	.handled
++
+		bclr	#0,(f_wtunnelmode).w
+		bra.s	.handled
 
-.chknext:
-		addq.w	#8,a2		; use second set of values (act 1 only)
-		dbf	d1,.chksonic	; on act 1, repeat for a second tunnel
-		tst.b	(f_wtunnelmode).w ; is Sonic still in a tunnel?
-		beq.s	.return		; if yes, branch
-		sf	obAnim(a1)	; use walking animation
+.leave:
+		bclr	d5,(f_wtunnelmode).w
+		beq.s	.inactive
+		tst.b	obControl(a0)
+		bne.s	.inactive
+		tst.b	(f_lockctrl).w
+		bne.s	.inactive
+		tst.w	(Debug_placement_mode).w
+		bne.s	.inactive
+		cmpi.b	#AniIDSonAni_Float2,obAnim(a0)
+		bne.s	.inactive
+		move.b	#AniIDSonAni_Walk,obAnim(a0)
+		btst	#status.player.rolling,obStatus(a0)
+		beq.s	.inactive
+		move.b	#AniIDSonAni_Roll,obAnim(a0)
+.inactive:
+		moveq	#0,d0
+		rts
 
-.clrquit:	clr.b	(f_wtunnelmode).w
-.return:	rts
-; End of function WindTunnels
+; a0 = actor (or bubble), a2 = matching record on success, d0.b = 1/0.
+; Min inclusive / max exclusive; first matching region wins.
+; d5/d6 preserved so the same routine works for either player.
+WindTunnel_FindRegion:
+		moveq	#0,d0
+		move.w	(Current_ZoneAndAct).w,d0
+		ror.b	#2,d0
+		lsr.w	#5,d0
+		cmpi.w	#LevelActCount*2,d0
+		bhs.s	.none
+		lea	WindTunnel_Index(pc),a2
+		move.w	(a2,d0.w),d0
+		adda.w	d0,a2
+		move.w	(a2)+,d1
+		beq.s	.none
+		subq.w	#1,d1
+		move.w	obX(a0),d2
+		move.w	obY(a0),d3
+.loop:
+		cmp.w	wt_min_x(a2),d2
+		blo.s	.next
+		cmp.w	wt_max_x(a2),d2
+		bhs.s	.next
+		cmp.w	wt_min_y(a2),d3
+		blo.s	.next
+		cmp.w	wt_max_y(a2),d3
+		bhs.s	.next
+		moveq	#1,d0
+		rts
+.next:
+		lea	wt_size(a2),a2
+		dbf	d1,.loop
+.none:
+		moveq	#0,d0
+		rts
 
-; ---------------------------------------------------------------------------
-; Wind Tunnel Coordinates (Current boundaries leftover from Sonic 1; Filler)
-; ---------------------------------------------------------------------------
-WindTunnel_Data:;    left, top,  right, bottom boundaries
-		dc.w $A80, $300, $C10,  $380 ; act 1 values (set 1)
-		dc.w $F80, $100, $1410,	$180 ; act 1 values (set 2)
-
-		dc.w $460, $400, $710,  $480 ; act 2 values
-
-		dc.w $A20, $600, $1610, $6E0 ; act 3 values
-
-		dc.w $C80, $600, $13D0, $680 ; act 4 values (SBZ3)
+; Do not enable the historical S1 filler coordinates in a different layout.
+; Enable either fixture while developing/validating a level, then replace
+; its data with actual authored bounds. Defaults deliberately change no levels.
+WindTunnel_TestBasin = 0
+WindTunnel_LegacyLZ = 0
+; Table covers every level/act, like WaterFlags and DynWater_Index.
+WindTunnel_Index:
+		dc.w WindTunnel_Empty-WindTunnel_Index, WindTunnel_Empty-WindTunnel_Index, WindTunnel_Empty-WindTunnel_Index
+	if WindTunnel_TestBasin
+		dc.w WindTunnel_BasinTest-WindTunnel_Index
+	else
+		dc.w WindTunnel_Empty-WindTunnel_Index
+	endif	; GHZ
+	if WindTunnel_LegacyLZ
+		dc.w WindTunnel_LZ1-WindTunnel_Index, WindTunnel_LZ2-WindTunnel_Index, WindTunnel_LZ3-WindTunnel_Index, WindTunnel_LZ4-WindTunnel_Index
+	else
+		dc.w WindTunnel_Empty-WindTunnel_Index, WindTunnel_Empty-WindTunnel_Index, WindTunnel_Empty-WindTunnel_Index, WindTunnel_Empty-WindTunnel_Index
+	endif	; LZ
+		dc.w WindTunnel_Empty-WindTunnel_Index, WindTunnel_Empty-WindTunnel_Index, WindTunnel_Empty-WindTunnel_Index, WindTunnel_Empty-WindTunnel_Index	; CPZ
+		dc.w WindTunnel_Empty-WindTunnel_Index, WindTunnel_Empty-WindTunnel_Index, WindTunnel_Empty-WindTunnel_Index, WindTunnel_Empty-WindTunnel_Index	; EHZ
+		dc.w WindTunnel_Empty-WindTunnel_Index, WindTunnel_Empty-WindTunnel_Index, WindTunnel_Empty-WindTunnel_Index, WindTunnel_Empty-WindTunnel_Index	; HPZ
+		dc.w WindTunnel_Empty-WindTunnel_Index, WindTunnel_Empty-WindTunnel_Index, WindTunnel_Empty-WindTunnel_Index, WindTunnel_Empty-WindTunnel_Index	; HTZ
+		dc.w WindTunnel_Empty-WindTunnel_Index, WindTunnel_Empty-WindTunnel_Index, WindTunnel_Empty-WindTunnel_Index, WindTunnel_Empty-WindTunnel_Index	; MTZ
+		dc.w WindTunnel_Empty-WindTunnel_Index, WindTunnel_Empty-WindTunnel_Index, WindTunnel_Empty-WindTunnel_Index, WindTunnel_Empty-WindTunnel_Index	; LV07
+		dc.w WindTunnel_Empty-WindTunnel_Index, WindTunnel_Empty-WindTunnel_Index, WindTunnel_Empty-WindTunnel_Index, WindTunnel_Empty-WindTunnel_Index	; SMZ
+		dc.w WindTunnel_Empty-WindTunnel_Index, WindTunnel_Empty-WindTunnel_Index, WindTunnel_Empty-WindTunnel_Index, WindTunnel_Empty-WindTunnel_Index	; LV09
+		dc.w WindTunnel_Empty-WindTunnel_Index, WindTunnel_Empty-WindTunnel_Index, WindTunnel_Empty-WindTunnel_Index, WindTunnel_Empty-WindTunnel_Index	; LV0A
+		dc.w WindTunnel_Empty-WindTunnel_Index, WindTunnel_Empty-WindTunnel_Index, WindTunnel_Empty-WindTunnel_Index, WindTunnel_Empty-WindTunnel_Index	; LV0B
+		dc.w WindTunnel_Empty-WindTunnel_Index, WindTunnel_Empty-WindTunnel_Index, WindTunnel_Empty-WindTunnel_Index, WindTunnel_Empty-WindTunnel_Index	; LV0C
+		dc.w WindTunnel_Empty-WindTunnel_Index, WindTunnel_Empty-WindTunnel_Index, WindTunnel_Empty-WindTunnel_Index, WindTunnel_Empty-WindTunnel_Index	; LV0D
+		dc.w WindTunnel_Empty-WindTunnel_Index, WindTunnel_Empty-WindTunnel_Index, WindTunnel_Empty-WindTunnel_Index, WindTunnel_Empty-WindTunnel_Index	; LV0E
+		dc.w WindTunnel_Empty-WindTunnel_Index, WindTunnel_Empty-WindTunnel_Index, WindTunnel_Empty-WindTunnel_Index, WindTunnel_Empty-WindTunnel_Index	; LV0F
+WindTunnel_Index_End:
+	if (WindTunnel_Index_End-WindTunnel_Index)/2<>LevelActCount
+		fatal "Wind tunnel index must cover every act"
+	endif
+WindTunnel_Empty:
+		dc.w 0
+	; Region: min X, min Y, max X, max Y, signed 8.8 X/Y, flags.
+	; GHZ4 development fixture at its $80,$5AE player start.
+	; Test eastward flow then upward/leftward flow with X steering.
+	if WindTunnel_TestBasin
+WindTunnel_BasinTest:
+		dc.w 2
+		dc.w $60,$560,$120,$600,$400,0,0
+		dc.w $120,$4E0,$180,$600,-$80,-$400,1<<wt_steer_x
+	endif
+	if WindTunnel_LegacyLZ
+WindTunnel_LZ1:
+		dc.w 2
+		dc.w $A80,$300,$C10,$380,$400,0,1<<wt_suction_down
+		dc.w $F80,$100,$1410,$180,$400,0,1<<wt_suction_down
+WindTunnel_LZ2:
+		dc.w 1
+		dc.w $460,$400,$710,$480,$400,0,1<<wt_suction_up
+WindTunnel_LZ3:
+		dc.w 1
+		dc.w $A20,$600,$1610,$6E0,$400,0,1<<wt_suction_down
+WindTunnel_LZ4:
+		dc.w 1
+		dc.w $C80,$600,$13D0,$680,$400,0,1<<wt_suction_down
+	endif
 		even
 ; ---------------------------------------------------------------------------
 ; Labyrinth Zone water slide subroutine

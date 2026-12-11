@@ -62,9 +62,25 @@ MouthBubbles_ChkWater:
 ; ---------------------------------------------------------------------------
 
 loc_11F0A:
-		tst.b	(f_wtunnelmode).w
+		; Bubbles follow the horizontal current where they actually are,
+		; not another player's global movement. Keep the existing wobble.
+		jsr	(WindTunnel_FindRegion).l
+		tst.b	d0
 		beq.s	loc_11F14
-		addq.w	#4,objoff_34(a0)
+		tst.b	(f_wtunnelallow).w
+		bne.s	loc_11F14
+		move.w	wt_vel_x(a2),d0
+		ext.l	d0
+		lsl.l	#8,d0
+		; obXSub retains fractional drift; objoff_34 is the wobble origin.
+		moveq	#0,d1
+		move.w	objoff_34(a0),d1
+		swap	d1
+		move.w	obXSub(a0),d1
+		add.l	d0,d1
+		move.w	d1,obXSub(a0)
+		swap	d1
+		move.w	d1,objoff_34(a0)
 
 loc_11F14:
 		move.b	obAngle(a0),d0

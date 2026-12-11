@@ -40,7 +40,12 @@ TailS3_loc_16106:
 		move.b	obAnim(a2),d0
 		btst	#status.player.pushing,obStatus(a2)
 		beq.s	TailS3_loc_1612C
-		tst.b	(f_wtunnelmode).w
+		move.b	(f_wtunnelmode).w,d1
+		cmpa.w	#v_player,a2
+		beq.s	+
+		lsr.b	#1,d1
++
+		btst	#0,d1
 		bne.s	TailS3_loc_1612C
 		; This is checking if parent (Tails) is in its pushing animation
 		cmpi.b	#$A9,obFrame(a2)

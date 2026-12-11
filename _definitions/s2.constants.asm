@@ -1321,11 +1321,11 @@ v_bsbganim:		ds.w	1			; bonus Stage background animation
 v_gfxbigring:		ds.b	1			; settings for giant ring graphics loading
 v_ssangleprev:		ds.b	1
 f_lockscreen:		ds.b	1
-f_wtunnelmode:		ds.b	1			; LZ water tunnel mode
+f_wtunnelmode:		ds.b	1			; active current flags: bit 0 primary, bit 1 companion
 
 f_playerctrl:		ds.b	1			; Player control override flags (object ineraction, control enable)
-f_wtunnelallow:		ds.b	1			; LZ water tunnels (00 = enabled; 01 = disabled)
-f_wtunnelallow_p2:	ds.b	1			; For tails too
+f_wtunnelallow:		ds.b	1			; shared current inhibit (00 = enabled, nonzero = disabled)
+f_wtunnelallow_p2:	ds.b	1			; additional companion-only inhibit
 f_slidemode:		ds.b	1			; LZ water slide mode
 
 v_lz_deform:		ds.w	1			; LZ deformation offset, in units of $80
