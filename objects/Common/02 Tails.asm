@@ -2306,9 +2306,7 @@ Tails_DoLevelCollision:
 Tails_ResetOnFloor:
 		tst.b	spindash_flag(a0)
 		bne.s	.reset			; forced rolls retain their ball and animation
-		jsr	(Player_RollLandingRoom).l
-		bmi.s	.reset
-		jsr	(Player_UnrollOnLanding).l
+		jsr	(Player_LandingPose).l
 .reset:
 		bclr	#status.player.in_air,obStatus(a0)
 		bclr	#status.player.pushing,obStatus(a0)

@@ -1776,6 +1776,44 @@ Sonic_DoLevelCollision:
 ; =============== S U B R O U T I N E =======================================
 
 
+; Choose the landing pose before expanding the player's collision shape.
+; Both characters use their own logical input (including companion AI).
+; Do not repeat the roll sound when continuing an existing airborne roll.
+Player_LandingPose:
+		cmpi.b	#2,obRoutine(a0)
+		bne.s	.normal
+		tst.b	obControl(a0)
+		bne.s	.normal
+		tst.b	(f_slidemode).w
+		bne.s	.normal
+		btst	#status_secondary.sliding,obStatusSecondary(a0)
+		bne.s	.normal
+		move.b	(v_jpadholdlogical).w,d0
+		cmpa.w	#v_player2,a0
+		bne.s	.input
+		move.b	(v_jpadholdlogical2).w,d0
+.input:
+		andi.b	#button_down_mask|button_left_mask|button_right_mask,d0
+		cmpi.b	#button_down_mask,d0
+		bne.s	.normal
+		mvabs.w	obInertia(a0),d0
+		cmpi.w	#Sonic_RollStartSpeed,d0
+		blo.s	.normal
+		btst	#status.player.rolling,obStatus(a0)
+		beq.s	.enter
+		move.b	#AniIDSonAni_Roll,obAnim(a0)
+		rts
+.enter:
+		bsr.w	Player_EnterRoll
+		move.w	#SndID_Roll,d0
+		jmp	(PlaySound_Special).l
+.normal:
+		bsr.w	Player_RollLandingRoom
+		bmi.s	.return
+		bra.s	Player_UnrollOnLanding
+.return:
+		rts
+
 Player_UnrollOnLanding:
 		move.b	#AniIDSonAni_Walk,obAnim(a0)
 		move.w	default_y_radius(a0),d0
@@ -1799,9 +1837,7 @@ Sonic_ResetOnFloor:
 		clr.b	double_jump_flag(a0)
 		tst.b	spindash_flag(a0)
 		bne.s	.reset			; forced rolls retain their ball and animation
-		bsr.w	Player_RollLandingRoom
-		bmi.s	.reset
-		bsr.w	Player_UnrollOnLanding
+		bsr.w	Player_LandingPose
 .reset:
 		bclr	#status.player.in_air,obStatus(a0)
 		bclr	#status.player.pushing,obStatus(a0)
