@@ -439,6 +439,8 @@ wt_size = $E
 wt_steer_x = 0
 wt_suction_down = 1
 wt_suction_up = 2
+wt_suction_right = wt_suction_down	; when Y is the dominant flow axis
+wt_suction_left = wt_suction_up
 wt_no_steer = 3
 
 WindTunnel_Player:
@@ -503,28 +505,63 @@ WindTunnel_Player:
 		move.l	wt_vel_x(a2),obVelX(a0)
 		move.w	wt_flags(a2),d3
 
-		; Optional S1 entrance suction: first 128 pixels from the upstream
-		; boundary. Direction is per region, not hardcoded to an act.
+		; S1-style suction acts across the dominant flow axis, within the
+		; first 128 pixels from the upstream edge. Ties use the X axis.
 		move.w	d3,d0
 		andi.w	#(1<<wt_suction_down)|(1<<wt_suction_up),d0
-		beq.s	.steer
+		beq.w	.steer
+		movem.w	wt_vel_x(a2),d0-d1
+		tst.w	d0
+		bpl.s	+
+		neg.w	d0
++
+		tst.w	d1
+		bpl.s	+
+		neg.w	d1
++
+		cmp.w	d1,d0		; unsigned magnitudes (also handles -$8000)
+		blo.s	.vertical_suction
+		tst.w	d0
+		beq.s	.steer		; no upstream edge for zero flow
 		move.w	obX(a0),d0
 		tst.w	wt_vel_x(a2)
 		bmi.s	.from_right
 		sub.w	wt_min_x(a2),d0
-		bra.s	.suction_range
+		bra.s	.horizontal_range
 .from_right:
 		neg.w	d0
 		add.w	wt_max_x(a2),d0
-.suction_range:
+		subq.w	#1,d0		; maximum bound is exclusive
+.horizontal_range:
 		cmpi.w	#$80,d0
-		bhs.s	.steer
+		bhs.w	.steer
 		btst	#wt_suction_up,d3
 		bne.s	.suction_up
 		addi.w	#$200,obVelY(a0)
-		bra.s	.steer
+		bra.w	.steer
 .suction_up:
 		subi.w	#$200,obVelY(a0)
+		bra.w	.steer
+
+.vertical_suction:
+		move.w	obY(a0),d0
+		tst.w	wt_vel_y(a2)
+		bmi.s	.from_bottom
+		sub.w	wt_min_y(a2),d0
+		bra.s	.vertical_range
+.from_bottom:
+		neg.w	d0
+		add.w	wt_max_y(a2),d0
+		subq.w	#1,d0
+.vertical_range:
+		cmpi.w	#$80,d0
+		bhs.w	.steer
+		btst	#wt_suction_left,d3
+		bne.s	.suction_left
+		addi.w	#$200,obVelX(a0)
+		bra.w	.steer
+.suction_left:
+		subi.w	#$200,obVelX(a0)
 .steer:
 		btst	#wt_no_steer,d3
 		bne.s	.move
@@ -550,6 +587,16 @@ WindTunnel_Player:
 		jsr	(Player_LevelBound).l
 		cmpi.b	#2,obRoutine(a0)
 		bne.s	.interrupted
+		; Face the actual horizontal movement after steering and bounds.
+		; A purely vertical current preserves the previous facing.
+		tst.w	obVelX(a0)
+		beq.s	.integrate
+		bmi.s	.face_left
+		bclr	#status.player.x_flip,obStatus(a0)
+		bra.s	.integrate
+.face_left:
+		bset	#status.player.x_flip,obStatus(a0)
+.integrate:
 		jsr	(ObjectMove).l	; integrate signed 8.8 into 16.16 exactly once
 		cmpi.b	#CharacterID_Tails,character_id(a0)
 		beq.s	.tails_collision

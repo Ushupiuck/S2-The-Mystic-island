@@ -112,4 +112,43 @@ assert act(p1) == 1 and m.read('f_wtunnelmode') == 1
 m.write('Current_ZoneAndAct', 0x0101, 2)
 pos(p1, 600, 116)
 assert act(p1) == 0 and m.read('f_wtunnelmode') == 0
-print('Current engine: all 64 empty acts, region boundaries, exact signed movement, steering, suction, gate/ownership and independent players passed.')
+# Directional entrance suction: use a larger region to test the boundary
+# of the 128-pixel entrance band in all four orientations, including ties.
+m.write('Current_ZoneAndAct', 0x0102, 2)
+m.put(p1, 'character_id', 0)
+m.write('Player_mode', s['PlayerMode_Sonic'], 2)
+
+def region(vx, vy, flags):
+    m.cpu.mem_write(fixture, struct.pack('>H4HhhH', 1,
+        400, 400, 700, 700, vx, vy, flags))
+
+def direction_case(vx, vy, flags, x, y, dx, dy, held=0, facing=None):
+    region(vx, vy, flags)
+    pos(p1, x, y)
+    if facing is not None:
+        m.put(p1, 'obStatus', facing)
+    before = m.get(p1, 'obStatus') & 1
+    assert act(p1, held) == 1
+    checkpos(p1, (x << 16) + dx * 256, (y << 16) + dy * 256)
+    assert m.get(p1, 'obStatus') & 1 == (int(dx < 0) if dx else before)
+
+# Signed X flow and both ends of the upstream band (max is exclusive).
+for x, active in ((400, True), (527, True), (528, False), (699, False)):
+    direction_case(0x400, 0, 2|8, x, 550, 0x400, 0x200 if active else 0, facing=1)
+for x, active in ((699, True), (572, True), (571, False), (400, False)):
+    direction_case(-0x400, 0, 4|8, x, 550, -0x400, -0x200 if active else 0, facing=0)
+# Y-dominant flow: suction is transverse X, positive or negative.
+for y, active in ((400, True), (527, True), (528, False), (699, False)):
+    direction_case(0, 0x400, 2|8, 550, y, 0x200 if active else 0, 0x400, facing=1)
+for y, active in ((699, True), (572, True), (571, False), (400, False)):
+    direction_case(0, -0x400, 4|8, 550, y, -0x200 if active else 0, -0x400, facing=0)
+# Equal magnitudes select X; a stronger Y component selects Y.
+direction_case(-0x400, -0x400, 2|8, 699, 550, -0x400, -0x200)
+direction_case(0x80, -0x400, 2|8, 550, 699, 0x280, -0x400)
+direction_case(0, 0, 2|8, 400, 400, 0, 0, facing=1)
+# Facing follows steering, including reversal/cancellation of weak flow.
+direction_case(0x80, 0x400, 1, 550, 550, -0x80, 0x400, held=s['btnL'], facing=0)
+direction_case(-0x80, 0x400, 1, 550, 550, 0x80, 0x400, held=s['btnR'], facing=1)
+direction_case(0x100, 0x400, 1, 550, 550, 0, 0x400, held=s['btnL'], facing=1)
+direction_case(0, -0x400, 1, 550, 550, 0, -0x400, facing=0)
+print('Current engine: all 64 empty acts, signed movement, steering, four-way suction, facing, gate/ownership and independent players passed.')

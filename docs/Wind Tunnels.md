@@ -21,12 +21,17 @@ Each 14-byte record is seven words:
 | $0A | Signed vertical velocity, 8.8 |
 | $0C | Flags |
 
-Flags are bit 0 = X steering instead of Y, bit 1 = S1 entrance suction down,
-bit 2 = entrance suction up, bit 3 = no steering. Do not combine the two
-suction bits. Steering adds/subtracts 1 px/frame along the selected axis;
-suction adds 2 px/frame vertically over the first 128 pixels from the upstream
-horizontal edge. Use reasonable velocities within the signed 8.8 range,
-including steering and suction. Movement integrates once and still runs level
+Flags are bit 0 = X steering instead of Y, bit 1 = positive transverse
+entrance suction (down for horizontal flow, right for vertical flow),
+bit 2 = negative transverse entrance suction (up or left), bit 3 = no
+steering. Do not combine the two suction bits. The larger absolute component
+of the configured current determines its upstream axis; equal magnitudes
+choose X, and zero flow has no suction. The first 128 included pixels at
+the upstream edge receive 2 px/frame along the perpendicular axis, in either
+flow direction. Steering adds/subtracts 1 px/frame along the selected axis.
+Facing follows the resulting horizontal velocity after steering and bounds;
+zero horizontal velocity preserves facing. Use reasonable velocities within
+the signed 8.8 range, including steering and suction. Movement integrates once and still runs level
 bounds and air terrain collision; ordinary jump, gravity and spindash
 acceleration are skipped while captured. No new SST or RAM bytes are allocated.
 
