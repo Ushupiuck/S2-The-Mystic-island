@@ -1793,8 +1793,8 @@ Player_LandingPose:
 		move.w	obInertia(a0),d0
 		or.w	obVelX(a0),d0
 		or.w	obVelY(a0),d0
-		beq.w	Player_LandingStandstill
-		bsr.w	Player_LandingInput
+		beq.s	Player_LandingStandstill
+		bsr.s	Player_LandingInput
 		andi.b	#button_down_mask|button_left_mask|button_right_mask,d0
 		cmpi.b	#button_down_mask,d0
 		bne.s	.normal
@@ -1804,6 +1804,7 @@ Player_LandingPose:
 		btst	#status.player.rolling,obStatus(a0)
 		beq.s	.enter
 		move.b	#AniIDSonAni_Roll,obAnim(a0)
+.return:
 		rts
 .enter:
 		bsr.w	Player_EnterRoll
@@ -1812,8 +1813,14 @@ Player_LandingPose:
 .normal:
 		bsr.w	Player_RollLandingRoom
 		bmi.s	.return
-		bra.w	Player_UnrollOnLanding
-.return:
+		; Room is clear: fall straight into the normal unroll.
+Player_UnrollOnLanding:
+		move.b	#AniIDSonAni_Walk,obAnim(a0)
+Player_ApplyStandingShape:
+		move.w	default_y_radius(a0),d0
+		bclr	#status.player.rolling,obStatus(a0)
+		bne.w	Player_Resize
+		move.w	d0,obHeight(a0)
 		rts
 
 Player_LandingInput:
@@ -1835,11 +1842,11 @@ Player_LandingStandstill:
 		andi.b	#$C0,d0
 		bne.s	Player_LandingPose.normal
 		bsr.w	Player_RollLandingRoom
-		bmi.s	.return
+		bmi.s	Player_LandingInput.return
 		bsr.s	Player_LandingInput
 		moveq	#AniIDSonAni_Wait,d1
-		move.b	d0,d2
-		andi.b	#button_left_mask|button_right_mask,d2
+		moveq	#button_left_mask|button_right_mask,d2
+		and.b	d0,d2
 		bne.s	.pose
 		btst	#button_down,d0
 		beq.s	.lookup
@@ -1852,17 +1859,6 @@ Player_LandingStandstill:
 .pose:
 		move.b	d1,obAnim(a0)
 		bra.s	Player_ApplyStandingShape
-.return:
-		rts
-
-Player_UnrollOnLanding:
-		move.b	#AniIDSonAni_Walk,obAnim(a0)
-Player_ApplyStandingShape:
-		move.w	default_y_radius(a0),d0
-		bclr	#status.player.rolling,obStatus(a0)
-		bne.w	Player_Resize
-		move.w	d0,obHeight(a0)
-		rts
 
 Sonic_ResetOnFloor:
 		cmpi.b	#4,obRoutine(a0)
