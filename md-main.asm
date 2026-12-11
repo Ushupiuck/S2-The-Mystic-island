@@ -1287,7 +1287,7 @@ Pal_MakeFlash:
 
 Pal_FadeWait3:
 		bsr.s	Pal_FadeWait1
-		bsr.s	Pal_FadeWait1
+		bsr.w	Pal_FadeWait1	; adjacent target cannot use zero short displacement
 Pal_FadeWait1:
 		move.w	#Vint_Fade,(v_vbla_routine).w
 		bsr.w	WaitForVint
