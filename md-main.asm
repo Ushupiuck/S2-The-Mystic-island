@@ -1231,379 +1231,202 @@ QuickKosPLC:
 ; Pal_FadeTo:
 Pal_FadeFromBlack:
 		move.w	#$3F,(v_pfade_start).w
-; Pal_FadeTo2:
 Pal_FadeFromBlack2:
-		moveq	#0,d0
-		lea	(v_palette).w,a0
-		move.b	(v_pfade_start).w,d0
-		adda.w	d0,a0
 		moveq	#cBlack,d1
-		move.b	(v_pfade_size).w,d0
-
--		move.w	d1,(a0)+
-		tst.b	(Water_flag).w
-		beq.s	.nowater
-		move.w	d1,(v_palette_water-v_palette)-2(a0)
-.nowater:	dbf	d0,-			; fill palette with $000 (black)
-
-; Entry for a prepared black palette with title-card colors already visible.
-Pal_FadeFromCurrent:
-		moveq	#$16-1,d4
-.loop:		move.w	#Vint_Fade,(v_vbla_routine).w
-		bsr.w	WaitForVint
-		bsr.s	Pal_FadeIn
-		bsr.w	RunPLC_RAM
-		dbf	d4,.loop
-		rts
-; End of function Pal_FadeFromBlack
-
-; ---------------------------------------------------------------------------
-; Subroutine to update all colours once
-; ---------------------------------------------------------------------------
-
-; ||||||||||||||| S U B R O U T I N E |||||||||||||||||||||||||||||||||||||||
-
-; Pal_FromBlack
-Pal_FadeIn:
-		moveq	#0,d0
-		lea	(v_palette).w,a0
-		lea	(v_palette_fading).w,a1
-		move.b	(v_pfade_start).w,d0
-		adda.w	d0,a0
-		adda.w	d0,a1
-		move.b	(v_pfade_size).w,d0
-
-.loop:
-		bsr.s	Pal_AddColor
-		dbf	d0,.loop
-		tst.b	(Water_flag).w
-		beq.s	.return
-		moveq	#0,d0
-		lea	(v_palette_water).w,a0
-		lea	(v_palette_water_fading).w,a1
-		move.b	(v_pfade_start).w,d0
-		adda.w	d0,a0
-		adda.w	d0,a1
-		move.b	(v_pfade_size).w,d0
-
-.loop2:
-		bsr.s	Pal_AddColor
-		dbf	d0,.loop2
-
-.return:
-		rts
-; End of function Pal_FadeIn
-
-; ---------------------------------------------------------------------------
-; Subroutine to update a single colour once
-; ---------------------------------------------------------------------------
-
-; ||||||||||||||| S U B R O U T I N E |||||||||||||||||||||||||||||||||||||||
-
-
-Pal_AddColor:
-		move.w	(a1)+,d2
-		move.w	(a0),d3
-		cmp.w	d2,d3
-		beq.s	Pal_AddNone
-		move.w	d3,d1
-		addi.w	#$200,d1
-		cmp.w	d2,d1
-		bhi.s	Pal_AddGreen
-		move.w	d1,(a0)+
-		rts
-; ---------------------------------------------------------------------------
-
-Pal_AddGreen:
-		move.w	d3,d1
-		addi.w	#$20,d1
-		cmp.w	d2,d1
-		bhi.s	Pal_AddRed
-		move.w	d1,(a0)+
-		rts
-; ---------------------------------------------------------------------------
-
-Pal_AddRed:
-		addq.w	#2,(a0)+
-		rts
-; ---------------------------------------------------------------------------
-; Pal_NoAdd:
-Pal_AddNone:
-		addq.w	#2,a0
-		rts
-; End of function Pal_AddColor
-
-
-; ---------------------------------------------------------------------------
-; Subroutine to fade out to black
-; ---------------------------------------------------------------------------
-
-; ||||||||||||||| S U B R O U T I N E |||||||||||||||||||||||||||||||||||||||
-
-; Pal_FadeFrom:
-Pal_FadeToBlack:
-		move.w	#$3F,(v_pfade_start).w
-		moveq	#$16-1,d4
-
-loc_21F8:
-		move.w	#Vint_Fade,(v_vbla_routine).w
-		bsr.w	WaitForVint
-		bsr.s	Pal_FadeOut
-		bsr.w	RunPLC_RAM
-		dbf	d4,loc_21F8
-		rts
-; End of function Pal_FadeFrom
-
-; ---------------------------------------------------------------------------
-; Subroutine to update all colours once
-; ---------------------------------------------------------------------------
-
-; ||||||||||||||| S U B R O U T I N E |||||||||||||||||||||||||||||||||||||||
-
-; Pal_ToBlack
-Pal_FadeOut:
-		moveq	#0,d0
-		lea	(v_palette).w,a0
-		move.b	(v_pfade_start).w,d0
-		adda.w	d0,a0
-		move.b	(v_pfade_size).w,d0
-
-loc_221E:
-		bsr.s	Pal_DecColor
-		dbf	d0,loc_221E
-		moveq	#0,d0
-		lea	(v_palette_water).w,a0
-		move.b	(v_pfade_start).w,d0
-		adda.w	d0,a0
-		move.b	(v_pfade_size).w,d0
-
-loc_2234:
-		bsr.s	Pal_DecColor
-		dbf	d0,loc_2234
-		rts
-; End of function Pal_FadeOut
-
-
-; ---------------------------------------------------------------------------
-; Subroutine to update a single colour once
-; ---------------------------------------------------------------------------
-
-; ||||||||||||||| S U B R O U T I N E |||||||||||||||||||||||||||||||||||||||
-
-
-Pal_DecColor:
-		move.w	(a0),d2
-		beq.s	Pal_NoDec
-		move.w	d2,d1
-		andi.w	#$E,d1
-		beq.s	Pal_DecGreen
-		subq.w	#2,(a0)+
-		rts
-; ---------------------------------------------------------------------------
-
-Pal_DecGreen:
-		move.w	d2,d1
-		andi.w	#$E0,d1
-		beq.s	Pal_DecBlue
-		subi.w	#$20,(a0)+
-		rts
-; ---------------------------------------------------------------------------
-
-Pal_DecBlue:
-		move.w	d2,d1
-		andi.w	#$E00,d1
-		beq.s	Pal_NoDec
-		subi.w	#$200,(a0)+
-		rts
-; ---------------------------------------------------------------------------
-
-Pal_NoDec:
-		addq.w	#2,a0
-		rts
-; End of function Pal_DecColor
-
-
-; =============== S U B R O U T I N E =======================================
-
-
+		bra.s	Pal_FadeFill
 Pal_MakeWhite:
 		move.w	#$3F,(v_pfade_start).w
-		moveq	#0,d0
-		lea	(v_palette).w,a0
-		move.b	(v_pfade_start).w,d0
-		adda.w	d0,a0
 		move.w	#cWhite,d1
-		move.b	(v_pfade_size).w,d0
-
-loc_2286:
-		move.w	d1,(a0)+
-		dbf	d0,loc_2286
-		move.w	#$16-1,d4
-
-loc_2290:
-		move.w	#Vint_Fade,(v_vbla_routine).w
-		bsr.w	WaitForVint
-		bsr.s	Pal_WhiteToBlack
-		bsr.w	RunPLC_RAM
-		dbf	d4,loc_2290
-		rts
-; End of function Pal_MakeWhite
-
-
-; =============== S U B R O U T I N E =======================================
-
-
-Pal_WhiteToBlack:
+Pal_FadeFill:
 		moveq	#0,d0
 		lea	(v_palette).w,a0
-		lea	(v_palette_fading).w,a1
 		move.b	(v_pfade_start).w,d0
 		adda.w	d0,a0
-		adda.w	d0,a1
 		move.b	(v_pfade_size).w,d0
-
-loc_22BC:
-		bsr.s	Pal_DecColor2
-		dbf	d0,loc_22BC
 		tst.b	(Water_flag).w
-		beq.s	locret_22E4
-		moveq	#0,d0
-		lea	(v_palette_water).w,a0
-		lea	(v_palette_water_fading).w,a1
-		move.b	(v_pfade_start).w,d0
-		adda.w	d0,a0
-		adda.w	d0,a1
-		move.b	(v_pfade_size).w,d0
-
-loc_22DE:
-		bsr.s	Pal_DecColor2
-		dbf	d0,loc_22DE
-
-locret_22E4:
-		rts
-; End of function Pal_WhiteToBlack
-
-
-; =============== S U B R O U T I N E =======================================
-
-
-Pal_DecColor2:
-		move.w	(a1)+,d2
-		move.w	(a0),d3
-		cmp.w	d2,d3
-		beq.s	loc_2312
-		move.w	d3,d1
-		subi.w	#$200,d1
-		blo.s	loc_22FE
-		cmp.w	d2,d1
-		blo.s	loc_22FE
+		bne.s	.water
+.dry:
 		move.w	d1,(a0)+
-		rts
-; ---------------------------------------------------------------------------
-
-loc_22FE:
-		move.w	d3,d1
-		subi.w	#$20,d1
-		blo.s	loc_230E
-		cmp.w	d2,d1
-		blo.s	loc_230E
+		dbf	d0,.dry
+		bra.s	Pal_FadeFromCurrent
+.water:
+		move.w	d1,(v_palette_water-v_palette)(a0)
 		move.w	d1,(a0)+
-		rts
-; ---------------------------------------------------------------------------
+		dbf	d0,.water
 
-loc_230E:
-		subq.w	#2,(a0)+
-		rts
-; ---------------------------------------------------------------------------
+; Simultaneous RGB, inspired by MarkeyJester's improved fading guide.
+; Seven DAC steps, three VBlanks each, plus final transfer = 22 frames.
+; Delay smaller component changes so they converge on the same last step.
+; Also handles a prepared palette (e.g. the title-card yellow) safely.
+Pal_FadeFromCurrent:
+		moveq	#14,d4
+.loop:
+		bsr.w	Pal_FadeWait3
+		bsr.w	Pal_FadeInTimed
+		subq.w	#2,d4
+		bne.s	.loop
+		bra.w	Pal_FadeWait1
 
-loc_2312:
-		addq.w	#2,a0
-		rts
-; End of function Pal_DecColor2
-
-
-; =============== S U B R O U T I N E =======================================
-
+Pal_FadeToBlack:
+		move.w	#$3F,(v_pfade_start).w
+		moveq	#6,d4
+.loop:
+		bsr.w	Pal_FadeWait3
+		bsr.w	Pal_FadeOut
+		dbf	d4,.loop
+		bra.w	Pal_FadeWait1
 
 Pal_MakeFlash:
 		move.w	#$3F,(v_pfade_start).w
-		move.w	#$16-1,d4
+		moveq	#6,d4
+.loop:
+		bsr.w	Pal_FadeWait3
+		bsr.w	Pal_ToWhite
+		dbf	d4,.loop
+		bra.w	Pal_FadeWait1
 
-loc_2320:
+Pal_FadeWait3:
+		bsr.s	Pal_FadeWait1
+		bsr.s	Pal_FadeWait1
+Pal_FadeWait1:
 		move.w	#Vint_Fade,(v_vbla_routine).w
 		bsr.w	WaitForVint
-		bsr.s	Pal_ToWhite
-		bsr.w	RunPLC_RAM
-		dbf	d4,loc_2320
+		bra.w	RunPLC_RAM
+
+; One step over the requested palette range. Target-based updates skip
+; the underwater bank on dry levels; outward fades retain the old behavior.
+; d4 is the remaining component distance (14,12,...,2) for timed updates.
+Pal_FadeIn:
+Pal_WhiteToBlack:
+		lea	(Pal_TransitionRGB).l,a2
+		bra.s	Pal_FadeTowardRange
+Pal_FadeInTimed:
+		lea	Pal_FadeTowardTimed(pc),a2
+Pal_FadeTowardRange:
+		move.l	d4,-(sp)
+		bsr.s	Pal_FadeNormalRange
+		tst.b	(Water_flag).w
+		beq.s	.return
+		bsr.s	Pal_FadeWaterRange
+.return:
+		move.l	(sp)+,d4
 		rts
-; End of function Pal_MakeFlash
 
-
-; =============== S U B R O U T I N E =======================================
-
-
+Pal_FadeOut:
+		lea	Pal_DecColor(pc),a2
+		bra.s	Pal_FadeOutRange
 Pal_ToWhite:
-		moveq	#0,d0
+		lea	Pal_AddColor2(pc),a2
+Pal_FadeOutRange:
+		bsr.s	Pal_FadeNormalRange
+		bra.s	Pal_FadeWaterRange
+
+Pal_FadeNormalRange:
 		lea	(v_palette).w,a0
-		move.b	(v_pfade_start).w,d0
-		adda.w	d0,a0
-		move.b	(v_pfade_size).w,d0
-
-loc_2346:
-		bsr.s	Pal_AddColor2
-		dbf	d0,loc_2346
-		moveq	#0,d0
+		lea	(v_palette_fading).w,a1
+		bra.s	Pal_FadeRange
+Pal_FadeWaterRange:
 		lea	(v_palette_water).w,a0
+		lea	(v_palette_water_fading).w,a1
+Pal_FadeRange:
+		moveq	#0,d0
 		move.b	(v_pfade_start).w,d0
 		adda.w	d0,a0
+		adda.w	d0,a1
 		move.b	(v_pfade_size).w,d0
-
-loc_235C:
-		bsr.s	Pal_AddColor2
-		dbf	d0,loc_235C
+.loop:
+		jsr	(a2)
+		dbf	d0,.loop
 		rts
-; End of function Pal_ToWhite
 
+; Move each component one DAC step toward its target only when the
+; remaining distance requires it. Callback preserves d0/d4/d7/a2.
+; d4 = threshold for red, d6 = scaled threshold for green/blue.
+Pal_FadeTowardTimed:
+		move.w	(a1)+,d1
+		move.w	(a0),d2
+		move.w	d1,d3
+		andi.w	#$E,d3
+		move.w	d2,d5
+		andi.w	#$E,d5
+		sub.w	d5,d3
+		cmp.w	d4,d3
+		bge.s	.red_up
+		neg.w	d3
+		cmp.w	d4,d3
+		blt.s	.green
+		subq.w	#$2,d2
+		bra.s	.green
+.red_up:
+		addq.w	#$2,d2
+.green:
+		move.w	d4,d6
+		lsl.w	#4,d6
+		move.w	d1,d3
+		andi.w	#$E0,d3
+		move.w	d2,d5
+		andi.w	#$E0,d5
+		sub.w	d5,d3
+		cmp.w	d6,d3
+		bge.s	.green_up
+		neg.w	d3
+		cmp.w	d6,d3
+		blt.s	.blue
+		subi.w	#$20,d2
+		bra.s	.blue
+.green_up:
+		addi.w	#$20,d2
+.blue:
+		lsl.w	#4,d6
+		move.w	d1,d3
+		andi.w	#$E00,d3
+		move.w	d2,d5
+		andi.w	#$E00,d5
+		sub.w	d5,d3
+		cmp.w	d6,d3
+		bge.s	.blue_up
+		neg.w	d3
+		cmp.w	d6,d3
+		blt.s	.store
+		subi.w	#$200,d2
+		bra.s	.store
+.blue_up:
+		addi.w	#$200,d2
+.store:
+		move.w	d2,(a0)+
+		rts
 
-; =============== S U B R O U T I N E =======================================
+; Decrease all nonzero components by one DAC step without inter-channel
+; borrow. OR-fold the three bits of each component onto its low bit.
+Pal_DecColor:
+		move.w	(a0),d2
+		move.w	d2,d1
+		lsr.w	#2,d1
+		or.w	d2,d1
+		move.w	d1,d3
+		lsr.w	#1,d3
+		or.w	d3,d1
+		andi.w	#$222,d1
+		sub.w	d1,d2
+		move.w	d2,(a0)+
+		rts
 
-
+; Complement each valid MD component, then find the channels with room to
+; increase. The resulting increment mask cannot carry into another channel.
 Pal_AddColor2:
 		move.w	(a0),d2
-		cmpi.w	#$EEE,d2
-		beq.s	loc_23A0
 		move.w	d2,d1
-		andi.w	#$E,d1
-		cmpi.w	#$E,d1
-		beq.s	loc_237C
-		addq.w	#2,(a0)+
+		eori.w	#$EEE,d1
+		move.w	d1,d3
+		lsr.w	#2,d3
+		or.w	d3,d1
+		move.w	d1,d3
+		lsr.w	#1,d3
+		or.w	d3,d1
+		andi.w	#$222,d1
+		add.w	d1,d2
+		move.w	d2,(a0)+
 		rts
-; ---------------------------------------------------------------------------
-
-loc_237C:
-		move.w	d2,d1
-		andi.w	#$E0,d1
-		cmpi.w	#$E0,d1
-		beq.s	loc_238E
-
-loc_2388:
-		addi.w	#$20,(a0)+
-		rts
-; ---------------------------------------------------------------------------
-
-loc_238E:
-		move.w	d2,d1
-		andi.w	#$E00,d1
-		cmpi.w	#$E00,d1
-		beq.s	loc_23A0
-		addi.w	#$200,(a0)+
-		rts
-; ---------------------------------------------------------------------------
-
-loc_23A0:
-		addq.w	#2,a0
-		rts
-; End of function Pal_AddColor2
 
 
 ; ===========================================================================

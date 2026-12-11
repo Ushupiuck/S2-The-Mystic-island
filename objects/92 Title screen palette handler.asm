@@ -29,8 +29,8 @@ TitlePalette_Prepare:
 TitlePalette_StartEmblem:
 		lea	(v_titlepalette).w,a1
 		move.b	#1,TitlePal_Phase(a1)
-		move.w	#3,TitlePal_Timer(a1)
-		move.w	#21,TitlePal_Steps(a1)
+		move.w	#9,TitlePal_Timer(a1)
+		move.w	#7,TitlePal_Steps(a1)
 		rts
 
 TitlePalette_Reveal:
@@ -93,13 +93,15 @@ TitlePalette_Update:
 		bne.w	.return
 		cmpi.b	#1,d0
 		bne.w	.flash
-		move.w	#3,TitlePal_Timer(a0)
+		move.w	#9,TitlePal_Timer(a0)
+		move.w	TitlePal_Steps(a0),d4
+		add.w	d4,d4
 		move.l	a0,-(sp)
 		; Numeral shares Sonic's palette; Sonic is not queued until reveal.
-		; Restore Sonic 2's sequential blue, green, red fade for both lines.
+		; Seven simultaneous-channel steps retain the 63-frame reveal.
 		lea	(v_palette_line_2).w,a0
 		lea	(Pal_TitleBackground+$20).l,a1
-		lea	(Pal_AddColor).l,a2
+		lea	(Pal_FadeTowardTimed).l,a2
 		moveq	#32-1,d0
 		bsr.w	TitlePalette_StepRange
 		movea.l	(sp)+,a0
@@ -354,9 +356,11 @@ PaletteTransition_Update:
 		rts
 
 ; Move all three MD RGB components independently by one hardware step toward
-; an arbitrary target. Unlike the legacy sequential black/white routines,
-; this also handles mixed increases/decreases in a single transition.
+; an arbitrary target. The black/white callback aliases also support
+; mixed increases/decreases in a single transition.
 ; Reaches any valid MD colour in at most seven updates.
+Pal_AddColor:
+Pal_DecColor2:
 Pal_TransitionRGB:
 		move.w	(a1)+,d1
 		move.w	(a0),d2

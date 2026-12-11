@@ -39,12 +39,8 @@ def prepare():
 opening = prepare()
 act('TitlePalette_StartEmblem')
 def emblem_color(color, phase):
-	result = 0
-	for shift in (9, 5, 1):
-		steps = min(phase, (color >> shift) & 7)
-		result |= steps << shift
-		phase -= steps
-	return result
+    return sum(max(0, ((color >> shift) & 7) - (7 - phase)) << shift
+               for shift in (9, 5, 1))
 
 
 def scenery_color(color, phase):
@@ -53,9 +49,9 @@ def scenery_color(color, phase):
 		for shift, offset in ((1, -1), (5, 0), (9, 1)))
 	return out ^ 0xeee
 
-for phase in range(1,22):
+for phase in range(1,8):
     before = read('v_palette')
-    tick(2)
+    tick(8)
     assert read('v_palette') == before
     tick()
     p = read('v_palette')
