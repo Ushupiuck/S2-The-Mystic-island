@@ -174,9 +174,9 @@ MS_AwaitPortrait:
 		bne.w	MS_Return
 	move.b	#3,MS_phase(a0)
 	move.b	#2,obFrame(a0)
-	; The settled sign can be on a different surface now. Match its
-	; live height (both objects have the same foot radius), not the old
-	; authored terrain. Enter to its right even if it left the arena.
+	; Seed the surface search at the settled sign's elevation. The actual
+	; entrance height is resolved under Mecha after choosing his entry X.
+	; Enter to the sign's right even if it left the arena.
 	move.w	obY(a1),MS_sign_y(a0)
 	move.w	obY(a1),obY(a0)
 	clr.w	obY+2(a0)
@@ -191,6 +191,7 @@ MS_AwaitPortrait:
 .entry_x:
 	move.w	d0,obX(a0)
 	clr.w	obX+2(a0)
+	bsr.w	MS_TrackSurface
 	move.w	#-$800,obVelX(a0)
 	bset	#2,MS_flags(a0)
 	clr.b	MS_jet_kind(a0)
@@ -198,6 +199,7 @@ MS_AwaitPortrait:
 	jmp	(PlaySound).l
 MS_Strike:
 	jsr	(ObjectMove).l
+	bsr.w	MS_TrackSurface
 	tst.w	MS_sign(a0)
 	beq.s	.passed
 	movea.w	MS_sign(a0),a1
@@ -220,6 +222,37 @@ MS_Strike:
 	move.w	#$3F,MS_timer(a0)
 	move.l	#MS_ReturnSweep,MS_callback(a0)
 	rts
+; ObjHitFloor is a local two-block probe, not an unlimited raycast.
+; A distance outside -15..15 may mean another tile must be sampled.
+; Follow the signed correction in 16px steps; bound the search to 256px
+; around the last height, and retain that height if no surface is found.
+; Normal slopes/flat ground require only one mailbox request per frame.
+; Only the scripted entrance uses this attachment; airborne fight AI is unchanged.
+MS_TrackSurface:
+	movem.l	d4-d5,-(sp)
+	move.w	obY(a0),d4
+	moveq	#16,d5
+.probe:
+	jsr	(ObjHitFloor).l
+	cmpi.w	#16,d1
+	bge.s	.lower
+	cmpi.w	#-16,d1
+	ble.s	.higher
+	add.w	d1,obY(a0)
+	clr.w	obY+2(a0)
+	movem.l	(sp)+,d4-d5
+	rts
+.lower:
+	addi.w	#16,obY(a0)
+	bra.s	.next
+.higher:
+	subi.w	#16,obY(a0)
+.next:
+	dbf	d5,.probe
+	move.w	d4,obY(a0)
+	movem.l	(sp)+,d4-d5
+	rts
+
 MS_RunFight:
 	bsr.w	MS_RestoreFirePose
 	moveq	#0,d0

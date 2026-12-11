@@ -240,6 +240,32 @@ def main():
 		assert m.get(obj,'obRoutine')==16 and m.read('Dynamic_Resize_Routine')==1
 		assert not m.get('v_endcard','code')
 	checks.append('trap launch, re-juggle during settling, deferred boss, original arena anchor, corner and roof rebounds')
+	# Mecha uses the real floor callback at his own X, not the sign's Y.
+	# Model the local sensor's bounded range (including empty tiles).
+	obj=setup();m.put(obj,'obHeight',31);m.put(obj,'obY',0x300,2)
+	for x,surface in ((0x800,0x344),(0x808,0x338),(0x810,0x2e0),(0x818,0x390)):
+		m.put(obj,'obX',x,2)
+		m.floor=lambda px,y: max(-31,min(31,surface-y-32))
+		act('MS_TrackSurface',obj)
+		assert m.get(obj,'obY',2)==surface-32,(x,surface,m.get(obj,'obY',2))
+		assert not int.from_bytes(m.cpu.mem_read((obj+m.s['obY']+2)&0xffffff,2),'big')
+	old=m.get(obj,'obY',2)
+	m.floor=31
+	act('MS_TrackSurface',obj)
+	assert m.get(obj,'obY',2)==old,'Empty column must not pull the boss down indefinitely'
+	# Execute the actual strike state across a changing surface.
+	obj=setup();other=next(a for a in m.pool() if a!=obj)
+	m.put(obj,'code',m.s['MechaSonic']);m.put(obj,'MS_phase',3)
+	m.put(obj,'MS_sign',other,2);m.put(obj,'obHeight',31)
+	m.put(obj,'obX',0x860,2);m.put(obj,'obY',0x300,2);m.put(obj,'obVelX',0xf800,2)
+	m.put(other,'code',m.s['Signpost']);m.put(other,'obX',0x780,2)
+	m.floor=lambda x,y: max(-31,min(31,(0x330 if x>=0x840 else 0x370)-y-32))
+	for _ in range(8):
+		act('MS_Strike',obj)
+		x=m.get(obj,'obX',2)
+		assert m.get(obj,'obY',2)==(0x310 if x>=0x840 else 0x350)
+		assert m.get(obj,'MS_phase')==3 and m.get(other,'code')==m.s['Signpost']
+	checks.append('Mecha follows raised/lowered terrain during entrance, with bounded empty-column fallback')
 	check_finish_player_states(m,setup,act)
 	checks.append('both spins: unconditional results, shared rightward input, Debug recovery and death-lock precedence')
 	obj=setup();act('Signpost_SpawnAirSparkle',obj)

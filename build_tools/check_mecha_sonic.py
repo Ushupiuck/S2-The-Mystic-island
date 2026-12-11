@@ -191,7 +191,7 @@ def native(args):
 		m.write('Camera_X_pos',m.s['MS_ArenaX'],2)
 		m.act('MS_AwaitPortrait',body)
 		assert m.get(body,'MS_phase')==3 and m.get(body,'obVelX',2)==0xF800
-		assert m.get(body,'obY',2)==0x560 and m.get(body,'MS_sign_y',2)==0x560
+		assert m.get(body,'obY',2)==0x5a0 and m.get(body,'MS_sign_y',2)==0x560
 		# With an already settled camera, launch on the half-second boundary.
 		m.put(body,'MS_phase',2);m.put(body,'MS_timer',0,2);m.put(body,'obVelX',0,2)
 		m.act('MS_AwaitPortrait',body)
