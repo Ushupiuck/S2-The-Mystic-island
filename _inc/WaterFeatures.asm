@@ -691,8 +691,8 @@ WindTunnel_FindRegion:
 		andi.w	#(1<<wt_switch_enable)|(1<<wt_switch_reverse),d4
 		beq.s	.vector
 		; Channel is already in the high byte of the big-endian flags word.
-		move.b	wt_flags(a2),d4
-		andi.w	#wt_switch_mask,d4
+		moveq	#wt_switch_mask,d4
+		and.b	wt_flags(a2),d4
 		lea	(f_switch).w,a1
 		move.b	(a1,d4.w),d4
 		btst	#wt_switch_invert,d0
