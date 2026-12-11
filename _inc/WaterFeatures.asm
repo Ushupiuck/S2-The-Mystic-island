@@ -710,10 +710,10 @@ WindTunnel_FindRegion:
 		swap	d4
 		neg.w	d4
 		swap	d4
-		bra.s	.found
+		moveq	#1,d0
+		rts
 .vector:
 		move.l	wt_vel_x(a2),d4
-.found:
 		moveq	#1,d0
 		rts
 .next:
