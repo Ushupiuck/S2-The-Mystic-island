@@ -612,10 +612,10 @@ WindTunnel_Player:
 		cmpi.b	#CharacterID_Tails,character_id(a0)
 		beq.s	.tails_collision
 		jsr	(Sonic_DoLevelCollision).l
-		bra.s	.handled
+		moveq	#1,d0
+		rts
 .tails_collision:
 		jsr	(Tails_DoLevelCollision).l
-.handled:
 		moveq	#1,d0
 		rts
 .interrupted:
@@ -623,10 +623,12 @@ WindTunnel_Player:
 		cmpa.w	#v_player,a0
 		beq.s	+
 		bclr	#1,(f_wtunnelmode).w
-		bra.s	.handled
+		moveq	#1,d0
+		rts
 +
 		bclr	#0,(f_wtunnelmode).w
-		bra.s	.handled
+		moveq	#1,d0
+		rts
 
 .leave:
 		bclr	d5,(f_wtunnelmode).w
