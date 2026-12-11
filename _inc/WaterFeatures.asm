@@ -2,7 +2,9 @@
 
 CheckLevelForWater:
 		tst.b	(Water_flag).w
-		beq.w	ChangeWaterSurfacePos.return
+		bne.s	.init
+		rts
+.init:
 		; Keep H-int disabled while the title card and initial tiles are loaded.
 		; Vint_LevelLoad enables the water split during the first level VBlank.
 		move.w	(Current_ZoneAndAct).w,d0
@@ -70,6 +72,9 @@ ChangeWaterSurfacePos:
 ; ---------------------------------------------------------------------------
 ; LZWaterEffects:
 WaterEffects:
+		; No stale bits to clear in the usual (no active current) case.
+		tst.b	(f_wtunnelmode).w
+		beq.s	.water
 		; Clear stale state for absent, hurt or dead players before the object pass.
 		cmpi.b	#2,(v_player+obRoutine).w
 		beq.s	+
@@ -79,6 +84,7 @@ WaterEffects:
 		beq.s	+
 		bclr	#1,(f_wtunnelmode).w
 +
+.water:
 		tst.b	(Water_flag).w	; does level have water?
 		beq.s	.return
 		tst.b	(Deform_lock).w
@@ -456,8 +462,7 @@ WindTunnel_Player:
 		moveq	#1,d5
 .lookup:
 		; Most levels have no regions. Bail before the interaction checks.
-		bsr.w	WindTunnel_FindRegion
-		tst.b	d0
+		bsr.w	WindTunnel_FindRegion	; moveq return already sets Z
 		beq.w	.leave
 		tst.b	d5
 		beq.s	.primary
@@ -500,12 +505,11 @@ WindTunnel_Player:
 		bclr	#status_secondary.sliding,obStatusSecondary(a0)
 		clr.b	double_jump_flag(a0)
 		clr.b	jumping(a0)
-		clr.b	flip_angle(a0)
 		clr.b	flip_turned(a0)
 		clr.b	flips_remaining(a0)
 		clr.b	spindash_flag(a0)
 		clr.w	spindash_counter(a0)
-		clr.b	obAngle(a0)
+		clr.w	obAngle(a0)	; angle and adjacent player flip_angle
 		clr.w	obInertia(a0)
 		move.b	#AniIDSonAni_Float2,obAnim(a0)
 		move.l	d4,obVelX(a0)	; resolved vector, including switch reversal
@@ -659,7 +663,6 @@ WindTunnel_Player:
 ; Min inclusive / max exclusive. d5/d6 preserved for either player.
 ; Switches and bubbles share the same lookup; no writable region copies.
 WindTunnel_FindRegion:
-		moveq	#0,d0
 		move.w	(Current_ZoneAndAct).w,d0
 		ror.b	#2,d0
 		lsr.w	#5,d0
@@ -669,59 +672,59 @@ WindTunnel_FindRegion:
 		move.w	(a2,d0.w),d0
 		adda.w	d0,a2
 		move.w	(a2)+,d1
-		beq.w	.none
+		beq.s	.none
 		subq.w	#1,d1
 		move.w	obX(a0),d2
 		move.w	obY(a0),d3
 .loop:
 		cmp.w	wt_min_x(a2),d2
-		blo.w	.next
+		blo.s	.next
 		cmp.w	wt_max_x(a2),d2
-		bhs.w	.next
+		bhs.s	.next
 		cmp.w	wt_min_y(a2),d3
-		blo.w	.next
+		blo.s	.next
 		cmp.w	wt_max_y(a2),d3
-		bhs.w	.next
+		bhs.s	.next
 		; Ordinary currents never read the switch array.
 		move.w	wt_flags(a2),d0
 		move.w	d0,d4
 		andi.w	#(1<<wt_switch_enable)|(1<<wt_switch_reverse),d4
 		beq.s	.vector
-		move.w	d0,d4
-		lsr.w	#wt_switch_shift,d4
+		; Channel is already in the high byte of the big-endian flags word.
+		move.b	wt_flags(a2),d4
 		andi.w	#wt_switch_mask,d4
 		lea	(f_switch).w,a1
-		btst	#0,(a1,d4.w)	; engine's ordinary switch channel state
-		sne	d4
+		move.b	(a1,d4.w),d4
 		btst	#wt_switch_invert,d0
 		beq.s	+
 		not.b	d4
 +
-		tst.b	d4
-		bne.s	.active_switch
-		btst	#wt_switch_enable,d0
-		bne.s	.next		; a disabled match must not mask later regions
-		bra.s	.vector
-.active_switch:
+		btst	#0,d4		; engine's ordinary switch channel state
+		beq.s	.inactive_switch
 		btst	#wt_switch_reverse,d0
-		beq.s	.vector
-		move.l	wt_vel_x(a2),d4
-		neg.w	d4
-		swap	d4
-		neg.w	d4
-		swap	d4
-		moveq	#1,d0
-		rts
+		bne.s	.reverse
 .vector:
 		move.l	wt_vel_x(a2),d4
 		moveq	#1,d0
 		rts
+.inactive_switch:
+		btst	#wt_switch_enable,d0
+		beq.s	.vector		; reversal only: use the original vector
 .next:
 		lea	wt_size(a2),a2
 		dbf	d1,.loop
 .none:
 		moveq	#0,d0
 		rts
+.reverse:
+		move.l	wt_vel_x(a2),d4
+		neg.w	d4
+		swap	d4
+		neg.w	d4
+		swap	d4
+		moveq	#1,d0
+		rts
+
 
 ; Do not enable the historical S1 filler coordinates in a different layout.
 ; Enable either fixture while developing/validating a level, then replace
@@ -820,10 +823,6 @@ WaterSlides:
 ; ---------------------------------------------------------------------------
 
 Slide_Move:
-		cmpi.w	#3,d1
-		bcc.s	loc_441A
-		nop
-
 loc_441A:
 		bclr	#0,obStatus(a1)
 		move.b	Slide_Speeds(pc,d1.w),d0
