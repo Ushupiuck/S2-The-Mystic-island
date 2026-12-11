@@ -32,7 +32,7 @@ ssr_splitoffset = objoff_36	; all-seven left/right distance from the common anch
 SSR_HeadingRightFrame = 8
 SSR_AnnouncementRightFrame = 9
 SSR_HeadingEntryOffset = $120	; both incoming groups start wholly offscreen
-SSR_HeadingExitOffset = $A0	; both old groups clear the edges after five exit steps
+SSR_HeadingExitOffset = $A0	; both old groups clear the edges at this distance
 SSR_AnnouncementFrame = 7
 SSR_PostTallyDelay = 2*60		; S3&K: pause after the completed tally
 SSR_ContinueDelay = 270		; S3&K: let the Continue celebration finish
@@ -83,15 +83,9 @@ SSR_Loop:
 		bra.w	SSR_AnnouncementIn
 
 SSR_Move:	; Routine 2
-		moveq	#$10,d1		; set horizontal speed
 		move.w	ssr_mainX(a0),d0
-		cmp.w	obX(a0),d0	; has item reached its target position?
-		beq.s	loc_BE44	; if it has, branch
-		bge.s	SSR_ChgPos
-		neg.w	d1
-
-SSR_ChgPos:
-		add.w	d1,obX(a0)	; change item's position
+		jsr	(Card_EaseIn).l
+		beq.s	loc_BE44
 
 loc_BE32:
 		move.w	obX(a0),d0
@@ -124,9 +118,16 @@ SSR_Display:
 ; A single offset keeps the two heading objects synchronized around the oval.
 ; The right object only displays; the left owner advances both positions/frames.
 SSR_AnnouncementOut:	; Routine $18
-		addi.w	#$20,ssr_splitoffset(a0) ; title-card exit speed, towards opposite edges
-		cmpi.w	#SSR_HeadingExitOffset,ssr_splitoffset(a0)
-		bcs.s	SSR_HeadingPosition
+		move.w	ssr_splitoffset(a0),d0
+		move.w	d0,d1
+		lsr.w	#2,d1
+		addq.w	#1,d1
+		add.w	d1,d0
+		cmpi.w	#SSR_HeadingExitOffset,d0
+		bhs.s	.replace
+		move.w	d0,ssr_splitoffset(a0)
+		bra.s	SSR_HeadingPosition
+.replace:
 		; Both old groups are now wholly offscreen. Begin the new pair together.
 		move.b	#SSR_AnnouncementFrame,obFrame(a0)
 		move.b	#SSR_AnnouncementRightFrame,(v_bsresright+obFrame).w
@@ -135,8 +136,15 @@ SSR_AnnouncementOut:	; Routine $18
 		bra.s	SSR_HeadingPosition
 
 SSR_AnnouncementIn:	; Routine $1A; initial GOT/THEM ALL and subsequent Super pair
-		subi.w	#$10,ssr_splitoffset(a0) ; title-card entry speed
+		move.w	ssr_splitoffset(a0),d0
+		beq.s	.arrived
+		move.w	d0,d1
+		lsr.w	#3,d1
+		addq.w	#1,d1
+		sub.w	d1,d0
+		move.w	d0,ssr_splitoffset(a0)
 		bne.s	SSR_HeadingPosition
+.arrived:
 		move.b	#$1C,obRoutine(a0)
 		tst.b	obFrame(a0)
 		bne.s	SSR_HeadingPosition

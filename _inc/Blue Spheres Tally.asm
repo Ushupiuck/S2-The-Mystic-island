@@ -254,7 +254,10 @@ BlueSpheres_TallyStep:
 BlueSpheres_TallyRender:
 		move.w	(BSph_State+BSph_TallySlide).l,d4
 		beq.s	.sprites
-		subi.w	#$10,d4
+		move.w	d4,d0
+		lsr.w	#3,d0
+		addq.w	#1,d0
+		sub.w	d0,d4
 		move.w	d4,(BSph_State+BSph_TallySlide).l
 		lea	(v_hscrolltablebuffer+BSphTally_ScoreRow*8*4).w,a1
 		moveq	#(BSphTally_PerfectRow-BSphTally_ScoreRow+1)*8-1,d0

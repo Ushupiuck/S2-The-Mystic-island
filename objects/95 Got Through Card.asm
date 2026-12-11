@@ -53,15 +53,9 @@ loc_BB94:
 		dbf	d1,Got_Loop	; repeat 6 times
 
 Got_Move:	; Routine 2
-		moveq	#$10,d1		; set horizontal speed
 		move.w	got_mainX(a0),d0
-		cmp.w	obX(a0),d0	; has item reached its target position?
-		beq.s	loc_BBEA	; if yes, branch
-		bge.s	Got_ChgPos
-		neg.w	d1
-
-Got_ChgPos:
-		add.w	d1,obX(a0)	; change item's position
+		jsr	(Card_EaseIn).l
+		beq.s	loc_BBEA
 
 loc_BBCC:
 		move.w	obX(a0),d0
@@ -270,19 +264,14 @@ LevelOrder: ; Don't be fooled: the 2nd byte is the act you're transitioning TO
 ; ---------------------------------------------------------------------------
 
 Got_Move2:	; Routine $E
-		moveq	#$20,d1		; set horizontal speed
 		move.w	got_finalX(a0),d0
-		cmp.w	obX(a0),d0	; has item reached its finish position?
-		beq.s	Got_SBZ2	; if yes, branch
-		bge.s	Got_ChgPos2
-		neg.w	d1
-
-Got_ChgPos2:
-		add.w	d1,obX(a0)	; change item's position
+		move.w	got_mainX(a0),d2
+		jsr	(Card_EaseOut).l
+		beq.s	Got_SBZ2
 		move.w	obX(a0),d0
 		bmi.s	loc_BD3A.return
-		cmpi.w	#$200,d0	; has item moved beyond	$200 on	x-axis?
-		bcc.s	loc_BD3A.return	; if yes, branch
+		cmpi.w	#$200,d0
+		bcc.s	loc_BD3A.return
 		bra.w	DisplaySprite
 ; ---------------------------------------------------------------------------
 

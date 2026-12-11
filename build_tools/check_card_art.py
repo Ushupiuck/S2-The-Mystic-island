@@ -209,13 +209,24 @@ for mode in (0,1,2):
 		assert bool(m.get('v_ssrescontinue','code'))==(rings>=50)
 		assert all(m.get(actor,'obRender') & 1<<m.s['obRender.explicit_height'] for actor in (header,right))
 		entry=[]
-		for tick in range(18):
+		offset=0x120
+		expected=[]
+		while offset:
+			offset-=offset//8+1
+			expected.append((0x120-offset,0x120+offset))
+		for tick,pair in enumerate(expected):
 			entry.append((m.get(header,'obX',2),m.get(right,'obX',2)))
-			if tick<17:m.act('BonusGotThrough',header)
-		assert entry==[(x,0x240-x) for x in range(16,0x121,16)]
+			if tick+1<len(expected):m.act('BonusGotThrough',header)
+		assert entry==expected
 		assert m.get(header,'obRoutine')==0x16
 		oval=(m.get('v_bsresoval','obX',2),m.get('v_bsresoval','obScreenY',2))
 		timing={};outgoing=[];incoming=[]
+		offset=0
+		expected_out=[]
+		while offset<0xA0:
+			offset+=offset//4+1
+			if offset<0xA0:expected_out.append((0x120-offset,0x120+offset))
+		expected_in=[(0,0x240)]+expected
 		for tick in range(rings+1600):
 			m.act('BonusGotThrough',header)
 			m.act('BonusGotThrough',ring)
@@ -238,15 +249,15 @@ for mode in (0,1,2):
 			if frame==7:
 				if 'announcement' not in timing:
 					timing['announcement']=tick
-					assert tick-timing['departure']==5 and m.get(ring,'objoff_38',2)==240
+					assert tick-timing['departure']==len(expected_out)+1 and m.get(ring,'objoff_38',2)==240
 				if not incoming or incoming[-1]!=pair:incoming.append(pair)
 				assert m.get(right,'obFrame')==9
 			if m.read('Level_Inactive_flag',2):
 				assert tick-timing['announcement']==241
 				break
 		else:raise AssertionError(('Announcement sequence did not exit',mode,rings,timing))
-		assert outgoing==[(0x120-i*32,0x120+i*32) for i in range(1,5)]
-		assert incoming==[(x,0x240-x) for x in range(0,0x121,16)]
+		assert outgoing==expected_out
+		assert incoming==expected_in
 		rows=frames(rom,m.get(header,'obMap',4),10)
 		left_edge=max(x+((size>>2)+1)*8 for _,size,_,x in rows[0])
 		right_edge=min(x for _,_,_,x in rows[8])
@@ -255,6 +266,31 @@ for mode in (0,1,2):
 		assert not m.read('Super_Sonic_flag')
 		checks.append({'case':'post-tally-opposed-heading-announcement','mode':mode,'rings':rings,'timing':timing})
 
+
+# Every configured card must reach its exact signed target without overshoot,
+# even with odd distances or non-multiple-of-16 positions.
+def signed_word(value):
+    return ((value+0x8000)&0xffff)-0x8000
+
+for table, count, stride in (('Card_ConData',4,4), ('Got_Config',7,8), ('SSR_Config',5,8)):
+    for index in range(count):
+        start, goal=struct.unpack_from('>hh',rom,m.s[table]+index*stride)
+        for routine, initial, target_pos in (('Card_EaseIn',start,goal),('Card_EaseOut',goal,start)):
+            reset()
+            pos=initial
+            m.put(obj,'obX',pos&0xffff,2)
+            for tick in range(128):
+                delta=target_pos-pos
+                speed=abs(delta)//8+1 if routine=='Card_EaseIn' else abs(pos-goal)//4+1
+                expected=pos+min(abs(delta),speed)*(1 if delta>=0 else -1)
+                m.act(routine,obj,{m68k.UC_M68K_REG_D0:target_pos&0xffff,m68k.UC_M68K_REG_D2:goal&0xffff})
+                actual=signed_word(m.get(obj,'obX',2))
+                assert actual==expected,(table,index,routine,tick,actual,expected)
+                assert bool(m.cpu.reg_read(m68k.UC_M68K_REG_SR)&4)==(actual==target_pos)
+                pos=actual
+                if pos==target_pos:break
+            else:raise AssertionError(('Card failed to arrive',table,index,routine))
+checks.append({'case':'all-card-easing-trajectories-and-exact-arrival'})
 
 # Mini Sonic retains S1 palette indices: its source E must remain the third red.
 from convert_s1_ss_background import kosinski_plus_decode

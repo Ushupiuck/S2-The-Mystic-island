@@ -77,15 +77,8 @@ Card_MakeSprite:
 		dbf	d1,Card_Loop
 
 Card_ChkPos:	; Routine 2
-		moveq	#$10,d1		; set horizontal speed
 		move.w	card_mainX(a0),d0
-		cmp.w	obX(a0),d0	; has item reached the target position?
-		beq.s	Card_NoMove	; if yes, branch
-		bge.s	Card_Move
-		neg.w	d1
-
-Card_Move:
-		add.w	d1,obX(a0)
+		bsr.w	Card_EaseIn
 
 Card_NoMove:
 		move.w	obX(a0),d0
@@ -107,22 +100,11 @@ Card_Wait:	; Routine 4/6
 ; ---------------------------------------------------------------------------
 
 Card_ChkPos2:
-		tst.b	obRender(a0)
-		bpl.s	Card_ChangeArt
-		moveq	#$20,d1
 		move.w	card_finalX(a0),d0
-		cmp.w	obX(a0),d0	; has item reached the finish position?
-		beq.s	Card_ChangeArt	; if yes, branch
-		bge.s	Card_Move2
-		neg.w	d1
-
-Card_Move2:
-		add.w	d1,obX(a0)	; change item's position
-		move.w	obX(a0),d0
-		bmi.s	Obj94_NoDisplay
-		cmpi.w	#$200,d0	; has item moved beyond	$200 on	x-axis?
-		bcc.s	Obj94_NoDisplay	; if yes, branch
-		bra.w	DisplaySprite
+		move.w	card_mainX(a0),d2
+		bsr.w	Card_EaseOut
+		beq.s	Card_ChangeArt
+		bra.w	Card_NoMove
 ; ---------------------------------------------------------------------------
 
 Card_ChangeArt:
@@ -176,3 +158,57 @@ Card_ConData:
 Card_AnimalPLC:
 		dc.w plcid_GHZAnimals,plcid_LZAnimals,plcid_CPZAnimals,plcid_EHZAnimals,plcid_HPZAnimals,plcid_HTZAnimals
 		dc.w plcid_GHZAnimals,plcid_GHZAnimals,plcid_GHZAnimals,plcid_GHZAnimals,plcid_GHZAnimals,plcid_GHZAnimals,plcid_GHZAnimals,plcid_GHZAnimals,plcid_GHZAnimals,plcid_GHZAnimals
+
+; Shared title/results movement, inspired by Selbi's smooth cards guide.
+; d0.w = target X, a0 = card; EaseOut additionally takes main X in d2.w.
+; Signed screen coordinates. Return Z when the target is reached, preserve
+; d0 and all registers except d1-d3. Clamp exit speed to the remaining span.
+Card_EaseIn:
+		move.w	d0,d1
+		sub.w	obX(a0),d1
+		beq.s	.return
+		bmi.s	.left
+		lsr.w	#3,d1
+		addq.w	#1,d1
+		add.w	d1,obX(a0)
+		cmp.w	obX(a0),d0
+		rts
+.left:
+		neg.w	d1
+		lsr.w	#3,d1
+		addq.w	#1,d1
+		sub.w	d1,obX(a0)
+		cmp.w	obX(a0),d0
+.return:
+		rts
+
+Card_EaseOut:
+		move.w	d0,d1
+		sub.w	obX(a0),d1
+		beq.s	.return
+		move.w	obX(a0),d3
+		sub.w	d2,d3
+		bpl.s	.speed
+		neg.w	d3
+.speed:
+		lsr.w	#2,d3
+		addq.w	#1,d3
+		tst.w	d1
+		bmi.s	.left
+		cmp.w	d1,d3
+		bhi.s	.snap
+		add.w	d3,obX(a0)
+		cmp.w	obX(a0),d0
+		rts
+.left:
+		neg.w	d1
+		cmp.w	d1,d3
+		bhi.s	.snap
+		sub.w	d3,obX(a0)
+		cmp.w	obX(a0),d0
+		rts
+.snap:
+		move.w	d0,obX(a0)
+		moveq	#0,d1
+.return:
+		rts
