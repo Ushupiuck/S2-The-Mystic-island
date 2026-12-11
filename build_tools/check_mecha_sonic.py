@@ -165,6 +165,7 @@ def native(args):
 		m.put(body,'MS_sign',sign,2);m.put(body,'MS_sign_y',0x5A4,2)
 		m.write('Camera_X_pos',m.s['MS_ArenaX'],2);m.write('Camera_Y_pos',m.s['MS_ArenaY'],2)
 		m.put(sign,'code',m.s['Signpost']);m.put(sign,'obRoutine',16)
+		m.put(sign,'obX',m.s['MS_ArenaX']+0x30,2);m.put(sign,'obY',0x560,2)
 		m.put(sign,'obFrame',6);m.put(sign,'signpost_loaded',6)
 		m.write('v_megadrive',pal)
 		for _ in range(130):m.act('MS_AwaitPortrait',body)
@@ -190,6 +191,7 @@ def native(args):
 		m.write('Camera_X_pos',m.s['MS_ArenaX'],2)
 		m.act('MS_AwaitPortrait',body)
 		assert m.get(body,'MS_phase')==3 and m.get(body,'obVelX',2)==0xF800
+		assert m.get(body,'obY',2)==0x560 and m.get(body,'MS_sign_y',2)==0x560
 		# With an already settled camera, launch on the half-second boundary.
 		m.put(body,'MS_phase',2);m.put(body,'MS_timer',0,2);m.put(body,'obVelX',0,2)
 		m.act('MS_AwaitPortrait',body)
@@ -199,6 +201,22 @@ def native(args):
 		m.act('MS_AwaitPortrait',body)
 		assert m.get(body,'MS_phase')==3 and m.get(body,'obVelX',2)==0xF800
 	checks.append('portrait starts 30 NTSC / 25 PAL update countdown independently of camera travel; no second delay after camera settles')
+	# Relocated sign even beyond the usual sweep endpoint must be struck.
+	for x in (m.s['MS_ArenaX']+0x18,m.s['MS_ArenaX']+0x100,m.s['MS_ArenaX']-0x80):
+		m.start();body,sign=pool[:2]
+		m.put(body,'code',m.s['MechaSonic']);m.put(body,'MS_phase',3)
+		m.put(body,'MS_sign',sign,2);m.put(body,'obX',m.s['MS_ArenaX']+0x168,2)
+		m.put(body,'obY',0x560,2);m.put(body,'obVelX',0xf800,2)
+		m.put(sign,'code',m.s['Signpost']);m.put(sign,'obX',x,2);m.put(sign,'obY',0x560,2)
+		m.write('Camera_X_pos',m.s['MS_ArenaX'],2)
+		for _ in range(100):
+			m.act('MS_Strike',body)
+			if not m.get(body,'MS_sign',2):break
+			assert m.get(body,'MS_phase')==3 and m.get(body,'obX',2)>x+0x18
+		else:raise AssertionError('Relocated sign never struck')
+		assert m.get(body,'obX',2)<=x+0x18
+		assert any(m.get(a,'code')==m.s['MS_SignDebris'] and m.get(a,'obX',2)==x and m.get(a,'obY',2)==0x560 for a in pool)
+	checks.append('strike follows live relocated sign even beyond the normal sweep endpoint')
 	for actor,mode,dx,change,expected in (
 			('v_player',0,0,None,True),('v_player',2,-24,None,True),
 			('v_player2',0,24,None,True),('v_player2',1,0,None,False),

@@ -232,11 +232,11 @@ def main():
 		assert m.get(obj,'obRoutine')==10 and not any(m.get(a,'code')==m.s['MechaSonic'] for a in m.pool())
 		m.put('v_player','code',0);m.put('v_player2','code',0)
 		m.put(obj,'obRoutine',12);m.put(obj,'objoff_34',0,2)
-		m.put(obj,'obX',0x840,2)
+		m.put(obj,'obX',0x840,2);m.put(obj,'obY',0x320,2)
 		act('Signpost_Landed',obj);assert m.get(obj,'obRoutine')==14
 		act('Signpost_EndLevel',obj)
 		boss=next(a for a in m.pool() if m.get(a,'code')==m.s['MechaSonic'])
-		assert m.get(boss,'obX',2)==0x800 and m.get(boss,'MS_sign_y',2)==0x300
+		assert m.get(boss,'obX',2)==0x800 and m.get(boss,'MS_sign_y',2)==0x320
 		assert m.get(obj,'obRoutine')==16 and m.read('Dynamic_Resize_Routine')==1
 		assert not m.get('v_endcard','code')
 	checks.append('trap launch, re-juggle during settling, deferred boss, original arena anchor, corner and roof rebounds')

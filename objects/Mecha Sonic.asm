@@ -21,7 +21,7 @@ MS_left = objoff_42              ; word: left attack boundary
 MS_right = objoff_44             ; word: right attack boundary
 MS_top = objoff_46               ; word: camera-relative flight height
 MS_hitbox = objoff_48            ; word: owned invisible head hitbox
-MS_sign_y = objoff_4A            ; word: original sign height
+MS_sign_y = objoff_4A            ; word: settled sign height
 MS_head_hits = objoff_4C         ; byte: consecutive grounded hits from above
 MS_shot_pending = objoff_4D      ; byte: retry the third-hit shot if the pool is full
 MS_grounded_bit = 0             ; MS_flags: landed until the next takeoff
@@ -56,7 +56,7 @@ Signpost_TrapTrigger:
 	move.l	#MechaSonic,code(a1)
 	move.w	a0,MS_sign(a1)
 	move.w	signpost_origin_x(a0),obX(a1)
-	move.w	signpost_origin_y(a0),MS_sign_y(a1)
+	move.w	obY(a0),MS_sign_y(a1)
 	move.w	#120,objoff_34(a0)
 	move.b	#16,obRoutine(a0)
 	move.b	#Signpost_Ani_MechaSpin,obAnim(a0)
@@ -174,14 +174,23 @@ MS_AwaitPortrait:
 		bne.w	MS_Return
 	move.b	#3,MS_phase(a0)
 	move.b	#2,obFrame(a0)
-	; Probe the authored floor at the sign before moving outside the room.
-	move.w	MS_sign_y(a0),obY(a0)
+	; The settled sign can be on a different surface now. Match its
+	; live height (both objects have the same foot radius), not the old
+	; authored terrain. Enter to its right even if it left the arena.
+	move.w	obY(a1),MS_sign_y(a0)
+	move.w	obY(a1),obY(a0)
+	clr.w	obY+2(a0)
 	move.b	#MS_EntryRadius,obHeight(a0)
-	jsr	(ObjHitFloor).l
-	add.w	d1,obY(a0)
 	move.w	(Camera_X_pos).w,d0
 	addi.w	#$168,d0
+	move.w	obX(a1),d1
+	addi.w	#$38,d1
+	cmp.w	d1,d0
+	bhs.s	.entry_x
+	move.w	d1,d0
+.entry_x:
 	move.w	d0,obX(a0)
+	clr.w	obX+2(a0)
 	move.w	#-$800,obVelX(a0)
 	bset	#2,MS_flags(a0)
 	clr.b	MS_jet_kind(a0)
@@ -197,7 +206,7 @@ MS_Strike:
 	move.w	obX(a0),d0
 	sub.w	obX(a1),d0
 	cmpi.w	#$18,d0
-	bgt.s	.passed
+	bgt.w	MS_Return	; finish the sweep only after striking the live sign
 	bsr.w	MS_BreakSign
 .passed:
 	move.w	(Camera_X_pos).w,d0
