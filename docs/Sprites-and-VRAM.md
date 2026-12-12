@@ -218,8 +218,11 @@ and the master Tails portrait to the single uncompressed icon bank, in type
 order. The generator packs only the resident bodies as moduled Kosinski+.
 Sonic and Tails HUD PLCs reuse their four portrait tiles directly from that raw icon
 bank, then load their eight-tile name strips with `plreqRaw`. No extra portrait
-copy or decompression job is needed. `build_life_art.py` extracts Sonic's name
-strip to `Sonic Life Text.unc`; Tails uses `Tails Life Text Source.unc` directly.
+copy or decompression job is needed. `build_life_art.py` converts Sonic's name
+strip to `Sonic Life Text.unc` and Tails' to `Tails Life Text.unc` using the
+original S&K HUD lettering. All three characters use the same text palette
+conversion and multiplication-mark geometry; existing Sonic/Tails portraits
+remain unchanged. The older Tails source strip is retained as reference.
 Tails's mappings place the label one pixel farther right, leaving a one-pixel
 gap after the portrait. Knuckles loads the 12-tile `Knuckles Lives.unc` (four
 portrait tiles and eight name/counter tiles) from pinned skdisasm `73de97c6b55055bcb8089c1d55d006b02136f163`,

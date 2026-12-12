@@ -11102,7 +11102,7 @@ Art_MonitorIcons:	binclude "art/uncompressed/Monitor icons.unc"
 Art_SonicLifeText:	binclude "art/uncompressed/Sonic Life Text.unc"
 Art_SonicLifeText_End:
 		even
-Art_TailsLifeText:	binclude "art/uncompressed/Tails Life Text Source.unc"
+Art_TailsLifeText:	binclude "art/uncompressed/Tails Life Text.unc"
 Art_TailsLifeText_End:
 		even
 Art_KnucklesLives:	binclude "art/uncompressed/Knuckles Lives.unc"

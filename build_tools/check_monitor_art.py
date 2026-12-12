@@ -259,7 +259,7 @@ def native(args):
 			m.act(m.get(box, 'code'), box)
 		assert m.get(box, 'Monitor_IconHold') == 30
 		assert m.get('v_starsobj', 'code') == m.s['Obj35']
-		assert all(m.get(actor, 'invtime', 2) == 1200 for actor in ('v_player', 'v_player2'))
+		assert all(m.get(actor, 'invtime') == (20*60)//8 for actor in ('v_player', 'v_player2'))
 		assert music == ([m.s['MusID_Invincible']] if play_music else [])
 	m.cpu.hook_del(hook)
 
@@ -286,13 +286,20 @@ def native(args):
 	assert unpack(rom,m.s['Kospm_MonitorBodies'])==master[:24*32]
 	assert art[8*128:9*128]==sonic_lives()[:128]
 	assert art[9*128:]==master[56*32:]
-	for label,expected in (('Art_SonicLifeText',sonic_lives()[128:]),
-			('Art_TailsLifeText',(ROOT/'art/uncompressed/Tails Life Text Source.unc').read_bytes())):
+	for label,expected in (('Art_SonicLifeText',(ROOT/'art/uncompressed/Sonic Life Text.unc').read_bytes()),
+			('Art_TailsLifeText',(ROOT/'art/uncompressed/Tails Life Text.unc').read_bytes())):
 		assert rom[m.s[label]:m.s[label+'_End']]==expected
 	knuckles=(ROOT/'art/uncompressed/Knuckles Lives.unc').read_bytes()
 	assert len(knuckles)==12*32
 	assert rom[m.s['Art_KnucklesLives']:m.s['Art_KnucklesLives_End']]==knuckles
 	assert m.s['Art_KnucklesLifeText']==m.s['Art_KnucklesLives']+128
+	# The three S&K name strips share identical counter/multiplication-mark tiles.
+	strips=[rom[m.s[label]:m.s[label+'_End']] for label in
+		('Art_SonicLifeText','Art_TailsLifeText','Art_KnucklesLifeText')]
+	assert all(len(strip)==8*32 for strip in strips)
+	assert len(set(strips))==3
+	for tile in range(1,8,2):
+		assert len({strip[tile*32:(tile+1)*32] for strip in strips})==1
 	assert m.s['ArtTile_Monitor_End']==m.s['ArtTile_Lamppost']==0x551
 	assert m.s['HUD_LifeType']==m.s['v_lives']+1,'Use the persistent former padding byte'
 	return dict(cache_cases=checks,animation_checks=animation_checks,break_pool_cases=4,

@@ -25,6 +25,8 @@ on:
       - build_tools/check_monitor_art.py
       - build_tools/build_life_art.py
       - art/uncompressed/Knuckles Lives.unc
+      - art/uncompressed/Sonic Life Text.unc
+      - art/uncompressed/Tails Life Text.unc
       - _inc/Pattern Load Cues.asm
       - _inc/Dynamic Sprite Art.asm
       - build_tools/reorder_tails_assets.py

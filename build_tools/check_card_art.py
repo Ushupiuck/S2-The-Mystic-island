@@ -388,7 +388,7 @@ for row in hud:
 
 # Raw entries pack their count into the destination's low bits. Decode the
 # real span after the calculated portrait offset and name destination.
-for character in ('Sonic','Tails'):
+for character in ('Sonic','Tails','Knuckles'):
 	_,start,end=plc_span(rom,m.s['PLC_Lives'+character]+2+6,set())
 	assert start == (m.s['ArtTile_Lives_Counter']+m.s['MonitorArt_IconTiles'])*32
 	assert end-start == m.s['LifeArt_NameTiles']*32
