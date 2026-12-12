@@ -211,6 +211,23 @@ def walls(n):
 
 def contacts(n):
 	target = n.s['v_lvlobjspace']
+	# The shared S2 hurt ID $19 is a sliding pose in the native S&K
+	# animation table. Damage must select $1A and display frame $4E.
+	for mini, left, wet in product((False, True), repeat=3):
+		n.setup(left=left, mini=mini)
+		n.put(PLAYER, 'obStatus', 6 | int(left) | (64 if wet else 0))
+		n.put(PLAYER, 'obStatusSecondary', 1)
+		n.put(target, 'obX', 585, 2)
+		n.put(target, 'obY', 600, 2)
+		n.put(target, 'code', n.s['Monitor_Active'], 4)
+		n.act('Touch_Hurt', PLAYER, {UC_M68K_REG_A1: target})
+		assert n.get(PLAYER, 'obRoutine') == 4
+		assert n.get(PLAYER, 'obAnim') == 0x1A
+		assert not n.get(PLAYER, 'knuckles_glide_flag')
+		n.act('Sonic_Animate', PLAYER)
+		assert n.get(PLAYER, 'obFrame') == 0x4E
+		assert n.get(PLAYER, 'obMap', 4) == n.s['Map_MiniKnuckles' if mini else 'Map_Knuckles']
+
 	for routine, state in product(('monitor', 'enemy', 'boss', 'projectile'), range(6)):
 		n.setup()
 		for field, value in (('knuckles_glide_flag', state), ('obAnim', 0x20),

@@ -8977,6 +8977,10 @@ Hurt_Reverse:
 Hurt_ChkSpikes:
 		clr.w	obInertia(a0)
 		move.b	#AniIDSonAni_Hurt,obAnim(a0)
+		cmpi.b	#CharacterID_Knuckles,character_id(a0)
+		bne.s	.pose_ready
+		move.b	#AniIDSonAni_Hurt2,obAnim(a0)	; S&K $1A, not the $19 slide pose
+.pose_ready:
 		move.b	#Player_HurtFlashTime,flashtime(a0)
 -		move.w	#SndID_Hurt,d0
 		cmpi.l	#Spikes,code(a2)
