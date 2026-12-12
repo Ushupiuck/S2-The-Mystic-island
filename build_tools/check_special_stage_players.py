@@ -100,7 +100,7 @@ assert not g.get('v_player2','code'),'Rotating stage spawned a companion AI'
 entry=g.save()
 g.video.save(a.output/'entry.png')
 
-body_range=range(0x96,0x99) if a.player==2 else range(0x3D,0x42)
+body_range=range(g.s['TailsFrame_RollFirst'],g.s['TailsFrame_RollEnd']) if a.player==2 else range(0x3D,0x42)
 name='Tails' if a.player==2 else 'Sonic'
 base=g.s['ArtTile_Tails' if a.player==2 else 'ArtTile_Sonic']
 cache='Tails_LastLoadedDPLC' if a.player==2 else 'Sonic_LastLoadedDPLC'

@@ -7880,7 +7880,13 @@ Touch_Rings:
 		move.b	obHeight(a0),d5
 		subq.b	#3,d5
 		sub.w	d5,d3
+		cmpi.b	#CharacterID_Tails,character_id(a0)
+		bne.s	.sonic_old_frame
+		cmpi.b	#$6A,obFrame(a0)	; previous Tails frame $39
+		bra.s	.check_old_frame
+.sonic_old_frame:
 		cmpi.b	#$39,obFrame(a0)
+.check_old_frame:
 		bne.s	.old_bounds
 		addi.w	#$C,d3
 		moveq	#$A,d5

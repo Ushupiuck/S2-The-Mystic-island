@@ -18,7 +18,7 @@ def animation_checks(args):
 	n = Native(args.rom, args.listing)
 	n.start()
 	failures, push_samples, tumble_samples = [], 0, 0
-	for character, base, push in (('Sonic', 0x5F, 0x48), ('Tails', 0x31, 0xA9)):
+	for character, base, push in (('Sonic', 0x5F, 0x48), ('Tails', n.s['TailsFrame_TumbleFirst'], n.s['TailsFrame_PushFirst'])):
 		for facing in (0, 1):
 			for angle in range(256):
 				for delay in (0, 6, 32):
@@ -213,7 +213,7 @@ def sloped_push(g, rom, act, mode, direction, output):
 		g.run()
 		if g.get('v_player', 'obStatus') & 0x20:
 			frame = g.get('v_player', 'obFrame')
-			low, high = (0x48, 0x4B) if mode == 0 else (0xA9, 0xAC)
+			low, high = (0x48, 0x4B) if mode == 0 else (g.s['TailsFrame_PushFirst'], g.s['TailsFrame_PushLast'])
 			if low <= frame <= high:
 				samples.append((g.get('v_player', 'obAngle'), g.get('v_player', 'obRender') & 3))
 				assert samples[-1][1] == int(direction < 0), ('Sloped push flipped body', act, mode, direction, samples[-1])
@@ -253,7 +253,7 @@ def spiral(g, act, mode, direction, output):
 		g.put('v_player', field, value, size)
 	g.buttons = {7 if direction > 0 else 6}
 	pictures, poses, trace, visited = [], set(), [], set()
-	base = 0x5F if mode == 0 else 0x31
+	base = 0x5F if mode == 0 else g.s['TailsFrame_TumbleFirst']
 	for tick in range(190):
 		phase = g.get('v_player', 'flip_angle')
 		g.run()

@@ -223,6 +223,11 @@ Tails_FlapAcceleration:	equ $20
 Tails_FlapRiseLimit:	equ $100
 Tails_FlapStateLimit:	equ $20
 Tails_ExtraFirstFrame:	equ $D1
+TailsFrame_RollFirst:	equ $3D
+TailsFrame_RollEnd:	equ $40	; exclusive
+TailsFrame_PushFirst:	equ $43
+TailsFrame_PushLast:	equ $46
+TailsFrame_TumbleFirst:	equ $62
 Tails_CPU_ManualTime:	equ 10*60
 Tails_CPU_RespawnTime:	equ 5*60
 Tails_CPU_ReachHeight:	equ 24

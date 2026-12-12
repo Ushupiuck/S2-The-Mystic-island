@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Reproduce live Tails body art and stage the shared frame layout.
+"""Reproduce Tails body art and DPLCs in the shared frame layout.
 
 Source: sonicretro/skdisasm @ 73de97c6b55055bcb8089c1d55d006b02136f163.
-The live frame ABI is deliberately unchanged until the player rework.
+The live mappings and animations are editable; the importer owns the art and DPLCs.
 """
 from argparse import ArgumentParser
 from pathlib import Path
@@ -11,7 +11,6 @@ import struct
 from sprite_palette import PLAYER_FROM_SK, remap_pixels
 
 ROOT = Path(__file__).resolve().parents[1]
-STAGE = ROOT / 'objects/W.I.P Objects/Tails asset order'
 EXTRA_FIRST = 0xD1
 FRAME_COUNT = 251
 COMMON = (
@@ -101,45 +100,9 @@ def make_plc(cues, order):
 	return '; Tails pattern load cues, packed against the reordered source art.\nPLC_Tails_:\n' + '\n'.join(refs) + '\n' + '\n'.join(defs) + '\n'
 
 
-def reorder_map(text):
-	lines = text.split('\n')
-	indices = [i for i,line in enumerate(lines) if re.search(r'dc.w word_\w+-Map_Tails_',line)]
-	assert len(indices) == FRAME_COUNT
-	original = [lines[i] for i in indices]
-	for new, old in enumerate(FRAME_ORDER):
-		lines[indices[new]] = original[old].split(';')[0].rstrip() + f'\t; ${new:02X}'
-	return '\n'.join(lines)
-
-
 def reorder_binary(data):
 	assert struct.unpack_from('>H',data)[0] == FRAME_COUNT*2
 	return b''.join(data[old*2:old*2+2] for old in FRAME_ORDER) + data[FRAME_COUNT*2:]
-
-
-def reorder_animation(text):
-	delay = operand = False
-	def token(match):
-		nonlocal delay, operand
-		v = int(match[0].replace('$','0x'),0)
-		if delay:
-			delay = False
-			return match[0]
-		if operand:
-			operand = False
-			return match[0]
-		if v >= 0xFC:
-			operand = v in (0xFD,0xFE)
-			return match[0]
-		return f'${OLD_TO_NEW[v]:02X}'
-	lines = []
-	for line in text.split('\n'):
-		if re.match(r'^AniTails[0-9A-F]{2}:|^\.(fly|ascend|carry|tired):',line):
-			delay, operand = True, False
-		match = re.match(r'^(.*?\bdc\.b\s+)([^;]*)(.*)$',line)
-		if match:
-			line = match[1] + re.sub(r'\$[0-9A-Fa-f]+|\b[0-9]+\b',token,match[2]) + match[3]
-		lines.append(line)
-	return '; Staged body animations: frame IDs remapped, timing and animation IDs unchanged.\n' + '\n'.join(lines)
 
 
 def source_assets(skdisasm):
@@ -158,12 +121,7 @@ def main():
 	files = {
 		ROOT/"art/uncompressed/Tails' art.bin": banks[0],
 		ROOT/'art/uncompressed/Tails extra.bin': banks[1],
-		ROOT/'mappings/spriteDPLC/Tails.asm': make_plc(cues, range(FRAME_COUNT)),
-		STAGE/'Tails mappings.asm': reorder_map((ROOT/'mappings/sprite/Tails.asm').read_text()),
-		STAGE/'Tails DPLC.asm': make_plc(cues, FRAME_ORDER),
-		STAGE/'Tails animations.asm': reorder_animation((ROOT/'animations/Tails.asm').read_text()),
-		STAGE/'Mini Tails mappings.bin': reorder_binary((ROOT/'mappings/sprite/Mini Tails.bin').read_bytes()),
-		STAGE/'Mini Tails DPLC.bin': reorder_binary((ROOT/'mappings/spriteDPLC/Mini Tails.bin').read_bytes()),
+		ROOT/'mappings/spriteDPLC/Tails.asm': make_plc(cues, FRAME_ORDER),
 	}
 	for path, value in files.items():
 		if args.write:
@@ -174,7 +132,7 @@ def main():
 				path.write_bytes(value)
 		else:
 			assert (path.read_text() if isinstance(value,str) else path.read_bytes()) == value, path
-	print('Tails live art and staged frame order: source reproduction pass.')
+	print('Tails body art and frame cues: source reproduction pass.')
 
 
 if __name__ == '__main__':

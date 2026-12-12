@@ -20,6 +20,17 @@ on:
       - build_tools/check_palette_transitions.py
       - build_tools/check_card_art.py
       - build_tools/check_knuckles_assets.py
+      - build_tools/check_player_interactions.py
+      - build_tools/check_sprite_assets.py
+      - build_tools/reorder_tails_assets.py
+      - build_tools/build_mini_player_art.py
+      - animations/Tails.asm
+      - mappings/sprite/Tails.asm
+      - mappings/spriteDPLC/Tails.asm
+      - mappings/sprite/Mini Tails.bin
+      - mappings/spriteDPLC/Mini Tails.bin
+      - art/uncompressed/Tails' art.bin
+      - art/uncompressed/Tails extra.bin
       - build_tools/reorder_knuckles_assets.py
       - animations/Knuckles.asm
       - build_tools/sprite_palette.py
@@ -80,6 +91,9 @@ jobs:
       - name: Verify imported Knuckles art, mappings and DPLCs
         if: ${{ github.ref_name == 'Mystic-Island-(Experimental)' }}
         run: python build_tools\check_knuckles_assets.py
+      - name: Test reordered player frame consumers
+        if: ${{ github.ref_name == 'Mystic-Island-(Experimental)' }}
+        run: python build_tools\check_player_interactions.py --rom s2built.bin --listing md-main.lst --output player-interaction-report
       - name: Test assembled title and results card art and movement
         if: ${{ github.ref_name == 'Mystic-Island-(Experimental)' }}
         run: python build_tools\check_card_art.py --rom s2built.bin --listing md-main.lst --output card-art-report.json

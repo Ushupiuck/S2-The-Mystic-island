@@ -11,7 +11,7 @@ import struct
 
 ROOT = Path(__file__).resolve().parents[1]
 from sprite_palette import PLAYER_FROM_SK as TAILS_PALETTE_REMAP
-from reorder_tails_assets import source_assets as reordered_tails_source
+from reorder_tails_assets import source_assets as reordered_tails_source, make_plc, FRAME_ORDER
 
 
 def frames(data, base=0, count=None):
@@ -291,6 +291,14 @@ def main():
 				assert (tile & 0x7FF) + ((size >> 2) + 1) * ((size & 3) + 1) <= loaded
 			imported_frames += 1
 
+	# Frame 1 is the first physical pose in the reordered full-size body bank.
+	assert not frames(rom, symbols['Map_Tails'])[0]
+	assert frames(rom, symbols['Map_Tails'])[1]
+	standing_cue = symbols['TailsDynPLC'] + struct.unpack_from('>H', rom, symbols['TailsDynPLC']+2)[0]
+	assert struct.unpack_from('>HH', rom, standing_cue) == (1, 0xB000)
+	assert symbols['TailsFrame_RollFirst'] == 0x3D
+	assert symbols['TailsFrame_RollEnd'] == 0x40
+
 	# The carry animation activates existing Sonic poses. Validate their art
 	# ranges and destination bank too, rather than merely checking frame IDs.
 	carry_script = rom[symbols['AniRaw_Tails_Carry']:symbols['AniRaw_Tails_Carry'] + 256]
@@ -315,7 +323,8 @@ def main():
 
 	if args.skdisasm:
 		source = args.skdisasm / 'General/Sprites/Tails/Art'
-		banks, _ = reordered_tails_source(args.skdisasm)
+		banks, cues = reordered_tails_source(args.skdisasm)
+		assert (ROOT/'mappings/spriteDPLC/Tails.asm').read_text() == make_plc(cues, FRAME_ORDER)
 		for name, expected in zip(("Tails' art.bin", 'Tails extra.bin'), banks):
 			assert expected == (ROOT / 'art/uncompressed' / name).read_bytes(), name
 		for original, remapped in (

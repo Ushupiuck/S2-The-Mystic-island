@@ -393,11 +393,7 @@ Hanging_Jump:
 		move.b	#14,obHeight(a1)
 		move.b	#7,obWidth(a1)
 		move.b	#AniIDSonAni_Roll,obAnim(a1)
-		moveq	#$3D,d0		; this project's Sonic rolling frame
-		cmpi.l	#Obj02,code(a1)
-		bne.s	.art
-		move.w	#$96,d0		; S3&K Tails rolling frame
-.art:
+		moveq	#$3D,d0		; shared first rolling frame
 		move.b	d0,obFrame(a1)
 		bra.w	Hanging_NormalArt
 
@@ -500,7 +496,7 @@ Hanging_DrawPlayer:
 .return:
 		movem.l	(sp)+,d0-d7/a0-a6
 		rts
-Hanging_TailsFrames:	dc.b $80,$81,$82,$83,$84,$85,$91,0
+Hanging_TailsFrames:	dc.b $B9,$BA,$08,$BB,$BC,$BD,$50,0
 
 Hanging_NormalArt:
 		movem.l	d0-d7/a0-a6,-(sp)

@@ -8,6 +8,7 @@ import struct
 from PIL import Image
 
 from sprite_art import find_tiles, pack_rectangles
+from reorder_tails_assets import reorder_binary as reorder_tails_frames
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -187,8 +188,13 @@ def build():
 			mappings.append(b'\0\1' + piece)
 			cues.append(struct.pack('>HH', 1, (len(pattern)-1)<<12 | offset))
 		outputs[f'art/uncompressed/{name}.unc'] = b''.join(bank)
-		outputs[f'mappings/sprite/{name}.bin'] = offset_table(mappings)
-		outputs[f'mappings/spriteDPLC/{name}.bin'] = offset_table(cues)
+		mapping_data, cue_data = offset_table(mappings), offset_table(cues)
+		if name == 'Mini Tails':
+			# Match the full-size body frame IDs; leave the packed tile bank intact.
+			mapping_data = reorder_tails_frames(mapping_data)
+			cue_data = reorder_tails_frames(cue_data)
+		outputs[f'mappings/sprite/{name}.bin'] = mapping_data
+		outputs[f'mappings/spriteDPLC/{name}.bin'] = cue_data
 		print(f'{name}: {len(poses)} poses using {len(bank)} tiles')
 	return outputs
 

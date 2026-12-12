@@ -2605,7 +2605,7 @@ TailS3_locret_159C6:
 ; ---------------------------------------------------------------------------
 
 TAnim_Tumble:
-		moveq	#$31,d3		; S3&K Tails body frames, not Sonic 2
+		moveq	#TailsFrame_TumbleFirst,d3	; Tails body frames
 		bra.w	PlayerAnim_Tumble
 ; ---------------------------------------------------------------------------
 

@@ -1075,21 +1075,18 @@ sign reuses that bank.
 
 ### Tails player art order (Experimental)
 
-The live full-size body banks start with standing art and are ordered by pose
-family. Their DPLCs retain the original runtime frame IDs while pointing to the
-new tile offsets, so the existing player and tail code remains unchanged. The
-separate extra bank retains its `$D1` frame boundary. All source tiles remain.
+The full-size body banks and live frame tables follow Sonic's standing-first
+layout: `$00` is blank, `$01` stands, walk `$0D-$2C`, run `$2D-$3C`, roll
+`$3D-$3F`, spindash `$40-$42`, push `$43-$46`, and duck `$47`. Tails has fewer
+roll/spindash frames than Sonic; his tumble poses occupy `$62-$6D`.
 `build_tools/reorder_tails_assets.py --skdisasm /path/to/skdisasm --write` uses
-pinned skdisasm `73de97c6b55055bcb8089c1d55d006b02136f163` to reproduce both body banks,
-the live cues, and the unassembled `objects/W.I.P Objects/Tails asset order/`
-frame tables and scripts. In the staged order `$00` is blank, `$01` stands,
-walk `$0D-$2C`, run `$2D-$3C`, roll `$3D-$3F`, spindash `$40-$42`, push
-`$43-$46`, and duck `$47`. Tails has fewer roll/spindash frames than Sonic.
-Miniature pointers and animation scripts are staged with the same permutation;
-extra-bank IDs and miniature flight `$EE-$F5` remain unchanged. During the
-player port, migrate the tumble base, push range in the separate tail object,
-other frame consumers and the miniature generator before switching the tables.
-No live animation or mapping-frame ID is changed by this preparatory commit.
+pinned skdisasm `73de97c6b55055bcb8089c1d55d006b02136f163` to reproduce both
+body banks and the live cues. All 251 body frame entries and 3,187 source tiles
+are retained. The extra bank keeps its `$D1` boundary; miniature flight IDs
+`$EE-$F5` and the separate tail's frame IDs are unchanged. The miniature
+converter applies the same body-frame permutation to its packed tables.
+Animation IDs and commands retain their previous meaning. Tumble, pushing,
+hanging and bonus-stage Debug consumers use the reordered frame IDs.
 
 ### Knuckles player assets (Experimental, not integrated)
 

@@ -48,9 +48,9 @@ TailS3_loc_16106:
 		btst	#0,d1
 		bne.s	TailS3_loc_1612C
 		; This is checking if parent (Tails) is in its pushing animation
-		cmpi.b	#$A9,obFrame(a2)
+		cmpi.b	#TailsFrame_PushFirst,obFrame(a2)
 		blo.s	TailS3_loc_1612C
-		cmpi.b	#$AC,obFrame(a2)
+		cmpi.b	#TailsFrame_PushLast,obFrame(a2)
 		bhi.s	TailS3_loc_1612C
 		moveq	#4,d0
 

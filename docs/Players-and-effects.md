@@ -98,8 +98,8 @@ object Y minus stood-on height minus the actor's radius. Equal-height platforms
 transfer support without a temporary Y correction or camera step.
 
 Corkscrews and spring tumbles share angle/facing calculation, with each character
-selecting its own mapping range: Sonic's S2 frames `$5F-$6A`, Tails's S3&K frames
-`$31-$3C`. Pushing refreshes the upright facing before the animation timer can
+selecting its own mapping range: Sonic's S2 frames `$5F-$6A`, Tails's reordered frames
+`$62-$6D`. Pushing refreshes the upright facing before the animation timer can
 return, so a held pushing frame cannot inherit the walker's slope flips.
 
 Sonic and Tails enter their normal states directly. Both write inertia to X

@@ -327,8 +327,8 @@ Debug_FrameCycle:
 		moveq	#$42,d1
 		cmpi.b	#CharacterID_Tails,character_id(a0)
 		bne.s	.stage_range
-		move.w	#$96,d0
-		move.w	#$99,d1
+		moveq	#TailsFrame_RollFirst,d0
+		moveq	#TailsFrame_RollEnd,d1
 .stage_range:
 		cmp.b	obFrame(a0),d0
 		bhi.s	.stage_wrap

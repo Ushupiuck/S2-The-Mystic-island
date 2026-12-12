@@ -62,7 +62,7 @@ def native(args):
 				if frame%8==0:
 					expected+=offsets[frame//8]
 					pose=poses[frame//8]
-					if who=='v_player2':pose=(0x80,0x81,0x82,0x83,0x84,0x85,0x91)[pose]
+					if who=='v_player2':pose=(0xB9,0xBA,0x8,0xBB,0xBC,0xBD,0x50)[pose]
 					assert m.get(who,'obFrame')==pose,(who,step,frame,'pose')
 				assert m.get(who,'obX',2)==expected,(who,step,frame,'step offset')
 		assert m.get(who, 'obX', 2) == start+64, (who, 'two right steps')
@@ -252,7 +252,7 @@ def native(args):
 		assert m.get(who,'obControl')==3, 'disabled object support release'
 		fixture(0, who)
 		m.put(who,'obControl',0);m.put(who,'obRoutine',4)
-		m.put(who,'obFrame',0x4E if who=='v_player' else 0xA5)
+		m.put(who,'obFrame',0x4E if who=='v_player' else 0xC3)
 		tick(actor=who)
 		assert not m.get(o+m.s[record],'Hang_active')
 		assert not m.get(who,'obControl')
