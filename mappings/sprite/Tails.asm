@@ -73,7 +73,7 @@ Map_Tails_:
 		dc.w word_149C7A-Map_Tails_	; $46
 		dc.w word_149B64-Map_Tails_	; $47
 		dc.w word_149A90-Map_Tails_	; $48
-		dc.w word_149A98-Map_Tails_	; $49
+		dc.w word_149A90-Map_Tails_	; $49
 		dc.w word_149ACA-Map_Tails_	; $4A
 		dc.w word_149ADE-Map_Tails_	; $4B
 		dc.w word_149AA0-Map_Tails_	; $4C
@@ -207,8 +207,8 @@ Map_Tails_:
 		dc.w word_149D0E-Map_Tails_	; $CC
 		dc.w word_149D22-Map_Tails_	; $CD
 		dc.w word_149D30-Map_Tails_	; $CE
-		dc.w word_149E86-Map_Tails_	; $CF
-		dc.w word_149E8E-Map_Tails_	; $D0
+		dc.w word_149A90-Map_Tails_	; $CF (legacy alias, airborne origin)
+		dc.w word_149A90-Map_Tails_	; $D0 (legacy alias, airborne origin)
 		dc.w word_149EDA-Map_Tails_	; $D1
 		dc.w word_149EDA-Map_Tails_	; $D2
 		dc.w word_149EDA-Map_Tails_	; $D3
@@ -766,8 +766,6 @@ word_149A82:	dc.w 2
 		dc.b    0,   9,   0,   4, $FF, $F8
 word_149A90:	dc.w 1
 		dc.b  $F0,  $F,   0,   0, $FF, $F0
-word_149A98:	dc.w 1
-		dc.b  $F0,  $F,   0,   0, $FF, $F0
 word_149AA0:	dc.w 2
 		dc.b  $E9,   5,   0,   0, $FF, $F9
 		dc.b  $F9,  $B,   0,   4, $FF, $F1
@@ -977,10 +975,6 @@ word_149E6C:	dc.w 4
 		dc.b  $F8,   1,   0, $11,   0,  $C
 		dc.b    8,   4,   0, $13, $FF, $F4
 		dc.b  $FF,  $A,   8,   0, $FF, $F9
-word_149E86:	dc.w 1
-		dc.b  $F8,  $F,   0,   0, $FF, $F0
-word_149E8E:	dc.w 1
-		dc.b  $F8,  $F,   0,   0, $FF, $F0
 word_149E96:	dc.w 3
 		dc.b  $ED,   4,   0,   0, $FF, $EB
 		dc.b  $F5,  $E,   0,   2, $FF, $F3

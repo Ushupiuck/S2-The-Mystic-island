@@ -71,7 +71,9 @@ AniTails15:	dc.b   $B, $51, $51,   $0F,   $10, $FD,   0
 AniTails16:	dc.b  $20, $52, $FF
 AniTails17:	dc.b  $2F, $52, $FF
 AniTails18:	dc.b    3, $52, $FF
-AniTails19:	dc.b    9, $CF, $D0, $FF
+; Hurt and ground slide share the airborne-aligned body art. The renderer
+; supplies the ground-only Y displacement for the two player slots.
+AniTails19:
 AniTails1A:	dc.b  $40, $49, $FF
 AniTails1B:	dc.b    9, $48, $49, $FF
 AniTails1C:	dc.b  $77,   $00, $FF

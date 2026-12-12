@@ -122,10 +122,12 @@ def main():
     assert m.read('v_spritecount') == len(expected)
     assert m.read('v_spritequeue', 2) == 0
     cases += 1
-    # The two shared Sonic poses must shift only for grounded slides.
+    # The shared Sonic/Tails poses must shift only for grounded slides.
     # Compare actual SAT entries, including facing and miniature variants.
     for map_name, frame in (('Map_Sonic', 0x4E), ('Map_Sonic', 0x4F),
                             ('Map_MiniSonic', 0x4E), ('Map_MiniSonic', 0x4F),
+                            ('Map_Tails', 0x48), ('Map_Tails', 0x49),
+                            ('Map_MiniTails', 0x48), ('Map_MiniTails', 0x49),
                             ('Map_Tails', 0x4E), ('Map_Knuckles', 0x4F),
                             ('Map_Sonic', 1)):
         for flip in (0, 1, 2, 3):
@@ -152,17 +154,39 @@ def main():
             hurt = render(0x19, 2, 4)
             assert render(0x1B, 2) == hurt, 'airborne slide frame shifted'
             assert render(0x1B, 0, 4) == hurt, 'hurt routine shifted'
-            assert render(0x1B, 0, actor='v_player2') == hurt, 'companion shifted'
             dx = dy = 0
             if frame in (0x4E, 0x4F) and map_name in ('Map_Sonic', 'Map_MiniSonic'):
                 dy = -4 if flip & 2 else 4
                 if map_name == 'Map_Sonic':
                     dx = 4 if flip & 1 else -4
+            if frame in (0x48, 0x49) and map_name in ('Map_Tails', 'Map_MiniTails'):
+                dy = (8 if map_name == 'Map_Tails' else 3) * (-1 if flip & 2 else 1)
             shifted = [(y + dy, size, link, tile, ((x + dx) & 0x1FF) or 1)
                        for y, size, link, tile, x in hurt]
             assert render(0x1B, 0) == shifted, (map_name, frame, flip)
+            assert render(0x1B, 0, actor='v_player2') == shifted
             cases += 1
-    print(f'{cases} assembled sprite flip/packed-write cases passed: signed edges, tile carry, mixed groups, clipping, SAT capacity and Sonic slide offsets.')
+    # Verify the boot copy, execution address and writable allocation.
+    m.start()
+    start = m.s['Render_Sprites_RAM_Start'] & 0xFFFFFF
+    end = m.s['Render_Sprites_RAM_End'] & 0xFFFFFF
+    source, source_end = m.s['Render_Sprites_ROM_Start'], m.s['Render_Sprites_ROM_End']
+    length = source_end - source
+    assert start <= m.s['Init_SpriteTable'] < m.s['Render_Sprites'] < start + length <= end
+    assert bytes(m.cpu.mem_read(start, length)) == bytes(m.cpu.mem_read(source, length))
+    # Reset reloads a modified instruction image, not just the SAT links.
+    m.cpu.mem_write(start, b'\x00\x00')
+    m.act('Init_Renderer')
+    assert bytes(m.cpu.mem_read(start, length)) == bytes(m.cpu.mem_read(source, length))
+    # Test the actual animation interpreter as well as synthetic SAT fixtures.
+    for animation, expected in ((0x19, 0x49), (0x1A, 0x49), (0x1B, 0x48)):
+        m.start()
+        for field, value in (('obAnim', animation), ('obPrevAni', 0xFF), ('character_id', 1)):
+            m.put('v_player', field, value)
+        m.put('v_player', 'obMap', m.s['Map_Tails'], 4)
+        m.act('Tails_Animate', 'v_player')
+        assert m.get('v_player', 'obFrame') == expected
+    print(f'{cases} assembled sprite flip/packed-write cases passed: signed edges, tile carry, mixed groups, clipping, SAT capacity and player slide offsets.')
 
 
 if __name__ == '__main__':

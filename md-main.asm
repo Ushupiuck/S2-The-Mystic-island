@@ -230,6 +230,7 @@ GameProgram:
 		move.w	#bytesToLcnt(v_end-v_start),d6
 -		move.l	d7,(a6)+
 		dbf	d6,-
+		jsr	(Init_Renderer).l	; restore writable renderer after the complete RAM clear
 		move.b	#1,(f_vramclear).w	; development default; retained until menu toggle/reset
 		moveq	#Difficulty_Normal,d0
 		jsr	(MenuScreen_SetDifficulty).l
@@ -7738,7 +7739,25 @@ Anim_End:	rts
 ; =============== S U B R O U T I N E =======================================
 
 
+; Keep the entire renderer and all its PC-relative tables together in RAM.
+; The ROM image is copied on every cold/warm GameProgram initialization.
+Init_Renderer:
+		lea	(Render_Sprites_ROM_Start).l,a0
+		lea	(Render_Sprites_RAM_Start&$FFFFFF).l,a1
+		move.w	#(Render_Sprites_ROM_End-Render_Sprites_ROM_Start)/2-1,d0
+.copy:
+		move.w	(a0)+,(a1)+
+		dbf	d0,.copy
+		rts
+
+Render_Sprites_ROM_Start:
+		phase	Render_Sprites_RAM_Start&$FFFFFF
 		include	"_inc/Render Sprites.asm"
+		dephase
+Render_Sprites_ROM_End:
+		if (Render_Sprites_ROM_End-Render_Sprites_ROM_Start)>(Render_Sprites_RAM_End-Render_Sprites_RAM_Start)
+		fatal "RAM sprite renderer exceeds its reserved capacity."
+		endif
 
 ; ---------------------------------------------------------------------------
 		include	"objects/S1/sub ChkObjectVisible.asm"

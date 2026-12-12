@@ -1320,8 +1320,10 @@ TailS3_loc_144F8:
 Knuckles_CarryFrames:
 		; S&K AniRaw_Tails_Carry ($91,$90,$92), in our reordered mapping IDs.
 		dc.b KnucklesFrame_Carried,KnucklesFrame_Carried
-		dcb.b 6,KnucklesFrame_CarrySideA
-		dcb.b 6,KnucklesFrame_CarrySideB
+		dc.b KnucklesFrame_CarrySideA,KnucklesFrame_CarrySideA,KnucklesFrame_CarrySideA
+		dc.b KnucklesFrame_CarrySideA,KnucklesFrame_CarrySideA,KnucklesFrame_CarrySideA
+		dc.b KnucklesFrame_CarrySideB,KnucklesFrame_CarrySideB,KnucklesFrame_CarrySideB
+		dc.b KnucklesFrame_CarrySideB,KnucklesFrame_CarrySideB,KnucklesFrame_CarrySideB
 		dc.b KnucklesFrame_Carried,KnucklesFrame_Carried,afEnd
 Knuckles_MiniCarryFrames:
 		; Miniature sheet lacks the full-size sway; retain its existing grips.

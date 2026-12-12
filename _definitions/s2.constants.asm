@@ -1684,6 +1684,9 @@ Art_EggRoboHead:		ds.b	32*tile_size
 Art_EggRoboHead_End:
 BossFace_RAM_End:
 Decompressed_Art_End:
+; Persistent executable main-CPU RAM; populated once after the boot clear.
+Render_Sprites_RAM_Start:	ds.b	$A00
+Render_Sprites_RAM_End:
 Free_RAM_Start:		ds.b	Main_RAM_Start-Free_RAM_Start
 Free_RAM_End:
 	if (MOMPASS>1)&&((Music_BusSignal&$FF8000)<>$FF0000)

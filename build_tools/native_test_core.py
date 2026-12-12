@@ -336,6 +336,8 @@ class Native:
 			self.write('MCD_TerrainReady', 1)
 		self.write('v_gamemode', self.s['Level'], 2)
 		self.write('v_air', 30, 2)
+		if 'Init_Renderer' in self.s:
+			self.act('Init_Renderer')
 		self.act('Init_SpriteTable')
 		if 'MonitorArt_Reset' in self.s:self.act('MonitorArt_Reset')
 		if 'HUD_LifeType' in self.s:self.write('HUD_LifeType',self.s['MonitorType_DoubleLife'])

@@ -189,11 +189,13 @@ Render_Sprites_World:
 		add.w	d2,d2
 		addi.w	#224,d2
 		cmp.w	d2,d1
-		bhs.s	Render_Sprites_NextObj
+		bhs.w	Render_Sprites_NextObj
 		addi.w	#128,d1
 		sub.w	d3,d1
 		cmpa.w	#v_player,a0
-		beq.w	Render_Sprites_SonicSlideOrigin
+		beq.w	Render_Sprites_PlayerSlideOrigin
+		cmpa.w	#v_player2,a0
+		beq.w	Render_Sprites_PlayerSlideOrigin
 		bra.s	Render_Sprites_Visible
 Render_Sprites_CheckBG:
 		btst	#obRender.level_bg,d6	; retain legacy background-relative objects
@@ -244,39 +246,59 @@ Render_Sprites_AdvanceLevel:
 .return:
 		rts
 
-; Sonic's shared $4E/$4F art is aligned for airborne recoil. Ground
-; sliding needs the four-pixel S&K displacement, not duplicate art or
-; physics coordinates. Miniature art is custom; keep its X center.
-Render_Sprites_SonicSlideOrigin:
+; Both characters use airborne-aligned art; only grounded slides shift.
+; The mapping identifies the active form, not the player-mode setting.
+Render_Sprites_PlayerSlideOrigin:
 		cmpi.b	#AniIDSonAni_Slide,obAnim(a0)
 		bne.w	Render_Sprites_Visible
 		cmpi.b	#2,obRoutine(a0)
 		bne.w	Render_Sprites_Visible
 		btst	#status.player.in_air,obStatus(a0)
 		bne.w	Render_Sprites_Visible
+		move.l	obMap(a0),d2
+		cmpi.l	#Map_Sonic,d2
+		beq.s	.sonic
+		cmpi.l	#Map_MiniSonic,d2
+		beq.s	.mini_sonic
+		cmpi.l	#Map_Tails,d2
+		beq.s	.tails
+		cmpi.l	#Map_MiniTails,d2
+		bne.w	Render_Sprites_Visible
+		moveq	#3,d3		; miniature opaque feet: +7 -> +10
+		bra.s	.tails_frame
+.tails:
+		moveq	#8,d3		; original S&K ground mapping displacement
+.tails_frame:
+		cmpi.b	#$48,obFrame(a0)
+		blo.w	Render_Sprites_Visible
+		cmpi.b	#$49,obFrame(a0)
+		bhi.w	Render_Sprites_Visible
+		bra.s	.vertical
+.sonic:
 		cmpi.b	#$4E,obFrame(a0)
 		blo.w	Render_Sprites_Visible
 		cmpi.b	#$4F,obFrame(a0)
 		bhi.w	Render_Sprites_Visible
-		cmpi.l	#Map_Sonic,obMap(a0)
-		beq.s	.full
-		cmpi.l	#Map_MiniSonic,obMap(a0)
-		bne.w	Render_Sprites_Visible
-		bra.s	.vertical
-.full:
 		btst	#obRender.x_flip,d6
 		bne.s	.left
 		subq.w	#4,d0
-		bra.s	.vertical
+		bra.s	.sonic_y
 .left:
 		addq.w	#4,d0
+		bra.s	.sonic_y
+.mini_sonic:
+		cmpi.b	#$4E,obFrame(a0)
+		blo.w	Render_Sprites_Visible
+		cmpi.b	#$4F,obFrame(a0)
+		bhi.w	Render_Sprites_Visible
+.sonic_y:
+		moveq	#4,d3
 .vertical:
 		btst	#obRender.y_flip,d6
-		bne.s	.inverted
-		addq.w	#4,d1
-		bra.w	Render_Sprites_Visible
-.inverted:
-		subq.w	#4,d1
+		beq.s	.apply
+		neg.w	d3
+.apply:
+		add.w	d3,d1
 		bra.w	Render_Sprites_Visible
 
 ; The VDP resolves sprite overlaps before tile priority masks the winner.

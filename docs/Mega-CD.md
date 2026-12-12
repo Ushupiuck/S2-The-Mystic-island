@@ -89,7 +89,11 @@ free allocation begins at `Free_RAM_Start` (`$FF6A4A`) and ends just before
 previous experimental RAM-map snapshot below. The 16-entry module queue
 consumes 54 additional bytes from the free allocation; use the current build's
 listing for exact addresses. Terrain, placement loading and decompression work
-storage live with their CD executors.
+storage live with their CD executors. The persistent sprite renderer now reserves
+`$A00` bytes immediately before `Free_RAM_Start`. `GameProgram` copies its entire
+ROM image into MD work RAM after the RAM clear; `Init_SpriteTable` and
+`Render_Sprites` execute there. The assembler checks the image fits. The table
+below is historical and does not include this reservation.
 
 | Allocation | MD address, inclusive | Size |
 | --- | --- | --- |
