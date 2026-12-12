@@ -1,7 +1,10 @@
 ; S3&K player objects - unassembled reference for the MD main CPU.
 ; Source: https://github.com/sonicretro/skdisasm/blob/73de97c6b55055bcb8089c1d55d006b02136f163/sonic3k.asm
 ; Original lines 21452-30239 and 30346-33308; MGZ2 boss transition omitted.
-; Original labels, code, tables and animation include paths retained.
+; Original layout retained; corrected using KiS2 and disassembly FixBugs patches.
+; KiS2 source: https://github.com/sonicretro/s2disasm/blob/c336fede00092017f48c9d7851e0d3728c4fae2b/s2.asm#L37752-L42020
+; Community fixes: Clownacy and sonicretro disassembly contributors.
+; S3&K reverse gravity, Super/Hyper, sounds and character-specific features retained.
 ; External S3&K engine symbols and includes are intentionally unresolved here.
 ; Not included by md-main.asm; no Mystic Island player integration yet.
 
@@ -1410,20 +1413,9 @@ loc_11430:
 
 loc_11438:
 		move.w	d0,ground_vel(a0)
-	if FixBugs
 		move.b	angle(a0),d1
 		addi.b	#$20,d1
-		andi.b	#$C0,d1
-	else
-		; These three instructions partially overwrite the inertia value in
-		; 'd0'! This causes the character to trigger their skidding
-		; animation at different speeds depending on whether they're going
-		; right or left. To fix this, make these instructions use 'd1'
-		; instead.
-		move.b	angle(a0),d0
-		addi.b	#$20,d0
-		andi.b	#$C0,d0
-	endif
+		andi.b	#$C0,d1	; KiS2 / FixBugs: preserve inertia in d0 for the skid threshold
 		bne.s	locret_11480
 		cmpi.w	#$400,d0
 		blt.s	locret_11480
@@ -1476,20 +1468,9 @@ loc_114B6:
 
 loc_114BE:
 		move.w	d0,ground_vel(a0)
-	if FixBugs
 		move.b	angle(a0),d1
 		addi.b	#$20,d1
-		andi.b	#$C0,d1
-	else
-		; These three instructions partially overwrite the inertia value in
-		; 'd0'! This causes the character to trigger their skidding
-		; animation at different speeds depending on whether they're going
-		; right or left. To fix this, make these instructions use 'd1'
-		; instead.
-		move.b	angle(a0),d0
-		addi.b	#$20,d0
-		andi.b	#$C0,d0
-	endif
+		andi.b	#$C0,d1	; KiS2 / FixBugs: preserve inertia in d0 for the skid threshold
 		bne.s	locret_11506
 		cmpi.w	#-$400,d0
 		bgt.s	locret_11506
@@ -1782,6 +1763,12 @@ Player_Boundary_CheckBottom:
 		tst.b	(Reverse_gravity_flag).w
 		bne.s	loc_11722
 		move.w	(Camera_max_Y_pos).w,d0
+		; FixBugs: don't kill the player while the lower limit is moving down.
+		move.w	(Camera_target_max_Y_pos).w,d1
+		cmp.w	d0,d1
+		blo.s	+
+		move.w	d1,d0
++
 		addi.w	#$E0,d0
 		cmp.w	y_pos(a0),d0		; has Sonic touched the bottom boundary?
 		blt.s	Player_Boundary_Bottom	; if yes, branch
@@ -2075,6 +2062,10 @@ locret_11A14:
 ; ---------------------------------------------------------------------------
 
 Sonic_Transform:
+		; Clownacy / KiS2 FixBugs: transformation exits the roll-jump state.
+		andi.b	#~(1<<Status_Roll|1<<Status_RollJump),status(a0)
+		move.b	default_y_radius(a0),y_radius(a0)
+		move.b	default_x_radius(a0),x_radius(a0)
 		move.b	#1,(Super_palette_status).w	; set Super/Hyper palette status to 'fading'
 		move.b	#$F,(Palette_timer).w
 		move.w	#60,(Super_frame_count).w
@@ -2176,12 +2167,7 @@ SonicKnux_SuperHyper:
 		tst.b	(Update_HUD_timer).w	; Level over?
 		beq.s	.revertToNormal
 		subq.w	#1,(Super_frame_count).w
-	if FixBugs
-		bhi.w	.return
-	else
-		; Bug: This should be a 'bhi'; currently counts down 61 frames
-		bpl.w	.return
-	endif
+		bhi.w	.return		; FixBugs: drain every 60 frames, not 61
 		move.w	#60,(Super_frame_count).w
 		tst.w	(Ring_count).w
 		beq.s	.revertToNormal	; If rings depleted, return to normal
@@ -3071,6 +3057,12 @@ sub_12318:
 		tst.b	(Reverse_gravity_flag).w
 		bne.s	loc_12336
 		move.w	(Camera_max_Y_pos).w,d0
+		; FixBugs: don't kill the player while the lower limit is moving down.
+		move.w	(Camera_target_max_Y_pos).w,d1
+		cmp.w	d0,d1
+		blo.s	+
+		move.w	d1,d0
++
 		addi.w	#$E0,d0
 		cmp.w	y_pos(a0),d0
 		blt.w	loc_1238A
@@ -6660,20 +6652,9 @@ loc_14C5A:
 
 loc_14C62:
 		move.w	d0,ground_vel(a0)
-	if FixBugs
 		move.b	angle(a0),d1
 		addi.b	#$20,d1
-		andi.b	#$C0,d1
-	else
-		; These three instructions partially overwrite the inertia value in
-		; 'd0'! This causes the character to trigger their skidding
-		; animation at different speeds depending on whether they're going
-		; right or left. To fix this, make these instructions use 'd1'
-		; instead.
-		move.b	angle(a0),d0
-		addi.b	#$20,d0
-		andi.b	#$C0,d0
-	endif
+		andi.b	#$C0,d1	; KiS2 / FixBugs: preserve inertia in d0 for the skid threshold
 		bne.s	locret_14CAA
 		cmpi.w	#$400,d0
 		blt.s	locret_14CAA
@@ -6726,20 +6707,9 @@ loc_14CE0:
 
 loc_14CE8:
 		move.w	d0,ground_vel(a0)
-	if FixBugs
 		move.b	angle(a0),d1
 		addi.b	#$20,d1
-		andi.b	#$C0,d1
-	else
-		; These three instructions partially overwrite the inertia value in
-		; 'd0'! This causes the character to trigger their skidding
-		; animation at different speeds depending on whether they're going
-		; right or left. To fix this, make these instructions use 'd1'
-		; instead.
-		move.b	angle(a0),d0
-		addi.b	#$20,d0
-		andi.b	#$C0,d0
-	endif
+		andi.b	#$C0,d1	; KiS2 / FixBugs: preserve inertia in d0 for the skid threshold
 		bne.s	locret_14D30
 		cmpi.w	#-$400,d0
 		bgt.s	locret_14D30
@@ -7022,6 +6992,12 @@ loc_14F30:
 		tst.b	(Reverse_gravity_flag).w
 		bne.s	loc_14F4C
 		move.w	(Camera_max_Y_pos).w,d0
+		; FixBugs: don't kill the player while the lower limit is moving down.
+		move.w	(Camera_target_max_Y_pos).w,d1
+		cmp.w	d0,d1
+		blo.s	+
+		move.w	d1,d0
++
 		addi.w	#$E0,d0
 		cmp.w	y_pos(a0),d0
 		blt.s	loc_14F56
@@ -7266,6 +7242,10 @@ locret_151A2:
 ; ---------------------------------------------------------------------------
 
 Tails_Transform:
+		; Clownacy / KiS2 FixBugs: transformation exits the roll-jump state.
+		andi.b	#~(1<<Status_Roll|1<<Status_RollJump),status(a0)
+		move.b	default_y_radius(a0),y_radius(a0)
+		move.b	default_x_radius(a0),x_radius(a0)
 		move.b	#1,(Super_palette_status).w	; set Super/Hyper palette status to 'fading'
 		move.b	#$F,(Palette_timer).w
 		move.b	#1,(Super_Tails_flag).w			; set flag to Super Tails
@@ -7816,6 +7796,12 @@ sub_15716:
 		tst.b	(Reverse_gravity_flag).w
 		bne.s	loc_15734
 		move.w	(Camera_max_Y_pos).w,d0
+		; FixBugs: don't kill the player while the lower limit is moving down.
+		move.w	(Camera_target_max_Y_pos).w,d1
+		cmp.w	d0,d1
+		blo.s	+
+		move.w	d1,d0
++
 		addi.w	#$E0,d0
 		cmp.w	y_pos(a0),d0
 		blt.w	loc_15788
@@ -9188,14 +9174,19 @@ Knuckles_Glide:
 		cmpi.b	#5,d0
 		beq.w	Knuckles_Climb_Ledge
 
-		; This function updates 'Gliding_collision_flags'.
+		; KiS2: compact terrain probes, then restore the ordinary body radius.
+		move.b	#10,y_radius(a0)
+		move.b	#10,x_radius(a0)
 		bsr.w	Knux_DoLevelCollision_CheckRet
 
-		btst	#Status_InAir,(Gliding_collision_flags).w
-		beq.s	Knux_Gliding_HitFloor
-
+		; KiS2: wall grab takes precedence when both contacts are reported.
 		btst	#Status_Push,(Gliding_collision_flags).w
 		bne.w	Knuckles_Gliding_HitWall
+
+		move.b	default_y_radius(a0),y_radius(a0)
+		move.b	default_x_radius(a0),x_radius(a0)
+		btst	#Status_InAir,(Gliding_collision_flags).w
+		beq.w	Knux_Gliding_HitFloor
 
 		move.b	(Ctrl_1_logical).w,d0
 		andi.b	#button_A_mask|button_B_mask|button_C_mask,d0
@@ -9288,6 +9279,8 @@ Knuckles_Gliding_HitWall:
 		bne.w	.checkFloorRight
 ; loc_169A6:
 .success:
+		move.b	default_y_radius(a0),y_radius(a0)
+		move.b	default_x_radius(a0),x_radius(a0)
 		moveq	#signextendB(sfx_Grab),d0
 
 		; If Hyper Knuckles glides into a wall at a high-enough
@@ -9320,11 +9313,9 @@ Knuckles_Gliding_HitWall:
 ; ---------------------------------------------------------------------------
 ; loc_16A00:
 .checkFloorLeft:
-		; This adds the Y radius to the X coordinate...
-		; This appears to be a bug, but, luckily, the X and Y radius are both
-		; 10, so this is harmless.
+		; Horizontal probe uses the X radius (not Y).
 		move.w	x_pos(a0),d3
-		move.b	y_radius(a0),d0
+		move.b	x_radius(a0),d0
 		ext.w	d0
 		sub.w	d0,d3
 		subq.w	#1,d3
@@ -9360,11 +9351,9 @@ Knuckles_Gliding_HitWall:
 ; ---------------------------------------------------------------------------
 ; loc_16A58:
 .checkFloorRight:
-		; This adds the Y radius to the X coordinate...
-		; This appears to be a bug, but, luckily, the X and Y radius are both
-		; 10, so this is harmless.
+		; Horizontal probe uses the X radius (not Y).
 		move.w	x_pos(a0),d3
-		move.b	y_radius(a0),d0
+		move.b	x_radius(a0),d0
 		ext.w	d0
 		add.w	d0,d3
 		addq.w	#1,d3
@@ -9482,6 +9471,9 @@ Knuckles_Sliding:
 ; ---------------------------------------------------------------------------
 ; loc_16B64:
 .continueSliding:
+		; KiS2: compact collision probes while sliding.
+		move.b	#10,y_radius(a0)
+		move.b	#10,x_radius(a0)
 		bsr.w	Knux_DoLevelCollision_CheckRet
 
 		; Get distance from floor in 'd1', and angle of floor in 'd3'.
@@ -9500,6 +9492,9 @@ Knuckles_Sliding:
 .skip2:
 		add.w	d1,y_pos(a0)
 		move.b	d3,angle(a0)
+
+		move.b	default_y_radius(a0),y_radius(a0)
+		move.b	default_x_radius(a0),x_radius(a0)
 
 		; Play the sliding sound every 8 frames.
 		move.b	(Level_frame_counter+1).w,d0
@@ -9550,6 +9545,10 @@ Knuckles_Wall_Climb:
 		move.l	(Secondary_collision_addr).w,(Collision_addr).w
 +
 		move.b	lrb_solid_bit(a0),d5
+
+		; KiS2: wall-climb sensors use a compact collision box.
+		move.b	#10,y_radius(a0)
+		move.b	#10,x_radius(a0)
 
 		moveq	#0,d1	; Climbing animation delta: make the animation pause.
 
@@ -9657,6 +9656,7 @@ Knuckles_Wall_Climb:
 		tst.w	d1
 		bpl.s	.moveDown_ReverseGravity
 
+.reachedFloorReverseGravity:
 		; Knuckles has reached the floor.
 		sub.w	d1,y_pos(a0)
 		move.b	(Primary_Angle).w,d0
@@ -9820,53 +9820,29 @@ Knuckles_Wall_Climb:
 		move.w	d0,y_pos(a0)
 ; loc_16E10:
 .finishMoving:
-		; This block of code was not here in KiS2.
-		; This code detaches Knuckles from the wall if there is
-		; ground directly below him. Note that this code specifically
-		; does not run if the player is holding up or down: this is
-		; because similar code already runs if either of those
-		; buttons are being held. Presumably, this check was added so
-		; that Knuckles would properly detach from the wall if a
-		; rising floor (think Marble Garden Zone Act 2) came up from
-		; under him. With that said, KiS2 lacks this logic, and yet
-		; Knuckles seems to detach from the wall in Hill Top Zone's
-		; rising wall section just fine, so I'm not sure whether this
-		; code was ever actually needed in the first place.
+		; KiS2 omits this idle floor probe to avoid corrupting the animation
+		; delta. Keep S3&K's rising-floor behavior, but retain the distance
+		; until the landing branch has consumed it; otherwise delta = 0.
 		move.b	(Ctrl_1_held_logical).w,d0
 		andi.b	#button_up_mask|button_down_mask,d0
 		bne.s	.isMovingUpOrDown
-
-		; Get Knuckles' distance from the floor in 'd1'.
 		move.b	top_solid_bit(a0),d5
 		move.w	y_pos(a0),d2
-		addi.w	#9,d2
 		move.w	x_pos(a0),d3
-	if FixBugs
-		; move d1 to the stack pointer to fix the bug where Knuckles
-		; resets to his first frame when the player is not holding up or down.
-		move.w	d1,-(sp)
-	endif
+		tst.b	(Reverse_gravity_flag).w
+		bne.s	.idleReverseGravity
+		addi.w	#9,d2
 		bsr.w	sub_F828
-
-	if FixBugs
-		; move sub_F828's return value to a register that we don't need
-		move.w	d1,d0
-
-		; move the original d1 value from stack back to d1.
-		move.w	(sp)+,d1
-
-		; Check if Knuckles has room below him.
-		tst.w	d0
-	else
-		; Bug: 'd1' has been overwritten by 'sub_F828', but the code
-		; after this needs it for updating Knuckles' animation. This
-		; bug is the reason why Knuckles resets to his first climbing
-		; frame when the player is not holding up or down.
-
-		; Check if Knuckles has room below him.
 		tst.w	d1
-	endif
 		bmi.w	.reachedFloor
+		bra.s	.idleNoFloor
+.idleReverseGravity:
+		subi.w	#9,d2
+		bsr.w	CheckCeilingDist_WithRadius
+		tst.w	d1
+		bmi.w	.reachedFloorReverseGravity
+.idleNoFloor:
+		moveq	#0,d1			; stationary: do not advance climbing animation
 
 .isMovingUpOrDown:
 		; If Knuckles has not moved, skip this.
@@ -9898,6 +9874,8 @@ Knuckles_Wall_Climb:
 .notMoving:
 		move.b	#$20,anim_frame_timer(a0)
 		move.b	#0,anim_frame(a0)
+		move.b	default_y_radius(a0),y_radius(a0)
+		move.b	default_x_radius(a0),x_radius(a0)
 
 		move.w	(Ctrl_1_logical).w,d0
 		andi.w	#button_A_mask|button_B_mask|button_C_mask,d0
@@ -9927,6 +9905,8 @@ Knuckles_Wall_Climb:
 ; ---------------------------------------------------------------------------
 ; loc_16EBA:
 Knuckles_ClimbUp:
+		move.b	default_y_radius(a0),y_radius(a0)
+		move.b	default_x_radius(a0),x_radius(a0)
 		move.b	#5,double_jump_flag(a0)
 
 		cmpi.b	#$BD,mapping_frame(a0)
@@ -10584,20 +10564,9 @@ loc_17462:
 
 loc_1746A:
 		move.w	d0,ground_vel(a0)
-	if FixBugs
 		move.b	angle(a0),d1
 		addi.b	#$20,d1
-		andi.b	#$C0,d1
-	else
-		; These three instructions partially overwrite the inertia value in
-		; 'd0'! This causes the character to trigger their skidding
-		; animation at different speeds depending on whether they're going
-		; right or left. To fix this, make these instructions use 'd1'
-		; instead.
-		move.b	angle(a0),d0
-		addi.b	#$20,d0
-		andi.b	#$C0,d0
-	endif
+		andi.b	#$C0,d1	; KiS2 / FixBugs: preserve inertia in d0 for the skid threshold
 		bne.s	locret_174B2
 		cmpi.w	#$400,d0
 		blt.s	locret_174B2
@@ -10650,20 +10619,9 @@ loc_174E8:
 
 loc_174F0:
 		move.w	d0,ground_vel(a0)
-	if FixBugs
 		move.b	angle(a0),d1
 		addi.b	#$20,d1
-		andi.b	#$C0,d1
-	else
-		; These three instructions partially overwrite the inertia value in
-		; 'd0'! This causes the character to trigger their skidding
-		; animation at different speeds depending on whether they're going
-		; right or left. To fix this, make these instructions use 'd1'
-		; instead.
-		move.b	angle(a0),d0
-		addi.b	#$20,d0
-		andi.b	#$C0,d0
-	endif
+		andi.b	#$C0,d1	; KiS2 / FixBugs: preserve inertia in d0 for the skid threshold
 		bne.s	locret_17538
 		cmpi.w	#-$400,d0
 		bgt.s	locret_17538
@@ -11081,6 +11039,10 @@ locret_178CC:
 ; ---------------------------------------------------------------------------
 
 Knux_Transform:
+		; Clownacy / KiS2 FixBugs: transformation exits the roll-jump state.
+		andi.b	#~(1<<Status_Roll|1<<Status_RollJump),status(a0)
+		move.b	default_y_radius(a0),y_radius(a0)
+		move.b	default_x_radius(a0),x_radius(a0)
 		move.b	#1,(Super_palette_status).w	; set Super/Hyper palette status to 'fading'
 		move.b	#$F,(Palette_timer).w
 		move.w	#60,(Super_frame_count).w
@@ -11403,6 +11365,12 @@ sub_17C10:
 		tst.b	(Reverse_gravity_flag).w
 		bne.s	loc_17C2E
 		move.w	(Camera_max_Y_pos).w,d0
+		; FixBugs: don't kill the player while the lower limit is moving down.
+		move.w	(Camera_target_max_Y_pos).w,d1
+		cmp.w	d0,d1
+		blo.s	+
+		move.w	d1,d0
++
 		addi.w	#$E0,d0
 		cmp.w	y_pos(a0),d0
 		blt.w	loc_17C82
