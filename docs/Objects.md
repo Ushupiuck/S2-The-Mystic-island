@@ -989,8 +989,11 @@ update) instead launches it vertically at `-$0400`, with zero horizontal speed,
 and enters the falling mode. Crossing detection also handles skipping the
 old 32-pixel trigger window. Jumping past or moving slower keeps the stationary
 spin. `Signpost_LaunchSpeed` and `Signpost_LaunchY` are the editable constants.
-Both paths leave player controls free throughout the spin. When it ends, both
-enter the same results routine and automatically walk both characters right.
+Both paths leave player controls free throughout the spin. Jumping into a
+placed sign's ordinary stationary spin cannot uproot it; once launched by a
+fast crossing or sky entry, it can still be hit while airborne or during its
+landing spin. When the spin ends, both paths enter the same results routine
+and automatically walk both characters right.
 Results never wait for either character to leave the screen.
 The threshold is above the ordinary `$0600` top speed; ordinary running keeps
 the sign planted, while faster momentum can launch it.
