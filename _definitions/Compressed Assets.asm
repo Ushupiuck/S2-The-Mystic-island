@@ -1221,7 +1221,7 @@ MCD_CompressedAssets:
 	dc.l Mus_ARZ,Mus_ARZ+$557	; sound/music/../generated/ARZ_cmp.bin
 	endif
 	if defined(Mus_BlueSpheres)
-	dc.l Mus_BlueSpheres,Mus_BlueSpheres+$5CA	; sound/music/../generated/BlueSpheres_cmp.bin
+	dc.l Mus_BlueSpheres,Mus_BlueSpheres+$5B1	; sound/music/../generated/BlueSpheres_cmp.bin
 	endif
 	if defined(Mus_BonusStage)
 	dc.l Mus_BonusStage,Mus_BonusStage+$231	; sound/music/../generated/BonusStage_cmp.bin
