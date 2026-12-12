@@ -1083,8 +1083,13 @@ roll/spindash frames than Sonic; his tumble poses occupy `$62-$6D`.
 pinned skdisasm `73de97c6b55055bcb8089c1d55d006b02136f163` to reproduce both
 body banks and the live cues. All 251 body frame entries and 3,187 source tiles
 are retained. The extra bank keeps its `$D1` boundary; miniature flight IDs
-`$EE-$F5` and the separate tail's frame IDs are unchanged. The miniature
-converter applies the same body-frame permutation to its packed tables.
+`$EE-$F5` are unchanged. The miniature converter applies the same body-frame
+permutation to its packed tables. The separate tail bank also starts with its
+idle swish: blank `$00`, swish `$01-$05`, directional roll `$06-$15`, spindash
+`$16-$19`, skid `$1A-$1D`, push `$1E-$21`, flight `$22-$23`, hanging `$24-$27`.
+All 45 entries and 139 source tiles remain. The sixteen rolling poses retain
+four consecutive four-frame angle groups; the stage and miniature tables
+use the same indices. Shared cues are stored once.
 Animation IDs and commands retain their previous meaning. Tumble, pushing,
 hanging and bonus-stage Debug consumers use the reordered frame IDs.
 
@@ -1207,7 +1212,7 @@ Grounded poses carry an explicit foot radius in the converter: ten pixels for
 the miniature standing/charging body and eight for the ball. It anchors the
 opaque pixels before rotating slope poses; airborne poses retain their authored
 center. Tails's five flight scripts use body frames `$EE-$F5`, including the
-two rotor, two carrying and four tired poses. The separate tail's `$27/$28`
+two rotor, two carrying and four tired poses. The separate tail's `$22/$23`
 frames remain blank because these body poses already contain the rotor.
 Normal animation IDs and the existing body/tail VRAM allocations are retained.
 
@@ -1314,7 +1319,7 @@ allowing the ordinary ring, sparkle and Tails rolling-body art to be reused.
 (80 source tiles) and sixteen directional tail poses (96 source tiles) from
 the editable player art/DPLCs. Tails's separate tails remain on palette line 1
 and are adapted offline to its warm ramp. The compact Sonic/tail DPLCs retain
-the original frame indices, with empty rows outside those sets.
+the current player frame indices, with empty rows outside those sets.
 See the [stage allocations and palette limits](Special-stage.md).
 
 ### Fire art

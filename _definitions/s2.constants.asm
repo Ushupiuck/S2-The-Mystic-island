@@ -228,6 +228,8 @@ TailsFrame_RollEnd:	equ $40	; exclusive
 TailsFrame_PushFirst:	equ $43
 TailsFrame_PushLast:	equ $46
 TailsFrame_TumbleFirst:	equ $62
+TailsTailFrame_DirectionFirst:	equ $06
+TailsTailFrame_DirectionEnd:	equ $16	; exclusive
 Tails_CPU_ManualTime:	equ 10*60
 Tails_CPU_RespawnTime:	equ 5*60
 Tails_CPU_ReachHeight:	equ 24

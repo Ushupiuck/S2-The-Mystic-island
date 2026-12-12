@@ -11,6 +11,8 @@ import re
 import struct
 from sprite_palette import PLAYER_FROM_LEGACY, PLAYER_TO_S1_STAGE_TAILS, remap_pixels
 
+from reorder_tails_assets import TAIL_DIRECTION_FIRST, TAIL_DIRECTION_END
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -78,7 +80,7 @@ def main():
 	inverse = [PLAYER_FROM_LEGACY.index(i) for i in range(16)]
 	banks = (
 		('Sonic',"Sonic's art.unc",binary_cues((ROOT/'mappings/spriteDPLC/Sonic DPLCs.bin').read_bytes()),range(0x3D,0x42),inverse),
-		('Tails tails','Tails tails.bin',asm_cues(ROOT/'mappings/spriteDPLC/Tails tails.asm'),range(5,0x15),PLAYER_TO_S1_STAGE_TAILS),
+		('Tails tails','Tails tails.bin',asm_cues(ROOT/'mappings/spriteDPLC/Tails tails.asm'),range(TAIL_DIRECTION_FIRST, TAIL_DIRECTION_END),PLAYER_TO_S1_STAGE_TAILS),
 	)
 	for name,filename,cues,selected,lookup in banks:
 		raw,table = compact((ROOT/'art/uncompressed'/filename).read_bytes(),cues,selected,lookup)

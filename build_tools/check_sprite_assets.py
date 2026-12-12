@@ -11,7 +11,7 @@ import struct
 
 ROOT = Path(__file__).resolve().parents[1]
 from sprite_palette import PLAYER_FROM_SK as TAILS_PALETTE_REMAP
-from reorder_tails_assets import source_assets as reordered_tails_source, make_plc, FRAME_ORDER
+from reorder_tails_assets import source_assets as reordered_tails_source, make_plc, FRAME_ORDER, tail_source_assets
 
 
 def frames(data, base=0, count=None):
@@ -327,13 +327,9 @@ def main():
 		assert (ROOT/'mappings/spriteDPLC/Tails.asm').read_text() == make_plc(cues, FRAME_ORDER)
 		for name, expected in zip(("Tails' art.bin", 'Tails extra.bin'), banks):
 			assert expected == (ROOT / 'art/uncompressed' / name).read_bytes(), name
-		for original, remapped in (
-			('Tails tails.unc', 'Tails tails.bin'),
-		):
-			pixels = (source / original).read_bytes()
-			expected = bytes(TAILS_PALETTE_REMAP[b >> 4] << 4 |
-							 TAILS_PALETTE_REMAP[b & 15] for b in pixels)
-			assert expected == (ROOT / 'art/uncompressed' / remapped).read_bytes(), remapped
+		tail_art, tail_table = tail_source_assets(args.skdisasm)
+		assert tail_art == (ROOT/'art/uncompressed/Tails tails.bin').read_bytes()
+		assert tail_table == (ROOT/'mappings/spriteDPLC/Tails tails.asm').read_text()
 		for original,remapped in [('Dash Dust/Dash Dust.unc','Water splash.unc'),('Bubbles/Air Countdown.unc','Drowning countdown.unc')]:
 			pixels=(args.skdisasm/'General/Sprites'/original).read_bytes()
 			if remapped=='Water splash.unc':pixels=pixels[:98*32]
@@ -348,7 +344,7 @@ def main():
 	print('Life-monitor icon, 56 resident bubble tiles and both streamed splash/countdown banks pass.')
 	print('Contiguous finish banks end at vertical springs; ring/flash reuse the diagonal/support bank.')
 	if args.skdisasm:
-		print('Tails body banks match reordered S&K source pixels; tail art matches source order.')
+		print('Tails body and separate-tail banks match reordered S&K source pixels.')
 
 
 if __name__ == '__main__':

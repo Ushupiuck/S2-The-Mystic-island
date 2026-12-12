@@ -1,135 +1,92 @@
+; Tails tail cues, standing-first art order.
 PLC_Tails_Tail_:
-		dc.w Frame_344DCE-PLC_Tails_Tail_
-		dc.w Frame_344DD0-PLC_Tails_Tail_
-		dc.w Frame_344DD4-PLC_Tails_Tail_
-		dc.w Frame_344DD8-PLC_Tails_Tail_
-		dc.w Frame_344DDC-PLC_Tails_Tail_
-		dc.w Frame_344DE0-PLC_Tails_Tail_
-		dc.w Frame_344DE4-PLC_Tails_Tail_
-		dc.w Frame_344DE8-PLC_Tails_Tail_
-		dc.w Frame_344DEC-PLC_Tails_Tail_
-		dc.w Frame_344DF0-PLC_Tails_Tail_
-		dc.w Frame_344DF4-PLC_Tails_Tail_
-		dc.w Frame_344DF8-PLC_Tails_Tail_
-		dc.w Frame_344DFC-PLC_Tails_Tail_
-		dc.w Frame_344E00-PLC_Tails_Tail_
-		dc.w Frame_344E04-PLC_Tails_Tail_
-		dc.w Frame_344E08-PLC_Tails_Tail_
-		dc.w Frame_344E0C-PLC_Tails_Tail_
-		dc.w Frame_344E10-PLC_Tails_Tail_
-		dc.w Frame_344E14-PLC_Tails_Tail_
-		dc.w Frame_344E18-PLC_Tails_Tail_
-		dc.w Frame_344E1C-PLC_Tails_Tail_
-		dc.w Frame_344E20-PLC_Tails_Tail_
-		dc.w Frame_344E24-PLC_Tails_Tail_
-		dc.w Frame_344E28-PLC_Tails_Tail_
-		dc.w Frame_344E2C-PLC_Tails_Tail_
-		dc.w Frame_344E30-PLC_Tails_Tail_
-		dc.w Frame_344E34-PLC_Tails_Tail_
-		dc.w Frame_344E38-PLC_Tails_Tail_
-		dc.w Frame_344E3C-PLC_Tails_Tail_
-		dc.w Frame_344E40-PLC_Tails_Tail_
-		dc.w Frame_344E44-PLC_Tails_Tail_
-		dc.w Frame_344E48-PLC_Tails_Tail_
-		dc.w Frame_344E4C-PLC_Tails_Tail_
-		dc.w Frame_344E50-PLC_Tails_Tail_
-		dc.w Frame_344E54-PLC_Tails_Tail_
-		dc.w Frame_344E58-PLC_Tails_Tail_
-		dc.w Frame_344E5C-PLC_Tails_Tail_
-		dc.w Frame_344E60-PLC_Tails_Tail_
-		dc.w Frame_344E64-PLC_Tails_Tail_
-		dc.w Frame_344E68-PLC_Tails_Tail_
-		dc.w Frame_344E6C-PLC_Tails_Tail_
-		dc.w Frame_344E70-PLC_Tails_Tail_
-		dc.w Frame_344E74-PLC_Tails_Tail_
-		dc.w Frame_344E78-PLC_Tails_Tail_
-		dc.w Frame_344E7C-PLC_Tails_Tail_
-Frame_344DCE:	dc.w 0
-Frame_344DD0:	dc.w 1
+		dc.w TailCue_00-PLC_Tails_Tail_	; $00
+		dc.w TailCue_01-PLC_Tails_Tail_	; $01
+		dc.w TailCue_02-PLC_Tails_Tail_	; $02
+		dc.w TailCue_03-PLC_Tails_Tail_	; $03
+		dc.w TailCue_04-PLC_Tails_Tail_	; $04
+		dc.w TailCue_05-PLC_Tails_Tail_	; $05
+		dc.w TailCue_06-PLC_Tails_Tail_	; $06
+		dc.w TailCue_07-PLC_Tails_Tail_	; $07
+		dc.w TailCue_08-PLC_Tails_Tail_	; $08
+		dc.w TailCue_09-PLC_Tails_Tail_	; $09
+		dc.w TailCue_0A-PLC_Tails_Tail_	; $0A
+		dc.w TailCue_0B-PLC_Tails_Tail_	; $0B
+		dc.w TailCue_0C-PLC_Tails_Tail_	; $0C
+		dc.w TailCue_0D-PLC_Tails_Tail_	; $0D
+		dc.w TailCue_0E-PLC_Tails_Tail_	; $0E
+		dc.w TailCue_0F-PLC_Tails_Tail_	; $0F
+		dc.w TailCue_10-PLC_Tails_Tail_	; $10
+		dc.w TailCue_11-PLC_Tails_Tail_	; $11
+		dc.w TailCue_12-PLC_Tails_Tail_	; $12
+		dc.w TailCue_13-PLC_Tails_Tail_	; $13
+		dc.w TailCue_14-PLC_Tails_Tail_	; $14
+		dc.w TailCue_15-PLC_Tails_Tail_	; $15
+		dc.w TailCue_06-PLC_Tails_Tail_	; $16
+		dc.w TailCue_07-PLC_Tails_Tail_	; $17
+		dc.w TailCue_08-PLC_Tails_Tail_	; $18
+		dc.w TailCue_09-PLC_Tails_Tail_	; $19
+		dc.w TailCue_06-PLC_Tails_Tail_	; $1A
+		dc.w TailCue_07-PLC_Tails_Tail_	; $1B
+		dc.w TailCue_08-PLC_Tails_Tail_	; $1C
+		dc.w TailCue_09-PLC_Tails_Tail_	; $1D
+		dc.w TailCue_06-PLC_Tails_Tail_	; $1E
+		dc.w TailCue_07-PLC_Tails_Tail_	; $1F
+		dc.w TailCue_08-PLC_Tails_Tail_	; $20
+		dc.w TailCue_09-PLC_Tails_Tail_	; $21
+		dc.w TailCue_16-PLC_Tails_Tail_	; $22
+		dc.w TailCue_16-PLC_Tails_Tail_	; $23
+		dc.w TailCue_06-PLC_Tails_Tail_	; $24
+		dc.w TailCue_07-PLC_Tails_Tail_	; $25
+		dc.w TailCue_08-PLC_Tails_Tail_	; $26
+		dc.w TailCue_09-PLC_Tails_Tail_	; $27
+		dc.w TailCue_01-PLC_Tails_Tail_	; $28
+		dc.w TailCue_02-PLC_Tails_Tail_	; $29
+		dc.w TailCue_03-PLC_Tails_Tail_	; $2A
+		dc.w TailCue_04-PLC_Tails_Tail_	; $2B
+		dc.w TailCue_05-PLC_Tails_Tail_	; $2C
+TailCue_00:	dc.w 0
+TailCue_01:	dc.w 1
 		dc.w $5000
-Frame_344DD4:	dc.w 1
-		dc.w $5006
-Frame_344DD8:	dc.w 1
-		dc.w $500C
-Frame_344DDC:	dc.w 1
-		dc.w $5012
-Frame_344DE0:	dc.w 1
-		dc.w $5000
-Frame_344DE4:	dc.w 1
-		dc.w $5006
-Frame_344DE8:	dc.w 1
-		dc.w $500C
-Frame_344DEC:	dc.w 1
-		dc.w $5012
-Frame_344DF0:	dc.w 1
-		dc.w $5030
-Frame_344DF4:	dc.w 1
-		dc.w $5036
-Frame_344DF8:	dc.w 1
-		dc.w $503C
-Frame_344DFC:	dc.w 1
-		dc.w $5042
-Frame_344E00:	dc.w 1
+TailCue_02:	dc.w 1
+		dc.w $8006
+TailCue_03:	dc.w 1
+		dc.w $800F
+TailCue_04:	dc.w 1
 		dc.w $5018
-Frame_344E04:	dc.w 1
-		dc.w $501E
-Frame_344E08:	dc.w 1
-		dc.w $5024
-Frame_344E0C:	dc.w 1
-		dc.w $502A
-Frame_344E10:	dc.w 1
-		dc.w $5048
-Frame_344E14:	dc.w 1
-		dc.w $504E
-Frame_344E18:	dc.w 1
-		dc.w $5054
-Frame_344E1C:	dc.w 1
-		dc.w $505A
-Frame_344E20:	dc.w 1
-		dc.w $5060
-Frame_344E24:	dc.w 1
-		dc.w $8066
-Frame_344E28:	dc.w 1
-		dc.w $806F
-Frame_344E2C:	dc.w 1
-		dc.w $5078
-Frame_344E30:	dc.w 1
-		dc.w $807E
-Frame_344E34:	dc.w 1
-		dc.w $5000
-Frame_344E38:	dc.w 1
-		dc.w $5006
-Frame_344E3C:	dc.w 1
-		dc.w $500C
-Frame_344E40:	dc.w 1
-		dc.w $5012
-Frame_344E44:	dc.w 1
-		dc.w $5000
-Frame_344E48:	dc.w 1
-		dc.w $5006
-Frame_344E4C:	dc.w 1
-		dc.w $500C
-Frame_344E50:	dc.w 1
-		dc.w $5012
-Frame_344E54:	dc.w 1
-		dc.w $5060
-Frame_344E58:	dc.w 1
-		dc.w $8066
-Frame_344E5C:	dc.w 1
-		dc.w $806F
-Frame_344E60:	dc.w 1
-		dc.w $5078
-Frame_344E64:	dc.w 1
-		dc.w $807E
-Frame_344E68:	dc.w 1
+TailCue_05:	dc.w 1
+		dc.w $801E
+TailCue_06:	dc.w 1
+		dc.w $5027
+TailCue_07:	dc.w 1
+		dc.w $502D
+TailCue_08:	dc.w 1
+		dc.w $5033
+TailCue_09:	dc.w 1
+		dc.w $5039
+TailCue_0A:	dc.w 1
+		dc.w $503F
+TailCue_0B:	dc.w 1
+		dc.w $5045
+TailCue_0C:	dc.w 1
+		dc.w $504B
+TailCue_0D:	dc.w 1
+		dc.w $5051
+TailCue_0E:	dc.w 1
+		dc.w $5057
+TailCue_0F:	dc.w 1
+		dc.w $505D
+TailCue_10:	dc.w 1
+		dc.w $5063
+TailCue_11:	dc.w 1
+		dc.w $5069
+TailCue_12:	dc.w 1
+		dc.w $506F
+TailCue_13:	dc.w 1
+		dc.w $5075
+TailCue_14:	dc.w 1
+		dc.w $507B
+TailCue_15:	dc.w 1
+		dc.w $5081
+TailCue_16:	dc.w 1
 		dc.w $3087
-Frame_344E6C:	dc.w 1
-		dc.w $3087
-Frame_344E70:	dc.w 1
-		dc.w $5000
-Frame_344E74:	dc.w 1
-		dc.w $5006
-Frame_344E78:	dc.w 1
-		dc.w $500C
-Frame_344E7C:	dc.w 1
-		dc.w $5012

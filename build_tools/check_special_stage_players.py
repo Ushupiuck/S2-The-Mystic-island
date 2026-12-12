@@ -125,9 +125,9 @@ for tick in range(180):
         for field in ('obX','obY'):
             assert g.get('v_player2tails',field,2)==g.get('v_player',field,2)
         frame=g.get('v_player2tails','obFrame');tail_frames.add(frame)
-        assert frame in range(5,0x15),('Unexpected directional tail frame',frame)
+        assert frame in range(g.s['TailsTailFrame_DirectionFirst'],g.s['TailsTailFrame_DirectionEnd']),('Unexpected directional tail frame',frame)
         candidates=[cue('DPLC_SpecialStageTailsTail','Art_SpecialStageTailsTail',f)
-                    for f in {previous_tail,g.read('TailsTails_LastLoadedDPLC')} if f in range(5,0x15)]
+                    for f in {previous_tail,g.read('TailsTails_LastLoadedDPLC')} if f in range(g.s['TailsTailFrame_DirectionFirst'],g.s['TailsTailFrame_DirectionEnd'])]
         assert any(vram(g.s['ArtTile_TailsTails'],len(data))==data for data in candidates),'Tail VRAM is not a complete compact frame'
         assert tail_visible(),'Tail did not reach the hardware sprite table'
     if tick==95:
@@ -158,7 +158,7 @@ if a.player==2:
         g.put('v_player','obInertia',0,2);g.put('v_player','obStatus',6)
         g.write('v_ssangle',0,2);g.write('v_ssrotate',0,2)
         step(6)
-        frame=g.get('v_player2tails','obFrame');groups.add((frame-5)//4)
+        frame=g.get('v_player2tails','obFrame');groups.add((frame-g.s['TailsTailFrame_DirectionFirst'])//4)
         assert tail_visible()
         g.video.save(a.output/f'tail-direction-{i}.png')
     assert groups=={0,1,2,3},('Missing directional tail family',groups)

@@ -1,49 +1,49 @@
 Map_Tails_Tail_:
-		dc.w Frame_344C12-Map_Tails_Tail_
-		dc.w Frame_344C14-Map_Tails_Tail_
-		dc.w Frame_344C1C-Map_Tails_Tail_
-		dc.w Frame_344C24-Map_Tails_Tail_
-		dc.w Frame_344C2C-Map_Tails_Tail_
-		dc.w Frame_344C34-Map_Tails_Tail_
-		dc.w Frame_344C3C-Map_Tails_Tail_
-		dc.w Frame_344C44-Map_Tails_Tail_
-		dc.w Frame_344C4C-Map_Tails_Tail_
-		dc.w Frame_344C54-Map_Tails_Tail_
-		dc.w Frame_344C5C-Map_Tails_Tail_
-		dc.w Frame_344C64-Map_Tails_Tail_
-		dc.w Frame_344C6C-Map_Tails_Tail_
-		dc.w Frame_344C74-Map_Tails_Tail_
-		dc.w Frame_344C7C-Map_Tails_Tail_
-		dc.w Frame_344C84-Map_Tails_Tail_
-		dc.w Frame_344C8C-Map_Tails_Tail_
-		dc.w Frame_344C94-Map_Tails_Tail_
-		dc.w Frame_344C9C-Map_Tails_Tail_
-		dc.w Frame_344CA4-Map_Tails_Tail_
-		dc.w Frame_344CAC-Map_Tails_Tail_
-		dc.w Frame_344CB4-Map_Tails_Tail_
-		dc.w Frame_344CBC-Map_Tails_Tail_
-		dc.w Frame_344CC4-Map_Tails_Tail_
-		dc.w Frame_344CCC-Map_Tails_Tail_
-		dc.w Frame_344CD4-Map_Tails_Tail_
-		dc.w Frame_344CDC-Map_Tails_Tail_
-		dc.w Frame_344CE4-Map_Tails_Tail_
-		dc.w Frame_344CEC-Map_Tails_Tail_
-		dc.w Frame_344CF4-Map_Tails_Tail_
-		dc.w Frame_344CFC-Map_Tails_Tail_
-		dc.w Frame_344D04-Map_Tails_Tail_
-		dc.w Frame_344D0C-Map_Tails_Tail_
-		dc.w Frame_344D14-Map_Tails_Tail_
-		dc.w Frame_344D1C-Map_Tails_Tail_
-		dc.w Frame_344D24-Map_Tails_Tail_
-		dc.w Frame_344D2C-Map_Tails_Tail_
-		dc.w Frame_344D34-Map_Tails_Tail_
-		dc.w Frame_344D3C-Map_Tails_Tail_
-		dc.w Frame_344D44-Map_Tails_Tail_
-		dc.w Frame_344D4C-Map_Tails_Tail_
-		dc.w Frame_344D54-Map_Tails_Tail_
-		dc.w Frame_344D5C-Map_Tails_Tail_
-		dc.w Frame_344D64-Map_Tails_Tail_
-		dc.w Frame_344D6C-Map_Tails_Tail_
+		dc.w Frame_344C12-Map_Tails_Tail_	; $00
+		dc.w Frame_344D1C-Map_Tails_Tail_	; $01
+		dc.w Frame_344D24-Map_Tails_Tail_	; $02
+		dc.w Frame_344D2C-Map_Tails_Tail_	; $03
+		dc.w Frame_344D34-Map_Tails_Tail_	; $04
+		dc.w Frame_344D3C-Map_Tails_Tail_	; $05
+		dc.w Frame_344C34-Map_Tails_Tail_	; $06
+		dc.w Frame_344C3C-Map_Tails_Tail_	; $07
+		dc.w Frame_344C44-Map_Tails_Tail_	; $08
+		dc.w Frame_344C4C-Map_Tails_Tail_	; $09
+		dc.w Frame_344C54-Map_Tails_Tail_	; $0A
+		dc.w Frame_344C5C-Map_Tails_Tail_	; $0B
+		dc.w Frame_344C64-Map_Tails_Tail_	; $0C
+		dc.w Frame_344C6C-Map_Tails_Tail_	; $0D
+		dc.w Frame_344C74-Map_Tails_Tail_	; $0E
+		dc.w Frame_344C7C-Map_Tails_Tail_	; $0F
+		dc.w Frame_344C84-Map_Tails_Tail_	; $10
+		dc.w Frame_344C8C-Map_Tails_Tail_	; $11
+		dc.w Frame_344C94-Map_Tails_Tail_	; $12
+		dc.w Frame_344C9C-Map_Tails_Tail_	; $13
+		dc.w Frame_344CA4-Map_Tails_Tail_	; $14
+		dc.w Frame_344CAC-Map_Tails_Tail_	; $15
+		dc.w Frame_344C14-Map_Tails_Tail_	; $16
+		dc.w Frame_344C1C-Map_Tails_Tail_	; $17
+		dc.w Frame_344C24-Map_Tails_Tail_	; $18
+		dc.w Frame_344C2C-Map_Tails_Tail_	; $19
+		dc.w Frame_344CDC-Map_Tails_Tail_	; $1A
+		dc.w Frame_344CE4-Map_Tails_Tail_	; $1B
+		dc.w Frame_344CEC-Map_Tails_Tail_	; $1C
+		dc.w Frame_344CF4-Map_Tails_Tail_	; $1D
+		dc.w Frame_344CFC-Map_Tails_Tail_	; $1E
+		dc.w Frame_344D04-Map_Tails_Tail_	; $1F
+		dc.w Frame_344D0C-Map_Tails_Tail_	; $20
+		dc.w Frame_344D14-Map_Tails_Tail_	; $21
+		dc.w Frame_344D44-Map_Tails_Tail_	; $22
+		dc.w Frame_344D4C-Map_Tails_Tail_	; $23
+		dc.w Frame_344D54-Map_Tails_Tail_	; $24
+		dc.w Frame_344D5C-Map_Tails_Tail_	; $25
+		dc.w Frame_344D64-Map_Tails_Tail_	; $26
+		dc.w Frame_344D6C-Map_Tails_Tail_	; $27
+		dc.w Frame_344CB4-Map_Tails_Tail_	; $28
+		dc.w Frame_344CBC-Map_Tails_Tail_	; $29
+		dc.w Frame_344CC4-Map_Tails_Tail_	; $2A
+		dc.w Frame_344CCC-Map_Tails_Tail_	; $2B
+		dc.w Frame_344CD4-Map_Tails_Tail_	; $2C
 Frame_344C12:	dc.w 0
 Frame_344C14:	dc.w 1
 		dc.b  $FC,   9,   0,   0, $FF, $E2

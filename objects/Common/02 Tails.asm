@@ -2694,7 +2694,7 @@ TailS3_loc_15A7A:
 		or.b	d2,obRender(a0)
 TailS3_loc_15A92:
 		lsr.b	#3,d0
-		andi.b	#$C,d0
+		andi.b	#$C,d0		; four consecutive four-frame tail angle groups
 		move.b	d0,d3
 		lea	(AniTails_Tail03).l,a1
 		move.b	#3,obTimeFrame(a0)

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reproduce Tails body art and DPLCs in the shared frame layout.
+"""Reproduce Tails body and separate-tail art/DPLCs in standing-first order.
 
 Source: sonicretro/skdisasm @ 73de97c6b55055bcb8089c1d55d006b02136f163.
 The live mappings and animations are editable; the importer owns the art and DPLCs.
@@ -32,16 +32,25 @@ OLD_TO_NEW = {old: new for new, old in enumerate(FRAME_ORDER)}
 assert len(OLD_TO_NEW) == FRAME_COUNT and len(FRAME_ORDER) == FRAME_COUNT
 
 
-def source_cues(text):
+TAIL_FRAME_ORDER = (
+	0, *range(0x22, 0x27), *range(5, 0x15), *range(1, 5),
+	*range(0x1A, 0x22), 0x27, 0x28, *range(0x29, 0x2D), *range(0x15, 0x1A),
+)
+TAIL_DIRECTION_FIRST = 6
+TAIL_DIRECTION_END = 0x16
+assert sorted(TAIL_FRAME_ORDER) == list(range(45))
+
+
+def source_cues(text, count=FRAME_COUNT):
 	refs, records = [], {}
 	current = None
 	for raw in text.splitlines():
 		line = raw.split(';')[0].strip()
-		match = re.fullmatch(r'dc.w (word_\w+)-\w+', line)
+		match = re.fullmatch(r'dc.w ((?:word_|Frame_)\w+)-\w+', line)
 		if match:
 			refs.append(match[1])
 			continue
-		match = re.fullmatch(r'(word_\w+):\s*dc.w\s*(\d+)', line)
+		match = re.fullmatch(r'((?:word_|Frame_)\w+):\s*dc.w\s*(\d+)', line)
 		if match:
 			current = match[1]
 			records[current] = []
@@ -51,7 +60,7 @@ def source_cues(text):
 			for token in match[1].split(','):
 				run = int(token.strip().replace('$', '0x'), 0)
 				records[current].extend(range(run & 0xFFF, (run & 0xFFF) + (run >> 12) + 1))
-	assert len(refs) == FRAME_COUNT
+	assert len(refs) == count
 	return [records[ref] for ref in refs]
 
 
@@ -100,9 +109,10 @@ def make_plc(cues, order):
 	return '; Tails pattern load cues, packed against the reordered source art.\nPLC_Tails_:\n' + '\n'.join(refs) + '\n' + '\n'.join(defs) + '\n'
 
 
-def reorder_binary(data):
-	assert struct.unpack_from('>H',data)[0] == FRAME_COUNT*2
-	return b''.join(data[old*2:old*2+2] for old in FRAME_ORDER) + data[FRAME_COUNT*2:]
+def reorder_binary(data, order=FRAME_ORDER):
+	size = len(order)*2
+	assert struct.unpack_from('>H',data)[0] == size
+	return b''.join(data[old*2:old*2+2] for old in order) + data[size:]
 
 
 def source_assets(skdisasm):
@@ -112,13 +122,43 @@ def source_assets(skdisasm):
 	return reorder_banks(banks, source_cues((src/'DPLC - Tails.asm').read_text()))
 
 
+def tail_source_assets(skdisasm):
+	src = skdisasm / 'General/Sprites/Tails'
+	art = remap_pixels((src/'Art/Tails tails.unc').read_bytes(), PLAYER_FROM_SK)
+	cues = source_cues((src/'DPLC - Tails tails.asm').read_text(), len(TAIL_FRAME_ORDER))
+	order = list(dict.fromkeys(t for f in TAIL_FRAME_ORDER for t in cues[f]))
+	used = set(order)
+	order += [t for t in range(len(art)//32) if t not in used]
+	assert len(order) == len(art)//32
+	indices = {old: new for new, old in enumerate(order)}
+	new_art = b''.join(art[t*32:(t+1)*32] for t in order)
+	new_cues = [[indices[t] for t in cues[f]] for f in TAIL_FRAME_ORDER]
+	for f, cue in zip(TAIL_FRAME_ORDER, new_cues):
+		assert all(art[a*32:(a+1)*32] == new_art[b*32:(b+1)*32]
+			for a,b in zip(cues[f],cue))
+	refs, defs, seen = [], [], {}
+	for f, cue in enumerate(new_cues):
+		runs = pack(cue)
+		if runs not in seen:
+			label = f'TailCue_{len(seen):02X}'
+			seen[runs] = label
+			defs.append(f'{label}:\tdc.w {len(runs)}')
+			defs.extend(f'\t\tdc.w ${run:04X}' for run in runs)
+		refs.append(f'\t\tdc.w {seen[runs]}-PLC_Tails_Tail_\t; ${f:02X}')
+	table = '; Tails tail cues, standing-first art order.\nPLC_Tails_Tail_:\n' + '\n'.join(refs) + '\n\n' + '\n'.join(defs) + '\n'
+	return new_art, table
+
+
 def main():
 	parser = ArgumentParser(description=__doc__)
 	parser.add_argument('--skdisasm', type=Path, required=True)
 	parser.add_argument('--write', action='store_true')
 	args = parser.parse_args()
 	banks, cues = source_assets(args.skdisasm)
+	tail_art, tail_table = tail_source_assets(args.skdisasm)
 	files = {
+		ROOT/'art/uncompressed/Tails tails.bin': tail_art,
+		ROOT/'mappings/spriteDPLC/Tails tails.asm': tail_table,
 		ROOT/"art/uncompressed/Tails' art.bin": banks[0],
 		ROOT/'art/uncompressed/Tails extra.bin': banks[1],
 		ROOT/'mappings/spriteDPLC/Tails.asm': make_plc(cues, FRAME_ORDER),
@@ -132,7 +172,7 @@ def main():
 				path.write_bytes(value)
 		else:
 			assert (path.read_text() if isinstance(value,str) else path.read_bytes()) == value, path
-	print('Tails body art and frame cues: source reproduction pass.')
+	print('Tails body and separate-tail art/cues: source reproduction pass.')
 
 
 if __name__ == '__main__':
