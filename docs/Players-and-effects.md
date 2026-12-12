@@ -372,11 +372,15 @@ either player is bit 3. Capsule detachment clears bit 3 on both players and sets
 their airborne state, preserving subsequent terrain following.
 
 Smashable walls save each actor's horizontal speed before solidity stops it.
-Use the side contact returned for that actor. Knuckles breaks the wall from
-either side at any speed and drops out of a glide with his momentum intact.
-Landing on top leaves it standing. Sonic and Tails need a grounded roll at
-`$480` or faster. Either actor can break the wall independently. Breaking it
-releases riders still owned by that wall.
+Use that actor's fresh side-contact flag and require the saved signed velocity
+to point toward the wall. Exact-edge or overlapping contact while retreating
+is not an impact; stale pushing flags cannot break it. Knuckles needs no
+minimum speed or roll, and drops out of a glide with his momentum intact.
+Landing on top or stationary contact leaves the wall standing. Sonic and
+Tails need a roll at `$480` or faster, including airborne impacts. Either
+actor can break the wall independently. Breaking it releases riders still
+owned by that wall. The shared collision and writable CD terrain routines
+remain unchanged.
 
 Life monitors reuse the portrait actually loaded for the HUD; the opposite
 portrait uses the shared monitor DPLC cache. The art selection and its recorded

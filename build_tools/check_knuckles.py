@@ -268,6 +268,41 @@ def contacts(n):
 		if not top:
 			assert n.get(PLAYER, 'obVelX', 2) == direction*0x148 & 65535
 			assert n.get(PLAYER, 'knuckles_glide_flag') == (2 if gliding else 0)
+	# Fresh side flags are necessary but do not distinguish inward from
+	# outward contact. Exercise both actor slots, exact edges and overlap.
+	for actor, character in ((PLAYER, 'Sonic'), (PLAYER, 'Tails'),
+			(PLAYER, 'Knuckles'), ('v_player2', 'Tails')):
+		for direction, airborne, distance, motion in product(
+				(1, -1), (False, True), (25, 27), (1, -1, 0)):
+			n.setup()
+			n.write('Camera_X_pos_coarse_back', 512, 2)
+			other = 'v_player2' if actor == PLAYER else PLAYER
+			n.put(other, 'obX', 400, 2)
+			n.put(other, 'obY', 400, 2)
+			n.put(actor, 'character_id', n.s['CharacterID_'+character])
+			n.put(actor, 'obX', 585-direction*distance, 2)
+			n.put(actor, 'obY', 600, 2)
+			n.put(actor, 'obHeight', 0x1309, 2)
+			n.put(actor, 'obStatus', (2 if airborne else 0) | int(direction*motion < 0))
+			n.put(actor, 'obAnim', 0 if character == 'Knuckles' else n.s['AniIDSonAni_Roll'])
+			speed = direction*motion*(1 if character == 'Knuckles' else 0x480)
+			n.put(actor, 'obVelX', speed, 2)
+			n.put(actor, 'obInertia', speed, 2)
+			n.put(target, 'code', n.s['Obj3C'], 4)
+			n.put(target, 'obX', 585, 2)
+			n.put(target, 'obY', 600, 2)
+			n.act('Obj3C', target)
+			n.put(target, 'obRender', 0x84)
+			# Simulate the stale pushing flag left by a player at the wall.
+			n.put(target, 'obStatus', 1 << n.s['p1_pushing_bit' if actor == PLAYER else 'p2_pushing_bit'])
+			n.act('Obj3C', target)
+			assert n.get(target, 'obRoutine') == (4 if motion == 1 else 2), (
+				actor, character, direction, airborne, distance, motion)
+			if motion == 1:
+				assert n.get(actor, 'obVelX', 2) == speed & 65535
+				assert n.get(actor, 'obInertia', 2) == speed & 65535
+			elif motion == -1:
+				assert n.get(actor, 'obVelX', 2) == speed & 65535
 
 
 def interruptions(n):

@@ -61,28 +61,34 @@ Smash_Solid:	; Routine 2
 		move.w	obX(a0),d4
 		bsr.w	SolidObject
 		lea	(v_player).w,a1
-		cmpi.b	#CharacterID_Knuckles,character_id(a1)
-		bne.s	.push
-		btst	#16+p1_touch_side_bit,d6	; includes airborne side contact
+		btst	#16+p1_touch_side_bit,d6	; fresh contact, grounded or airborne
 		beq.s	.companion
-		bsr.s	.knuckles
-.push:
-		btst	#p1_pushing_bit,obStatus(a0)
-		beq.s	.companion
-		move.w	smash_speed(a0),d0
-		bsr.s	.chkroll
+		move.w	smash_speed(a0),d2
+		bsr.s	.impact
 .companion:
-		lea	(v_player2).w,a1
-		btst	#p2_pushing_bit,obStatus(a0)
+		btst	#16+p2_touch_side_bit,d6
 		beq.s	.donothing
-		move.w	smash_speed2(a0),d0
-		bsr.s	.chkroll
+		lea	(v_player2).w,a1
+		move.w	smash_speed2(a0),d2
+		bsr.s	.impact
 .donothing:
 		rts
 ; ---------------------------------------------------------------------------
 
-.knuckles:
-		move.w	smash_speed(a0),d2
+.impact:
+		; SolidObject can report contact while separating (including exact
+		; edge contact). Compare the saved velocity with the wall direction,
+		; never the persistent pushing bit or the stopped post-contact speed.
+		tst.w	d2
+		beq.s	.donothing
+		move.w	obX(a0),d0
+		sub.w	obX(a1),d0
+		beq.s	.donothing
+		eor.w	d2,d0
+		bmi.s	.donothing
+		cmpi.b	#CharacterID_Knuckles,character_id(a1)
+		bne.s	.chkroll
+		; Knuckles needs neither a roll nor a minimum impact speed.
 		cmpi.b	#Knuckles_Gliding,knuckles_glide_flag(a1)
 		bne.s	.break
 		exg	a0,a1
@@ -97,13 +103,12 @@ Smash_Solid:	; Routine 2
 .chkroll:
 		cmpi.b	#AniIDSonAni_Roll,obAnim(a1)
 		bne.s	.donothing
-		move.w	d0,d2		; preserve this actor's signed impact speed
+		move.w	d2,d0
 		bpl.s	.chkspeed
 		neg.w	d0
-
 .chkspeed:
-		cmpi.w	#$480,d0	; is this actor's speed $480 or higher?
-		bcs.s	.donothing	; if not, branch
+		cmpi.w	#$480,d0
+		bcs.s	.donothing
 .break:
 		move.w	d2,obVelX(a1)
 		addq.w	#4,obX(a1)
