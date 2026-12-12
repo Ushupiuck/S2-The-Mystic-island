@@ -96,8 +96,9 @@ ROM image into MD work RAM after the RAM clear; `Init_SpriteTable` and
 initialization and successful size changes install three MOVEQ instructions
 per active player slot with its slide origin and frame base. Disabled profiles
 and scene resets install a six-byte absolute JMP that bypasses the offset path.
-The two player SSTs are at the start of the object pool, so ordinary world-space
-objects fall through after one unsigned address comparison; the renderer never
+The first two reserved object RAM slots are assigned to the players, so
+ordinary world-space objects fall through after one unsigned address comparison;
+the renderer never
 compares player mapping pointers to select the displacement. The table
 below is historical and does not include this reservation.
 

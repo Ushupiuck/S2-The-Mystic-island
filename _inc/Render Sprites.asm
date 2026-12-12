@@ -198,7 +198,8 @@ Render_Sprites_World:
 		bhs.w	Render_Sprites_NextObj
 		addi.w	#128,d1
 		sub.w	d3,d1
-		; Players occupy the first two SSTs. All subsequent objects fall
+		; The player slots are the first two reserved object RAM slots.
+		; All subsequent objects fall
 		; straight through after one unsigned address comparison.
 		cmpa.w	#v_player2,a0
 		bls.w	Render_Sprites_PlayerSlideOrigin

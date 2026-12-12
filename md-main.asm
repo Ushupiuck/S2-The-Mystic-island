@@ -7789,7 +7789,7 @@ Render_SetSlideProfile:
 		movem.l	(sp)+,a1-a2
 		rts
 
-; Scene clears retire both player specializations (title/stage reuse SSTs).
+; Scene clears retire both player specializations (title/stage reuse object RAM slots).
 Render_ResetSlideProfiles:
 		move.l	(Render_SlideProfile_None).l,(Render_Sprites_Player1Slide).l
 		move.w	(Render_SlideProfile_None+4).l,(Render_Sprites_Player1Slide+4).l
