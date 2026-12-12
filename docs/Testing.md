@@ -301,7 +301,9 @@ python build_tools/check_knuckles.py
 The asset check compares the assembled maze cues against recolored level
 pixels. The native test executes both 68000 programs. It stages player states
 and inputs, then checks jumping, turns, dropping, sliding, ledge clearance,
-wall jumps, displacement and the two EHZ paths. It covers monitor solidity
+wall jumps, displacement and the two EHZ paths. For every climbing frame,
+both sizes, both walls and both paths, it uses the SAT and DPLC pixels to
+verify contact with the last empty column. It covers monitor solidity
 and touch, bosses, projectiles, breakable walls, Dango, time generators,
 overhead grips, launch and tunnel interruptions, dust and the full and mini
 DPLC sequences. DMA is recorded at the queue boundary.

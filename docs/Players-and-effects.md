@@ -40,6 +40,12 @@ miniature Knuckles). Ordinary object handlers see the configured standing
 radii. A slide retains airborne control and emits skid dust at Y+6 every four
 ticks while full size, dry, with sufficient air and a free dust bank.
 
+While climbing, the first solid wall pixel lies 12 pixels from the center
+(7 when miniature). `Render_Sprites_ClimbOrigin` adjusts only the drawn X
+of frames `$78–$7D`. Full-size adjustments are +1 facing right and 0 facing
+left. Miniature adjustments are −2 right and +3 left. The mirrored edge
+uses `-x-1`. Neither the wall sensor nor the saved wall X moves.
+
 Gliding and sliding attack enemies, monitors and the time generator. Only
 active gliding deflects projectiles marked for shield deflection. A curled
 Dango rebounds the attacker as a ball. Springs, see-saws and the SMZ stomper

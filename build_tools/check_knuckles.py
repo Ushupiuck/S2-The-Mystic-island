@@ -209,6 +209,50 @@ def walls(n):
 		assert state == (1 if path == 12 else 4), (path, state)
 
 
+def climb_pixels(n):
+	# The wall meets the last opaque column, which can lie inside a padded
+	# piece. Read the assembled SAT and the exact tiles selected by each DPLC.
+	for left, mini, path in product((False, True), (False, True), (12, 14)):
+		n.setup(lambda x, y: (x < 4) == left, left, mini=mini, path=path)
+		n.step(press=JUMP)
+		for _ in range(4):
+			n.step()
+		n.write('Camera_X_pos_copy', 416, 2)
+		n.write('Camera_Y_pos_copy', 480, 2)
+		name = 'Mini Knuckles' if mini else 'Knuckles'
+		art = (ROOT/f'art/uncompressed/{name}.unc').read_bytes()
+		cues = (ROOT/f'mappings/spriteDPLC/{name}.bin').read_bytes()
+		n.put(PLAYER, 'obGfx', 0, 2)
+		x = n.get(PLAYER, 'knuckles_wall_x', 2)
+		assert abs(x - (575 if left else 576)) == (7 if mini else 12)
+		seen = set()
+		for _ in range(24):
+			assert n.step(UP) == n.s['Knuckles_Climbing']
+			frame = n.get(PLAYER, 'obFrame')
+			if frame in seen:
+				continue
+			seen.add(frame)
+			tiles = cue_tiles(cues, frame)
+			n.act('DisplaySprite', PLAYER)
+			n.act('Render_Sprites')
+			assert n.get(PLAYER, 'obX', 2) == x
+			columns = set()
+			for i in range(n.read('v_spritecount')):
+				addr = (n.s['Sprite_Table'] & 0xFFFFFF) + i * 8
+				_, size, _, tile, sx = struct.unpack('>HBBHH', n.cpu.mem_read(addr, 8))
+				width, height = (size >> 2) + 1, (size & 3) + 1
+				for dx in range(width * 8):
+					first = (tile & 0x7FF) + dx // 8 * height
+					for index in tiles[first:first + height]:
+						column = art[index * 32 + dx % 8 // 2:(index + 1) * 32:4]
+						if any(b & (15 if dx & 1 else 240) for b in column):
+							px = width * 8 - 1 - dx if tile & 0x800 else dx
+							columns.add(sx - 128 + 416 + px)
+			edge = min(columns) if left else max(columns)
+			assert edge == (576 if left else 575), (name, frame, left, path, edge)
+		assert seen == set(range(0x78, 0x7E))
+
+
 def contacts(n):
 	target = n.s['v_lvlobjspace']
 	# The shared S2 hurt ID $19 is a sliding pose in the native S&K
@@ -610,6 +654,6 @@ def switch_lifetimes(n):
 
 if __name__ == '__main__':
 	machine = Fixture()
-	for check in (switch_lifetimes, movement, walls, contacts, interruptions, launches, dust, metallic_madness, graphics):
+	for check in (switch_lifetimes, movement, walls, climb_pixels, contacts, interruptions, launches, dust, metallic_madness, graphics):
 		check(machine)
 		print(f'Knuckles {check.__name__} passed.')
