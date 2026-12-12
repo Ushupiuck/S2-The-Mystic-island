@@ -991,8 +991,9 @@ old 32-pixel trigger window. Jumping past or moving slower keeps the stationary
 spin. `Signpost_LaunchSpeed` and `Signpost_LaunchY` are the editable constants.
 Both paths leave player controls free throughout the spin. Jumping into a
 placed sign's ordinary stationary spin cannot uproot it; once launched by a
-fast crossing or sky entry, it can still be hit while airborne or during its
-landing spin. When the spin ends, both paths enter the same results routine
+fast crossing or sky entry, it can be hit only while airborne (routine `$0A`).
+Floor contact ends juggling permanently; the landing spin cannot be reset by
+player hits. When the spin ends, both paths enter the same results routine
 and automatically walk both characters right.
 Results never wait for either character to leave the screen.
 The threshold is above the ordinary `$0600` top speed; ordinary running keeps
