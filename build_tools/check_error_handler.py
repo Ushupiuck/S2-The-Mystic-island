@@ -39,7 +39,7 @@ def main():
 		else:
 			raise AssertionError('deliberate address error escaped automatic capture')
 		report = json.loads((a.output/'cpu-error.json').read_text())
-		assert report['advanced'] and g.s['SampleDebugger'] <= report['handler_pc'] < g.s['EndOfRom']
+		assert report['advanced'] and g.s['SampleDebugger'] <= report['handler_pc'] < g.handler_end
 		assert report['rom_sha256'] == hashlib.sha256(a.rom.read_bytes()).hexdigest()
 		assert (a.output/'cpu-error.ram').stat().st_size == 65536
 		assert (a.output/'cpu-error.state').stat().st_size == g.core.retro_serialize_size()

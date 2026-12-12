@@ -104,7 +104,7 @@ def main():
 				assert mapping < len(rom), 'Bad Debug mapping address'
 	assert symbols['omSize'] == SIZE
 	assert symbols['respawn_addr'] == 0x22
-	assert symbols['code'] == 0 and symbols['object_size'] == 0x4E
+	assert symbols['code'] == 0 and symbols['object_size'] == 0x50
 	# Legacy code sometimes addressed an SST base directly instead of obID.
 	# Cover those absolute references as well as symbolic code(aN) accesses.
 	constants = (ROOT / '_definitions/s2.constants.asm').read_text()
@@ -125,7 +125,7 @@ def main():
 			assert not narrow.search(active), f'{source}:{line}: byte/word access to code pointer'
 			assert not numeric_id.search(active), f'{source}:{line}: numeric placement ID used as a routine pointer'
 	assert symbols['height_pixels'] == 6 and symbols['DebugEntry_size'] == 14
-	assert symbols['v_lvlobjend'] - symbols['v_lvlobjspace'] == 90 * 0x4E
+	assert symbols['v_lvlobjend'] - symbols['v_lvlobjspace'] == symbols['dynamic_object_slots'] * symbols['object_size']
 	assert symbols['TempArray_LayerDef'] == symbols['v_objspace_end']
 	assert symbols['v_16x16_End'] - symbols['v_16x16'] == 0x1800
 	assert symbols['System_Stack_Start'] == symbols['Sprite_Table_end']
@@ -142,11 +142,15 @@ def main():
 	assert symbols['Starpost_BonusActive'] == symbols['TimeWarp_RingFlags_End']
 	assert symbols['HScroll_DMACommand'] == symbols['Starpost_BonusState_End']
 	assert symbols['BSph_CompletedCount'] == symbols['HScroll_DMACommand'] + 4
-	assert symbols['MCD_MainWorkStart'] == symbols['BSph_CompletedEnd']
+	assert symbols['Game_difficulty'] == symbols['BSph_CompletedEnd']
+	assert symbols['BSph_StandaloneLevel'] == symbols['Game_difficulty'] + 2
+	assert symbols['BSph_CodeDigits'] == symbols['BSph_StandaloneLevel'] + 6
+	assert symbols['MCD_MainWorkStart'] == symbols['BSph_CodeDigits'] + 12
 	assert symbols['MCD_MainWorkStart'] < 0xFF8000
 	assert symbols['MCD_MainWorkEnd'] == symbols['Player_Art_Buffer_Start'] == symbols['Decompressed_Art_Start']
 	assert symbols['Player_Art_Buffer_End'] == symbols['BossFace_ArtReady']
-	assert symbols['BossFace_RAM_End'] == symbols['Decompressed_Art_End'] == symbols['Free_RAM_Start']
+	assert symbols['BossFace_RAM_End'] == symbols['Decompressed_Art_End'] == symbols['Render_Sprites_RAM_Start']
+	assert symbols['Render_Sprites_RAM_End'] == symbols['Free_RAM_Start']
 	assert symbols['Free_RAM_End'] == symbols['Main_RAM_Start']
 	assert symbols['Main_RAM_Start'] & 0xFFFFFF >= 0xFF8000
 	assert symbols['Main_RAM_End'] == 0

@@ -312,7 +312,7 @@ def main():
         child=children(body)[0]
         assert m.get(child,'obRoutine')==8 and m.get(child,'obFrame')==11 and not m.get(child,'obColType'), (oid,m.placement_read(),m.get(body,'PlatformMount_flags'))
     checks.append('all six placement owners retain consumed-monitor state on backtracking, restoring their body with a broken box')
-    assert m.s['object_size'] == 0x4E
+    assert m.s['object_size'] == 0x50
     (args.output / 'native.json').write_text(json.dumps(checks, indent=2) + '\n')
     print('\n'.join('PASS ' + check for check in checks))
 

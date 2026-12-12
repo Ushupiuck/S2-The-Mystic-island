@@ -33,7 +33,7 @@ if args.before_listing:
 							'obRoutine', 'ob2ndRout', 'obAngle', 'obColType', 'obColProp',
 							'obStatus', 'obSubtype', 'obControl', 'obStatusSecondary']:
 		assert m.s[name] == before[name], (name, hex(before[name]), hex(m.s[name]))
-assert m.s['object_size'] == 0x4E and m.s['obSubtype'] == 0x2C
+assert m.s['object_size'] == 0x50 and m.s['obSubtype'] == 0x2C
 assert m.s['MCD_ObjectSpawnSize'] == 12
 rom = args.rom.read_bytes()
 for label, filename in [('Art_WaterSplash', 'art/uncompressed/Water splash.unc'),
@@ -106,6 +106,7 @@ assert not m.get(spawned[0], 'respawn_addr', 2)
 # declare a high-byte mode/filter; do not mistake their deliberate slices for
 # a truncated numeric parameter.
 high_byte_fields = {
+	'objects/79 Lamppost.asm': r'\bmove\.b\s+obSubtype\(a1\),d1',  # portal color phase, bit 10
 	# Loose rings write the attracting owner's plane and the loose-ring flag here.
 	'objects/0F & 10 Rings.asm': r'\bmove\.b\s+d0,obSubtype\(a0\)',
 	'objects/Common/12 Monitor.asm': r'\bmove\.b\s+obSubtype\(a0\),d0',

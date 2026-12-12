@@ -12905,6 +12905,7 @@ MCD_SubProgramEnd:
 
 	include	"SampleDebugger.asm"
 	include	"ErrorHandler.asm"
+AdvancedHandler_End:
 
 	else
 	;	align	$2FFFFF			; Pad to 3MB

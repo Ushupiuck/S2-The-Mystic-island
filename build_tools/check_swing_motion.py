@@ -367,7 +367,7 @@ def native(args):
         if len(positions)>1:assert abs(y-positions[-2])<=2, ('float discontinuity',tick,y,positions[-2])
     assert max(positions)-min(positions)>=7
     checks.append('1024 real oscillator updates: smooth centred floating bob through rate sign reversals')
-    assert m.s['object_size']==0x4E and m.s['obSubtype']==0x2C
+    assert m.s['object_size']==0x50 and m.s['obSubtype']==0x2C
     if args.s3_source:checks+=compare_upstream(m,args)
     return dict(checks=checks)
 

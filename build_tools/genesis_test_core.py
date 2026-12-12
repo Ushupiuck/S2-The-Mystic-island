@@ -81,6 +81,13 @@ class Genesis:
 	def __init__(self, core, rom, listing, output, pal=False, core_options=None, system_directory=None, check_exceptions=True):
 		self.s = {name:int(value,16) for name,value in re.findall(
 			r'\*?([A-Za-z_][\w.]*)\s*:\s*([0-9A-F]+)\s+[C-]',listing.read_text())}
+		# Current builds put mappings and the live object loop after the debugger.
+		# Older listings have either the mapping bank or ROM end immediately after it.
+		if self.s.get('AdvancedHandler'):
+			end = self.s.get('Map_obj21', 0)
+			if end <= self.s['SampleDebugger']:
+				end = self.s['EndOfRom']
+			self.handler_end = self.s.get('AdvancedHandler_End', end)
 		self.output = output
 		output.mkdir(parents=True,exist_ok=True)
 		self.frame, self.buttons, self.buttons2 = 0, set(), set()
@@ -362,7 +369,7 @@ class Genesis:
 			if self.check_exceptions and 'Genesis Plus GX' in self.emulator:
 				pc = self.core.m68k_get_reg(16) & 0xFFFFFF
 				if self.s.get('AdvancedHandler'):
-					active = self.s['SampleDebugger'] <= pc < self.s['EndOfRom']
+					active = self.s['SampleDebugger'] <= pc < self.handler_end
 				else:
 					active = self.read('v_errortype') != 0
 				if active:

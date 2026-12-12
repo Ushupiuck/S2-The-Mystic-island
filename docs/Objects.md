@@ -690,7 +690,7 @@ owns the resident banks; neither size uses DPLCs.
 
 ## SST and dispatch
 
-Each object status table (SST) is `$4E` bytes. The pool contains 23 reserved and
+Each object status table (SST) is `$50` bytes. The pool contains 23 reserved and
 90 dynamic slots, bounded by `v_objspace`/`v_objspace_end`; dynamic slots start
 at `v_lvlobjspace`. `TempArray_LayerDef` follows the pool in Mode 1; terrain blocks live
 in CD PRG RAM, with Word-RAM load staging named `v_16x16`. Absolute addresses
@@ -781,9 +781,9 @@ notable shared-service fields are:
 | `$4A` | 2 | `knuckles_wall_x` for horizontal displacement while climbing |
 | `$4C-$4D` | 2 | Free in the player SST |
 
-Word/long operands must be even and fit within `$4E`. Object-private `objoff_XX`
+Word/long operands must be even and fit within `$00-$4F`. Object-private `objoff_XX`
 aliases name actual offsets; check the services using them before adding state.
-Clearing/copying must include the final word after the longwords.
+A full slot clear or copy covers 20 longwords.
 
 All object subtype reads, writes, comparisons, updates and child copies use
 words. The word occupies the former `$2C-$2D` pair without moving other fields
@@ -1370,7 +1370,7 @@ regular `$18` body, implemented in `objects/Common/18 Platforms.asm`, which owns
 art, dimensions, collision, conveyors, damage, grip and released physics.
 An ordinary attached setup uses three SSTs (suspension, body, packed helper);
 a hanging grip adds one. Links still require no individual object slots.
-The `$4E` SST, universal offsets and dynamic pool capacity are unchanged.
+The `$50` SST, universal offsets and dynamic pool capacity are unchanged.
 Optional carried objects belong to the body; see [mounted objects](#mounted-platform-objects).
 Tidal Tempest multi-body arrangements remain future work.
 
@@ -1565,7 +1565,7 @@ is its top-only stationary counterpart, with a 30-update delay.
 The authored word remains intact throughout runtime state transitions. Private
 state uses `$2E-$4D`, including the hanging-child word at `$48`, endpoint
 selector byte at `$4A` and suspension-parent word at `$4C`; all universal
-fields and `$4E` SST stride remain fixed.
+fields and `$50` SST stride remain fixed.
 
 Falling is bit 12, matching swinging-platform detachment, rather than a movement
 subtype. Either standing rider permanently arms the request. Oscillating linear

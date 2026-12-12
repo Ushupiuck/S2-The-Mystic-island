@@ -69,7 +69,7 @@ def main():
 			assert m.get(obj, 'obHeight') == (24 if shape == 4 else 8 if shape in (2,3) or not flags & 0x100 else 48)
 			assert m.get(obj, 'code') == m.s['Plat_Full' if flags & 0x100 else 'Plat_Top']
 			assert m.get(obj, 'Plat_flags') == bool(flags & 0x80)
-	assert m.s['object_size'] == 0x4E and m.s['obSubtype'] == 0x2C
+	assert m.s['object_size'] == 0x50 and m.s['obSubtype'] == 0x2C
 	checks.append('48 constructors: independent word settings, bounded frames, direct code pointers')
 	debug_count = 0
 	for label, zone in (('Debug_GHZ', 0), ('Debug_EHZ', 3), ('Debug_HTZ', 5)):

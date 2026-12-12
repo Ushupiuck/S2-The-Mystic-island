@@ -89,7 +89,7 @@ def main():
 		assert symbols['Render_Sprites_RAM_End'] == symbols['Free_RAM_Start']
 		assert symbols['Free_RAM_Start'] <= symbols['Free_RAM_End'] == symbols['Main_RAM_Start']
 	assert symbols['code'] == 0 and symbols['height_pixels'] == 6
-	assert symbols['object_size'] == 0x4E
+	assert symbols['object_size'] == 0x50
 	assert symbols['vram_hscroll'] == 0xF000
 	assert symbols['ArtTile_Ring'] * 32 == 0xD720
 	assert symbols['ArtTile_HUD'] == symbols['ArtTile_Sparkles'] + 4

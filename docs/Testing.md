@@ -100,8 +100,9 @@ With Genesis Plus GX, `Genesis.run()` stops on either handler and saves
 The JSON identifies the ROM hash and current handler registers; it does not
 pretend those registers are the original fault's register dump. RAM is saved
 in Mega Drive address order, and the state includes both emulated CPUs.
-Advanced-handler detection samples the PC after each video frame; ClownMDEmu
-does not provide this automatic exception capture. Deliberate handler tests
+Genesis Plus GX checks the PC from `SampleDebugger` up to `AdvancedHandler_End`
+after each video frame. The mappings and live object loop follow that range.
+ClownMDEmu does not provide automatic exception capture. Deliberate handler tests
 may set `check_exceptions=False` to inspect the error UI.
 
 ```sh
