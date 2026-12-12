@@ -153,6 +153,13 @@ def main():
 		assert m.get(obj,'obAnim')==1 and not m.read('f_timecount')
 		assert m.read('Camera_Min_X_pos',2)==m.read('Camera_Max_X_pos',2)==0x780
 	checks.append('sky subtype starts camera-relative, spinning and arena/clock locked')
+	# Only airborne signs accept hit checks, even when called directly.
+	for routine in (0,2,4,6,8,12,14,16,18):
+		obj=setup(px=0x800);m.put(obj,'obRoutine',routine)
+		act('Signpost_CheckPlayerHit',obj)
+		assert m.get(obj,'obRoutine')==routine and not m.read('v_score',4)
+		assert not m.get(obj,'obVelX',2) and not m.get(obj,'obVelY',2)
+	checks.append('only routine 10 accepts upward hits; all other states remain immune')
 	# Range boundaries, valid animation/upward speed, live and unhurt only.
 	for who in ('v_player','v_player2'):
 		for dx,dy,anim,vy,routine,live,hit in (
@@ -162,7 +169,7 @@ def main():
 			(0,0,2,0,2,1,False),(0,0,2,1,2,1,False),
 			(0,0,0,0xFF00,2,1,False),(0,0,2,0xFF00,4,1,False),
 			(0,0,2,0xFF00,2,0,False),(0,0,2,0xFF00,2,1,True)):
-			obj=setup();other='v_player2' if who=='v_player' else 'v_player'
+			obj=setup();m.put(obj,'obRoutine',10);other='v_player2' if who=='v_player' else 'v_player'
 			m.put(other,'code',0)
 			for f,v,n in [('code',m.s['Obj01'] if live else 0,4),('obX',0x800+dx,2),('obY',0x300+dy,2),('obAnim',anim,1),('obVelY',vy,2),('obRoutine',routine,1)]:m.put(who,f,v,n)
 			act('Signpost_CheckPlayerHit',obj)
@@ -177,11 +184,11 @@ def main():
 				assert m.read('v_score',4)==10 and m.get(obj,'signpost_hit_delay')==0
 				act('Signpost_CheckPlayerHit',obj);assert m.read('v_score',4)==20
 	checks.append('both actors: exact hit boundaries, upward roll, owner popup, velocity and 32-update cooldown')
-	obj=setup();act('Signpost_CheckPlayerHit',obj)
+	obj=setup();m.put(obj,'obRoutine',10);act('Signpost_CheckPlayerHit',obj)
 	assert m.read('v_score',4)==20
 	assert {m.get(a,'points_parent',2) for a in m.pool() if m.get(a,'code')==m.s['Points']}=={m.s['v_player']&65535,m.s['v_player2']&65535}
 	checks.append('simultaneous player hits both score, preserving the second actor across allocations')
-	obj=setup()
+	obj=setup();m.put(obj,'obRoutine',10)
 	for a in m.pool():
 		if a!=obj:m.put(a,'code',m.s['ObjNull'])
 	act('Signpost_CheckPlayerHit',obj);assert m.read('v_score',4)==20 and m.get(obj,'obVelY',2)==0xFE00
@@ -221,9 +228,8 @@ def main():
 	act('Signpost_CheckCeiling',obj)
 	assert m.get(obj,'obX',2)==0x800 and m.get(obj,'obY',2)==0x304
 	assert m.get(obj,'obVelY',2)==0x200
-	# Fake fast launch and slow spin share physical states and never create
-	# a boss or results until settlement. Stationary spins stay anchored;
-	# launched signs can still be rehit during landing.
+	# Fake fast launch and slow spin never create a boss or results until
+	# settlement. Both stationary and landed signs stay anchored.
 	for speed,routine in ((0x800,10),(0x600,4)):
 		obj=setup(2)
 		m.write('Current_ZoneAndAct',m.s['id_SMZ']*256+1,2)
@@ -237,10 +243,12 @@ def main():
 			assert m.get(obj,'obRoutine')==4 and m.get(obj,'obVelY',2)==0
 			assert not m.read('v_score',4)
 		m.put(obj,'obRoutine',12);m.put(obj,'signpost_hit_delay',0)
+		m.put(obj,'obVelX',0,2);m.put(obj,'obVelY',0,2)
 		m.put(obj,'objoff_34',1,2)
 		act('Signpost_Landed',obj)
-		assert m.get(obj,'obRoutine')==10 and not any(m.get(a,'code')==m.s['MechaSonic'] for a in m.pool())
-		m.put('v_player','code',0);m.put('v_player2','code',0)
+		assert m.get(obj,'obRoutine')==12 and not m.get(obj,'objoff_34',2)
+		assert not m.get(obj,'obVelX',2) and not m.get(obj,'obVelY',2)
+		assert not m.read('v_score',4) and not any(m.get(a,'code')==m.s['MechaSonic'] for a in m.pool())
 		m.put(obj,'obRoutine',12);m.put(obj,'objoff_34',0,2)
 		m.put(obj,'obX',0x840,2);m.put(obj,'obY',0x320,2)
 		act('Signpost_Landed',obj);assert m.get(obj,'obRoutine')==14
@@ -249,7 +257,7 @@ def main():
 		assert m.get(boss,'obX',2)==0x800 and m.get(boss,'MS_sign_y',2)==0x320
 		assert m.get(obj,'obRoutine')==16 and m.read('Dynamic_Resize_Routine')==1
 		assert not m.get('v_endcard','code')
-	checks.append('grounded spin remains anchored, trap fast launch and landing re-juggle, deferred boss, arena anchor and rebounds')
+	checks.append('grounded and landed spins remain anchored, trap fast launch, deferred boss, arena anchor and rebounds')
 	# Mecha uses the real floor callback at his own X, not the sign's Y.
 	# Model the local sensor's bounded range (including empty tiles).
 	obj=setup();m.put(obj,'obHeight',31);m.put(obj,'obY',0x300,2)
