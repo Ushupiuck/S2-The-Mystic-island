@@ -57,7 +57,13 @@ def main():
 	g.put('v_player', 'obAniFrame', 0)
 	for expected in [0x62]*2 + [0xDE]*6 + [0xDF]*6 + [0x62]*3:
 		g.put('v_player', 'obTimeFrame', 0)
-		g.run()
+		# A VBlank while waiting for the CD can pass without a player update.
+		tick = g.read('Timer_frames', 2)
+		for _ in range(4):
+			g.run()
+			if g.read('Timer_frames', 2) != tick:
+				break
+		assert g.read('Timer_frames', 2) == (tick + 1) & 0xFFFF, 'Expected one carry update'
 		assert g.read('Flying_carrying_Sonic_flag') == 1
 		assert g.get('v_player', 'obFrame') == expected
 		assert g.get('v_player', 'obTimeFrame') == g.s['Sonic_CarriedFrameDelay']
