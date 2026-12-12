@@ -165,8 +165,7 @@ Signpost_RingSparklePositions:
 ; ===========================================================================
 ; loc_F028:
 Signpost_Spin:
-		; A placed sign remains anchored during its ordinary spin. Only an
-		; already launched sign can be juggled during flight or landing.
+		; A placed sign remains anchored throughout its ordinary spin.
 		subq.w	#1,objoff_34(a0)
 		bpl.s	Signpost_Sparkle
 		move.w	#60,objoff_34(a0)
@@ -361,9 +360,7 @@ Signpost_Fall:
 		rts
 
 Signpost_Landed:
-		bsr.w	Signpost_CheckPlayerHit
-		cmpi.b	#10,obRoutine(a0)
-		beq.s	.return
+		; Floor contact ends juggling permanently for this sign.
 		subq.w	#1,objoff_34(a0)
 		bpl.s	.return
 		move.b	#14,obRoutine(a0)
@@ -377,6 +374,10 @@ Signpost_Landed:
 ; Check both actors independently. The S3&K FixBugs version preserves the
 ; second address across the first award; here each player is explicit instead.
 Signpost_CheckPlayerHit:
+		cmpi.b	#10,obRoutine(a0)	; only the airborne state accepts hits
+		beq.s	.airborne
+		rts
+.airborne:
 		tst.b	signpost_hit_delay(a0)
 		beq.s	.players
 		subq.b	#1,signpost_hit_delay(a0)
@@ -407,12 +408,6 @@ Signpost_HitCharacter:
 .return:
 		rts
 .hit:
-		; A spinning sign on the ground can be relaunched just like a
-		; descending sign. Do not restart an already airborne animation.
-		cmpi.b	#10,obRoutine(a0)
-		beq.s	.airborne
-		bsr.w	Signpost_StartFall
-.airborne:
 		move.b	#$20,signpost_hit_delay(a0)
 		move.w	obX(a0),d0
 		sub.w	obX(a2),d0
