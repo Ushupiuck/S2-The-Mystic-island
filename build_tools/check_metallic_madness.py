@@ -459,7 +459,7 @@ def placement_native(args):
 				actual = {(ptr-m.respawn_base) & 65535 for ptr in live}
 				expected = {i for i, (px, py, oid, eras, sub) in enumerate(rows)
 					if eras & mask and max(0, x-128) <= px < x+640
-					and max(0, y-128) <= py & 0xFFF <= y+512}
+					and (oid == 0x7E or py & 0x8000 or max(0, y-128) <= py & 0xFFF <= y+512)}
 				assert actual == expected, (act, era, x, y, actual ^ expected)
 				assert all(m.get(obj, 'code') != m.s['ObjNull'] for obj in live.values())
 				loaded += len(live)
@@ -505,6 +505,7 @@ def authored_game(args):
 	for act in (1, 2):
 		placements = decode((ROOT/f'level/objects/LV0F_{act}.bin').read_bytes())
 		sign_x, sign_y, _, _, _ = next(row for row in placements if row[2] == 0x7E)
+		sign_y &= 0xFFF
 		for era, (_, title, folder) in enumerate(ERAS):
 			g.restore(initial)
 			g.buttons, g.buttons2 = set(), set()
@@ -579,12 +580,15 @@ def authored_game(args):
 			actor_at(ACTORS[0], sign_x+4, sign_y+160)
 			g.run(5)
 			assert g.get(sign, 'obRoutine') == 2 and g.read('f_timecount')
-			actor_at(ACTORS[0], sign_x-12, sign_y)
-			g.run(2)
-			actor_at(ACTORS[0], sign_x+4, sign_y)
-			g.run(5)
-			assert g.get(sign, 'obRoutine') >= 4 and not g.read('f_timecount')
-			assert not g.read('v_errortype')
+			before = g.save()
+			for dy in (-160, 0):
+				g.restore(before)
+				actor_at(ACTORS[0], sign_x-12, sign_y+dy)
+				g.run(2)
+				actor_at(ACTORS[0], sign_x+4, sign_y+dy)
+				g.run(5)
+				assert g.get(sign, 'obRoutine') >= 4 and not g.read('f_timecount'), (act, era, dy)
+				assert not g.read('v_errortype')
 			print(f'MMZ{act} {title}: {len(layout)} rings, path pickups, time pole and actual finish pass.', flush=True)
 			report.append(dict(act=act, era=title, rings=len(layout), pole=pole, finish=[sign_x,sign_y]))
 	g.close()

@@ -105,25 +105,43 @@ def wait_for_destination(g, case, ring_entry, next_act):
 
 
 def check_ghz1_high_crossings(g):
-	# Keep the authored sign and ring. Only stage the approach, then let the
-	# players cross above the loader's normal Y band and descend under gravity.
+	# Five authored approaches, plus three alternate-exit layouts staged in
+	# CD RAM. Each uses real flight/glide physics, the ring and the results.
 	s = g.s
 	initial = g.save()
 	pool = range(s['v_lvlobjspace'] & 65535, s['v_lvlobjend'] & 65535, s['object_size'])
 	post_x, post_y = 0x2560, 0x6A2
+	routes = {
+		'upper': (post_y-240, post_y-120, post_y),
+		'middle': (post_y-880, post_y-460, post_y),
+		'lower': (post_y-1280, post_y-1056, post_y),
+	}
 	for mode, case in ((s['PlayerMode_Knuckles'], 'glide-ring'), (s['PlayerMode_Knuckles'], 'glide-ground'),
 			(s['PlayerMode_Tails'], 'fly'), (s['PlayerMode_SonicAndTails'], 'carry-sonic'),
-			(s['PlayerMode_KnucklesAndTails'], 'carry-knuckles')):
+			(s['PlayerMode_KnucklesAndTails'], 'carry-knuckles'), (s['PlayerMode_Tails'], 'upper'),
+			(s['PlayerMode_Knuckles'], 'middle'), (s['PlayerMode_KnucklesAndTails'], 'lower')):
 		g.restore(initial)
 		boot_level(g, zone=0, act=0, player=mode)
 		g.write('v_rings', 60, 2)
+		expected = post_y
+		if case in routes:
+			# Reuse two nearby bonus rows. Include the old restriction bit
+			# to prove the multi-exit rule takes precedence at any altitude.
+			base = 0x420000 + s['MCD_ObjectPlacements_Sub']
+			row = next(base+i*8 for i in range(g.placement_capacity()) if g.read(base+i*8+4) == 0x7E)
+			assert [g.read(row+i*8+4) for i in range(3)] == [0x7E, 0x7D, 0x7D]
+			for i, height in enumerate(reversed(routes[case])):
+				g.write(row+i*8, post_x << 16 | 0x8000 | height, 4)
+				g.write(row+i*8+4, 0x7EE0000C, 4)
+			expected = routes[case][('upper', 'middle', 'lower').index(case)]
 		glide = mode == s['PlayerMode_Knuckles']
 		x, y = post_x - (182 if glide else 32), post_y - 460
 		seek(g, x, y+56)
-		sign = next((a for a in pool if g.get(a, 'code') == s['Signpost']
-			and g.get(a, 'obX', 2) == post_x), None)
-		assert sign is not None and g.get(sign, 'obY', 2) == post_y, (case, 'sign missing above finish')
-		assert g.get(sign, 'obRoutine') == 2 and g.read('f_timecount'), (case, 'premature finish')
+		signs = {g.get(a, 'obY', 2): a for a in pool if g.get(a, 'code') == s['Signpost']
+			and g.get(a, 'obX', 2) == post_x}
+		assert signs.keys() == set(routes.get(case, (post_y,))), (case, 'missing exit', signs)
+		sign = signs[expected]
+		assert all(g.get(a, 'obRoutine') == 2 for a in signs.values()) and g.read('f_timecount'), (case, 'premature finish')
 		place(g, 'v_player', x, y)
 		if glide:
 			for field, value in (('obStatus', 6), ('jumping', 1), ('obAnim', s['AniIDSonAni_Roll']),
@@ -155,6 +173,7 @@ def check_ghz1_high_crossings(g):
 			assert g.get('v_player', 'tails_flight_flag')
 		else:
 			assert g.read('Flying_carrying_Sonic_flag'), (case, 'passenger lost before crossing')
+		assert [a for a in pool if g.get(a, 'code') == s['Signpost']] == [sign], (case, 'wrong exit', signs)
 		assert g.get(sign, 'obRoutine') == 4 and not g.read('f_timecount'), (case, 'missed high finish')
 		ring_entry = case != 'glide-ground'
 		if not ring_entry:
@@ -425,6 +444,7 @@ def main():
 	boot_level(g,zone=0,act=0,player=args.player)
 	isolate(g);base=g.save();rom=args.rom.read_bytes()
 	checks=transitions+['GHZ1 high crossings: glide, solo flight and both passengers reach Blue Spheres or Act 2',
+		'upper, middle and lower exits each win once and reach Blue Spheres with the other signs retired',
 		'finish buffers: springs, spikes, all monitor slots and reclaimed HUD tail stay intact',
 		'GHZ1/2, SMZ1 and MMZ1: no entry preload, one common finish PLC, pickups and retreat']
 	actors=['v_player','v_player2'] if args.player==0 else ['v_player']

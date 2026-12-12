@@ -35,8 +35,15 @@ MCD_LoadObjectPlacements:
 .copy:
 		move.w	(a0)+,d0
 		move.w	d0,(a1)+
+		; Apply the sign's any-Y flag once per layout, before either CD
+		; loading path can reject a high approach. Keep flips and Y intact.
+		move.w	(a0)+,d3
+		cmpi.b	#id_Signpost,(a0)
+		bne.s	.store_y
+		ori.w	#ObjectLayout_LoadAtAnyYMask,d3
+.store_y:
+		move.w	d3,(a1)+
 		move.l	(a0)+,(a1)+
-		move.w	(a0)+,(a1)+
 		addq.w	#omSize,d1
 		cmpi.w	#omSize,d1		; the first $FFFF is the backward boundary
 		beq.s	.next

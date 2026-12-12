@@ -227,8 +227,10 @@ and 16 in each Future. Adjust their paths in the
 
 Both finish signs keep the source X at `$1F40` and the same foot position.
 The shared sprite's taller lower half places its origin at `$0540` in act 1
-and `$00C0` in act 2. Crossing must be within 128 pixels of the sign's Y. Each act also has its original
-giant-ring placement, which uses the shared special-stage entry and threshold.
+and `$00C0` in act 2. Both use the [single-exit lower path guard](Objects.md#signpost)
+to exclude passages below the finish while allowing flight above it.
+Each act also has its original giant-ring placement, which uses the shared
+special-stage entry and threshold.
 
 The Act-1 sprite atlas occupies `$26D-$449`; the complete 41-tile Bomb bank
 follows at `$44A-$472`, leaving five tiles before the reused morphing bank at

@@ -632,7 +632,7 @@ def placements(source, act):
 			if family == 'SignpostObject':
 				assert (y & 0xFFF) >= 20
 				y -= 20  # CD's foot is Y+11, the shared sign's foot is Y+31
-				sub = 4  # require the player's Y to be in the finish corridor
+				sub = 4  # exclude lower passages while allowing flight above the finish
 			elif family == 'SpinDiscObject':
 				assert y & 15 in (0, 1, 13)
 				y = (y + 8) & ~15  # collision cross-sections put the gear centers on this grid

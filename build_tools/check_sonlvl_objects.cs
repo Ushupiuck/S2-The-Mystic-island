@@ -135,6 +135,28 @@ class CheckSonLVLObjects
 		}
 	}
 
+	static void CheckSignpost()
+	{
+		ObjectDefinition definition = LevelData.ObjTypes[0x7E];
+		var exits = definition.CustomProperties.Single(p => p.Name == "Multiple exits");
+		if (!definition.Subtypes.Contains(8)) Fail("Signpost picker lacks the multiple-exit preset.");
+		foreach (bool rawFlag in new[] { false, true })
+		{
+			var sign = NewEntry(0x7E, 0xA504, true, true, rawFlag);
+			byte[] original = sign.GetBytes();
+			PropertyDescriptor anyY = TypeDescriptor.GetProperties(sign)["LoadAtAnyYPos"];
+			anyY.SetValue(sign, false);
+			if (!(bool)anyY.GetValue(sign) || !sign.GetBytes().SequenceEqual(original))
+				Fail("Signpost any-Y must stay on without rewriting stored flags.");
+			exits.SetValue(sign, 1);
+			if (ByteConverter.ToUInt16(sign.GetBytes(), 6) != 0xA50C) Fail("Multiple exits changed other settings.");
+			exits.SetValue(sign, 0);
+			if (!sign.GetBytes().SequenceEqual(original)) Fail("Signpost flags did not round trip.");
+			sign.ID = 0x7D;
+			if ((bool)anyY.GetValue(sign) != rawFlag) Fail("Signpost any-Y leaked to another object.");
+		}
+	}
+
 	static void CheckSwitcher()
 	{
 		var entry = NewEntry(0x0A, 0xE9, true);
@@ -336,6 +358,7 @@ class CheckSonLVLObjects
 		byte[] original = File.ReadAllBytes(LevelData.Level.Objects);
 		var entries = LevelData.ObjectFormat.ReadLayout(original, out terminator);
 		if (!LevelData.ObjectFormat.WriteLayout(entries, terminator).SequenceEqual(original)) Fail("Object placement bytes did not round trip.");
+		CheckSignpost();
 		CheckSwitcher();
 		CheckBallhog();
 		CheckConveyor();

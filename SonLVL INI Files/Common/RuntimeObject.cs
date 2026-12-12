@@ -105,7 +105,8 @@ namespace MysticIsland.ObjectDefinitions
 					break;
 				case "Signpost":
 					Bits("Entry", 0, 3, "Placed signs can launch on a fast crossing. Falling signs start above the camera. The SMZ2 Mecha trap spins to Mecha, is destroyed, and gives the real sign only after the fight.", "Placed", "Falling from sky", "SMZ2 Mecha trap");
-					Bits("Finish height", 2, 1, "Restrict the finish to the sign's vertical corridor.", "Any height", "Within 128 pixels");
+					Bits("Finish height", 2, 1, "For a single exit, ignore unfinished paths 128 pixels or more below the sign. Flight above it always counts.", "Any height", "Exclude lower paths");
+					Bits("Multiple exits", 3, 1, "Mark each alternate placed sign. The closest height wins at its X and removes the others. Overrides Finish height.", "No", "Yes");
 					break;
 				case "Staircase":
 					Bits("Activation", 0, 1, "Four blocks start flat. Automatic variants immediately travel to their stepped positions.", "Wait for contact", "Automatic");
@@ -859,6 +860,8 @@ namespace MysticIsland.ObjectDefinitions
 
 		public override string SubtypeName(byte subtype)
 		{
+			if (behavior == "Signpost" && subtype == 8)
+				return "Placed, multiple exits ($08)";
 			if (behavior == "MMZFloor")
 			{
 				int columns = FloorColumns(subtype);

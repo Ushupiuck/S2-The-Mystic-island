@@ -730,8 +730,8 @@ slots. Its mixed-path groups, world edges and full-buffer fixtures exercise
 the loader directly. The SonLVL check round-trips each layout and exercises
 the Collision Path property and clipboard. Live MMZ checks cover both pickup
 paths, time poles, all 21 timed bursts at
-each Past generator and crossing the finish signs inside their vertical
-corridors. Its spike fixtures check both characters' floor, side and inverted
+each Past generator and finish crossings at the sign and 160 pixels above it.
+A crossing 160 pixels below must leave the clock running. Its spike fixtures check both characters' floor, side and inverted
 contacts on each collision path, the safe ceiling-spike backing, path flags
 through every arrangement/movement dispatcher, and every authored spike in both acts. The Act 2 terrain
 check samples all six Past panel frames in VRAM and the rendered panel at
@@ -901,15 +901,23 @@ Native card checks pin S3&K's 120/270/240-update delays and reject the announcem
 on failed/partial results; this does not implement transformation gameplay.
 `--case normal --time-seconds 599` checks the five-digit 100,000 secret bonus.
 
-The native signpost check loads GHZ1's upper approach in all four eras
-and verifies that the clock stops at the sign's X coordinate.
+The native signpost check visits every placed sign in each enabled era with
+the camera outside the usual Y band. It verifies the flag in CD RAM and tests
+single exits with a crossing that skips the 32-pixel window. Three-exit
+fixtures cover reversed placement order, exact midpoints, far crossings,
+vertical wrap, staggered X, a single bonus PLC, queued sprites, consumed
+placement handles and a late retry after a fast launch.
+
 The game runner stages a GHZ1 approach 460 pixels above the sign
 with 60 rings. Knuckles glides, and Tails flies alone or carries Sonic or
 Knuckles. Each crossing must stop the clock while the sign is still below
 the normal loading band. The real giant ring removes the player before
 results, then Blue Spheres must become playable. Holding the glide five
 more frames clears the ring and must lead to Act 2. Both regions use the
-same inputs. The fixture uses the act's own placements throughout.
+same inputs. Those five cases use the act's own placements. Three additional
+cases temporarily replace the sign and two nearby bonus rows in CD RAM with
+three alternate signs at the same X. Each route must leave its expected
+sign alone, stop the clock and reach playable Blue Spheres via the real ring.
 
 The runner also visits MMZ1 Present's authored signpost and giant ring.
 It positions the primary character at the finish, crosses using real movement,

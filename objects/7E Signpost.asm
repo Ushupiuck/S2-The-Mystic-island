@@ -5,7 +5,8 @@
 ; 73de97c6b55055bcb8089c1d55d006b02136f163, Obj_EndSign.
 ; Both entry modes share the same airborne state after a fast crossing.
 ; Subtype bit 1 selects the SMZ2 Mecha trap instead of the usual finish.
-; Bit 2 requires crossing within 128 pixels vertically of the sign.
+; Bit 2 guards against unfinished paths below a single exit (MMZ).
+; Bit 3 groups alternate placed exits. The closest route wins at its own X.
 ; ---------------------------------------------------------------------------
 
 Signpost_Index:	dc.w Signpost_Init-Signpost_Index
@@ -24,6 +25,8 @@ Signpost:
 		move.b	obRoutine(a0),d0
 		move.w	Signpost_Index(pc,d0.w),d1
 		jsr	Signpost_Index(pc,d1.w)
+		tst.l	code(a0)		; a late alternate can retire in its constructor
+		beq.s	.return
 		lea	Ani_Signpost(pc),a1
 		jsr	(AnimateSprite).l
 		out_of_range2	UnloadObject
@@ -58,9 +61,11 @@ Signpost:
 signpost_loaded = objoff_3A	; byte: DPLC cache
 signpost_hit_delay = objoff_30	; byte: shared 32-update hit cooldown
 signpost_sky_pending = objoff_31	; ignore overhead terrain during initial sky entry
+signpost_winner = objoff_32	; byte: this exit won, including after a fast launch
 signpost_origin_x = objoff_40	; authored boss arena anchor, not the moving sign
 signpost_origin_y = objoff_42
 signpost_previous_x = objoff_3C	; word: detect a crossing that skips the 32px window
+Signpost_MultipleExitsBit = 3
 Signpost_LaunchSpeed = $800	; 8px/update, above ordinary running speed
 Signpost_LaunchY = -$400		; upward launch in place; later hits may move it sideways
 Signpost_FootOffset = $1F	; last opaque row of the post in every frame
@@ -71,8 +76,26 @@ Signpost_Ani_TailsSpin2 = 8
 
 ; loc_EFD6:
 Signpost_Init:
+		btst	#Signpost_MultipleExitsBit,obSubtype+1(a0)
+		beq.s	.load
+		btst	#0,obSubtype+1(a0)
+		bne.s	.load			; sky drops are independent of placed exits
+		lea	(v_lvlobjspace).w,a1
+.peer:
+		bsr.w	Signpost_FindAlternate
+		beq.s	.load
+		tst.b	obRoutine(a1)
+		bne.s	.shared
+		lea	object_size(a1),a1
+		bra.s	.peer
+.shared:
+		tst.b	signpost_winner(a1)
+		beq.s	.ready			; the first sign queued the common bonus art
+		jmp	(DeleteObject).l		; slot retry after another exit already won
+.load:
 		moveq	#plcid_Signpost,d0
-		jsr	(LoadPLC).l		; one finish PLC; the next act replaces its art
+		jsr	(LoadPLC).l
+.ready:
 		st	signpost_loaded(a0)
 		addq.b	#2,obRoutine(a0)
 		move.l	#Map_Signpost,obMap(a0)
@@ -116,13 +139,20 @@ Signpost_Main:
 		bhs.w	Signpost_Sparkle.return
 .crossed:
 		move.w	obSubtype(a0),d0
+		btst	#Signpost_MultipleExitsBit,d0
+		beq.s	.single
+		bsr.w	Signpost_SelectExit
+		bne.w	Signpost_Sparkle.return
+		bra.s	.crossing_ready
+.single:
 		btst	#2,d0
 		beq.s	.crossing_ready
+		; MMZ has unfinished passages below the finish. Flying over it
+		; must still start the spin before a descent into the giant ring.
 		move.w	(v_player+obY).w,d1
 		sub.w	obY(a0),d1
-		addi.w	#$80,d1
-		cmpi.w	#$100,d1
-		bhs.w	Signpost_Sparkle.return
+		cmpi.w	#$80,d1
+		bge.w	Signpost_Sparkle.return
 .crossing_ready:
 		; Fake and genuine signs use the same movement and clock/camera lock.
 		; Only the final settled state selects the trap.
@@ -151,6 +181,84 @@ Signpost_StartFall:
 		bne.s	.return
 		move.b	#Signpost_Ani_TailsSpin1,obAnim(a0)
 .return:
+		rts
+; ===========================================================================
+; a1 = first slot to examine. Return the next other marked exit in a1,
+; Z set if none remain. Include new slots that have not run their init yet.
+Signpost_FindAlternate:
+		cmpa.w	#v_lvlobjend,a1
+		bhs.s	.none
+		cmpi.l	#Signpost,code(a1)
+		bne.s	.next
+		cmpa.w	a0,a1
+		beq.s	.next
+		btst	#Signpost_MultipleExitsBit,obSubtype+1(a1)
+		beq.s	.next
+		; A fast winner sets the falling bit too. Keep it identifiable
+		; when a late placement arrives after the launch.
+		tst.b	signpost_winner(a1)
+		bne.s	.return
+		btst	#0,obSubtype+1(a1)
+		beq.s	.found
+.next:
+		lea	object_size(a1),a1
+		bra.s	Signpost_FindAlternate
+.none:
+		moveq	#0,d0
+		rts
+.found:
+		moveq	#1,d0
+.return:
+		rts
+
+; Only called on a crossing. Each sign owns its X test, so a closer route
+; farther ahead cannot finish early. No height cutoff or slot-order priority.
+Signpost_SelectExit:
+		move.w	(v_player+obY).w,d2
+		movea.l	a0,a1
+		bsr.s	.distance
+		move.w	d0,d3
+		lea	(v_lvlobjspace).w,a1
+.compare:
+		bsr.s	Signpost_FindAlternate
+		beq.s	.won
+		bsr.s	.distance
+		cmp.w	d3,d0
+		blo.s	.wait
+		bhi.s	.next
+		move.w	obY(a1),d0
+		cmp.w	obY(a0),d0
+		blo.s	.wait			; exact midpoint belongs to the upper route
+.next:
+		lea	object_size(a1),a1
+		bra.s	.compare
+.wait:
+		moveq	#1,d0
+		rts
+.won:
+		st	signpost_winner(a0)
+		lea	(v_lvlobjspace).w,a1
+.retire:
+		bsr.w	Signpost_FindAlternate
+		beq.s	.return
+		; Keep the placement consumed. Remove any sprite queued earlier
+		; this frame. DeleteQueuedObject2 advances a1 to the next slot.
+		jsr	(DeleteQueuedObject2).l
+		bra.s	.retire
+.return:
+		rts
+.distance:
+		move.w	d2,d0
+		sub.w	obY(a1),d0
+		tst.w	(Camera_Min_Y_pos).w
+		bpl.s	.absolute
+		addi.w	#(Level_YWrapMask+1)/2,d0
+		andi.w	#Level_YWrapMask,d0
+		subi.w	#(Level_YWrapMask+1)/2,d0
+.absolute:
+		tst.w	d0
+		bpl.s	.return
+		neg.w	d0
 		rts
 ; ===========================================================================
 Signpost_RingSparklePositions:

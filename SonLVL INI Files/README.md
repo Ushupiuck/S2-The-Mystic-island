@@ -123,7 +123,7 @@ the complete serialized word, including when calculating movement overlays.
 | `$60` | Caterkiller / Kemusi | `$00`: Caterkiller; `$01`: intact Kemusi; `$02`: damaged Kemusi, with a vulnerable body and half speed. SMZ Act 1 loads Caterkiller; Act 2 keeps Caterkiller and adds Kemusi at `$4C5`; Act 1 smoke streams after its terrain at `$283`. All three have four-piece previews; Act 2's picker defaults to Kemusi. |
 | `$78` | Staircase (SLZ / CPZ / DEZ) | Bits 0–2: top/underside/automatic activation and down/up travel. X flip reverses the four-step progression; Y flip affects artwork only. The anchor remains the leftmost block. Waiting presets preview flat; automatic presets preview completed steps. GHZ4 loads the DEZ art and supplies all eight Debug entries. See [runtime settings](../docs/Objects.md#staircase-blocks). |
 | `$79` | Checkpoint | Full byte: checkpoint number. |
-| `$7E` | Signpost | Bit 0: placed / sky drop. A placed sign launches into the falling mode on a grounded rightward crossing at 8px/update or faster. Bit 1 selects the SMZ2 Mecha trap; its true falling sign appears after the fight. Higher bits remain reserved. |
+| `$7E` | Signpost | Always loads at any Y. Pick `$00` for a normal finish, `$01` for a sky drop, `$02` for the SMZ2 trap or `$04` to exclude lower passages. Use **Multiple exits** (`$08`) on each alternate placed sign. The [closest route](../docs/Objects.md#signpost) wins and overrides bit 2. |
 | `$7D` | Hidden bonus | `$01`: 10000; `$02`: 1000; `$03`: 100 points. |
 | `$A0` | Junction | Low nibble: reversing switch number. |
 | `$A1` | Running disc | Independent width/height in 16-pixel steps (16–256 px), signed rotation speed in bits 12–15, and hidden-spot bit 8. The overlay shows the actual capture ellipse. See [runtime settings](../docs/Objects.md#running-discs). |
@@ -173,7 +173,9 @@ compile definitions, render all advertised subtypes and all placed objects with
 all four flips, check property round trips and verify byte-exact placement
 serialization. It also rejects duplicate C# cache names and fallback definitions,
 checks property-grid value conversion, and checks the path switcher's bit
-preservation, sizes and numbered markers.
+preservation, sizes and numbered markers. The signpost check confirms that
+the grid shows any-Y loading even on legacy placements, retains the stored
+flag on save and edits **Multiple exits** independently of other settings.
 Running-disc checks cover every width/height pair, elliptical overlays and
 property edits that preserve speed, visibility, reserved bits and placement flags.
 Optional contact sheets show each zone's object picker previews.

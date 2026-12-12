@@ -71,6 +71,17 @@ namespace MysticIsland.ObjectLayouts
 			set { fullSubType = value; }
 		}
 
+		// Show the loader's effective setting while preserving the raw placement
+		// bit for byte-exact round trips and changes to other object IDs.
+		[DisplayName("Load at any Y position")]
+		[Description("Signposts always load at any height. Other objects use the placement setting.")]
+		[DefaultValue(false)]
+		public new bool LoadAtAnyYPos
+		{
+			get { return ID == 0x7E || base.LoadAtAnyYPos; }
+			set { if (ID != 0x7E) base.LoadAtAnyYPos = value; }
+		}
+
 		[DisplayName("Show in Present")]
 		public bool ShowPresent { get { return (timeZones & 0x40) != 0; } set { SetTime(0x40, value); } }
 		[DisplayName("Show in Past")]
@@ -98,7 +109,7 @@ namespace MysticIsland.ObjectLayouts
 			if (mountHigh) y |= 0x1000;
 			if (XFlip) y |= 0x2000;
 			if (YFlip) y |= 0x4000;
-			if (LoadAtAnyYPos) y |= 0x8000;
+			if (base.LoadAtAnyYPos) y |= 0x8000;
 			var data = new List<byte>(RecordSize);
 			data.AddRange(ByteConverter.GetBytes(X));
 			data.AddRange(ByteConverter.GetBytes(y));
@@ -117,7 +128,7 @@ namespace MysticIsland.ObjectLayouts
 			mountHigh = (y & 0x1000) != 0;
 			XFlip = (y & 0x2000) != 0;
 			YFlip = (y & 0x4000) != 0;
-			LoadAtAnyYPos = (y & 0x8000) != 0;
+			base.LoadAtAnyYPos = (y & 0x8000) != 0;
 			ID = data[4];
 			timeZones = data[5];
 			fullSubType = ByteConverter.ToUInt16(data, 6);

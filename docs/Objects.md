@@ -836,7 +836,8 @@ also carry a word subtype, including the bonus-stage ring entry.
 The camera is rounded into `$80`-pixel loading bands. The retained X interval
 runs from one band behind to `$280` ahead; the Y range is `$80` above through
 `$200` below. The X right edge is exclusive, Y edges inclusive. Any-Y objects
-bypass the vertical test; use this for origins far from their visible parts.
+bypass the vertical test. Use this for origins far from their visible parts.
+[Signposts](#signpost) always get this flag at layout upload.
 The existing vertical wrap period is `$800`.
 
 Horizontal/vertical movement and large camera jumps advance matching layout
@@ -973,16 +974,32 @@ and both player passes, including dense-scene guard/probe overhead.
 
 ## Signpost
 
-Object `$7E` uses subtype bit 0: `$0000` is the ordinary placed signpost;
-`$0001` starts 32 pixels above the current camera and drops into its arena.
-`$0002` selects the SMZ2 Mecha trap. The editor exposes **Entry** and **Finish height**.
-Once loaded, a placed sign with subtype bit 2 (`$0004`) accepts crossings
-from 128 pixels above its origin through 127 pixels below it.
+Every `$7E` placement gets the [any-Y flag](#placement-format-and-ownership)
+when the MD copies the act layout to Word RAM. This also covers old layouts
+with bit 15 clear. X range, era masks and placement ownership still apply.
+Flying or gliding across a single finish starts the spin before a giant
+ring can remove the player. The ring needs no special handling.
 
-GHZ1's single sign at `$2560,$06A2` uses the [any-Y flag](#placement-format-and-ownership)
-and subtype `$0000`. This lets players flying or gliding above the finish
-start the spin before the giant ring removes them. Set the flag per placement
-so exits on different routes can keep separate loading bands and height checks.
+| Subtype bit | SonLVL setting | Effect |
+| --- | --- | --- |
+| None (`$0000`) | Entry, placed | Crossing the sign's X at any height starts the finish. |
+| 0 (`$0001`) | Entry, falling from sky | Drop into the arena from 32 pixels above the camera. |
+| 1 (`$0002`) | Entry, SMZ2 Mecha trap | Trigger the ambush after the spin. |
+| 2 (`$0004`) | Finish height, exclude lower paths | Ignore crossings at least 128 pixels below a single sign. All heights above it count. |
+| 3 (`$0008`) | Multiple exits | Choose one of the alternate placed signs. This overrides bit 2. |
+
+Enable **Multiple exits** on every alternative at the finish. Place the signs
+at distinct Y positions within the same horizontal loading window. They can
+share an X or be staggered. At each crossing, the sign closest to the lead
+player's Y wins once the player reaches that sign's X. There is no maximum
+distance. The upper sign wins an exact tie. Wrapping acts measure the shortest
+distance across the seam. For three exits, the two midpoints divide the routes.
+
+The winner removes only the other marked placed signs, including any sprites
+already queued this frame. Their placement handles remain consumed. A late
+slot retry also retires if a winner is active. Sky drops and unmarked signs
+stay independent. Only marked signs scan for alternatives at initialization
+and crossing. The first one queues the shared finish art.
 
 A sky-drop locks horizontal scrolling at the camera's current X and stops
 the act clock immediately; create it after any boss escape/arena cleanup.
@@ -1030,7 +1047,7 @@ The stationary spin emits
 non-collectible ring sparkles through `Ring_Sparkle` directly, with the first
 sparkle frame and six-update timer initialized; it never calls the ring pickup
 constructor with an obsolete routine byte.
-The sign constructor queues `PLCKosM_Signpost` once on approach. It loads
+The constructor queues `PLCKosM_Signpost` once per approach. It loads
 hidden finish awards at the same destination in every act. Portraits retain
 their existing frame DPLCs in the adjacent finish buffer; the giant ring keeps
 its raw frame streamer. The contiguous finish block ends before the vertical

@@ -268,8 +268,10 @@ post-scroll section, including overhead, rather than claiming a game-wide speedu
 `ObjectsManager`/`Load_Sprites` is now an MD transport/application boundary.
 The actual placement manager and loader execute in `_inc/Mega CD Objects.asm`,
 with resident placements, front/back cursors, loading bands and respawn state.
-MD copies each act's placement list once. On a band change or a full-pool retry,
-it supplies twelve free-slot bytes through the existing terrain frame job.
+MD copies each act's placement list once, setting the any-Y bit for
+[signposts](Objects.md#signpost) in the staged copy. Both CD vertical filters
+then use the existing flag. On a band change or a full-pool retry, MD supplies
+twelve free-slot bytes through the existing terrain frame job.
 CD selects era-eligible placements and emits twelve-byte records: SST handle,
 X, Y, packed flags byte, full-ID byte, subtype word, and placement handle.
 Flags bits 0–1 carry flips; bits 2–7 carry the optional platform mount selection.

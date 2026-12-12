@@ -7203,6 +7203,7 @@ Obj_Index:
 		dc.l GiantRing		; $7B - Bonus stage entry
 		dc.l GiantRingFlash		; $7C
 		dc.l Obj7D		; $7D - Hidden points at end of stage
+ptr_Obj_Signpost:
 		dc.l Signpost		; $7E - End of level signpost
 		dc.l ObjNull		; $7F
 		dc.l ObjNull		; $80 - Was originally Continue Screen Elements, but was completely stripped out
@@ -7333,6 +7334,8 @@ Obj_Index:
 		dc.l FieryExplosion		; $FD - Boss explosion
 		dc.l GroundExplosion		; $FE - Ballhog bomb explosion
 		dc.l Points		; $FF - "100 points" text
+
+id_Signpost:	equ (ptr_Obj_Signpost-Obj_Index)/4
 
 ; ---------------------------------------------------------------------------
 ; Subroutine translating object speed to update object position
