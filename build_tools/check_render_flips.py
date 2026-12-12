@@ -144,6 +144,7 @@ def main():
                     ('obFrame', frame, 1), ('obAnim', animation, 1),
                 ):
                     m.put(obj, field, value, size)
+                m.act('Render_SetSlideProfile', actor)
                 m.cpu.mem_write(m.s['v_spritequeue'] & 0xFFFFFF,
                                 struct.pack('>HH', 2, obj & 0xFFFF))
                 m.act('Render_Sprites')
@@ -178,6 +179,21 @@ def main():
     m.cpu.mem_write(start, b'\x00\x00')
     m.act('Init_Renderer')
     assert bytes(m.cpu.mem_read(start, length)) == bytes(m.cpu.mem_read(source, length))
+    # Each slot's executable template is independently specialized; a scene
+    # clear resets both, and a form transition overwrites just the owner.
+    slots = [m.s['Render_Sprites_Player1Slide'], m.s['Render_Sprites_Player2Slide']]
+    def template(name):
+        return bytes(m.cpu.mem_read(m.s['Render_SlideProfile_' + name], 6))
+    for actor, form, slot in (('v_player', 'Sonic', 0), ('v_player2', 'Tails', 1),
+                             ('v_player', 'MiniSonic', 0), ('v_player2', 'MiniTails', 1),
+                             ('v_player', 'Knuckles', 0)):
+        other = bytes(m.cpu.mem_read(slots[1-slot], 6))
+        m.put(actor, 'obMap', m.s['Map_' + form], 4)
+        m.act('Render_SetSlideProfile', actor)
+        assert bytes(m.cpu.mem_read(slots[slot], 6)) == template('None' if form == 'Knuckles' else form)
+        assert bytes(m.cpu.mem_read(slots[1-slot], 6)) == other
+    m.act('Init_SpriteTable')
+    assert all(bytes(m.cpu.mem_read(slot, 6)) == template('None') for slot in slots)
     # Test the actual animation interpreter as well as synthetic SAT fixtures.
     for animation, expected in ((0x19, 0x49), (0x1A, 0x49), (0x1B, 0x48)):
         m.start()

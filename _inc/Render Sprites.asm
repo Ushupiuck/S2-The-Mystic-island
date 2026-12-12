@@ -20,6 +20,7 @@ Init_SpriteTable:
 		addq.w	#8,a1
 		dbf	d0,.loop
 		clr.b	-5(a1)
+		jsr	(Render_ResetSlideProfiles).l
 		clr.b	(v_spritecount).w
 		rts
 
@@ -246,8 +247,8 @@ Render_Sprites_AdvanceLevel:
 .return:
 		rts
 
-; Both characters use airborne-aligned art; only grounded slides shift.
-; The mapping identifies the active form, not the player-mode setting.
+; Character and size are specialized at initialization/resize, outside the
+; render loop. Keep only live state and a frame guard (scripted pose changes).
 Render_Sprites_PlayerSlideOrigin:
 		cmpi.b	#AniIDSonAni_Slide,obAnim(a0)
 		bne.w	Render_Sprites_Visible
@@ -255,49 +256,33 @@ Render_Sprites_PlayerSlideOrigin:
 		bne.w	Render_Sprites_Visible
 		btst	#status.player.in_air,obStatus(a0)
 		bne.w	Render_Sprites_Visible
-		move.l	obMap(a0),d2
-		cmpi.l	#Map_Sonic,d2
-		beq.s	.sonic
-		cmpi.l	#Map_MiniSonic,d2
-		beq.s	.mini_sonic
-		cmpi.l	#Map_Tails,d2
-		beq.s	.tails
-		cmpi.l	#Map_MiniTails,d2
-		bne.w	Render_Sprites_Visible
-		moveq	#3,d3		; miniature opaque feet: +7 -> +10
-		bra.s	.tails_frame
-.tails:
-		moveq	#8,d3		; original S&K ground mapping displacement
-.tails_frame:
-		cmpi.b	#$48,obFrame(a0)
-		blo.w	Render_Sprites_Visible
-		cmpi.b	#$49,obFrame(a0)
-		bhi.w	Render_Sprites_Visible
-		bra.s	.vertical
-.sonic:
-		cmpi.b	#$4E,obFrame(a0)
-		blo.w	Render_Sprites_Visible
-		cmpi.b	#$4F,obFrame(a0)
+		cmpa.w	#v_player,a0
+		beq.s	Render_Sprites_Player1Slide
+; The three MOVEQ words are replaced together with the active form's template.
+; d2 = signed X, d3 = Y, d4 = first of two shared animation frames.
+Render_Sprites_Player2Slide:
+		moveq	#0,d2
+		moveq	#0,d3
+		moveq	#-2,d4
+		bra.s	Render_Sprites_ApplySlide
+Render_Sprites_Player1Slide:
+		moveq	#0,d2
+		moveq	#0,d3
+		moveq	#-2,d4
+Render_Sprites_ApplySlide:
+		move.b	obFrame(a0),d5
+		sub.b	d4,d5
+		cmpi.b	#1,d5
 		bhi.w	Render_Sprites_Visible
 		btst	#obRender.x_flip,d6
-		bne.s	.left
-		subq.w	#4,d0
-		bra.s	.sonic_y
-.left:
-		addq.w	#4,d0
-		bra.s	.sonic_y
-.mini_sonic:
-		cmpi.b	#$4E,obFrame(a0)
-		blo.w	Render_Sprites_Visible
-		cmpi.b	#$4F,obFrame(a0)
-		bhi.w	Render_Sprites_Visible
-.sonic_y:
-		moveq	#4,d3
-.vertical:
+		beq.s	.x
+		neg.w	d2
+.x:
 		btst	#obRender.y_flip,d6
-		beq.s	.apply
+		beq.s	.y
 		neg.w	d3
-.apply:
+.y:
+		add.w	d2,d0
 		add.w	d3,d1
 		bra.w	Render_Sprites_Visible
 
@@ -355,7 +340,7 @@ Render_Sprites_OrderCoveredPlayers:
 		cmpa.l	a2,a4
 		bls.s	.shift
 		move.w	#Render_CoveredPlayerPriority,d0
-		bra.w	DisplaySprite3
+		jmp	(DisplaySprite3).l	; external ROM routine, renderer executes in RAM
 .return:
 		rts
 

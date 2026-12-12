@@ -56,6 +56,7 @@ Player_ChangeSize:
 		lea	10(sp),sp
 		jsr	(Player_Resize).l
 .done:
+		jsr	(Render_SetSlideProfile).l
 		andi	#$FE,ccr
 		rts
 .restore:
@@ -108,4 +109,4 @@ Player_RestoreSize:
 		move.w	(a4),obHeight(a0)
 		move.l	4(a4),obMap(a0)
 .return:
-		rts
+		jmp	(Render_SetSlideProfile).l	; also install normal form on initial spawn

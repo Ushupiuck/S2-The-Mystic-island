@@ -7750,6 +7750,74 @@ Init_Renderer:
 		dbf	d0,.copy
 		rts
 
+; Install one six-byte instruction template for the actual player's form.
+; Only called after successful initialization/size changes, never per frame.
+; Preserve registers; non-player uses of the profile routines are ignored.
+Render_SetSlideProfile:
+		movem.l	a1-a2,-(sp)
+		lea	(Render_Sprites_Player1Slide).l,a1
+		cmpa.w	#v_player,a0
+		beq.s	.select
+		cmpa.w	#v_player2,a0
+		bne.s	.return
+		lea	(Render_Sprites_Player2Slide).l,a1
+.select:
+		lea	Render_SlideProfile_None(pc),a2
+		cmpi.l	#Map_Sonic,obMap(a0)
+		bne.s	.mini_sonic
+		lea	Render_SlideProfile_Sonic(pc),a2
+		bra.s	.copy
+.mini_sonic:
+		cmpi.l	#Map_MiniSonic,obMap(a0)
+		bne.s	.tails
+		lea	Render_SlideProfile_MiniSonic(pc),a2
+		bra.s	.copy
+.tails:
+		cmpi.l	#Map_Tails,obMap(a0)
+		bne.s	.mini_tails
+		lea	Render_SlideProfile_Tails(pc),a2
+		bra.s	.copy
+.mini_tails:
+		cmpi.l	#Map_MiniTails,obMap(a0)
+		bne.s	.copy
+		lea	Render_SlideProfile_MiniTails(pc),a2
+.copy:
+		move.l	(a2)+,(a1)+
+		move.w	(a2),(a1)
+.return:
+		movem.l	(sp)+,a1-a2
+		rts
+
+; Scene clears retire both player specializations (title/stage reuse SSTs).
+Render_ResetSlideProfiles:
+		move.l	(Render_SlideProfile_None).l,(Render_Sprites_Player1Slide).l
+		move.w	(Render_SlideProfile_None+4).l,(Render_Sprites_Player1Slide+4).l
+		move.l	(Render_SlideProfile_None).l,(Render_Sprites_Player2Slide).l
+		move.w	(Render_SlideProfile_None+4).l,(Render_Sprites_Player2Slide+4).l
+		rts
+
+; Executable instruction templates, copied as data; offsets are render-only.
+Render_SlideProfile_None:
+		moveq	#0,d2
+		moveq	#0,d3
+		moveq	#-2,d4
+Render_SlideProfile_Sonic:
+		moveq	#-4,d2
+		moveq	#4,d3
+		moveq	#$4E,d4
+Render_SlideProfile_MiniSonic:
+		moveq	#0,d2
+		moveq	#4,d3
+		moveq	#$4E,d4
+Render_SlideProfile_Tails:
+		moveq	#0,d2
+		moveq	#8,d3
+		moveq	#$48,d4
+Render_SlideProfile_MiniTails:
+		moveq	#0,d2
+		moveq	#3,d3
+		moveq	#$48,d4
+
 Render_Sprites_ROM_Start:
 		phase	Render_Sprites_RAM_Start&$FFFFFF
 		include	"_inc/Render Sprites.asm"

@@ -92,7 +92,11 @@ listing for exact addresses. Terrain, placement loading and decompression work
 storage live with their CD executors. The persistent sprite renderer now reserves
 `$A00` bytes immediately before `Free_RAM_Start`. `GameProgram` copies its entire
 ROM image into MD work RAM after the RAM clear; `Init_SpriteTable` and
-`Render_Sprites` execute there. The assembler checks the image fits. The table
+`Render_Sprites` execute there. The assembler checks the image fits. Player
+initialization and successful size changes patch three MOVEQ instructions per
+player slot with its slide origin and frame base. The SAT initializer resets
+both templates when a scene is cleared; ordinary rendering never compares
+player mapping pointers to select the displacement. The table
 below is historical and does not include this reservation.
 
 | Allocation | MD address, inclusive | Size |
