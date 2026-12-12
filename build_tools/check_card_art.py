@@ -66,6 +66,25 @@ def payload(table,index,art,end):
 	return bytes(data)
 
 
+# Results load two miniature walk poses directly from the level art.
+# Their tile addresses may change when the mini bank is repacked.
+for mode in range(5):
+	reset()
+	m.write('Player_mode',mode,2)
+	m.write('Sonic_LastLoadedDPLC',0xA5)
+	m.act('Load_ResultsContinueArt')
+	assert m.read('Sonic_LastLoadedDPLC')==0xA5
+	expected=[]
+	if mode>=3:
+		for i,frame in enumerate((0x0E,0x12)):
+			run,=runs('MiniKnucklesDynPLC',frame)
+			assert run>>12==5
+			expected.append((m.s['Art_MiniKnuckles']+(run&0xFFF)*32,
+				(m.s['ArtTile_Mini_Knuckles']+i*6)*32,6*16))
+	assert m.uploads==expected, (mode,m.uploads,expected)
+	checks.append({'case':'continue-dma','mode':mode})
+
+
 for scene in range(85):
 	base = m.s['ArtTile_Results_Card' if scene >= 64 else 'ArtTile_Title_Card']*32
 	reset(full=True)
@@ -172,8 +191,12 @@ for mode in (0,1,2,3,4):
 				heading_center=(hx-128+(min(xs)+max(xs))/2,hy-128+(min(ys)+max(ys))/2)
 				assert heading_center==oval_center, ('Heading not centered on oval',mode,state,heading_center,oval_center)
 			assert (rows[2][-2][2]+m.s['ArtTile_Results_Card']) & 0xFFFF == m.s['ArtTile_Bonuses']+5
-			mini=m.s['ArtTile_Mini_Tails'] if mode == 2 else m.s['ArtTile_Mini_Sonic']+18
-			assert (rows[4][-1][2]+m.s['ArtTile_Results_Card']) & 0xFFFF == mini
+			mini=(m.s['ArtTile_Mini_Knuckles'] if mode >= 3 else
+				m.s['ArtTile_Mini_Tails'] if mode == 2 else m.s['ArtTile_Mini_Sonic']+18)
+			for pose in (4,5):
+				y,size,tile,x=rows[pose][-1]
+				assert (x,y,size)==(64,-8,6)
+				assert (tile+m.s['ArtTile_Results_Card']) & 0xFFFF == mini+6*(pose-4)
 			checks.append({'case':'special-heading-and-character-addresses','mode':mode,'emeralds':emeralds,'collected':collected})
 
 # S3&K loc_2E4C4 / loc_2E4EA / loc_2E5C0: post-tally, Continue, announcement.

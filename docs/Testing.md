@@ -862,7 +862,7 @@ non-wrapping bottom culling. `--pal` changes region; `--probe` records old failu
 | Runner | Useful cases / scope |
 | --- | --- |
 | `check_blue_spheres_game.py` | Level Select entry, official and procedural gameplay, standalone congratulations, both debug exit inputs, continued board movement and the 60-frame white fade to title |
-| `check_giant_ring_entry.py` | Actual giant-ring and signpost path, campaign debug exit, clear/miss and seventh-emerald tallies, score and Continue, emerald art in VRAM and next-act loading with HUD and sparkle art |
+| `check_giant_ring_entry.py` | Modes 0/2/3/4, both Continue poses, actual giant-ring and signpost path, campaign debug exit, clear/miss and seventh-emerald tallies, score and Continue, emerald art in VRAM and next-act loading with HUD and sparkle art |
 
 The campaign tally fixtures arrange the last blue sphere or a red sphere
 under the player. The actual contact handler, fade, award, tally and next-act
@@ -874,7 +874,7 @@ for the score rules and RAM/VRAM allocations.
 
 | Runner | Useful cases / scope |
 | --- | --- |
-| `check_card_screens.py` | `--case normal`, `--case special`, solo `--player 1`/`2`; `--vram-clear 0`/`1` selects retention/clear before entry (default ON), with exact resident HUD/sparkle bytes checked on normal entry and results; actual glyph VRAM/rendering, heading/oval centers, CONTINUE spacing and both portrait poses |
+| `check_card_screens.py` | `--case normal` uses solo `--player 1`/`2`. `--case special` accepts all five modes. `--vram-clear 0`/`1` selects retention/clear before entry (default ON), with exact resident HUD/sparkle bytes checked on normal entry and results; actual glyph VRAM/rendering, heading/oval centers, CONTINUE spacing and both portrait poses |
 | `check_fast_clear.py` | Controller shoes-monitor to signpost/results/next-act path |
 | `check_special_stage_players.py` | Real menu entry, cloud/transition uploads before display enable, all three bodies, directional tail art, live palette/SAT, four tail directions, Debug modes and goal exit |
 | `check_seventh_emerald.py` | Native seven awards/duplicates/896 selection cases and result positions/blink; `--core` adds real pickups/results with `--player 1`/`2`, `--pickup-count 1` or `--fail` |
@@ -886,6 +886,7 @@ for the score rules and RAM/VRAM allocations.
 Special-results reproduction examples:
 
 ```sh
+python build_tools/check_card_screens.py --case special --emeralds 1 --collected --rings 63 --player 3 --rom s2built.bin --listing md-main.lst --core /path/to/core.so --system-directory /path/to/mode1-fixture --output test-results/cards/knuckles
 python build_tools/check_card_screens.py --case special --emeralds 6 --rings 50 --player 1 --rom s2built.bin --listing md-main.lst --core /path/to/core.so --system-directory /path/to/mode1-fixture --output test-results/cards/partial
 python build_tools/check_card_screens.py --case special --emeralds 7 --collected --rings 999 --record-transition --player 2 --rom s2built.bin --listing md-main.lst --core /path/to/core.so --system-directory /path/to/mode1-fixture --output test-results/cards/super
 ```

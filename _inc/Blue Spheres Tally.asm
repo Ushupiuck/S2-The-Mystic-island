@@ -43,9 +43,7 @@ BlueSpheres_CampaignTally:
 		jsr	(Queue_Kos_Module).l
 		cmpi.w	#50,(BSph_State+BSph_Rings).l
 		blo.s	.load
-		; The Sonic bundle also supplies the shared CONTINUE glyphs.
-		lea	(PLCKosM_SSResult).l,a6
-		jsr	(QuickKosPLC).l
+		jsr	(Load_ResultsContinueArt).l
 .load:
 		move.w	#Vint_CtrlDMA,(v_vbla_routine).w
 		jsr	(Process_Kos_Queue).l

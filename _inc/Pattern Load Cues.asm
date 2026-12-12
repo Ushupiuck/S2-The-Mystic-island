@@ -2158,8 +2158,7 @@ PLCKosM_SSBackground_End
 ; ---------------------------------------------------------------------------
 ; 7
 PLCKosM_SSResult:	plrKosMlistheader
-	plreqKosM	ArtTile_Mini_Tails, Kospm_ResultsContinueTails		; mini Tails
-	plreqKosM	ArtTile_Mini_Sonic, Kospm_ResultsContinueSonic		; mini Sonic
+	plreqKosM	ArtTile_Mini_Sonic, Kospm_ResultsContinueSonic		; CONTINUE text and Sonic poses
 PLCKosM_SSResult_End
 ; ---------------------------------------------------------------------------
 ; 8

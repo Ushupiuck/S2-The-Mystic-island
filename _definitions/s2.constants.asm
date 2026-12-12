@@ -2122,6 +2122,7 @@ ArtTile_Prison_Capsule:		equ ArtTile_Eggman_Exhaust-85 ; $4BB-$50F
 	endif
 ArtTile_Warp:			equ $541
 ArtTile_Mini_Tails:		equ $535
+ArtTile_Mini_Knuckles:		equ ArtTile_Mini_Tails ; only the leader needs these 12 tiles
 ArtTile_Mini_Sonic:		equ $551
 ArtTile_Bonuses:		equ ArtTile_Title_Card ; nine numeric tiles (five time, four ring), clear of both shields
 ArtTile_Results_Card:	equ ArtTile_Bonuses+9 ; scene glyphs follow the bonus digits

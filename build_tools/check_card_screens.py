@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise title/results screens in Genesis Plus GX with solo characters.
+"""Exercise title/results screens in Genesis Plus GX with the selected leader.
 
 These are explicit UI/VRAM fixtures, not natural route or companion-AI runs.
 Normal results use the real signpost object and its complete spin sequence.
@@ -19,7 +19,7 @@ p=argparse.ArgumentParser(description=__doc__)
 for name in ('rom','listing','core','output'):
 	p.add_argument('--'+name,type=Path,required=True)
 p.add_argument('--case',choices=('intro','normal','special'),required=True)
-p.add_argument('--player',type=int,choices=(1,2),default=1)
+p.add_argument('--player',type=int,choices=range(5),default=1)
 p.add_argument('--act',type=int,choices=range(4),default=0)
 p.add_argument('--emeralds',type=int,choices=range(8),default=0)
 p.add_argument('--rings',type=int,default=122)
@@ -30,6 +30,8 @@ p.add_argument('--vram-clear',type=int,choices=(0,1),default=1)
 p.add_argument('--record-transition',action='store_true',help='Record the complete all-seven heading transition as an emulator GIF')
 p.add_argument('--system-directory',type=Path)
 args=p.parse_args()
+if args.case == 'normal' and args.player not in (1,2):
+	p.error('The normal signpost fixture supports solo Sonic and Tails')
 g=Genesis(args.core,args.rom,args.listing,args.output,args.pal,system_directory=args.system_directory)
 rom=args.rom.read_bytes()
 transition_state=None
@@ -130,6 +132,24 @@ def assert_special_heading(state,announcement=False):
 	for x,y in white[::max(1,len(white)//20)]:
 		assert min(g.video.getpixel((x,y)))>=224, ('Heading not rendered at its mapping position',x,y)
 	return top
+
+
+def split_path(center, incoming):
+	# Both headings share one displacement. Entry eases toward the oval.
+	# Departure accelerates until both groups clear the visible width.
+	distance=g.s['SSR_HeadingEntryOffset'] if incoming else 0
+	limit=0xC0 if args.player>=3 else g.s['SSR_HeadingExitOffset']
+	path=[]
+	while True:
+		if incoming:
+			distance-=1+distance//8
+		else:
+			distance+=1+distance//4
+			if distance>=limit:
+				return path,distance
+		path.append((center-distance,center+distance))
+		if not distance:
+			return path,distance
 
 
 def heading_ink():
@@ -354,10 +374,15 @@ else:
 		step()
 		if state==2:assert_heading_video(expected)
 	if state==2:
-		assert entry[:18]==[(x,576-x) for x in range(16,289,16)], ('Initial two-sided assembly',entry[:18])
+		main_x=g.get('v_endcard','ssr_mainX',2)
+		approach,_=split_path(main_x,True)
+		departure,clearance=split_path(main_x,False)
+		assert entry[:len(approach)]==approach, ('Initial two-sided assembly',entry[:len(approach)])
 		report['opposed_initial_assembly']=True
-	assert_card(72+state*2+(args.player==2));assert_bonus();assert_score()
-	assert g.get('v_endcard','obMap',4)==g.s[f'Map_SSR_{state}_{int(args.player==2)}']
+	scene=82+state if args.player>=3 else 72+state*2+(args.player==2)
+	leader=2 if args.player>=3 else int(args.player==2)
+	assert_card(scene);assert_bonus();assert_score()
+	assert g.get('v_endcard','obMap',4)==g.s[f'Map_SSR_{state}_{leader}']
 	heading_top=assert_special_heading(state)
 	ink=int.from_bytes((ROOT/'palette/Special Stage Results.bin').read_bytes()[58:60],'big')
 	assert_ink_color('v_endcard',1,(0,1),7,ink)
@@ -367,7 +392,6 @@ else:
 	if state==2:
 		g.video.save(args.output/'got-them-all.png')
 		oval_position=(g.get('v_bsresoval','obX',2),g.get('v_bsresoval','obScreenY',2))
-		main_x=g.get('v_endcard','ssr_mainX',2)
 		rows=frames(rom,g.get('v_endcard','obMap',4),10)
 		old_left_right=max(x+((size>>2)+1)*8 for _,size,_,x in rows[0])
 		old_right_left=min(x for _,_,_,x in rows[8])
@@ -376,7 +400,7 @@ else:
 			expected=heading_ink()
 			step();assert_heading_video(expected)
 			assert (g.get('v_bsresoval','obX',2),g.get('v_bsresoval','obScreenY',2))==oval_position, 'Oval moved with its departing heading'
-			assert_card(76+(args.player==2))
+			assert_card(scene)
 			frame=g.get('v_endcard','obFrame');x=g.get('v_endcard','obX',2);right_x=g.get('v_bsresright','obX',2)
 			if g.read('v_ringbonus',2):
 				assert frame==0 and x==right_x==main_x, 'Heading left before the bonus tally finished'
@@ -399,18 +423,17 @@ else:
 				assert g.get('v_bsresright','obFrame')==9
 				if not incoming:
 					timing['announcement']=g.frame
-					assert g.frame-timing['departure']==5 and g.get('v_bsresring','objoff_38',2)==240
-					left,right=outgoing[-1]
-					assert left-32-128+old_left_right<=0 and right+32-128+old_right_left>=320, 'New heading started before both old groups cleared'
+					assert g.frame-timing['departure']==len(departure)+1 and g.get('v_bsresring','objoff_38',2)==240
+					assert main_x-clearance-128+old_left_right<=0 and main_x+clearance-128+old_right_left>=320, 'New heading started before both old groups cleared'
 				incoming.append((x,right_x))
 				if x==right_x==main_x:
 					timing['settled']=g.frame
 					break
 		else:
 			raise AssertionError('All-seven heading did not finish its Super announcement transition')
-		assert outgoing==[(main_x-i*32,main_x+i*32) for i in range(1,5)], ('Opposed outgoing path',outgoing)
-		assert incoming==[(x,2*main_x-x) for x in range(0,main_x+1,16)], ('Opposed incoming path',incoming)
-		report['announcement_motion']={'exit_pixels_per_update':32,'entry_pixels_per_update':16,
+		assert outgoing==departure, ('Opposed outgoing path',outgoing)
+		assert incoming==[(main_x-g.s['SSR_HeadingEntryOffset'],main_x+g.s['SSR_HeadingEntryOffset'])]+approach, ('Opposed incoming path',incoming)
+		report['announcement_motion']={'exit_updates':len(departure)+1,'entry_updates':len(approach),
 			'old_clears_before_new':True,'oval_stays_put':True,'opposed_groups':True}
 		report['announcement_timing']=timing
 		step()  # present the settled new header's SAT
@@ -422,16 +445,22 @@ else:
 				break
 			step()
 		assert_special_heading(state,announcement=True)
-		assert_card(76+(args.player==2))
+		assert_card(scene)
 		assert not g.read('Super_Sonic_flag'), 'Results UI enabled unfinished transformation gameplay'
 		g.video.save(args.output/'super-announcement.png')
 		announcement=True
 	poses=set()
 	if args.rings>=50:
-		character='Tails' if args.player==2 else 'Sonic'
-		continue_art=(ROOT/f'art/uncompressed/Results continue {character}.unc').read_bytes()
-		sprite_start=0 if args.player==2 else 18
-		sprite_art=continue_art[sprite_start*32:]
+		character=('Sonic','Tails','Knuckles')[leader]
+		sprite_start=18 if leader==0 else 0
+		if leader==2:
+			from reorder_knuckles_assets import cue_tiles
+			art=(ROOT/'art/uncompressed/Mini Knuckles.unc').read_bytes()
+			cues=(ROOT/'mappings/spriteDPLC/Mini Knuckles.bin').read_bytes()
+			sprite_art=b''.join(art[i*32:i*32+32] for pose in (0x0E,0x12) for i in cue_tiles(cues,pose))
+		else:
+			continue_art=(ROOT/f'art/uncompressed/Results continue {character}.unc').read_bytes()
+			sprite_art=continue_art[sprite_start*32:]
 		assert len(sprite_art)==12*32 and sprite_art[:6*32]!=sprite_art[6*32:], 'Continue lost its two distinct poses'
 		for _ in range(800):
 			step()
@@ -443,8 +472,12 @@ else:
 				if frame not in poses:
 					step()  # The video callback presents the preceding SAT.
 					g.video.save(args.output/f'continue-{frame-4}.png')
-					if args.player==1:
-						portrait=text_pixels('v_ssrescontinue',frame,{3})
+					portrait=text_pixels('v_ssrescontinue',frame,{3})
+					if leader==2:
+						reds=[(x,y) for _,_,x,y,color in portrait if color==13]
+						assert reds and all(g.video.getpixel(point)[0]>=224 and
+							max(g.video.getpixel(point)[1:])<64 for point in reds), ('Knuckles ink',frame)
+					if leader==0:
 						dark_red=[(x,y) for _,_,x,y,color in portrait if color==15]
 						assert dark_red and not any(color==4 for *_,color in portrait), 'S1 shoe shadow became S2 orange'
 						for x,y in dark_red:

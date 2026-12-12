@@ -305,6 +305,34 @@ Get_SpecialCardScene:
 		addi.w	#82,d0
 		rts
 
+; Both special tallies call after resetting DMA, before streaming the card.
+; The Sonic sheet supplies the shared CONTINUE glyphs for all five parties.
+Load_ResultsContinueArt:
+		lea	(PLCKosM_SSResult).l,a6
+		jsr	(QuickKosPLC).l
+		cmpi.w	#PlayerMode_Tails,(Player_mode).w
+		blo.s	.return
+		bhi.s	.knuckles
+		lea	(Kospm_ResultsContinueTails).l,a1
+		move.w	#tiles_to_bytes(ArtTile_Mini_Tails),d2
+		jmp	(Queue_Kos_Module).l
+.knuckles:
+		; Two six-tile steps from the existing miniature walk. D4 advances
+		; across poses. Keep the temporary tag off the live player cache.
+		subq.w	#2,sp
+		movea.l	sp,a3
+		move.w	#tiles_to_bytes(ArtTile_Mini_Knuckles),d4
+		move.l	#Art_MiniKnuckles,d6
+		lea	(MiniKnucklesDynPLC).l,a2
+		moveq	#$0E,d0
+		bsr.w	Load_DynamicPLC.uncached
+		lea	(MiniKnucklesDynPLC).l,a2
+		moveq	#$12,d0
+		bsr.w	Load_DynamicPLC.uncached
+		addq.w	#2,sp
+.return:
+		rts
+
 ; Load the selected portrait/name into the common life-HUD bank. Record its
 ; reward type here, so monitors follow the loaded art, not the collector or
 ; a later Player_mode change. Sonic and Knuckles both own subtype 8.

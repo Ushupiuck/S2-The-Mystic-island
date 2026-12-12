@@ -573,12 +573,12 @@ Map_SSR_0_2_4: dc.w 4
 		dc.w $F80D, Map_Results_ContinueText, $FFB0
 		dc.w $F80D, Map_Results_ContinueText+8, $FFCE
 		dc.w $F801, Map_Results_ContinueText+16, $FFEE
-		dc.w $F806, make_art_tile(ArtTile_Mini_Sonic+18,0,0)-ArtTile_Results_Card, $0040
+		dc.w $F806, make_art_tile(ArtTile_Mini_Knuckles,0,0)-ArtTile_Results_Card, $0040
 Map_SSR_0_2_5: dc.w 4
 		dc.w $F80D, Map_Results_ContinueText, $FFB0
 		dc.w $F80D, Map_Results_ContinueText+8, $FFCE
 		dc.w $F801, Map_Results_ContinueText+16, $FFEE
-		dc.w $F806, make_art_tile(ArtTile_Mini_Sonic+18+6,0,0)-ArtTile_Results_Card, $0040
+		dc.w $F806, make_art_tile(ArtTile_Mini_Knuckles+6,0,0)-ArtTile_Results_Card, $0040
 Map_SSR_0_2_6: dc.w 3
 		dc.w $F80D, Map_Results_ContinueText, $FFB0
 		dc.w $F80D, Map_Results_ContinueText+8, $FFCE
@@ -659,12 +659,12 @@ Map_SSR_1_2_4: dc.w 4
 		dc.w $F80D, Map_Results_ContinueText, $FFB0
 		dc.w $F80D, Map_Results_ContinueText+8, $FFCE
 		dc.w $F801, Map_Results_ContinueText+16, $FFEE
-		dc.w $F806, make_art_tile(ArtTile_Mini_Sonic+18,0,0)-ArtTile_Results_Card, $0040
+		dc.w $F806, make_art_tile(ArtTile_Mini_Knuckles,0,0)-ArtTile_Results_Card, $0040
 Map_SSR_1_2_5: dc.w 4
 		dc.w $F80D, Map_Results_ContinueText, $FFB0
 		dc.w $F80D, Map_Results_ContinueText+8, $FFCE
 		dc.w $F801, Map_Results_ContinueText+16, $FFEE
-		dc.w $F806, make_art_tile(ArtTile_Mini_Sonic+18+6,0,0)-ArtTile_Results_Card, $0040
+		dc.w $F806, make_art_tile(ArtTile_Mini_Knuckles+6,0,0)-ArtTile_Results_Card, $0040
 Map_SSR_1_2_6: dc.w 3
 		dc.w $F80D, Map_Results_ContinueText, $FFB0
 		dc.w $F80D, Map_Results_ContinueText+8, $FFCE
@@ -732,12 +732,12 @@ Map_SSR_2_2_4: dc.w 4
 		dc.w $F80D, Map_Results_ContinueText, $FFB0
 		dc.w $F80D, Map_Results_ContinueText+8, $FFCE
 		dc.w $F801, Map_Results_ContinueText+16, $FFEE
-		dc.w $F806, make_art_tile(ArtTile_Mini_Sonic+18,0,0)-ArtTile_Results_Card, $0040
+		dc.w $F806, make_art_tile(ArtTile_Mini_Knuckles,0,0)-ArtTile_Results_Card, $0040
 Map_SSR_2_2_5: dc.w 4
 		dc.w $F80D, Map_Results_ContinueText, $FFB0
 		dc.w $F80D, Map_Results_ContinueText+8, $FFCE
 		dc.w $F801, Map_Results_ContinueText+16, $FFEE
-		dc.w $F806, make_art_tile(ArtTile_Mini_Sonic+18+6,0,0)-ArtTile_Results_Card, $0040
+		dc.w $F806, make_art_tile(ArtTile_Mini_Knuckles+6,0,0)-ArtTile_Results_Card, $0040
 Map_SSR_2_2_6: dc.w 3
 		dc.w $F80D, Map_Results_ContinueText, $FFB0
 		dc.w $F80D, Map_Results_ContinueText+8, $FFCE

@@ -14,7 +14,7 @@ def main():
         p.add_argument('--' + name, type=Path, required=True)
     p.add_argument('--pal', action='store_true')
     p.add_argument('--system-directory', type=Path)
-    p.add_argument('--player', type=int, choices=(0, 2), default=0)
+    p.add_argument('--player', type=int, choices=(0, 2, 3, 4), default=0)
     p.add_argument('--probe', action='store_true')
     args = p.parse_args()
     g = Genesis(args.core, args.rom, args.listing, args.output, args.pal, system_directory=args.system_directory)
@@ -27,7 +27,7 @@ def main():
     x = g.get('v_player', 'obX', 2) + 96
     y = g.get('v_player', 'obY', 2) - 160
     slots = range(g.s['v_lvlobjspace'] & 0xFFFF, g.s['v_lvlobjend'] & 0xFFFF, g.s['object_size'])
-    report = {'region': 'PAL' if args.pal else 'NTSC', 'player': 'Tails' if args.player else 'Sonic', 'cases': []}
+    report = {'region': 'PAL' if args.pal else 'NTSC', 'player': ('Sonic', 'Sonic', 'Tails', 'Knuckles', 'Knuckles & Tails')[args.player], 'cases': []}
     for count, velocity in ((1, 0x600), (3, 0xA00), (3, 0xF600)):
         g.restore(baseline)
         g.write('v_rings', 99, 2)

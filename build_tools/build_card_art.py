@@ -297,7 +297,7 @@ Map_Results_ContinueText = make_art_tile(ArtTile_Mini_Sonic,1,0)-ArtTile_Results
 				announcement = [piece for piece in announcement if piece[0] == -28]
 			scenes.append((name,order))
 			score, bonus = fixed(lookup,special=True,tails=tails)
-			mini = 'ArtTile_Mini_Tails' if tails else 'ArtTile_Mini_Sonic+18'
+			mini = ('ArtTile_Mini_Sonic+18', 'ArtTile_Mini_Tails', 'ArtTile_Mini_Knuckles')[character_index]
 			# The second text piece starts at I: tighten the T-I pair by two pixels.
 			continues = [row(-8,13,'Map_Results_ContinueText',-80),
 						 row(-8,13,'Map_Results_ContinueText+8',-50),

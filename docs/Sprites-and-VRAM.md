@@ -1003,9 +1003,11 @@ The ring-bonus controller waits for the completed tally, then pauses for
 updates before starting the heading departure. This follows the S3&K
 post-tally sequence in `sonic3k.asm` (`loc_2E4C4` through `loc_2E5E0`) at
 `73de97c6b55055bcb8089c1d55d006b02136f163`. The groups leave towards their
-respective sides at 32 pixels per update. Once both have cleared the screen,
-CHARACTER CAN NOW BE enters from the left and SUPER CHARACTER from the
-right at 16 pixels per update.
+respective sides. The shared displacement grows by one plus a quarter of its
+current value per update, rounded down. The longer KNUCKLES GOT group requires
+`$C0` pixels of clearance, the others `$A0`. CHARACTER CAN NOW BE enters from
+the left and SUPER CHARACTER from the right. Both entries start `$120` pixels
+from center and close by one plus an eighth of the remaining distance per update.
 Their rows are Y=40/64, centering the complete two-line message on the same
 stationary oval. The new announcement gets 240 updates from spawning before
 the results can exit, matching S3&K. The extra right group uses reserved slot
@@ -1325,8 +1327,14 @@ results object skips drawing on its hidden blink phase; see the
 Stage emeralds remain in the existing `Bonus Stage Emeralds.nem` sheet and
 its original mapping file; the results generator does not rebuild those
 editable stage assets. See the [stage guide](Special-stage.md#emerald-items).
-The retained Mini Sonic/Tails compressed sources supply the poses; Sonic's
-old CONTINUE tiles are replaced by lettering from the shared Ristar font.
+`Load_ResultsContinueArt` queues Sonic's sheet at `$551` for the shared 18-tile
+CONTINUE lettering and two Sonic poses. Solo Tails loads a separate 12-tile
+sheet at `$535`. Both Knuckles modes use those same 12 tiles for two 16×24
+steps from `MiniKnucklesDynPLC` (frames `$0E` and `$12`). They stream directly
+from `Art_MiniKnuckles` without changing the gameplay DPLC cache. Both callers
+reset the DMA queue before setup. The two one-run frames require at most four
+entries including possible 128 KiB source splits. The retained compressed
+sources supply the Sonic and Tails poses, with lettering from the Ristar font.
 Only the lettering pieces select line two's gold slot D; the portrait pieces
 keep the player palette, including their two distinct animation poses.
 Mini Sonic is the unchanged S1 Continue Screen Stuff sheet. Its source slot E

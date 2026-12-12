@@ -509,7 +509,22 @@ def check_campaign_tally(g, rom):
 					if tails:
 						check_archive(g, rom, 'Kospm_ResultsContinueTails', 'ArtTile_Mini_Tails')
 						base = s['ArtTile_Mini_Tails']
-					assert any(tile in (base, base+6) for _, _, tile in sprites())
+					elif g.read('Player_mode', 2) >= s['PlayerMode_Knuckles']:
+						from reorder_knuckles_assets import cue_tiles
+						base = s['ArtTile_Mini_Knuckles']
+						start = s['Art_MiniKnuckles']
+						cues = rom[s['MiniKnucklesDynPLC']:]
+						expected = b''.join(rom[start+i*32:start+i*32+32]
+							for pose in (0x0E, 0x12) for i in cue_tiles(cues, pose))
+						assert len(expected) == 12*32
+						assert bytes(g.vram[(base*32+i)^1] for i in range(len(expected))) == expected
+					seen = set()
+					for _ in range(20):
+						seen.update(tile for _, _, tile in sprites() if tile in (base, base+6))
+						if len(seen) == 2:
+							break
+						g.run()
+					assert seen == {base, base+6}, ('Continue poses', seen)
 					g.video.save(g.output/'campaign-tally-continue.png')
 				if phase == s['BSphTally_Super'] and not super_seen:
 					super_seen = True

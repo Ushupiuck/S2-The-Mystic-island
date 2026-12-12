@@ -3399,8 +3399,7 @@ BonusStage_Results:
 		jsr	(Load_LifeArtPLC).l
 		moveq	#plcid_SSResult,d0
 		bsr.w	LoadPLC			; load results screen patterns
-		lea	(PLCKosM_SSResult).l,a6
-		bsr.w	QuickKosPLC
+		jsr	(Load_ResultsContinueArt).l
 		move.b	#1,(f_scorecount).w	; update score counter
 		move.b	#1,(f_endactbonus).w	; update ring bonus counter
 		move.w	(v_rings).w,d0

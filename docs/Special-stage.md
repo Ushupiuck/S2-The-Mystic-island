@@ -240,9 +240,11 @@ stage sheet and its palette alone; edit their existing files directly.
 The collected-ID list holds seven entries. Its former alignment byte is now
 `v_ss_emerald_collected`, cleared at stage entry and set only by a new pickup;
 duplicates cannot increase the count. Failed attempts say SPECIAL STAGE even
-when earlier emeralds are held. A successful attempt says SONIC/TAILS GOT A
-CHAOS EMERALD, or GOT THEM ALL when that pickup completes all seven. Solo
-Tails uses TAILS. Sonic and Knuckles currently use SONIC. Giant rings stop appearing at seven.
+when earlier emeralds are held. A successful attempt names the leader before
+GOT A CHAOS EMERALD or GOT THEM ALL. The CONTINUE portrait follows that same
+leader on both this screen and the Blue Spheres campaign tally. Modes 0/1
+show Sonic, 2 shows Tails and 3/4 show Knuckles. Giant rings stop appearing
+at seven.
 
 Selection uses all seven layout pointers, skips owned emeralds and advances on
 failure too. Results reserve seven objects. Their positions depend on color,
