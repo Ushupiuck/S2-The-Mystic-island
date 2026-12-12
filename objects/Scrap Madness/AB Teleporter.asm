@@ -101,7 +101,7 @@ SMZ_Teleport_Main:
 		cmpi.b	#4,obRoutine(a1)
 		bne.s	.capture
 		subq.b	#2,obRoutine(a1)
-		move.w	#Player_HurtFlashTime,flashtime(a1)
+		move.b	#Player_HurtFlashTime,flashtime(a1)
 .capture:
 		move.b	#1,smz_pipe_state(a3)
 		clr.b	smz_pipe_bump(a3)

@@ -942,7 +942,7 @@ def transport_game(args):
 		else:
 			raise AssertionError(('no pipe entry', case))
 		if hurt:
-			assert g.get(actor, 'flashtime', 2) == s['Player_HurtFlashTime'], case
+			assert g.get(actor, 'flashtime') == s['Player_HurtFlashTime'], case
 		ride(pipe, actor, route, x, y, case)
 
 	def fly_to_pipe(x, y, pipe, scene, jump_off):
@@ -1400,7 +1400,7 @@ def curtain_sprites(args):
 			for show_actor, show_bomb in ((False, False), (False, True), (True, True)):
 				g.restore(phase)
 				if not show_actor:
-					g.put(actor, 'flashtime', 11, 2)	# hide body and any separate rotor
+					g.put(actor, 'flashtime', 11)	# hide body and any separate rotor
 				if not show_bomb:
 					g.put(bomb, 'code', 0, 4)
 				g.run(3)

@@ -210,8 +210,8 @@ on `$AB`. It captures from a centered 32-pixel square, starts its first leg
 immediately and preserves travel velocity at the exit. Low bits 0–5 index
 `MMZ2 Tunnel Paths.bin`. Route zero waits for directional input and moves 16
 pixels toward the chosen exit. Both actors can traverse independently. An
-entry ends active hurt recoil and restores the normal hurt-flash timer before
-the pipe takes control. While Tails carries Sonic, the pipe honors Sonic's carry
+entry ends active hurt recoil and restores the byte-sized hurt-flash timer
+without touching the adjacent invincibility timer. While Tails carries Sonic, the pipe honors Sonic's carry
 lock. Sonic can enter once he jumps free or the pipe captures Tails and the
 carry releases.
 
