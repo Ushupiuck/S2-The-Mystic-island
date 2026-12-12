@@ -174,11 +174,11 @@ Render_Sprites_World:
 		sub.w	(a3),d0
 		move.w	d0,d3
 		add.w	d2,d3
-		bmi.s	Render_Sprites_NextObj
+		bmi.w	Render_Sprites_NextObj
 		move.w	d0,d3
 		sub.w	d2,d3
 		cmpi.w	#320,d3
-		bge.s	Render_Sprites_NextObj
+		bge.w	Render_Sprites_NextObj
 		addi.w	#128,d0
 		move.w	obY(a0),d1
 		sub.w	Camera_Y_pos-Camera_RAM(a3),d1
@@ -192,6 +192,8 @@ Render_Sprites_World:
 		bhs.s	Render_Sprites_NextObj
 		addi.w	#128,d1
 		sub.w	d3,d1
+		cmpa.w	#v_player,a0
+		beq.w	Render_Sprites_SonicSlideOrigin
 		bra.s	Render_Sprites_Visible
 Render_Sprites_CheckBG:
 		btst	#obRender.level_bg,d6	; retain legacy background-relative objects
@@ -241,6 +243,41 @@ Render_Sprites_AdvanceLevel:
 		clr.l	(a6)		; one hidden terminator, rather than clearing every unused Y
 .return:
 		rts
+
+; Sonic's shared $4E/$4F art is aligned for airborne recoil. Ground
+; sliding needs the four-pixel S&K displacement, not duplicate art or
+; physics coordinates. Miniature art is custom; keep its X center.
+Render_Sprites_SonicSlideOrigin:
+		cmpi.b	#AniIDSonAni_Slide,obAnim(a0)
+		bne.w	Render_Sprites_Visible
+		cmpi.b	#2,obRoutine(a0)
+		bne.w	Render_Sprites_Visible
+		btst	#status.player.in_air,obStatus(a0)
+		bne.w	Render_Sprites_Visible
+		cmpi.b	#$4E,obFrame(a0)
+		blo.w	Render_Sprites_Visible
+		cmpi.b	#$4F,obFrame(a0)
+		bhi.w	Render_Sprites_Visible
+		cmpi.l	#Map_Sonic,obMap(a0)
+		beq.s	.full
+		cmpi.l	#Map_MiniSonic,obMap(a0)
+		bne.w	Render_Sprites_Visible
+		bra.s	.vertical
+.full:
+		btst	#obRender.x_flip,d6
+		bne.s	.left
+		subq.w	#4,d0
+		bra.s	.vertical
+.left:
+		addq.w	#4,d0
+.vertical:
+		btst	#obRender.y_flip,d6
+		bne.s	.inverted
+		addq.w	#4,d1
+		bra.w	Render_Sprites_Visible
+.inverted:
+		subq.w	#4,d1
+		bra.w	Render_Sprites_Visible
 
 ; The VDP resolves sprite overlaps before tile priority masks the winner.
 ; Put covered player sprites after foreground objects such as Bigbom and its

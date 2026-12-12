@@ -122,7 +122,47 @@ def main():
     assert m.read('v_spritecount') == len(expected)
     assert m.read('v_spritequeue', 2) == 0
     cases += 1
-    print(f'{cases} assembled sprite flip/packed-write cases passed: signed edges, tile carry, mixed groups, clipping and SAT capacity.')
+    # The two shared Sonic poses must shift only for grounded slides.
+    # Compare actual SAT entries, including facing and miniature variants.
+    for map_name, frame in (('Map_Sonic', 0x4E), ('Map_Sonic', 0x4F),
+                            ('Map_MiniSonic', 0x4E), ('Map_MiniSonic', 0x4F),
+                            ('Map_Tails', 0x4E), ('Map_Knuckles', 0x4F),
+                            ('Map_Sonic', 1)):
+        for flip in (0, 1, 2, 3):
+            def render(animation, status, routine=2, actor='v_player'):
+                m.start()
+                m.write('Level_started_flag', 0)
+                obj = m.s[actor]
+                for field, value, size in (
+                    ('code', m.s['Obj01'], 4), ('obRoutine', routine, 1),
+                    ('obRender', 4 | flip, 1), ('obStatus', status, 1),
+                    ('obX', 160, 2), ('obY', 112, 2),
+                    ('width_pixels', 32, 1), ('height_pixels', 32, 1),
+                    ('obMap', m.s[map_name], 4), ('obGfx', 0x220, 2),
+                    ('obFrame', frame, 1), ('obAnim', animation, 1),
+                ):
+                    m.put(obj, field, value, size)
+                m.cpu.mem_write(m.s['v_spritequeue'] & 0xFFFFFF,
+                                struct.pack('>HH', 2, obj & 0xFFFF))
+                m.act('Render_Sprites')
+                assert m.get(obj, 'obX', 2) == 160 and m.get(obj, 'obY', 2) == 112
+                count = m.read('v_spritecount')
+                assert count
+                return list(struct.iter_unpack('>HBBHH', m.cpu.mem_read(base, count * 8)))
+            hurt = render(0x19, 2, 4)
+            assert render(0x1B, 2) == hurt, 'airborne slide frame shifted'
+            assert render(0x1B, 0, 4) == hurt, 'hurt routine shifted'
+            assert render(0x1B, 0, actor='v_player2') == hurt, 'companion shifted'
+            dx = dy = 0
+            if frame in (0x4E, 0x4F) and map_name in ('Map_Sonic', 'Map_MiniSonic'):
+                dy = -4 if flip & 2 else 4
+                if map_name == 'Map_Sonic':
+                    dx = 4 if flip & 1 else -4
+            shifted = [(y + dy, size, link, tile, ((x + dx) & 0x1FF) or 1)
+                       for y, size, link, tile, x in hurt]
+            assert render(0x1B, 0) == shifted, (map_name, frame, flip)
+            cases += 1
+    print(f'{cases} assembled sprite flip/packed-write cases passed: signed edges, tile carry, mixed groups, clipping, SAT capacity and Sonic slide offsets.')
 
 
 if __name__ == '__main__':

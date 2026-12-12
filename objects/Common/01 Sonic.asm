@@ -2918,6 +2918,8 @@ SonAni_Drown:	dc.b $20,$5D,afEnd
 	even
 SonAni_Death:	dc.b $20,$5C,afEnd
 	even
+; These frames are airborne-aligned; the renderer offsets grounded Sonic
+; slides without duplicating the mappings, cues or art.
 SonAni_Hurt:	dc.b $40,$4E,afEnd
 	even
 SonAni_Slide:	dc.b   9,$4E,$4F,afEnd
