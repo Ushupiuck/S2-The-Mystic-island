@@ -121,7 +121,14 @@ def main():
 		assert m.get(obj,'obSubtype')==word
 	checks.append('placed entry remains stationary and preserves the complete subtype word')
 	obj=setup();act('Signpost_Init',obj);m.put('v_player','obX',0x801,2)
-	act('Signpost_Main',obj);m.write('v_rings',37,2)
+	act('Signpost_Main',obj)
+	# A jump uses the rolling animation and upward velocity but must not
+	# uproot a placed sign in its ordinary stationary spin.
+	m.put('v_player2','code',0)
+	act('Signpost_Spin',obj)
+	assert m.get(obj,'obRoutine')==4 and m.get(obj,'obVelY',2)==0
+	assert not m.read('v_score',4)
+	m.write('v_rings',37,2)
 	m.put('v_player','obVelY',0,2);m.put('v_player2','obVelY',0,2);act('Signpost_Spin',obj)
 	sparkle=next(a for a in m.pool() if m.get(a,'code')==m.s['Ring_Sparkle'])
 	assert m.get(sparkle,'obGfx',2)==m.s['ArtTile_Ring']
@@ -215,7 +222,8 @@ def main():
 	assert m.get(obj,'obX',2)==0x800 and m.get(obj,'obY',2)==0x304
 	assert m.get(obj,'obVelY',2)==0x200
 	# Fake fast launch and slow spin share physical states and never create
-	# a boss or results until settlement. Grounded spin and landing can rehit.
+	# a boss or results until settlement. Stationary spins stay anchored;
+	# launched signs can still be rehit during landing.
 	for speed,routine in ((0x800,10),(0x600,4)):
 		obj=setup(2)
 		m.write('Current_ZoneAndAct',m.s['id_SMZ']*256+1,2)
@@ -225,7 +233,9 @@ def main():
 		assert m.get(obj,'obRoutine')==routine and not any(m.get(a,'code')==m.s['MechaSonic'] for a in m.pool())
 		assert not m.get('v_endcard','code') and not m.read('Dynamic_Resize_Routine')
 		if routine==4:
-			act('Signpost_Spin',obj);assert m.get(obj,'obRoutine')==10
+			act('Signpost_Spin',obj)
+			assert m.get(obj,'obRoutine')==4 and m.get(obj,'obVelY',2)==0
+			assert not m.read('v_score',4)
 		m.put(obj,'obRoutine',12);m.put(obj,'signpost_hit_delay',0)
 		m.put(obj,'objoff_34',1,2)
 		act('Signpost_Landed',obj)
@@ -239,7 +249,7 @@ def main():
 		assert m.get(boss,'obX',2)==0x800 and m.get(boss,'MS_sign_y',2)==0x320
 		assert m.get(obj,'obRoutine')==16 and m.read('Dynamic_Resize_Routine')==1
 		assert not m.get('v_endcard','code')
-	checks.append('trap launch, re-juggle during settling, deferred boss, original arena anchor, corner and roof rebounds')
+	checks.append('grounded spin remains anchored, trap fast launch and landing re-juggle, deferred boss, arena anchor and rebounds')
 	# Mecha uses the real floor callback at his own X, not the sign's Y.
 	# Model the local sensor's bounded range (including empty tiles).
 	obj=setup();m.put(obj,'obHeight',31);m.put(obj,'obY',0x300,2)
