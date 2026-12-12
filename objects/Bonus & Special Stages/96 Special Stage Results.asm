@@ -124,7 +124,12 @@ SSR_AnnouncementOut:	; Routine $18
 		addq.w	#1,d1
 		add.w	d1,d0
 		cmpi.w	#SSR_HeadingExitOffset,d0
+		blo.s	.moving
+		cmpi.l	#Map_SSR_2_2,obMap(a0)
+		bne.s	.replace
+		cmpi.w	#$C0,d0		; longer KNUCKLES GOT group must fully clear
 		bhs.s	.replace
+.moving:
 		move.w	d0,ssr_splitoffset(a0)
 		bra.s	SSR_HeadingPosition
 .replace:

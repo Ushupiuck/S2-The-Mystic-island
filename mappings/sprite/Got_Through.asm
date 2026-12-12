@@ -167,3 +167,87 @@ Map_Got_Tails_9: dc.w 2
 		dc.w $040C, $0, $FFEC
 		dc.w $F406, $201A, $0008
 		even
+Map_Got_Knuckles: ; KNUCKLES HAS
+		dc.w Map_Got_Knuckles_0-Map_Got_Knuckles
+		dc.w Map_Got_Knuckles_1-Map_Got_Knuckles
+		dc.w Map_Got_Knuckles_2-Map_Got_Knuckles
+		dc.w Map_Got_Knuckles_3-Map_Got_Knuckles
+		dc.w Map_Got_Knuckles_4-Map_Got_Knuckles
+		dc.w Map_Got_Knuckles_5-Map_Got_Knuckles
+		dc.w Map_Got_Knuckles_6-Map_Got_Knuckles
+		dc.w Map_Got_Knuckles_7-Map_Got_Knuckles
+		dc.w Map_Got_Knuckles_8-Map_Got_Knuckles
+		dc.w Map_Got_Knuckles_9-Map_Got_Knuckles
+Map_Got_Knuckles_0: dc.w 11
+		dc.w $F805, $34, $FF9C
+		dc.w $F805, $3C, $FFAC
+		dc.w $F805, $48, $FFBC
+		dc.w $F805, $24, $FFCC
+		dc.w $F805, $34, $FFDC
+		dc.w $F805, $38, $FFEC
+		dc.w $F805, $2C, $FFFC
+		dc.w $F805, $44, $000C
+		dc.w $F805, $30, $002C
+		dc.w $F805, $20, $003C
+		dc.w $F805, $44, $004C
+Map_Got_Knuckles_1: dc.w 6
+		dc.w $F805, $40, $FFD0
+		dc.w $F805, $20, $FFE0
+		dc.w $F805, $44, $FFF0
+		dc.w $F805, $44, $0000
+		dc.w $F805, $2C, $0010
+		dc.w $F805, $28, $0020
+Map_Got_Knuckles_2: dc.w 6
+		dc.w $FC0C, make_art_tile(ArtTile_HUD+0,1,0)-ArtTile_Results_Card, $FFB0
+		dc.w $FC00, make_art_tile(ArtTile_HUD+7,1,0)-ArtTile_Results_Card, $FFD0
+		dc.w $FC08, Map_Results_ScoreDigits, $0018
+		dc.w $FC0C, Map_Results_ScoreDigits+3, $0030
+		dc.w $F704, $4, $FFCD
+		dc.w $FF04, $1804, $FFCD
+Map_Got_Knuckles_3: dc.w 8
+		dc.w $FC0C, make_art_tile(ArtTile_HUD+4,1,0)-ArtTile_Results_Card, $FFB0
+		dc.w $FC0C, $2016, $FFE1
+		dc.w $FC00, make_art_tile(ArtTile_HUD,1,0)-ArtTile_Results_Card, $0000
+		dc.w $F704, $4, $FFFD
+		dc.w $FF04, $1804, $FFFD
+		dc.w $FC00, Map_Results_TimeDigits, $0020
+		dc.w $FC0C, Map_Results_TimeDigits+1, $0028
+		dc.w $FC00, Map_Results_Zero, $0048
+Map_Got_Knuckles_4: dc.w 10
+		dc.w $FC00, make_art_tile(ArtTile_HUD+3,1,0)-ArtTile_Results_Card, $FFB0
+		dc.w $FC00, make_art_tile(ArtTile_HUD+5,1,0)-ArtTile_Results_Card, $FFB8
+		dc.w $FC04, make_art_tile(ArtTile_HUD+8,1,0)-ArtTile_Results_Card, $FFC0
+		dc.w $FC00, make_art_tile(ArtTile_HUD+0,1,0)-ArtTile_Results_Card, $FFD0
+		dc.w $FC0C, $2016, $FFE1
+		dc.w $FC00, make_art_tile(ArtTile_HUD,1,0)-ArtTile_Results_Card, $0000
+		dc.w $F704, $4, $FFFD
+		dc.w $FF04, $1804, $FFFD
+		dc.w $FC0C, Map_Results_RingDigits, $0028
+		dc.w $FC00, Map_Results_Zero, $0048
+Map_Got_Knuckles_5: dc.w 13
+		dc.w $E40C, $6, $FFF4
+		dc.w $E402, $A, $0014
+		dc.w $EC04, $D, $FFEC
+		dc.w $F405, $F, $FFE4
+		dc.w $140C, $1806, $FFEC
+		dc.w $0402, $180A, $FFE4
+		dc.w $0C04, $180D, $0004
+		dc.w $FC05, $180F, $000C
+		dc.w $EC08, $13, $FFFC
+		dc.w $F40C, $12, $FFF4
+		dc.w $FC08, $12, $FFF4
+		dc.w $040C, $12, $FFEC
+		dc.w $0C08, $12, $FFEC
+Map_Got_Knuckles_6: dc.w 2
+		dc.w $040C, $0, $FFEC
+		dc.w $F402, $201A, $000C
+Map_Got_Knuckles_7: dc.w 2
+		dc.w $040C, $0, $FFEC
+		dc.w $F406, $201A, $0008
+Map_Got_Knuckles_8: dc.w 2
+		dc.w $040C, $0, $FFEC
+		dc.w $F406, $201A, $0008
+Map_Got_Knuckles_9: dc.w 2
+		dc.w $040C, $0, $FFEC
+		dc.w $F406, $201A, $0008
+		even

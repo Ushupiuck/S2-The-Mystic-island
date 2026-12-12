@@ -66,7 +66,7 @@ def payload(table,index,art,end):
 	return bytes(data)
 
 
-for scene in range(78):
+for scene in range(85):
 	base = m.s['ArtTile_Results_Card' if scene >= 64 else 'ArtTile_Title_Card']*32
 	reset(full=True)
 	regs={m68k.UC_M68K_REG_D0:scene,m68k.UC_M68K_REG_D4:base,
@@ -104,13 +104,14 @@ for zone in range(16):
 			for _,size,tile,_ in row:
 				assert (tile & 0x7FF)+((size>>2)+1)*((size&3)+1) <= len(data)//32
 
-for mode in (0,1,2):
+for mode in (0,1,2,3,4):
 	for act in range(4):
 		reset()
 		m.write('Player_mode',mode,2);m.write('Current_Act',act)
 		m.act('Get_NormalCardScene')
-		assert m.cpu.reg_read(m68k.UC_M68K_REG_D0) == 64+act*2+(mode == 2)
+		assert m.cpu.reg_read(m68k.UC_M68K_REG_D0) == (78+act if mode >= 3 else 64+act*2+(mode == 2))
 		table=m.cpu.reg_read(m68k.UC_M68K_REG_A3)
+		assert table == m.s['Map_Got_Knuckles' if mode >= 3 else 'Map_Got_Tails' if mode == 2 else 'Map_Obj3A']
 		rows=frames(rom,table,10)
 		for frame,tile in ((3,m.s['ArtTile_Bonuses']+1),(4,m.s['ArtTile_Bonuses']+5)):
 			assert (rows[frame][-2][2]+m.s['ArtTile_Results_Card']) & 0xFFFF == tile
@@ -135,7 +136,7 @@ assert m.read('v_score',4)==11230
 assert m.read('v_lives')==2, 'The full bonus must award both score-threshold lives'
 checks.append({'case':'secret-bonus-full-tally','points':112300})
 
-for mode in (0,1,2):
+for mode in (0,1,2,3,4):
 	for collected in (0,1):
 		for emeralds in (0,1,5,6,7):
 			reset()
@@ -143,8 +144,9 @@ for mode in (0,1,2):
 			m.write('v_ss_emerald_collected',collected)
 			m.act('Get_SpecialCardScene')
 			state=0 if not collected or not emeralds else 2 if emeralds == 7 else 1
-			scene=72+state*2+(mode == 2)
+			scene=82+state if mode >= 3 else 72+state*2+(mode == 2)
 			assert m.cpu.reg_read(m68k.UC_M68K_REG_D0) == scene
+			assert m.cpu.reg_read(m68k.UC_M68K_REG_A3) == m.s[f'Map_SSR_{state}_{2 if mode >= 3 else int(mode == 2)}']
 			rows=frames(rom,m.cpu.reg_read(m68k.UC_M68K_REG_A3),10)
 			heading_y=struct.unpack_from('>H',rom,m.s['SSR_Config']+4)[0]-128+min(y for y,_,_,_ in rows[0])
 			assert heading_y == (52,40,52)[state], ('Special heading row',state,heading_y)
@@ -159,7 +161,7 @@ for mode in (0,1,2):
 			hx,hy=struct.unpack_from('>HH',rom,m.s['SSR_Config']+2)
 			groups=[rows[0]+(rows[8] if state==2 else [])]
 			if state==2:
-				assert len(rows[0])==8 and len(rows[8])==7, 'GOT/THEM ALL split changed'
+				assert len(rows[0])==(11 if mode >= 3 else 8) and len(rows[8])==7, 'GOT/THEM ALL split changed'
 				assert {y for y,_,_,_ in rows[7]}=={-28} and {y for y,_,_,_ in rows[9]}=={-4}
 				groups.append(rows[7]+rows[9])
 			else:
@@ -195,7 +197,7 @@ for emeralds,collected in ((6,1),(7,0)):
 		assert m.read('Level_Inactive_flag',2)==1
 		checks.append({'case':'ordinary-outcome-timers-and-exit','emeralds':emeralds,'collected':collected,'rings':rings})
 
-for mode in (0,1,2):
+for mode in (0,1,2,3,4):
 	for rings in (0,49,50,122,999):
 		reset()
 		m.write('Player_mode',mode,2);m.write('v_emeralds',7);m.write('v_ss_emerald_collected',1)
@@ -223,9 +225,10 @@ for mode in (0,1,2):
 		timing={};outgoing=[];incoming=[]
 		offset=0
 		expected_out=[]
-		while offset<0xA0:
+		exit_offset=0xC0 if mode >= 3 else 0xA0
+		while offset<exit_offset:
 			offset+=offset//4+1
-			if offset<0xA0:expected_out.append((0x120-offset,0x120+offset))
+			if offset<exit_offset:expected_out.append((0x120-offset,0x120+offset))
 		expected_in=[(0,0x240)]+expected
 		for tick in range(rings+1600):
 			m.act('BonusGotThrough',header)
@@ -261,7 +264,7 @@ for mode in (0,1,2):
 		rows=frames(rom,m.get(header,'obMap',4),10)
 		left_edge=max(x+((size>>2)+1)*8 for _,size,_,x in rows[0])
 		right_edge=min(x for _,_,_,x in rows[8])
-		assert 0x120-160-128+left_edge<=0 and 0x120+160-128+right_edge>=320
+		assert 0x120-exit_offset-128+left_edge<=0 and 0x120+exit_offset-128+right_edge>=320
 		assert 0x120-128-128+left_edge>0 or 0x120+128-128+right_edge<320
 		assert not m.read('Super_Sonic_flag')
 		checks.append({'case':'post-tally-opposed-heading-announcement','mode':mode,'rings':rings,'timing':timing})
@@ -400,7 +403,7 @@ assert rom[m.s['LevelOrder']:m.s['LevelOrder']+128] == bytes(
 	for v in detours.get((zone, act), (zone,act+1) if act<3 else ((zone+1)%16,0)))
 
 report={'passed':True,'checks':checks,'companion_ai_run':False,
-		'card_scenes':78,'signpost_frames':len(dynamic),'hud_icon_tile':m.s['ArtTile_Lives_Counter']}
+		'card_scenes':85,'signpost_frames':len(dynamic),'hud_icon_tile':m.s['ArtTile_Lives_Counter']}
 if args.output:
 	args.output.parent.mkdir(parents=True,exist_ok=True)
 	args.output.write_text(json.dumps(report,indent=2)+'\n')

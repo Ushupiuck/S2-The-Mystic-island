@@ -78,6 +78,13 @@ DPLC_Cards:
 		dc.w DPLC_Card_75-DPLC_Cards ; TAILS GOT A CHAOS EMERALD
 		dc.w DPLC_Card_76-DPLC_Cards ; SONIC GOT THEM ALL
 		dc.w DPLC_Card_76-DPLC_Cards ; TAILS GOT THEM ALL
+		dc.w DPLC_Card_78-DPLC_Cards ; KNUCKLES HAS PASSED ACT 1
+		dc.w DPLC_Card_79-DPLC_Cards ; KNUCKLES HAS PASSED ACT 2
+		dc.w DPLC_Card_80-DPLC_Cards ; KNUCKLES HAS PASSED ACT 3
+		dc.w DPLC_Card_81-DPLC_Cards ; KNUCKLES HAS PASSED ACT 4
+		dc.w DPLC_Card_72-DPLC_Cards ; SPECIAL STAGE
+		dc.w DPLC_Card_83-DPLC_Cards ; KNUCKLES GOT A CHAOS EMERALD
+		dc.w DPLC_Card_84-DPLC_Cards ; KNUCKLES GOT THEM ALL
 DPLC_Card_0: dc.w 10
 		dc.w $3010,$702E,$304E,$3053,$F070,$5090,$9018,$3026,$3042,$5084
 DPLC_Card_1: dc.w 10
@@ -230,14 +237,26 @@ DPLC_Card_75: dc.w 9
 		dc.w $109A,$F070,$3096,$3000,$B008,$9018,$7026,$3032,$B03A
 DPLC_Card_76: dc.w 10
 		dc.w $109A,$F070,$3096,$B000,$3010,$9018,$F026,$F036,$3046,$5084
+DPLC_Card_78: dc.w 13
+		dc.w $3053,$F06E,$107E,$3096,$5090,$3000,$B008,$301C,$7022,$302E,$3036,$303E,$3046
+DPLC_Card_79: dc.w 13
+		dc.w $3053,$F06E,$107E,$3096,$505A,$3000,$B008,$301C,$7022,$302E,$3036,$303E,$3046
+DPLC_Card_80: dc.w 13
+		dc.w $3053,$F06E,$107E,$3096,$5060,$3000,$B008,$301C,$7022,$302E,$3036,$303E,$3046
+DPLC_Card_81: dc.w 13
+		dc.w $3053,$F06E,$107E,$3096,$508A,$3000,$B008,$301C,$7022,$302E,$3036,$303E,$3046
+DPLC_Card_83: dc.w 9
+		dc.w $109A,$F070,$3096,$3000,$B008,$7018,$F022,$3032,$F03A
+DPLC_Card_84: dc.w 10
+		dc.w $109A,$F070,$3096,$B000,$3010,$7018,$F022,$F032,$7042,$5084
 		even
 	if 84>ArtTile_Animal_1-ArtTile_Title_Card
 		fatal "Intro glyphs exceed their VRAM lifetime bank"
 	endif
-	if 70>ArtTile_Animal_1-ArtTile_Results_Card
+	if 76>ArtTile_Animal_1-ArtTile_Results_Card
 		fatal "NormalResult glyphs exceed their VRAM lifetime bank"
 	endif
-	if 90>vram_fg/tile_size-ArtTile_Results_Card
+	if 92>vram_fg/tile_size-ArtTile_Results_Card
 		fatal "SpecialResult glyphs exceed their VRAM lifetime bank"
 	endif
 	if ArtTile_Bonuses<ArtTile_Shield_2_End

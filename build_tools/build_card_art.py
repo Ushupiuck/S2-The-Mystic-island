@@ -243,31 +243,34 @@ Map_Results_ContinueText = make_art_tile(ArtTile_Mini_Sonic,1,0)-ArtTile_Results
 	normal_common = sorted(used(OVAL+[row(4,12,0x53,-20),
 									  row(-4,12,SS_BONUS,0),row(-9,4,0x6E,0)]))
 	normal_output = [header, result_constants]
-	for act in range(4):
-		for tails in (False, True):
-			name = 'TAILS HAS' if tails else 'SONIC HAS'
-			text = lettering(name, space=16, x=-72)+lettering('PASSED')
+	for act, character in ([(a,c) for a in range(4) for c in ('SONIC','TAILS')] +
+						   [(a,'KNUCKLES') for a in range(4)]):
+			name = character+' HAS'
+			name_x = -100 if character == 'KNUCKLES' else -72
+			text = lettering(name, space=16, x=name_x)+lettering('PASSED')
 			order, lookup = pack(normal_common+list(range(ACT[act],ACT[act]+6)),text)
 			scenes.append((name+f' PASSED ACT {act+1}',order))
 			if act:
 				continue  # All four acts use the same six-tile digit destination.
 			score, bonus = fixed(lookup)
-			frames = [mapped(lettering(name,space=16,x=-72),lookup),
+			frames = [mapped(lettering(name,space=16,x=name_x),lookup),
 					  mapped(lettering('PASSED'),lookup),score,bonus(True),bonus(False),
 					  mapped(OVAL,lookup)]
 			for a in range(4):
 				frames.append(mapped([row(4,12,0x53,-20)],lookup)+
 							  [row(-12,2 if a == 0 else 6,len(normal_common) | 0x2000,12 if a == 0 else 8)])
-			normal_output.append(emit_table('Map_Got_Tails' if tails else 'Map_Obj3A',frames,name))
+			normal_output.append(emit_table({'SONIC':'Map_Obj3A','TAILS':'Map_Got_Tails',
+									 'KNUCKLES':'Map_Got_Knuckles'}[character],frames,name))
 	(ROOT/'mappings/sprite/Got_Through.asm').write_text(''.join(normal_output),newline='\r\n')
 
 	# Keep the two marker tiles first, preserving every existing mapping slot.
 	special_common = [SS_OVAL, SS_OVAL+1] + sorted(used(OVAL+[
 		row(-4,12,SS_BONUS,0)]))
 	special_output = [header]
-	for state in range(3):
-		for tails in (False,True):
-			character = 'TAILS' if tails else 'SONIC'
+	for state, character in ([(s,c) for s in range(3) for c in ('SONIC','TAILS')] +
+							 [(s,'KNUCKLES') for s in range(3)]):
+			tails = character == 'TAILS'
+			character_index = ('SONIC','TAILS','KNUCKLES').index(character)
 			name = ('SPECIAL STAGE',character+' GOT A CHAOS EMERALD',
 					character+' GOT THEM ALL')[state]
 			if state == 1:
@@ -304,14 +307,18 @@ Map_Results_ContinueText = make_art_tile(ArtTile_Mini_Sonic,1,0)-ArtTile_Results
 					  continues+[row(-8,6,f'make_art_tile({mini}+6,0,0)-ArtTile_Results_Card',64)],
 					  continues,mapped(announcement,lookup),
 					  mapped(right_text,lookup),mapped(right_announcement,lookup)]
-			special_output.append(emit_table(f'Map_SSR_{state}_{int(tails)}',frames,name))
+			special_output.append(emit_table(f'Map_SSR_{state}_{character_index}',frames,name))
 	special_output.append('Card_SS_MapPointers:\n')
 	for state in range(3):
 		for tails in (False,True):
 			special_output.append(f'\t\tdc.l Map_SSR_{state}_{int(tails)}\n')
+	for state in range(3):
+		special_output.append(f'\t\tdc.l Map_SSR_{state}_2\n')
 	(ROOT/'mappings/sprite/SSResults.asm').write_text(''.join(special_output),newline='\r\n')
 
-	assert len(scenes) == 78
+	# Preserve the original 78 scene IDs, then append four act and three bonus scenes.
+	scenes = scenes[:72] + scenes[76:82] + scenes[72:76] + scenes[82:]
+	assert len(scenes) == 85
 	lines = [header,'DPLC_Cards:\n']
 	unique = {}
 	for i,(name,order) in enumerate(scenes):
@@ -325,15 +332,15 @@ Map_Results_ContinueText = make_art_tile(ArtTile_Mini_Sonic,1,0)-ArtTile_Results
 	# Check the live scene payloads against the banks that coexist with them.
 	for name,limit,maximum in (
 			('Intro', 'ArtTile_Animal_1-ArtTile_Title_Card', max(len(x[1]) for x in scenes[:64])),
-			('NormalResult', 'ArtTile_Animal_1-ArtTile_Results_Card', max(len(x[1]) for x in scenes[64:72])),
-			('SpecialResult', 'vram_fg/tile_size-ArtTile_Results_Card', max(len(x[1]) for x in scenes[72:]))):
+			('NormalResult', 'ArtTile_Animal_1-ArtTile_Results_Card', max(len(x[1]) for x in (scenes[64:72]+scenes[78:82]))),
+			('SpecialResult', 'vram_fg/tile_size-ArtTile_Results_Card', max(len(x[1]) for x in (scenes[72:78]+scenes[82:])))):
 		lines.append(f'\tif {maximum}>{limit}\n\t\tfatal "{name} glyphs exceed their VRAM lifetime bank"\n\tendif\n')
 	lines.append('\tif ArtTile_Bonuses<ArtTile_Shield_2_End\n\t\tfatal "Results bonus digits overlap the auxiliary shield"\n\tendif\n')
 	lines.append('\tif ArtTile_Bonuses+9>ArtTile_Results_Card\n\t\tfatal "Results glyphs overlap bonus digits"\n\tendif\n')
 	(ROOT/'mappings/spriteDPLC/Cards.asm').write_text(''.join(lines),newline='\r\n')
 	report={'font_source_tiles':len(raw)//32,'intro_max_tiles':max(len(x[1]) for x in scenes[:64]),
-			'normal_result_tiles':[len(x[1]) for x in scenes[64:72]],
-			'special_result_tiles':[len(x[1]) for x in scenes[72:]],
+			'normal_result_tiles':[len(x[1]) for x in (scenes[64:72]+scenes[78:82])],
+			'special_result_tiles':[len(x[1]) for x in (scenes[72:78]+scenes[82:])],
 			'scenes':[{'name':name,'tiles':len(order),'runs':len(dplc(order))} for name,order in scenes]}
 	assert max(len(order) for _,order in scenes) <= 127
 	print(json.dumps({k:v for k,v in report.items() if k!='scenes'},indent=2))

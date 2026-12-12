@@ -252,6 +252,8 @@ Load_CardDPLC:
 		rts
 
 Get_NormalCardScene:
+		cmpi.w	#PlayerMode_Knuckles,(Player_mode).w
+		bhs.s	.knuckles
 		lea	(Map_Obj3A).l,a3
 		moveq	#0,d0
 		move.b	(Current_Act).w,d0
@@ -262,6 +264,12 @@ Get_NormalCardScene:
 		addq.w	#1,d0
 		lea	(Map_Got_Tails).l,a3
 .return:
+		rts
+.knuckles:
+		moveq	#0,d0
+		move.b	(Current_Act).w,d0
+		addi.w	#78,d0
+		lea	(Map_Got_Knuckles).l,a3
 		rts
 
 Get_SpecialCardScene:
@@ -275,6 +283,8 @@ Get_SpecialCardScene:
 		bne.s	.character
 		moveq	#4,d0
 .character:
+		cmpi.w	#PlayerMode_Knuckles,(Player_mode).w
+		bhs.s	.knuckles
 		cmpi.w	#PlayerMode_Tails,(Player_mode).w
 		bne.s	.map
 		addq.w	#1,d0
@@ -284,6 +294,15 @@ Get_SpecialCardScene:
 		lea	(Card_SS_MapPointers).l,a3
 		movea.l	(a3,d1.w),a3
 		addi.w	#72,d0
+		rts
+.knuckles:
+		lsr.w	#1,d0		; three extra scenes appended after the original six
+		move.w	d0,d1
+		addq.w	#6,d1
+		lsl.w	#2,d1
+		lea	(Card_SS_MapPointers).l,a3
+		movea.l	(a3,d1.w),a3
+		addi.w	#82,d0
 		rts
 
 ; Load the selected portrait/name into the common life-HUD bank. Record its

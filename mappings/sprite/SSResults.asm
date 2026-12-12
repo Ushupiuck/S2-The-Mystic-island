@@ -513,6 +513,275 @@ Map_SSR_2_1_9: dc.w 10
 		dc.w $FC05, $30, $0030
 		dc.w $FC05, $48, $0040
 		even
+Map_SSR_0_2: ; SPECIAL STAGE
+		dc.w Map_SSR_0_2_0-Map_SSR_0_2
+		dc.w Map_SSR_0_2_1-Map_SSR_0_2
+		dc.w Map_SSR_0_2_2-Map_SSR_0_2
+		dc.w Map_SSR_0_2_3-Map_SSR_0_2
+		dc.w Map_SSR_0_2_4-Map_SSR_0_2
+		dc.w Map_SSR_0_2_5-Map_SSR_0_2
+		dc.w Map_SSR_0_2_6-Map_SSR_0_2
+		dc.w Map_SSR_0_2_7-Map_SSR_0_2
+		dc.w Map_SSR_0_2_8-Map_SSR_0_2
+		dc.w Map_SSR_0_2_9-Map_SSR_0_2
+Map_SSR_0_2_0: dc.w 12
+		dc.w $F005, $30, $FFA0
+		dc.w $F005, $2C, $FFB0
+		dc.w $F005, $1E, $FFC0
+		dc.w $F005, $1A, $FFD0
+		dc.w $F001, $26, $FFE0
+		dc.w $F005, $16, $FFE8
+		dc.w $F005, $28, $FFF8
+		dc.w $F005, $30, $0010
+		dc.w $F005, $34, $0020
+		dc.w $F005, $16, $0030
+		dc.w $F005, $22, $0040
+		dc.w $F005, $1E, $0050
+Map_SSR_0_2_1: dc.w 6
+		dc.w $FC0C, make_art_tile(ArtTile_HUD+0,1,0)-ArtTile_Results_Card, $FFB0
+		dc.w $FC00, make_art_tile(ArtTile_HUD+7,1,0)-ArtTile_Results_Card, $FFD0
+		dc.w $FC08, Map_Results_ScoreDigits, $0018
+		dc.w $FC0C, Map_Results_ScoreDigits+3, $0030
+		dc.w $F704, $0, $FFCD
+		dc.w $FF04, $1800, $FFCD
+Map_SSR_0_2_2: dc.w 10
+		dc.w $FC00, make_art_tile(ArtTile_HUD+3,1,0)-ArtTile_Results_Card, $FFB0
+		dc.w $FC00, make_art_tile(ArtTile_HUD+5,1,0)-ArtTile_Results_Card, $FFB8
+		dc.w $FC04, make_art_tile(ArtTile_HUD+8,1,0)-ArtTile_Results_Card, $FFC0
+		dc.w $FC00, make_art_tile(ArtTile_HUD+0,1,0)-ArtTile_Results_Card, $FFD0
+		dc.w $FC0C, $2012, $FFE1
+		dc.w $FC00, make_art_tile(ArtTile_HUD,1,0)-ArtTile_Results_Card, $0000
+		dc.w $F704, $0, $FFFD
+		dc.w $FF04, $1800, $FFFD
+		dc.w $FC0C, Map_Results_RingDigits, $0028
+		dc.w $FC00, Map_Results_Zero, $0048
+Map_SSR_0_2_3: dc.w 13
+		dc.w $E40C, $2, $FFF8
+		dc.w $E402, $6, $0018
+		dc.w $EC04, $9, $FFF0
+		dc.w $F405, $B, $FFE8
+		dc.w $140C, $1802, $FFF0
+		dc.w $0402, $1806, $FFE8
+		dc.w $0C04, $1809, $0008
+		dc.w $FC05, $180B, $0010
+		dc.w $EC08, $F, $0000
+		dc.w $F40C, $E, $FFF8
+		dc.w $FC08, $E, $FFF8
+		dc.w $040C, $E, $FFF0
+		dc.w $0C08, $E, $FFF0
+Map_SSR_0_2_4: dc.w 4
+		dc.w $F80D, Map_Results_ContinueText, $FFB0
+		dc.w $F80D, Map_Results_ContinueText+8, $FFCE
+		dc.w $F801, Map_Results_ContinueText+16, $FFEE
+		dc.w $F806, make_art_tile(ArtTile_Mini_Sonic+18,0,0)-ArtTile_Results_Card, $0040
+Map_SSR_0_2_5: dc.w 4
+		dc.w $F80D, Map_Results_ContinueText, $FFB0
+		dc.w $F80D, Map_Results_ContinueText+8, $FFCE
+		dc.w $F801, Map_Results_ContinueText+16, $FFEE
+		dc.w $F806, make_art_tile(ArtTile_Mini_Sonic+18+6,0,0)-ArtTile_Results_Card, $0040
+Map_SSR_0_2_6: dc.w 3
+		dc.w $F80D, Map_Results_ContinueText, $FFB0
+		dc.w $F80D, Map_Results_ContinueText+8, $FFCE
+		dc.w $F801, Map_Results_ContinueText+16, $FFEE
+Map_SSR_0_2_7: dc.w 0
+Map_SSR_0_2_8: dc.w 0
+Map_SSR_0_2_9: dc.w 0
+		even
+Map_SSR_1_2: ; KNUCKLES GOT A CHAOS EMERALD
+		dc.w Map_SSR_1_2_0-Map_SSR_1_2
+		dc.w Map_SSR_1_2_1-Map_SSR_1_2
+		dc.w Map_SSR_1_2_2-Map_SSR_1_2
+		dc.w Map_SSR_1_2_3-Map_SSR_1_2
+		dc.w Map_SSR_1_2_4-Map_SSR_1_2
+		dc.w Map_SSR_1_2_5-Map_SSR_1_2
+		dc.w Map_SSR_1_2_6-Map_SSR_1_2
+		dc.w Map_SSR_1_2_7-Map_SSR_1_2
+		dc.w Map_SSR_1_2_8-Map_SSR_1_2
+		dc.w Map_SSR_1_2_9-Map_SSR_1_2
+Map_SSR_1_2_0: dc.w 24
+		dc.w $E405, $2E, $FF98
+		dc.w $E405, $3A, $FFA8
+		dc.w $E405, $4E, $FFB8
+		dc.w $E405, $1A, $FFC8
+		dc.w $E405, $2E, $FFD8
+		dc.w $E405, $32, $FFE8
+		dc.w $E405, $22, $FFF8
+		dc.w $E405, $46, $0008
+		dc.w $E405, $26, $0020
+		dc.w $E405, $3E, $0030
+		dc.w $E405, $4A, $0040
+		dc.w $E405, $16, $0058
+		dc.w $FC05, $1A, $FF9C
+		dc.w $FC05, $2A, $FFAC
+		dc.w $FC05, $16, $FFBC
+		dc.w $FC05, $3E, $FFCC
+		dc.w $FC05, $46, $FFDC
+		dc.w $FC05, $22, $FFF4
+		dc.w $FC05, $36, $0004
+		dc.w $FC05, $22, $0014
+		dc.w $FC05, $42, $0024
+		dc.w $FC05, $16, $0034
+		dc.w $FC05, $32, $0044
+		dc.w $FC05, $1E, $0054
+Map_SSR_1_2_1: dc.w 6
+		dc.w $FC0C, make_art_tile(ArtTile_HUD+0,1,0)-ArtTile_Results_Card, $FFB0
+		dc.w $FC00, make_art_tile(ArtTile_HUD+7,1,0)-ArtTile_Results_Card, $FFD0
+		dc.w $FC08, Map_Results_ScoreDigits, $0018
+		dc.w $FC0C, Map_Results_ScoreDigits+3, $0030
+		dc.w $F704, $0, $FFCD
+		dc.w $FF04, $1800, $FFCD
+Map_SSR_1_2_2: dc.w 10
+		dc.w $FC00, make_art_tile(ArtTile_HUD+3,1,0)-ArtTile_Results_Card, $FFB0
+		dc.w $FC00, make_art_tile(ArtTile_HUD+5,1,0)-ArtTile_Results_Card, $FFB8
+		dc.w $FC04, make_art_tile(ArtTile_HUD+8,1,0)-ArtTile_Results_Card, $FFC0
+		dc.w $FC00, make_art_tile(ArtTile_HUD+0,1,0)-ArtTile_Results_Card, $FFD0
+		dc.w $FC0C, $2012, $FFE1
+		dc.w $FC00, make_art_tile(ArtTile_HUD,1,0)-ArtTile_Results_Card, $0000
+		dc.w $F704, $0, $FFFD
+		dc.w $FF04, $1800, $FFFD
+		dc.w $FC0C, Map_Results_RingDigits, $0028
+		dc.w $FC00, Map_Results_Zero, $0048
+Map_SSR_1_2_3: dc.w 13
+		dc.w $E40C, $2, $FFF8
+		dc.w $E402, $6, $0018
+		dc.w $EC04, $9, $FFF0
+		dc.w $F405, $B, $FFE8
+		dc.w $140C, $1802, $FFF0
+		dc.w $0402, $1806, $FFE8
+		dc.w $0C04, $1809, $0008
+		dc.w $FC05, $180B, $0010
+		dc.w $EC08, $F, $0000
+		dc.w $F40C, $E, $FFF8
+		dc.w $FC08, $E, $FFF8
+		dc.w $040C, $E, $FFF0
+		dc.w $0C08, $E, $FFF0
+Map_SSR_1_2_4: dc.w 4
+		dc.w $F80D, Map_Results_ContinueText, $FFB0
+		dc.w $F80D, Map_Results_ContinueText+8, $FFCE
+		dc.w $F801, Map_Results_ContinueText+16, $FFEE
+		dc.w $F806, make_art_tile(ArtTile_Mini_Sonic+18,0,0)-ArtTile_Results_Card, $0040
+Map_SSR_1_2_5: dc.w 4
+		dc.w $F80D, Map_Results_ContinueText, $FFB0
+		dc.w $F80D, Map_Results_ContinueText+8, $FFCE
+		dc.w $F801, Map_Results_ContinueText+16, $FFEE
+		dc.w $F806, make_art_tile(ArtTile_Mini_Sonic+18+6,0,0)-ArtTile_Results_Card, $0040
+Map_SSR_1_2_6: dc.w 3
+		dc.w $F80D, Map_Results_ContinueText, $FFB0
+		dc.w $F80D, Map_Results_ContinueText+8, $FFCE
+		dc.w $F801, Map_Results_ContinueText+16, $FFEE
+Map_SSR_1_2_7: dc.w 0
+Map_SSR_1_2_8: dc.w 0
+Map_SSR_1_2_9: dc.w 0
+		even
+Map_SSR_2_2: ; KNUCKLES GOT THEM ALL
+		dc.w Map_SSR_2_2_0-Map_SSR_2_2
+		dc.w Map_SSR_2_2_1-Map_SSR_2_2
+		dc.w Map_SSR_2_2_2-Map_SSR_2_2
+		dc.w Map_SSR_2_2_3-Map_SSR_2_2
+		dc.w Map_SSR_2_2_4-Map_SSR_2_2
+		dc.w Map_SSR_2_2_5-Map_SSR_2_2
+		dc.w Map_SSR_2_2_6-Map_SSR_2_2
+		dc.w Map_SSR_2_2_7-Map_SSR_2_2
+		dc.w Map_SSR_2_2_8-Map_SSR_2_2
+		dc.w Map_SSR_2_2_9-Map_SSR_2_2
+Map_SSR_2_2_0: dc.w 11
+		dc.w $F005, $2E, $FF64
+		dc.w $F005, $3A, $FF74
+		dc.w $F005, $52, $FF84
+		dc.w $F005, $1E, $FF94
+		dc.w $F005, $2E, $FFA4
+		dc.w $F005, $32, $FFB4
+		dc.w $F005, $22, $FFC4
+		dc.w $F005, $4A, $FFD4
+		dc.w $F005, $26, $FFEC
+		dc.w $F005, $3E, $FFFC
+		dc.w $F005, $4E, $000C
+Map_SSR_2_2_1: dc.w 6
+		dc.w $FC0C, make_art_tile(ArtTile_HUD+0,1,0)-ArtTile_Results_Card, $FFB0
+		dc.w $FC00, make_art_tile(ArtTile_HUD+7,1,0)-ArtTile_Results_Card, $FFD0
+		dc.w $FC08, Map_Results_ScoreDigits, $0018
+		dc.w $FC0C, Map_Results_ScoreDigits+3, $0030
+		dc.w $F704, $0, $FFCD
+		dc.w $FF04, $1800, $FFCD
+Map_SSR_2_2_2: dc.w 10
+		dc.w $FC00, make_art_tile(ArtTile_HUD+3,1,0)-ArtTile_Results_Card, $FFB0
+		dc.w $FC00, make_art_tile(ArtTile_HUD+5,1,0)-ArtTile_Results_Card, $FFB8
+		dc.w $FC04, make_art_tile(ArtTile_HUD+8,1,0)-ArtTile_Results_Card, $FFC0
+		dc.w $FC00, make_art_tile(ArtTile_HUD+0,1,0)-ArtTile_Results_Card, $FFD0
+		dc.w $FC0C, $2012, $FFE1
+		dc.w $FC00, make_art_tile(ArtTile_HUD,1,0)-ArtTile_Results_Card, $0000
+		dc.w $F704, $0, $FFFD
+		dc.w $FF04, $1800, $FFFD
+		dc.w $FC0C, Map_Results_RingDigits, $0028
+		dc.w $FC00, Map_Results_Zero, $0048
+Map_SSR_2_2_3: dc.w 13
+		dc.w $E40C, $2, $FFF8
+		dc.w $E402, $6, $0018
+		dc.w $EC04, $9, $FFF0
+		dc.w $F405, $B, $FFE8
+		dc.w $140C, $1802, $FFF0
+		dc.w $0402, $1806, $FFE8
+		dc.w $0C04, $1809, $0008
+		dc.w $FC05, $180B, $0010
+		dc.w $EC08, $F, $0000
+		dc.w $F40C, $E, $FFF8
+		dc.w $FC08, $E, $FFF8
+		dc.w $040C, $E, $FFF0
+		dc.w $0C08, $E, $FFF0
+Map_SSR_2_2_4: dc.w 4
+		dc.w $F80D, Map_Results_ContinueText, $FFB0
+		dc.w $F80D, Map_Results_ContinueText+8, $FFCE
+		dc.w $F801, Map_Results_ContinueText+16, $FFEE
+		dc.w $F806, make_art_tile(ArtTile_Mini_Sonic+18,0,0)-ArtTile_Results_Card, $0040
+Map_SSR_2_2_5: dc.w 4
+		dc.w $F80D, Map_Results_ContinueText, $FFB0
+		dc.w $F80D, Map_Results_ContinueText+8, $FFCE
+		dc.w $F801, Map_Results_ContinueText+16, $FFEE
+		dc.w $F806, make_art_tile(ArtTile_Mini_Sonic+18+6,0,0)-ArtTile_Results_Card, $0040
+Map_SSR_2_2_6: dc.w 3
+		dc.w $F80D, Map_Results_ContinueText, $FFB0
+		dc.w $F80D, Map_Results_ContinueText+8, $FFCE
+		dc.w $F801, Map_Results_ContinueText+16, $FFEE
+Map_SSR_2_2_7: dc.w 16
+		dc.w $E405, $2E, $FF70
+		dc.w $E405, $3A, $FF80
+		dc.w $E405, $52, $FF90
+		dc.w $E405, $1E, $FFA0
+		dc.w $E405, $2E, $FFB0
+		dc.w $E405, $32, $FFC0
+		dc.w $E405, $22, $FFD0
+		dc.w $E405, $4A, $FFE0
+		dc.w $E405, $1E, $FFF8
+		dc.w $E405, $16, $0008
+		dc.w $E405, $3A, $0018
+		dc.w $E405, $3A, $0030
+		dc.w $E405, $3E, $0040
+		dc.w $E409, $56, $0050
+		dc.w $E405, $1A, $0070
+		dc.w $E405, $22, $0080
+Map_SSR_2_2_8: dc.w 7
+		dc.w $F005, $4E, $0024
+		dc.w $F005, $2A, $0034
+		dc.w $F005, $22, $0044
+		dc.w $F005, $36, $0054
+		dc.w $F005, $16, $006C
+		dc.w $F005, $32, $007C
+		dc.w $F005, $32, $008C
+Map_SSR_2_2_9: dc.w 13
+		dc.w $FC05, $4A, $FF94
+		dc.w $FC05, $52, $FFA4
+		dc.w $FC05, $42, $FFB4
+		dc.w $FC05, $22, $FFC4
+		dc.w $FC05, $46, $FFD4
+		dc.w $FC05, $2E, $FFEC
+		dc.w $FC05, $3A, $FFFC
+		dc.w $FC05, $52, $000C
+		dc.w $FC05, $1E, $001C
+		dc.w $FC05, $2E, $002C
+		dc.w $FC05, $32, $003C
+		dc.w $FC05, $22, $004C
+		dc.w $FC05, $4A, $005C
+		even
 Card_SS_MapPointers:
 		dc.l Map_SSR_0_0
 		dc.l Map_SSR_0_1
@@ -520,3 +789,6 @@ Card_SS_MapPointers:
 		dc.l Map_SSR_1_1
 		dc.l Map_SSR_2_0
 		dc.l Map_SSR_2_1
+		dc.l Map_SSR_0_2
+		dc.l Map_SSR_1_2
+		dc.l Map_SSR_2_2
