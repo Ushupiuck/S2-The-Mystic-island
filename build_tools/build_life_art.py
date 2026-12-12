@@ -36,9 +36,10 @@ def life_text(raw):
 	assert len(raw) == 12*32
 	out = bytearray()
 	for tile in range(8):
-		# Top tiles: yellow lettering D, shadow 1.
-		# Bottom tiles: white multiplication mark 6, shadow 1.
-		lookup = {0:0, 1:13, 5:13, 14:1} if tile % 2 == 0 else {0:0, 1:6, 15:1}
+		# S&K's three-tone name: white, yellow, pale metallic blue.
+		# The multiply sign uses white and the dark gold shadow.
+		# Preserve distinct source shades in the common level HUD line.
+		lookup = {0:0, 1:6, 5:13, 14:7} if tile % 2 == 0 else {0:0, 1:6, 15:15}
 		for value in raw[128+tile*32:128+(tile+1)*32]:
 			out.append(lookup[value >> 4] << 4 | lookup[value & 15])
 	return bytes(out)

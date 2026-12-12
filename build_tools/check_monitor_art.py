@@ -298,6 +298,10 @@ def native(args):
 		('Art_SonicLifeText','Art_TailsLifeText','Art_KnucklesLifeText')]
 	assert all(len(strip)==8*32 for strip in strips)
 	assert len(set(strips))==3
+	# Preserve S&K's white/gold/pale-blue bevel instead of flattening to yellow.
+	for strip in strips:
+		letters = b''.join(strip[tile*32:(tile+1)*32] for tile in range(0,8,2))
+		assert {n for b in letters for n in (b >> 4,b & 15)} == {0,6,7,13}
 	for tile in range(1,8,2):
 		assert len({strip[tile*32:(tile+1)*32] for strip in strips})==1
 	assert m.s['ArtTile_Monitor_End']==m.s['ArtTile_Lamppost']==0x551

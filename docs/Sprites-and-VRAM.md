@@ -220,8 +220,10 @@ Sonic and Tails HUD PLCs reuse their four portrait tiles directly from that raw 
 bank, then load their eight-tile name strips with `plreqRaw`. No extra portrait
 copy or decompression job is needed. `build_life_art.py` converts Sonic's name
 strip to `Sonic Life Text.unc` and Tails' to `Tails Life Text.unc` using the
-original S&K HUD lettering. All three characters use the same text palette
-conversion and multiplication-mark geometry; existing Sonic/Tails portraits
+original S&K HUD lettering. Its white, gold and pale-blue shades map from
+source slots 1/5/E to the common level HUD line's 6/D/7 without collapsing
+any shades. The multiplication mark uses 6/F. All three characters use the
+same text palette conversion and multiplication-mark geometry; existing Sonic/Tails portraits
 remain unchanged. The older Tails source strip is retained as reference.
 Tails's mappings place the label one pixel farther right, leaving a one-pixel
 gap after the portrait. Knuckles loads the 12-tile `Knuckles Lives.unc` (four
