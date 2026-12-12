@@ -1288,6 +1288,9 @@ TailS3_loc_144BA:
 		cmpi.b	#CharacterID_Knuckles,character_id(a1)
 		bne.s	.frame
 		lea	Knuckles_CarryFrames(pc),a3
+		cmpi.l	#Map_MiniKnuckles,obMap(a1)
+		bne.s	.frame
+		lea	Knuckles_MiniCarryFrames(pc),a3
 .frame:
 		move.b	(a3,d1.w),d0
 		cmpi.b	#-1,d0
@@ -1315,7 +1318,14 @@ TailS3_loc_144F8:
 		rts
 ; ---------------------------------------------------------------------------
 Knuckles_CarryFrames:
-		dc.b $E8,$E9,$EA,$E9,$E8,$E9,$EA,$E9,afEnd
+		; S&K AniRaw_Tails_Carry ($91,$90,$92), in our reordered mapping IDs.
+		dc.b KnucklesFrame_Carried,KnucklesFrame_Carried
+		dcb.b 6,KnucklesFrame_CarrySideA
+		dcb.b 6,KnucklesFrame_CarrySideB
+		dc.b KnucklesFrame_Carried,KnucklesFrame_Carried,afEnd
+Knuckles_MiniCarryFrames:
+		; Miniature sheet lacks the full-size sway; retain its existing grips.
+		dc.b KnucklesFrame_MiniCarried,$E9,$EA,$E9,KnucklesFrame_MiniCarried,$E9,$EA,$E9,afEnd
 		even
 SonAni_Carried:
 		dc.b Sonic_CarriedFrameDelay	; also available through Sonic's normal animation table
@@ -1384,6 +1394,9 @@ TailS3_sub_1459E:
 		bne.s	.picked_up
 		move.w	#AniIDSonAni_Hang2<<8,obAnim(a1)
 		move.b	#KnucklesFrame_Carried,obFrame(a1)
+		cmpi.l	#Map_MiniKnuckles,obMap(a1)
+		bne.s	.picked_up
+		move.b	#KnucklesFrame_MiniCarried,obFrame(a1)
 .picked_up:
 		move.b	#0,obTimeFrame(a1)
 		move.b	#0,obAniFrame(a1)

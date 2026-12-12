@@ -165,9 +165,10 @@ standing radius rather than a character-ID height correction.
 
 Manual controller 2 input takes precedence over following AI for ten seconds.
 Ordinary offscreen recovery retains its five-second timeout. Flight energy
-uses the existing `(8*60)/2` half-frame budget. Tails uses frames `$D5-$D9`
-while carrying either passenger and uploads the center pose first. Knuckles
-uses the overhead grip starting at `$E8`. A forced drop keeps the carrier's
+uses the existing `(8*60)/2` half-frame budget. Sonic uses frames `$D5-$D9`
+when carried and uploads the center pose first. Full-size Knuckles uses the
+remapped S&K carry sequence `$62/$DE/$DF`; miniature Knuckles retains the
+sheet's `$E8-$EA` grip fallback. A forced drop keeps the carrier's
 pose until landing. Tails's hurt handler releases the passenger's control lock
 before recoil, and object-controlled movement cancels active manual flight
 before releasing any passenger. Neither path waits for Tails to land.

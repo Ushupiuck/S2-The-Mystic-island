@@ -48,13 +48,19 @@ def main():
 	# extensive release/collision fixtures below on the original state.
 	g.restore(title)
 	pickup(g.s['PlayerMode_KnucklesAndTails'])
-	poses = set()
-	for _ in range(36):
+	g.run()
+	assert g.read('Flying_carrying_Sonic_flag') == 1
+	assert g.get('v_player', 'obFrame') == 0x62, 'S&K carry center pose on pickup'
+	assert g.get('v_player', 'obMap', 4) == g.s['Map_Knuckles']
+	# Exercise the exact remapped S&K sequence, including its loop sentinel.
+	# Advance the visual timer explicitly rather than requiring a long flight.
+	g.put('v_player', 'obAniFrame', 0)
+	for expected in [0x62]*2 + [0xDE]*6 + [0xDF]*6 + [0x62]*3:
+		g.put('v_player', 'obTimeFrame', 0)
 		g.run()
 		assert g.read('Flying_carrying_Sonic_flag') == 1
-		assert g.get('v_player', 'obMap', 4) == g.s['Map_Knuckles']
-		poses.add(g.get('v_player', 'obFrame'))
-	assert poses == {0xE8, 0xE9, 0xEA}, poses
+		assert g.get('v_player', 'obFrame') == expected
+		assert g.get('v_player', 'obTimeFrame') == g.s['Sonic_CarriedFrameDelay']
 	g.video.save(args.output / 'knuckles-carry.png')
 	g.buttons = {0}
 	g.run(2)

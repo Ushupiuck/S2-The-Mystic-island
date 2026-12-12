@@ -1123,7 +1123,9 @@ upload remains 29 tiles in the existing 32-tile primary bank.
 `LoadSonicDynPLC_Frame` selects the source using `character_id` and the current
 mapping. The level, miniature and maze profiles all use the same pose IDs.
 A size change invalidates the primary cache even if the next frame ID matches.
-The full-size grip starts at `$E8`. The MMZ revolving door uses `$F1-$F3`
+The overhead-surface grip starts at `$E8`; Tails carries full-size Knuckles
+using the remapped S&K `$62/$DE/$DF` sequence (center first). The miniature
+carry keeps its `$E8-$EA` fallback. The MMZ revolving door uses `$F1-$F3`
 on the front turn and `$F9-$F7` in descending order on the back turn.
 The [reference player](S3K-player-reference.md) retains native S3&K IDs.
 
