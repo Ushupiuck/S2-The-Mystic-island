@@ -12958,6 +12958,8 @@ Map_obj21:	include	"mappings/sprite/obj21.asm"
 		even
 		include "mappings/sprite/Blue Spheres/Sonic.asm"
 		even
+		include "mappings/sprite/Blue Spheres/Knuckles.asm"
+		even
 		include "mappings/sprite/Blue Spheres/Tails.asm"
 		even
 		include "mappings/sprite/Blue Spheres/Tails tails.asm"

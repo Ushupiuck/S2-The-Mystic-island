@@ -132,6 +132,8 @@ def check_actor_sprite_order(g):
         0: ['tail', 'tails', 'sonic'],
         g.s['PlayerMode_Sonic']: ['sonic'],
         g.s['PlayerMode_Tails']: ['tail', 'tails'],
+        g.s['PlayerMode_Knuckles']: ['sonic'],  # shared primary art bank
+        g.s['PlayerMode_KnucklesAndTails']: ['tail', 'tails', 'sonic'],
     }[g.read('Player_mode', 2)]
     base = g.s['vram_sprites']
     tail = g.s['ArtTile_BSph_TailsTail']
@@ -512,7 +514,7 @@ def check_campaign_tally(g, rom):
 				if phase == s['BSphTally_Super'] and not super_seen:
 					super_seen = True
 					tails = g.read('Player_mode', 2) == s['PlayerMode_Tails']
-					assert read('TallyMap', 4) == s[f'Map_SSR_2_{int(tails)}']
+					assert read('TallyMap', 4) == s[f'Map_SSR_2_{2 if g.read("Player_mode", 2) >= 3 else int(tails)}']
 					g.run(2)
 					g.video.save(g.output/'campaign-tally-super.png')
 				if g.read('v_gamemode', 2) & 0x7fff == s['Level']:
@@ -546,7 +548,7 @@ def main():
         p.add_argument('--'+name, type=Path, required=True)
     p.add_argument('--pal', action='store_true')
     p.add_argument('--stage', type=int, choices=range(15), default=0)
-    p.add_argument('--player', type=int, choices=(0, 1, 2), default=0)
+    p.add_argument('--player', type=int, choices=(0, 1, 2, 3, 4), default=0)
     p.add_argument('--vram-clear', type=int, choices=(0, 1), default=1)
     a = p.parse_args()
     if a.stage == 0:

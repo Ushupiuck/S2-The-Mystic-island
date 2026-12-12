@@ -345,6 +345,16 @@ BlueSpheres_LoadPalette:
 .copy:
 		move.l	(a0)+,(a1)+
 		dbf	d0,.copy
+		cmpi.w	#PlayerMode_Knuckles,(Player_mode).w
+		blo.s	.characterPaletteReady
+		; Original S&K line-0 color patch; both Knuckles modes use it.
+		lea	(BlueSpheres_KnucklesPalette).l,a0
+		lea	(v_palette_fading+$10).w,a1
+		moveq	#3,d0
+.knucklesPalette:
+		move.l	(a0)+,(a1)+
+		dbf	d0,.knucklesPalette
+.characterPaletteReady:
 		moveq	#0,d0
 		move.b	(BSph_State+BSph_StageIndex).l,d0
 		cmpi.w	#BSph_StageCount,d0
@@ -1089,19 +1099,19 @@ BlueSpheres_Render:
 .links:
 		moveq	#Sprite_Table_Max-1,d7
 		bsr.w	BlueSpheres_DrawHUDIcons
-		; S3&K actor priorities: tail $100, Tails $180, Sonic $200.
+		; S3&K actor priorities: tail $100, Tails $180, primary $200.
 		; Earlier SAT links win sprite overlap; tile priority is unchanged.
 		bsr.w	BlueSpheres_HasCompanion
 		beq.w	.drawTails
 		cmpi.w	#PlayerMode_Tails,(Player_mode).w
-		bne.w	.drawSonic
+		bne.w	.drawPrimary
 .drawTails:
 		bsr.w	BlueSpheres_DrawTail
 		bsr.w	BlueSpheres_DrawTails
 		cmpi.w	#PlayerMode_Tails,(Player_mode).w
 		beq.w	.charactersDone
-.drawSonic:
-		bsr.w	BlueSpheres_DrawSonic
+.drawPrimary:
+		bsr.w	BlueSpheres_DrawPrimary
 .charactersDone:
 		moveq	#Sprite_Table_Max-1,d0
 		sub.w	d7,d0
@@ -1701,6 +1711,9 @@ BSphPlayer_byte_91F6:
 BSphPlayer_byte_9204:
 		dc.b    9,  $A,  $B,   9,  $A,  $B,   9,  $A,  $B,   9,  $A,  $B,  $B,   0
 		even
+BlueSpheres_DrawPrimary:
+		cmpi.w	#PlayerMode_Knuckles,(Player_mode).w
+		bhs.w	BlueSpheres_DrawKnuckles
 BlueSpheres_DrawSonic:
 		lea	(BSph_State+BSph_Primary).l,a4
 		moveq	#0,d0
@@ -1715,6 +1728,22 @@ BlueSpheres_DrawSonic:
 		move.b	$22(a4),d0
 		lea	(Map_SStageSonic_).l,a3
 		move.w	#make_art_tile(ArtTile_BSph_Sonic,0,1),d6
+		bra.w	BlueSpheres_DrawActorMapping
+
+BlueSpheres_DrawKnuckles:
+		lea	(BSph_State+BSph_Primary).l,a4
+		moveq	#0,d0
+		move.b	$22(a4),d0
+		lea	(BSph_State+BSph_SonicFrame).l,a0	; shared primary DPLC cache
+		lea	(PLC_SStageKnuckles).l,a2
+		move.l	#BlueSpheres_KnucklesArt,d6
+		move.w	#ArtTile_BSph_Knuckles*tile_size,d4
+		bsr.w	BlueSpheres_DPLC
+		lea	(BSph_State+BSph_Primary).l,a4
+		moveq	#0,d0
+		move.b	$22(a4),d0
+		lea	(Map_SStageKnuckles_).l,a3
+		move.w	#make_art_tile(ArtTile_BSph_Knuckles,0,1),d6
 		bra.w	BlueSpheres_DrawActorMapping
 
 BlueSpheres_DrawTails:
@@ -2104,6 +2133,9 @@ BlueSpheres_NumberMap:
 BlueSpheres_MainPalette:
 		binclude "palette/Blue Spheres/Main.bin"
 		even
+BlueSpheres_KnucklesPalette:
+		binclude "palette/Blue Spheres/Knuckles Patch.bin"
+		even
 BlueSpheres_EmeraldPalette:
 		binclude "palette/Blue Spheres/Emeralds.bin"
 		even
@@ -2115,6 +2147,10 @@ BlueSpheres_SuperArt:
 		even
 BlueSpheres_SonicArt:
 		binclude "art/Bonus & Special Stage/Blue Spheres/Sonic.unc"
+		even
+; S&K's stage-specific art, not the normal level sprite sheet.
+BlueSpheres_KnucklesArt:
+		binclude "art/Bonus & Special Stage/Blue Spheres/Knuckles.unc"
 		even
 BlueSpheres_TailsArt:
 		binclude "art/Bonus & Special Stage/Blue Spheres/Tails.unc"

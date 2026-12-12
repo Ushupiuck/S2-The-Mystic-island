@@ -134,11 +134,15 @@ ArtTile_BSph_Digits		equ $781
 ArtTile_BSph_Shadow		equ $7A0
 ArtTile_BSph_TailsTail		equ $7B0
 ArtTile_BSph_Sonic		equ $7D4
-ArtTile_BSph_Tails		equ $7EB
+ArtTile_BSph_Knuckles		equ ArtTile_BSph_Sonic ; mutually exclusive primary actors
+ArtTile_BSph_Tails		equ $7EC ; 24 primary tiles, 20 remaining tiles for Tails
 	if ArtTile_BSph_Sonic*tile_size<>vram_sprites+Sprite_Table_Max*8
 		fatal "Blue Spheres Sonic art must follow the SAT."
 	endif
-	if ArtTile_BSph_Tails+$15>$800
+	if ArtTile_BSph_Knuckles+$18>ArtTile_BSph_Tails
+		fatal "Blue Spheres primary art overlaps Tails."
+	endif
+	if ArtTile_BSph_Tails+$13>$800
 		fatal "Blue Spheres Tails art exceeds VRAM."
 	endif
 

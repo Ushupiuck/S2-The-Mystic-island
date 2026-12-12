@@ -281,6 +281,42 @@ for mode in range(5):
 	assert get('JumpingP2',1)==(0x80 if mode in (0,4) else 0),mode
 n.write('Player_mode',0,2)
 
+# All original primary frames use their own art and DPLCs, with no upload
+# crossing the adjacent companion bank. Tails retains its separate palette.
+for mode in (0,1,3,4):
+	reset(bytearray(1024))
+	n.write('Player_mode',mode,2)
+	call('LoadPalette')
+	patch = bytes(n.cpu.mem_read(s['BlueSpheres_KnucklesPalette'],16))
+	main = bytes(n.cpu.mem_read(s['BlueSpheres_MainPalette']+16,16))
+	assert bytes(n.cpu.mem_read((s['v_palette_fading']&0xFFFFFF)+16,16)) == (patch if mode>=3 else main)
+	name = 'Knuckles' if mode>=3 else 'Sonic'
+	art = s['BlueSpheres_'+name+'Art']
+	plc = s['PLC_SStage'+name]
+	mapping = s['Map_SStage'+name+'_']
+	sat = s['Sprite_Table']&0xFFFFFF
+	for frame in range(1,12):
+		n.cpu.mem_write(base+s['BSph_Primary']+0x22,bytes([frame]))
+		put('SonicFrame',255,1)
+		n.uploads.clear()
+		n.act('BlueSpheres_DrawPrimary',regs={UC_M68K_REG_A6:sat,UC_M68K_REG_D7:79})
+		record = plc+int.from_bytes(n.cpu.mem_read(plc+2*frame,2),'big',signed=True)
+		runs = struct.unpack('>H',n.cpu.mem_read(record,2))[0]
+		expected = []
+		dest = s['ArtTile_BSph_Sonic']*32
+		for run in struct.unpack('>'+str(runs)+'H',n.cpu.mem_read(record+2,2*runs)):
+			words = ((run>>12)+1)*16
+			expected.append((art+(run&0xFFF)*32,dest,words))
+			dest += words*2
+		assert [(src,dst&65535,words&65535) for src,dst,words in n.uploads]==expected,(mode,frame)
+		assert dest <= s['ArtTile_BSph_Tails']*32
+		row = mapping+int.from_bytes(n.cpu.mem_read(mapping+2*frame,2),'big',signed=True)
+		pieces = int.from_bytes(n.cpu.mem_read(row,2),'big')
+		for i in range(pieces):
+			word=int.from_bytes(n.cpu.mem_read(row+2+6*i+2,2),'big')
+			assert int.from_bytes(n.cpu.mem_read(sat+i*8+4,2),'big') == (0x8000+s['ArtTile_BSph_Sonic']+word)&65535
+n.write('Player_mode',0,2)
+
 # Original fly-away acceleration and queued emerald art / approach.
 reset(bytearray(1024))
 put('Outcome',1,1)
