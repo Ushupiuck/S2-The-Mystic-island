@@ -920,7 +920,8 @@ report['hidden_bonus_accepts_either_live_character']=True
 # At this boundary the old full-precision prediction was clear, but rounding
 # a negative step moved Sonic into the adjacent wall by 77/65536 of a pixel.
 m.start();m.put('v_player','layout_id',4)
-x=51*24-20;y=50*24-68+5
+x=51*24-32+m.s['S1SS_BodyRadius']
+y=50*24-80+m.s['S1SS_BodyRadius']+5
 m.put('v_player','obX',(x<<16)|7603,4);m.put('v_player','obY',y<<16,4)
 m.put('v_player','obVelX',0,2);m.put('v_player','obVelY',0,2)
 m.write('v_ssangle',0xE000,2)

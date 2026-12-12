@@ -84,7 +84,9 @@ def main():
 			assert symbols[label + '_End'] - symbols[label] == size, label
 			assert (struct.unpack_from('>H', rom, symbols[packed])[0] & 0x7FFF) * 32 == size
 			assert 0xFF0000 <= symbols[label] & 0xFFFFFF < symbols['Main_RAM_Start'] & 0xFFFFFF
-		assert symbols['Player_Art_Buffer_End'] == symbols['Main_RAM_Start']
+		assert symbols['Player_Art_Buffer_End'] == symbols['BossFace_ArtReady']
+		assert symbols['BossFace_ArtReady'] < symbols['BossFace_RAM_End'] == symbols['Free_RAM_Start']
+		assert symbols['Free_RAM_Start'] <= symbols['Free_RAM_End'] == symbols['Main_RAM_Start']
 	assert symbols['code'] == 0 and symbols['height_pixels'] == 6
 	assert symbols['object_size'] == 0x4E
 	assert symbols['vram_hscroll'] == 0xF000

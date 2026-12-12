@@ -370,15 +370,14 @@ def native(args):
 
 	bank=m.s['ArtTile_HangingSurface']*32
 	assert struct.unpack_from('>H',rom,m.s['Nem_HangingSurface'])[0]&0x7FFF==12
-	def loads(label,module=False):
+	from check_sprite_assets import plc_span
+	module_sources = {v for k,v in m.s.items() if k.startswith('Kospm_')}
+	def loads(label):
 		pos=m.s[label]
 		for i in range(struct.unpack_from('>h',rom,pos)[0]+1):
-			src,dest=struct.unpack_from('>IH',rom,pos+2+i*6)
-			size=struct.unpack_from('>H',rom,src)[0]
-			if not module:size=(size&0x7FFF)*32
-			yield src,dest,dest+size
+			yield plc_span(rom,pos+2+i*6,module_sources)
 	for zone,act,module in [('GHZ',4,'THZ')]+[('LZ',a,'RRZ') for a in range(1,5)]:
-		loaded=list(loads('PLC_'+zone+str(act)+'_Main'))+list(loads('PLC_'+zone+str(act)+'_Extra'))+list(loads('PLCKosM_'+module+str(act),True))
+		loaded=list(loads('PLC_'+zone+str(act)+'_Main'))+list(loads('PLC_'+zone+str(act)+'_Extra'))+list(loads('PLCKosM_'+module+str(act)))
 		assert sum(src==m.s['Nem_HangingSurface'] and dest==bank for src,dest,end in loaded)==1
 		for src,start,end in loaded:
 			assert src==m.s['Nem_HangingSurface'] or end<=bank or start>=bank+384,(zone,act,hex(src))

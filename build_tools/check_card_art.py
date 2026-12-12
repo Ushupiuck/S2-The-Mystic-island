@@ -301,7 +301,7 @@ assert len(source_pixels)==len(portrait_pixels)==16*24*2
 assert all(new==15 for old,new in zip(source_pixels,portrait_pixels) if old==14), 'S1 dark red was converted as S2 orange'
 assert source_pixels.count(14)==portrait_pixels.count(15)>0
 assert 4 not in portrait_pixels, 'Mini Sonic retains orange shoe shadows'
-assert struct.unpack_from('>H',(ROOT/'palette/SonicAndTails.bin').read_bytes(),15*2)[0]==0x004
+assert struct.unpack_from('>H',(ROOT/'palette/SonicAndTails.bin').read_bytes(),15*2)[0]==0x204
 checks.append({'case':'mini-sonic-s1-dark-red','dark_red_pixels':portrait_pixels.count(15)})
 
 
