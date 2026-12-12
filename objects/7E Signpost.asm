@@ -165,9 +165,8 @@ Signpost_RingSparklePositions:
 ; ===========================================================================
 ; loc_F028:
 Signpost_Spin:
-		bsr.w	Signpost_CheckPlayerHit
-		cmpi.b	#10,obRoutine(a0)
-		beq.w	Signpost_Sparkle.return
+		; A placed sign remains anchored during its ordinary spin. Only an
+		; already launched sign can be juggled during flight or landing.
 		subq.w	#1,objoff_34(a0)
 		bpl.s	Signpost_Sparkle
 		move.w	#60,objoff_34(a0)
