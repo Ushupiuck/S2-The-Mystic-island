@@ -287,13 +287,22 @@ Get_SpecialCardScene:
 		rts
 
 ; Load the selected portrait/name into the common life-HUD bank. Record its
-; monitor type here, so cached monitors follow the loaded art, not the collector
-; or a later Player_mode change. HUD_LifeType survives the level-entry clears.
+; reward type here, so monitors follow the loaded art, not the collector or
+; a later Player_mode change. Sonic and Knuckles both own subtype 8.
+; HUD_LifeType survives the level-entry clears.
 Load_LifeArtPLC:
 		move.b	#MonitorType_DoubleLife,(HUD_LifeType).w
 		moveq	#plcid_LivesSonic,d0
 		cmpi.w	#PlayerMode_Tails,(Player_mode).w
+		beq.s	.tails
+		cmpi.w	#PlayerMode_Knuckles,(Player_mode).w
+		beq.s	.knuckles
+		cmpi.w	#PlayerMode_KnucklesAndTails,(Player_mode).w
 		bne.s	.load
+.knuckles:
+		move.w	#plcid_LivesKnuckles,d0	; appended PLC ID can exceed moveq range
+		bra.s	.load
+.tails:
 		move.b	#MonitorType_ExtraLife,(HUD_LifeType).w
 		moveq	#plcid_LivesTails,d0
 .load:

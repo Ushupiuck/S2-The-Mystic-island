@@ -342,7 +342,7 @@ Monitor_Rewards:
 		dc.w Monitor_LightningShield-Monitor_Rewards
 		dc.w Monitor_Shoes-Monitor_Rewards
 		dc.w Monitor_Invincibility-Monitor_Rewards
-		dc.w Monitor_SonicLife-Monitor_Rewards	; Sonic portrait, two lives
+		dc.w Monitor_SonicLife-Monitor_Rewards	; Sonic/Knuckles portrait, two lives
 		dc.w Monitor_TailsLife-Monitor_Rewards	; Tails portrait, one life
 
 ; ---------------------------------------------------------------------------

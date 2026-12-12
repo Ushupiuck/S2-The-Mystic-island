@@ -198,15 +198,16 @@ monitor generation rather than modifying its layout independently.
 | `$5` | Lightning shield | Double jump, ring attraction and thunder immunity |
 | `$6` | Speed shoes | Existing shared speed-shoe behavior |
 | `$7` | Invincibility | Existing shared star/invincibility behavior |
-| `$8` | Sonic double life | Two lives |
+| `$8` | Sonic/Knuckles double life | Two lives |
 | `$9` | Tails extra life | One life |
 
 The selected character's portrait loads at `ArtTile_Lives_Counter` (`$7D4`):
-Sonic for Sonic/Sonic-and-Tails, Tails for solo Tails. Both HUD mapping families
-use this same four-tile address. `Load_LifeArtPLC` records that selection as a
-`MonitorType_*` in `HUD_LifeType`, using the former padding byte after `v_lives`.
+Sonic for modes 0/1, Tails for solo Tails (2), and Knuckles for modes 3/4.
+Both HUD mapping families use this same four-tile address; Knuckles uses Sonic's
+label position. `Load_LifeArtPLC` records the resident reward type in
+`HUD_LifeType` (former padding after `v_lives`): 8 for Sonic/Knuckles, 9 for Tails.
 It survives level-entry clears. Monitors compare their type against this
-recorded art identity, independently of their collector and later `Player_mode`
+recorded identity, independently of their collector and later `Player_mode`
 changes. A matching portrait uses the HUD directly; the opposite portrait uses
 the four shared content slots, just like a shield or rings. No portrait remains
 reserved at `$561`; those four tiles are reclaimed. The life HUD's location has
@@ -215,12 +216,18 @@ not moved after the ring counter.
 `build_monitor_art.py` appends corrected Sonic pixels from `build_life_art.py`
 and the master Tails portrait to the single uncompressed icon bank, in type
 order. The generator packs only the resident bodies as moduled Kosinski+.
-Both life HUD PLCs reuse their four portrait tiles directly from that raw icon
+Sonic and Tails HUD PLCs reuse their four portrait tiles directly from that raw icon
 bank, then load their eight-tile name strips with `plreqRaw`. No extra portrait
 copy or decompression job is needed. `build_life_art.py` extracts Sonic's name
 strip to `Sonic Life Text.unc`; Tails uses `Tails Life Text Source.unc` directly.
 Tails's mappings place the label one pixel farther right, leaving a one-pixel
-gap after the portrait. Both lists use two requests, within the existing budget.
+gap after the portrait. Knuckles loads the 12-tile `Knuckles Lives.unc` (four
+portrait tiles and eight name/counter tiles) from pinned skdisasm `73de97c6b55055bcb8089c1d55d006b02136f163`,
+regenerated with `build_life_art.py --skdisasm /path/to/skdisasm`. His portrait
+is reused by subtype 8 directly from HUD VRAM; Tails' subtype 9 stays cacheable.
+All three lists use two requests, with no new monitor subtype, duplicate
+Knuckles portrait, RAM state or VRAM bank. Modes 3/4 are HUD-ready only until
+the character port activates them.
 
 Animated poses use the shared `Load_DynamicPLC` loader, including Sonic, Tails
 and their miniature forms. It queues a whole frame atomically and updates its

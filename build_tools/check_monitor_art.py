@@ -77,16 +77,24 @@ def native(args):
 		m.s['Kospm_MonitorBodies']|kosm,m.s['ArtTile_Monitor']*32,
 		m.s['Nem_VSpikes'],m.s['ArtTile_Spikes']*32)
 	# Use the loader's recorded identity, even if Player_mode changes afterwards.
-	for mode,resident,text in ((0,8,'Art_SonicLifeText'),(1,8,'Art_SonicLifeText'),(2,9,'Art_TailsLifeText')):
+	for mode,resident,text in ((0,8,'Art_SonicLifeText'),(1,8,'Art_SonicLifeText'),(2,9,'Art_TailsLifeText'),
+			(3,8,'Art_KnucklesLifeText'),(4,8,'Art_KnucklesLifeText')):
 		reset();m.write('Player_mode',mode,2);m.act('Load_LifeArtPLC')
 		assert m.read('HUD_LifeType')==resident
 		raw_tag=m.s['PLCRaw_Tag']<<24
+		portrait=m.s['Art_KnucklesLives'] if mode in (3,4) else m.s['Art_MonitorIcons']+resident*128
 		assert struct.unpack('>IHIH',m.cpu.mem_read(queue,12)) == (
-			m.s['Art_MonitorIcons']+resident*128|raw_tag,m.s['ArtTile_Lives_Counter']*32|3,
+			portrait|raw_tag,m.s['ArtTile_Lives_Counter']*32|3,
 			m.s[text]|raw_tag,(m.s['ArtTile_Lives_Counter']+4)*32|7)
 		m.write('Player_mode',0 if mode==2 else 2,2)
 		assert load(resident,True) and not m.uploads
 		assert load(17-resident) and len(m.uploads)==1
+		if mode in (3,4):
+			# Tails remains the cached single-life icon; subtype 8 is resident.
+			assert m.cpu.reg_read(UC_M68K_REG_A1)!=m.s['Map_MonitorHUD']
+			source,dest,length=m.uploads[0]
+			assert rom[source:source+128]==art[9*128:10*128]
+			assert length&65535==64
 	# Both portraits retain their distinct rewards.
 	for kind,label,count in ((8,'Monitor_SonicLife',2),(9,'Monitor_TailsLife',1)):
 		reset();m.write('v_lives',3);m.act(label);assert m.read('v_lives')==3+count
@@ -281,6 +289,10 @@ def native(args):
 	for label,expected in (('Art_SonicLifeText',sonic_lives()[128:]),
 			('Art_TailsLifeText',(ROOT/'art/uncompressed/Tails Life Text Source.unc').read_bytes())):
 		assert rom[m.s[label]:m.s[label+'_End']]==expected
+	knuckles=(ROOT/'art/uncompressed/Knuckles Lives.unc').read_bytes()
+	assert len(knuckles)==12*32
+	assert rom[m.s['Art_KnucklesLives']:m.s['Art_KnucklesLives_End']]==knuckles
+	assert m.s['Art_KnucklesLifeText']==m.s['Art_KnucklesLives']+128
 	assert m.s['ArtTile_Monitor_End']==m.s['ArtTile_Lamppost']==0x551
 	assert m.s['HUD_LifeType']==m.s['v_lives']+1,'Use the persistent former padding byte'
 	return dict(cache_cases=checks,animation_checks=animation_checks,break_pool_cases=4,

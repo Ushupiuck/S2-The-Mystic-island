@@ -253,6 +253,7 @@ ptr_PLC_MMZ1_Saw:	dc.w PLCKosM_MMZ1_Saw-ArtLoadCues+PLCKos_IndexFlag
 ptr_PLC_MMZ1_SawGF:	dc.w PLCKosM_MMZ1_SawGF-ArtLoadCues+PLCKos_IndexFlag
 ptr_PLC_MMZ_Generator:	dc.w PLCKosM_MMZ_Generator-ArtLoadCues+PLCKos_IndexFlag
 ptr_PLC_MMZ_GeneratorPast:	dc.w PLCKosM_MMZ_GeneratorPast-ArtLoadCues+PLCKos_IndexFlag
+ptr_PLC_LivesKnuckles:	dc.w PLC_LivesKnuckles-ArtLoadCues
 ArtLoadCues_End:
 		if (ArtLoadCues_End-ArtLoadCues)/2>$100
 			fatal "PLC IDs no longer fit level-header bytes"
@@ -266,7 +267,7 @@ PLC_Main:	dc.w ((PLC_Main_End-PLC_Main)/6)-1
 		plcm	Nem_Sparkles,	ArtTile_Sparkles
 PLC_Main_End:
 ; Character selection happens on level select, after the shared HUD PLC.
-; Reuse the raw monitor portraits; only the two name strips need their own art.
+; Reuse the raw monitor portraits; Knuckles shares the double-life HUD slot.
 PLC_LivesSonic:	dc.w (PLC_LivesSonic_End-PLC_LivesSonic-2)/6-1
 		plreqRaw ArtTile_Lives_Counter,Art_MonitorIcons+MonitorType_DoubleLife*MonitorArt_IconTiles*tile_size,MonitorArt_IconTiles
 		plreqRaw ArtTile_Lives_Counter+MonitorArt_IconTiles,Art_SonicLifeText,LifeArt_NameTiles
@@ -275,6 +276,10 @@ PLC_LivesTails:	dc.w (PLC_LivesTails_End-PLC_LivesTails-2)/6-1
 		plreqRaw ArtTile_Lives_Counter,Art_MonitorIcons+MonitorType_ExtraLife*MonitorArt_IconTiles*tile_size,MonitorArt_IconTiles
 		plreqRaw ArtTile_Lives_Counter+MonitorArt_IconTiles,Art_TailsLifeText,LifeArt_NameTiles
 PLC_LivesTails_End:
+PLC_LivesKnuckles:	dc.w (PLC_LivesKnuckles_End-PLC_LivesKnuckles-2)/6-1
+		plreqRaw ArtTile_Lives_Counter,Art_KnucklesLives,MonitorArt_IconTiles
+		plreqRaw ArtTile_Lives_Counter+MonitorArt_IconTiles,Art_KnucklesLifeText,LifeArt_NameTiles
+PLC_LivesKnuckles_End:
 ; ---------------------------------------------------------------------------
 ; PATTERN LOAD REQUEST LIST
 ; Standard 2 - loaded for every level
@@ -1290,6 +1295,7 @@ plcid_Capsule:		equ (ptr_PLC_Capsule-ArtLoadCues)/2
 plcid_GHZBoss:		equ (ptr_PLC_GHZBoss-ArtLoadCues)/2
 plcid_LivesSonic:	equ (ptr_PLC_LivesSonic-ArtLoadCues)/2
 plcid_LivesTails:	equ (ptr_PLC_LivesTails-ArtLoadCues)/2
+plcid_LivesKnuckles:	equ (ptr_PLC_LivesKnuckles-ArtLoadCues)/2
 plcid_ExplosionWall:	equ (ptr_PLC_ExplosionWall-ArtLoadCues)/2
 ; ---------------------------------------------------------------------------
 ; Level slot $00: Twilight Hill

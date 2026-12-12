@@ -11104,6 +11104,14 @@ Art_SonicLifeText_End:
 		even
 Art_TailsLifeText:	binclude "art/uncompressed/Tails Life Text Source.unc"
 Art_TailsLifeText_End:
+		even
+Art_KnucklesLives:	binclude "art/uncompressed/Knuckles Lives.unc"
+Art_KnucklesLives_End:
+Art_KnucklesLifeText = Art_KnucklesLives+MonitorArt_IconTiles*tile_size
+Art_KnucklesLifeText_End = Art_KnucklesLives_End
+		if Art_KnucklesLives_End-Art_KnucklesLives<>(MonitorArt_IconTiles+LifeArt_NameTiles)*tile_size
+			fatal "Knuckles life HUD must match its VRAM bank"
+		endif
 		if Art_SonicLifeText_End-Art_SonicLifeText<>LifeArt_NameTiles*tile_size
 			fatal "Sonic life HUD name must match its VRAM bank"
 		endif

@@ -28,7 +28,7 @@ MonitorType_Fire:		equ 4
 MonitorType_Electric:	equ 5
 MonitorType_Shoes:	equ 6
 MonitorType_Invincibility: equ 7
-MonitorType_DoubleLife:	equ 8 ; Sonic portrait, two lives
+MonitorType_DoubleLife:	equ 8 ; Sonic/Knuckles portrait, two lives
 MonitorType_ExtraLife:	equ 9 ; Tails portrait, one life
 MonitorType_Count:	equ 10
 RingStatus_Attracted:	equ $8000 ; reserved in-flight ring, never serialized as collected
@@ -587,7 +587,8 @@ touch_top_mask     = p1_touch_top|p2_touch_top
 PlayerMode_SonicAndTails:	equ 0
 PlayerMode_Sonic:		equ 1
 PlayerMode_Tails:		equ 2
-PlayerMode_Knuckles:		equ 3	; reserved
+PlayerMode_Knuckles:		equ 3	; reserved gameplay; HUD ready
+PlayerMode_KnucklesAndTails:	equ 4	; reserved gameplay; HUD ready
 PlayerControl_SkipWallCollision:	equ 6	; bit in f_playerctrl and obControl
 PlayerInputLock_Automatic:	equ 1	; logical input is supplied by the level script
 PlayerInputLock_Over:		equ $81	; also prohibit Debug while the over-screen owns input
@@ -1399,7 +1400,7 @@ Current_Zone:		ds.b	1			; (1 byte)
 Current_Act =		*
 v_act:			ds.b	1			; (1 byte)
 v_lives:		ds.b	1			; (1 byte)
-HUD_LifeType:		ds.b	1			; MonitorType_* portrait selected by Load_LifeArtPLC; former padding
+HUD_LifeType:		ds.b	1			; resident monitor reward type selected by Load_LifeArtPLC; former padding
 v_air:			ds.w	1			; air remaining while underwater
 v_airbyte =		v_air+1				; low byte for air
 v_lastbonus:		ds.b	1			; last bonus stage number
