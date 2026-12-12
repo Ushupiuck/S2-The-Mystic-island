@@ -338,6 +338,8 @@ objoff_4A:		equ $4A
 objoff_4B:		equ $4B
 objoff_4C:		equ $4C
 objoff_4D:		equ $4D
+objoff_4E:		equ $4E
+objoff_4F:		equ $4F
 ; ---------------------------------------------------------------------------
 ; Screen-space and parent/child overlays.
 obScreenX =		obX
@@ -348,13 +350,13 @@ obParent3 =		objoff_46  ; word
 child_dx =		objoff_46  ; byte; alternative to obParent3
 child_dy =		objoff_47  ; byte
 object_size_bits:	equ 6      ; allocator lookup buckets, not SST stride
-object_size:		equ $4E    ; 78 bytes; player fields end at $49 (other objects retain full SST)
+object_size:		equ $50    ; 80 bytes, 20 longwords; player fields end at $49
 reserved_object_slots:	equ 23
 dynamic_object_slots:	equ 90
 MCD_ObjectSlotCount:	equ	dynamic_object_slots
 MCD_ObjectSlotBytes:	equ	(MCD_ObjectSlotCount+7)/8
 object_slot_count:	equ reserved_object_slots+dynamic_object_slots
-object_ram_size:	equ object_size*object_slot_count ; $226E; keep all 113 slots
+object_ram_size:	equ object_size*object_slot_count ; $2350; keep all 113 slots
 next_object =		object_size
 	if	(object_size<(1<<object_size_bits))||((object_size&1)<>0)
 		fatal	"SSTs must be even-sized and at least as large as an allocator lookup bucket."
@@ -1618,8 +1620,8 @@ Starpost_BonusRings:	ds.w	1
 Starpost_BonusLifeFlags:	ds.b	1
 Starpost_BonusSizeFlags:	ds.b	1
 Starpost_BonusTime:	ds.l	1
-Starpost_BonusSwitches:	ds.b	$10
-Starpost_BonusSwitchCounts: ds.b	$10
+TimeWarp_SwitchFlags:	ds.b	3*$10	; Present, Past, shared Future persistent channels
+TimeWarp_SwitchFlags_End:
 Starpost_PlayerStateSize = 4	; status byte, padding, invincibility/shoes bytes
 Starpost_BonusPlayers:	ds.b	2*Starpost_PlayerStateSize
 S1SS_EntryShield:	ds.b	1	; primary shield carried through any rotating-stage entrance

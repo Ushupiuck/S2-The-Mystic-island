@@ -382,6 +382,14 @@ actor can break the wall independently. Breaking it releases riders still
 owned by that wall. The shared collision and writable CD terrain routines
 remain unchanged.
 
+Checkpoint bonus-stage returns and same-act time travel preserve persistent
+switch channels in three banks (Present, Past and shared Good/Bad Future),
+matching CD placement ownership. Momentary holder counts belong to live SSTs
+and are cleared on reconstruction; an unlatched channel with former holders
+loses its effective active bit. Ownerless triggers and toggle latches survive.
+Death and normal act entry clear all three banks. SSTs are $50 bytes (20
+longwords), with all 23 reserved and 90 dynamic slots retained.
+
 Life monitors reuse the portrait actually loaded for the HUD; the opposite
 portrait uses the shared monitor DPLC cache. The art selection and its recorded
 identity are described in [Sprites and VRAM](Sprites-and-VRAM.md#monitor-contents).

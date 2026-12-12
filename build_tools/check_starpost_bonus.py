@@ -320,6 +320,9 @@ def game(a):
 			# Persistent channels and independently timed effects must survive too.
 			g.write(s['f_switch']+7, 3)
 			g.write(s['f_switch_count']+7, 2)
+			g.write(s['f_switch']+8, 0x21)
+			g.write(s['f_switch_count']+8, 1)
+			g.write(s['f_switch']+9, 1)
 			powers = {'v_player': primary_power, 'v_player2': partner_power}
 			for actor, power in powers.items():
 				g.put(actor, 'obStatusSecondary', shield|power)
@@ -454,7 +457,9 @@ def game(a):
 			assert consumed() == expected_consumed, 'Placement consumption changed across the round trip'
 			assert ring_status(ring_index) == 65535
 			assert g.placement_read(badnik_index)&0x80, 'Defeated Badnik lost its retained loaded bit'
-			assert g.read(s['f_switch']+7) == 3 and g.read(s['f_switch_count']+7) == 2
+			assert g.read(s['f_switch']+7) == 2 and g.read(s['f_switch_count']+7) == 0
+			assert g.read(s['f_switch']+8) == 0x21 and g.read(s['f_switch_count']+8) == 0
+			assert g.read(s['f_switch']+9) == 1 and g.read(s['f_switch_count']+9) == 0
 			active_actors = ('v_player',) if player else ('v_player', 'v_player2')
 			for actor in active_actors:
 				power = powers[actor]

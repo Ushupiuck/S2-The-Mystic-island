@@ -543,8 +543,56 @@ def graphics(n):
 		assert n.get(PLAYER, 'obY', 2) == (609 if small else 600)
 
 
+def switch_lifetimes(n):
+	"""Exercise the assembled shared save/restore path and SST stride."""
+	n.setup()
+	assert n.s['object_size'] == 0x50
+	assert n.s['v_objend'] - n.s['v_objspace'] == 113*0x50
+	n.act('TimeWarp_PrepareLoad')
+	flags = n.s['f_switch'] & 0xFFFFFF
+	counts = n.s['f_switch_count'] & 0xFFFFFF
+	def channel(index, value, count=0):
+		n.cpu.mem_write(flags+index, bytes([value]))
+		n.cpu.mem_write(counts+index, bytes([count]))
+	def state(index):
+		return (n.cpu.mem_read(flags+index, 1)[0], n.cpu.mem_read(counts+index, 1)[0])
+	def clear_live():
+		for i in range(16):
+			channel(i, 0)
+	for era in (0, 1, 2):
+		n.write('Current_Timezone', era)
+		clear_live()
+		channel(era, 1)			# ownerless persistent trigger
+		channel(4+era, 0x21, 2)	# toggle plus temporary holders
+		channel(7+era, 1, 2)		# pure momentary hold
+		channel(10+era, 3, 1)		# independent flag bit survives
+		n.act('TimeWarp_SaveSwitches')
+	n.write('TimeWarp_Target', 1)
+	for era in (0, 1, 2, 3, 0):
+		n.write('Current_Timezone', era)
+		clear_live()
+		n.act('TimeWarp_RestoreSwitches')
+		bank = min(era, 2)
+		for i in range(16):
+			assert state(i) == ({bank:1, 4+bank:0x21, 10+bank:2}.get(i, 0), 0), (era, i)
+	n.write('TimeWarp_Target', 0)
+	n.write('Starpost_BonusActive', 1)
+	channel(15, 1, 1)
+	n.act('TimeWarp_SaveSwitches')
+	clear_live()
+	n.act('TimeWarp_RestoreSwitches')
+	assert state(15) == (0, 0) and state(0) == (1, 0)
+	n.write('Starpost_BonusActive', 0)
+	n.act('TimeWarp_PrepareLoad')
+	n.write('TimeWarp_Target', 1)
+	for era in range(4):
+		n.write('Current_Timezone', era)
+		n.act('TimeWarp_RestoreSwitches')
+		assert all(state(i) == (0, 0) for i in range(16))
+
+
 if __name__ == '__main__':
 	machine = Fixture()
-	for check in (movement, walls, contacts, interruptions, launches, dust, metallic_madness, graphics):
+	for check in (switch_lifetimes, movement, walls, contacts, interruptions, launches, dust, metallic_madness, graphics):
 		check(machine)
 		print(f'Knuckles {check.__name__} passed.')

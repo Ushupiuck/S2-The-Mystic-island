@@ -18,17 +18,7 @@ Starpost_BonusSave:
 		move.l	(v_time).w,(Starpost_BonusTime).l
 		jsr	(Player_SizeFlags).l
 		move.b	d1,(Starpost_BonusSizeFlags).l
-		lea	(f_switch).w,a0
-		lea	(Starpost_BonusSwitches).l,a1
-		moveq	#3,d0
-.switches:
-		move.l	(a0)+,(a1)+
-		dbf	d0,.switches
-		lea	(f_switch_count).w,a0
-		moveq	#3,d0
-.counts:
-		move.l	(a0)+,(a1)+
-		dbf	d0,.counts
+		bsr.w	TimeWarp_SaveSwitches
 		lea	(v_player).w,a0
 		lea	(Starpost_BonusPlayers).l,a1
 		bsr.s	.player
@@ -49,23 +39,6 @@ Starpost_BonusPrepareReturn:
 		move.w	(Starpost_BonusZoneAct).l,(Current_ZoneAndAct).w
 		move.b	(Starpost_BonusEra).l,(Current_Timezone).w
 		move.b	#MCD_ObjectKeep_Suspended,(Respawn_table_keep).w
-.return:	rts
-
-; Scene clears erase these channels and reuse the counts as S1 sine scratch.
-Starpost_BonusRestoreSwitches:
-		tst.b	(Starpost_BonusActive).l
-		beq.s	.return
-		lea	(Starpost_BonusSwitches).l,a0
-		lea	(f_switch).w,a1
-		moveq	#3,d0
-.switches:
-		move.l	(a0)+,(a1)+
-		dbf	d0,.switches
-		lea	(f_switch_count).w,a1
-		moveq	#3,d0
-.counts:
-		move.l	(a0)+,(a1)+
-		dbf	d0,.counts
 .return:	rts
 
 ; Select the opening track while the title card is loading. At this point

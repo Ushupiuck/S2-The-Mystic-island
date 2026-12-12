@@ -2186,7 +2186,7 @@ Level_ClrRam:
 		move.b	d2,(Current_Timezone).w	; clearRAM only changes d0-d1/a1
 		jsr	(LCon_ResetWheels).l
 		jsr	(MonitorArt_Reset).l
-		bsr.w	Starpost_BonusRestoreSwitches
+		bsr.w	TimeWarp_RestoreSwitches
 		st	(TwinWalker_ArtFrame).w
 		clr.b	(BossFace_ArtReady).l
 		clr.w	(TimeWarp_Direction).w

@@ -126,6 +126,11 @@ def main():
 	if 'Starpost_BonusState_End' in symbols:
 		assert address('Starpost_BonusActive') == address('TimeWarp_RingFlags_End')
 		assert address('HScroll_DMACommand') == address('Starpost_BonusState_End')
+		if 'TimeWarp_SwitchFlags' in symbols:
+			assert address('TimeWarp_SwitchFlags_End') - address('TimeWarp_SwitchFlags') == 48
+			assert address('TimeWarp_SwitchFlags_End') == address('Starpost_BonusPlayers')
+			assert symbols['object_size'] == 0x50
+			assert address('v_objend') - address('v_objspace') == 113*0x50
 		assert address('HScroll_DMACommand') % 2 == 0
 		assert address('BSph_CompletedCount') == address('HScroll_DMACommand') + 4
 		assert address('BSph_CompletedIDs') == address('BSph_CompletedCount') + 2

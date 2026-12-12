@@ -112,15 +112,70 @@ TimeWarp_PrepareLoad:
 		tst.b	(TimeWarp_Target).l
 		bne.s	.travel
 		clearRAM TimeWarp_RingFlags,TimeWarp_RingFlags_End
+		clearRAM TimeWarp_SwitchFlags,TimeWarp_SwitchFlags_End
 		rts
 .travel:
-		bsr.s	TimeWarp_SaveRings
+		bsr.w	TimeWarp_SaveRings
+		bsr.w	TimeWarp_SaveSwitches
 		move.b	(TimeWarp_Target).l,d0
 		subq.b	#1,d0
 		move.b	d0,(Current_Timezone).w
 		move.b	#MCD_ObjectKeep_State,(Respawn_table_keep).w
 		clr.w	(v_lastlamp).w
 .return:	rts
+
+; Switches follow the CD placement banks, not the four independent ring banks.
+; A latched channel or ownerless active flag is persistent. A momentary
+; holder is an SST and ceases to exist at either overlay/reload.
+TimeWarp_SwitchBank:
+		moveq	#0,d0
+		move.b	(Current_Timezone).w,d0
+		cmpi.b	#3,d0
+		blo.s	.bank
+		moveq	#2,d0
+.bank:
+		lsl.w	#4,d0
+		lea	(TimeWarp_SwitchFlags).l,a0
+		adda.w	d0,a0
+		lea	(f_switch).w,a1
+		lea	(f_switch_count).w,a2
+		moveq	#15,d1
+		rts
+
+TimeWarp_SaveSwitches:
+		bsr.s	TimeWarp_SwitchBank
+.loop:
+		move.b	(a1)+,d0
+		tst.b	(a2)+
+		beq.s	.store
+		btst	#Switch_latched_bit,d0
+		bne.s	.store
+		bclr	#Switch_active_bit,d0
+.store:
+		move.b	d0,(a0)+
+		dbf	d1,.loop
+		rts
+
+; Called after the level clear, before the first object constructor.
+; All holders were destroyed; newly pressed plates will register themselves.
+TimeWarp_RestoreSwitches:
+		tst.b	(TimeWarp_Target).l
+		bne.s	.restore
+		tst.b	(Starpost_BonusActive).l
+		beq.s	.return
+.restore:
+		bsr.s	TimeWarp_SwitchBank
+.loop:
+		move.b	(a0)+,d0
+		btst	#Switch_latched_bit,d0
+		beq.s	.store
+		bset	#Switch_active_bit,d0
+.store:
+		move.b	d0,(a1)+
+		clr.b	(a2)+
+		dbf	d1,.loop
+.return:
+		rts
 
 ; The ring manager sorts the same layout identically when an era is revisited.
 ; A ring still sparkling at departure is already collected. Each era uses its
