@@ -74,8 +74,9 @@ def check_swing_queue_retirement(m, act, fixture, children):
 		for setting in (1, 18, 21, 23):
 			root, body = fixture(setting, 0x26, 'SwingingPtfm', root_index)
 			group = children(body)
-			helper = m.get(root, 'swing_helper_ptr', 4)
+			helper = m.get(root, 'swing_helper_ptr', 2)
 			assert helper and group
+			helper |= 0xFF0000
 			victims = [body, helper] + group
 			entries = [foreign] + [a & 0xFFFF for a in victims]
 			if setting == 23:
@@ -248,7 +249,7 @@ def main():
         group = children(body)
         for a in m.pool():
             if not m.get(a, 'code'):m.put(a, 'code', m.s['ObjNull'])
-        m.put(obj, 'obStatus', 8);m.put(obj, 'swing_mode_timer', 30, 2)
+        m.put(obj, 'obStatus', 8);m.put(obj, 'swing_mode_timer', 29)
         act('SwingingPtfm_DetachCheck', obj)
         assert m.get(body, 'obRoutine') == 10 and children(body) == group
         act('SwingingPtfm_DelAll', obj)

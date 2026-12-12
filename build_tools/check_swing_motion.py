@@ -54,7 +54,7 @@ def position(m,o):
 def check_pose_and_helper_retry(m):
 	# The first pose must work at the old sentinel even with no free SST.
 	root = fixture(m, 8, full=True, oscillator_angle=0xFF)
-	assert not m.get(root, 'swing_helper_ptr', 4)
+	assert not m.get(root, 'swing_helper_ptr', 2)
 	assert not m.get(root, 'swing_body', 2)
 	sine = struct.unpack('>h', m.cpu.mem_read(m.s['Sine_Data'] + 0xFF * 2, 2))[0]
 	cosine = struct.unpack('>h', m.cpu.mem_read(m.s['Sine_Data'] + (0xFF + 0x40) * 2, 2))[0]
@@ -69,7 +69,7 @@ def check_pose_and_helper_retry(m):
 	m.put(helper, 'code', 0)
 	m.act('SwingingPtfm_SetSolid', root)
 	assert physical(m, root) & 0xFFFFFF == first_free & 0xFFFFFF
-	assert m.get(root, 'swing_helper_ptr', 4) & 0xFFFFFF == helper & 0xFFFFFF
+	assert m.get(root, 'swing_helper_ptr', 2) == helper & 0xFFFF
 	for link in range(1, 9):
 		address = (helper + m.s['subspr_data'] + (link - 1) * 6) & 0xFFFFFF
 		assert struct.unpack('>HHH', m.cpu.mem_read(address, 6)) == (
@@ -79,21 +79,114 @@ def check_pose_and_helper_retry(m):
 	m.put(helper, 'code', m.s['ObjNull'])
 	guard = bytes(m.cpu.mem_read(helper & 0xFFFFFF, m.s['object_size']))
 	m.act('SwingingPtfm_SetSolid', root)
-	assert not m.get(root, 'swing_helper_ptr', 4)
+	assert not m.get(root, 'swing_helper_ptr', 2)
 	spare = helper + m.s['object_size']
 	m.put(spare, 'code', 0)
 	m.act('SwingingPtfm_SetSolid', root)
-	assert m.get(root, 'swing_helper_ptr', 4) & 0xFFFFFF == spare & 0xFFFFFF
+	assert m.get(root, 'swing_helper_ptr', 2) == spare & 0xFFFF
 	m.act('SwingingPtfm_DelAll', root)
 	assert not m.get(spare, 'code')
 	assert bytes(m.cpu.mem_read(helper & 0xFFFFFF, m.s['object_size'])) == guard
 	return ['$FF first pose with a full pool, cached geometry on helper retry, and safe reused-slot cleanup']
 
 
+def check_words(m):
+	"""Run each constructor with every word. Vary the placement mirrors independently of phase."""
+	s = m.s
+	m.start()
+	m.write('Camera_X_pos_coarse_back', 0x1700, 2)
+	root = s['v_lvlobjspace'] & 0xFFFFFF
+	size = s['object_size']
+	slot = bytearray(3 * size)
+	struct.pack_into('>H', slot, s['obX'], 0x1800)
+	struct.pack_into('>H', slot, s['obY'], 0x400)
+	slot[s['ob2ndRout']] = 0xA5
+	guard = bytes([0xA5]) * (size - 0x40)
+	slot[0x40:size] = guard
+	constructors = {0x17: 2, 0xDB: 0, 0xDC: 1, 0xDD: 3, 0xDE: 4}
+	for object_id, shape in constructors.items():
+		entry = m.object_codes[object_id]
+		struct.pack_into('>I', slot, 0, entry)
+		counts = [0] * 4
+		for word in range(0x10000):
+			links = word & 15
+			profile = word >> 8 & 15
+			counts[(links > 8) + 2 * (profile >= 12)] += 1
+			flip = (word ^ word >> 4 ^ word >> 8 ^ word >> 12) & 3
+			slot[s['obStatus']] = flip
+			struct.pack_into('>H', slot, s['obSubtype'], word)
+			m.cpu.mem_write(root, bytes(slot))
+			m.act(entry, root)
+			data = m.cpu.mem_read(root, len(slot))
+			body = ((profile if profile < 12 else 0) << 8) | shape << 4
+			assert struct.unpack_from('>H', data, s['obSubtype'])[0] == word
+			assert struct.unpack_from('>H', data, size + s['obSubtype'])[0] == body, (object_id, word)
+			assert data[s['swing_radius']] == min(links, 8) * 16 + 8
+			assert data[size * 2 + s['mainspr_childsprites']] == min(links, 8)
+			assert struct.unpack_from('>H', data, size * 2 + s['swing_helper_owner'])[0] == root & 0xFFFF
+			assert data[s['swing_transform']] == ((word >> 9) & 0x60) ^ (0, 0xC0, 0x80, 0x40)[flip]
+			assert data[s['ob2ndRout']] == 0xA5 and data[0x40:size] == guard
+		assert counts == [27648, 21504, 9216, 7168], counts
+	return ['327680 constructor cases: raw words, body presets, link bounds, mirrors, owner and unused SST bytes']
+
+
+def check_overlays(m):
+	# With both flags set a temporary pendulum can store $1E or $3C in
+	# the high byte of its rollback angle. Neither value is a release timer.
+	for mode in (0, 1):
+		for high in (30, 60):
+			o = fixture(m, 0x3008 | mode << 4, oscillator_angle=0x40)
+			m.put(o, 'swing_impulse', 0x200, 2)
+			m.act('SwingingPtfm_Relay', o)
+			assert m.get(o, 'swing_mode_started') == 2
+			m.put(o, 'obAngle', high << 8 | 0x55, 2)
+			wall = m.s['Platform_BodyWall']
+			saved = bytes(m.cpu.mem_read(wall, 4))
+			m.cpu.mem_write(wall, bytes.fromhex('727F4E75'))	# clear terrain
+			m.act('SwingingPtfm_UpdateMotion', o)
+			m.cpu.mem_write(wall, saved)
+			assert m.get(o, 'swing_rollback', 2) == high << 8 | 0x55
+			m.act('SwingingPtfm_DetachCheck', o)
+			assert m.get(o, 'obRoutine') == 2
+	# Neither incoming impulse nor cooldown may overwrite a lift/trap pause.
+	for mode, timer in ((5, 30), (6, 30), (7, 60)):
+		o = fixture(m, 0x3008 | mode << 4)
+		m.put(o, 'swing_mode_timer', timer)
+		m.put(o, 'swing_dir_flag', 1)
+		m.put(o, 'swing_impulse', 0x300, 2)
+		m.put(o, 'swing_cooldown', 8)
+		m.act('SwingingPtfm_Relay', o)
+		assert m.get(o, 'swing_cooldown') == 7 and not m.get(o, 'swing_impulse', 2)
+		assert m.get(o, 'swing_mode_timer') == timer and m.get(o, 'swing_dir_flag') == 1
+		m.act('SwingingPtfm_DetachCheck', o)
+		assert m.get(o, 'obRoutine') == 4
+	# Place an opted-in receiver at the pivot. ICZ snapping back on release
+	# must never send that displacement or replace the discarded chain.
+	o = fixture(m, 0x3048)
+	other = next(a for a in m.pool() if not m.get(a, 'code'))
+	m.put(other, 'code', m.s['SwingingPtfm'])
+	m.put(other, 'obSubtype', 0x2020, 2)
+	m.put(other, 'obX', 0x1800, 2)
+	m.put(other, 'obY', 0x3F8, 2)
+	m.act('SwingingPtfm', other)
+	m.put(o, 'swing_previous_x', 0x1810, 2)
+	m.put(o, 'obAngle', 0x4900, 2)
+	m.put(o, 'swing_ang_vel', 0x300, 2)
+	m.act('SwingingPtfm_DetachCheck', o)
+	assert position(m, o) == position(m, other)
+	m.act('SwingingPtfm_Relay', o)
+	assert not m.get(other, 'swing_impulse', 2)
+	for _ in range(61):
+		m.act('SwingingPtfm', o)
+		assert m.get(o, 'obRoutine') == 4 and not m.get(o, 'swing_helper_ptr', 2)
+	return ['R+D: rollback vs timers, direction across relay, no false impulse or chain after ICZ release']
+
+
 def native(args):
     m=c.Manager(args.rom,args.listing)
     old=c.Manager(args.before_rom,args.before_listing) if args.before_rom else None
-    checks=[]
+    checks=check_overlays(m)
+    if args.all_words:checks+=check_words(m)
     halves=0
     if old:
         for length in range(9):
@@ -134,13 +227,13 @@ def native(args):
         for mode in range(8):
             sub=0xF080|(profile<<8)|(mode<<4)|15
             o=fixture(m,sub)
-            h=m.get(o,'swing_helper_ptr',4)&0xFFFFFF
+            h=m.get(o,'swing_helper_ptr',2)|0xFF0000
             assert m.get(o,'obSubtype')==sub
             assert m.get(h,'mainspr_childsprites')==8
             assert m.get(h+m.s['object_size'],'code')==0
     for sub in (6,0x36,0x46,0xF086):
         o=fixture(m,sub,full=True)
-        assert not m.get(o,'swing_helper_ptr',4)
+        assert not m.get(o,'swing_helper_ptr',2)
         m.act('SwingingPtfm_UpdateMotion',o)
         m.act('SwingingPtfm_DelAll',o)
         assert not m.get(o,'code')
@@ -155,7 +248,7 @@ def native(args):
     for f,v,n in [('code',m.s['SwingingPtfm'],4),('obX',0x1800,2),('obY',0x400,2),('obSubtype',0x36,2)]:m.put(o,f,v,n)
     m.act('SwingingPtfm',o);b=physical(m,o)
     assert b&0xFFFFFF==pool[0]&0xFFFFFF
-    assert m.get(o,'swing_helper_ptr',4)&0xFFFFFF==pool[1]&0xFFFFFF
+    assert m.get(o,'swing_helper_ptr',2)==pool[1]&0xFFFF
     word=0x40A2
     m.put(b,'obSubtype',word);m.put(b,'Plat_movement',m.s['Plat_Horizontal128'],4)
     m.put(b,'Plat_originX',0x100,2);m.put(b,'Plat_flags',0x11)
@@ -178,7 +271,7 @@ def native(args):
     for released in (False,True):
         o=fixture(m,0x1026);b=physical(m,o)
         if released:
-            m.put(o,'obStatus',8);m.put(o,'swing_mode_timer',30,2)
+            m.put(o,'obStatus',8);m.put(o,'swing_mode_timer',29)
             m.act('SwingingPtfm_DetachCheck',o)
             assert m.get(b,'obRoutine')==10
         m.act('DeleteObject',o);m.act('Platform_SuspendedBody',b)
@@ -281,7 +374,7 @@ def native(args):
     for a in m.pool():
         if not m.get(a,'code'):m.put(a,'code',m.s['ObjNull'])
     before=[m.get(a,'code') for a in m.pool()]
-    m.put(o,'swing_mode_timer',30,2);m.put(o,'respawn_addr',1,2);m.put(child,'obStatus',8)
+    m.put(o,'swing_mode_timer',29);m.put(o,'respawn_addr',1,2);m.put(child,'obStatus',8)
     m.put('v_player','obStatus',8)
     stand=(child-(m.s['v_objspace']&0xFFFFFF))//m.s['object_size']
     m.put('v_player','standonobject',stand)
@@ -295,14 +388,14 @@ def native(args):
     assert not m.get(child,'code') and not m.get(o,'code')
     checks.append('full-pool detachment: same Obj18 SST, same standing index, no allocation/copy, sole placement owner and cleanup')
     o=fixture(m,0x1048)
-    h=m.get(o,'swing_helper_ptr',4)&0xFFFFFF
+    h=m.get(o,'swing_helper_ptr',2)|0xFF0000
     m.put(o,'obAngle',0x4900,2);m.put(o,'swing_ang_vel',0x300,2)
     m.put(o,'swing_mode_started',1)
     m.act('SwingingPtfm_DetachCheck',o)
     child=m.get(o,'swing_body',2)|0xFF0000
     assert m.get(child,'obVelX',2)==0x400 and m.get(child,'obVelY',2)==0xFA00
     assert m.get(h,'code')==m.s['SwingingPtfm_ChainDebris']
-    assert not m.get(o,'swing_helper_ptr',4) and m.get(o,'ob2ndRout')==1
+    assert not m.get(o,'swing_helper_ptr',2) and m.get(o,'obRoutine')==4
     for tick in range(60):m.act('SwingingPtfm_ChainDebris',h)
     assert not m.get(h,'code')
     checks.append('ICZ breakaway launch; packed eight-link breakup expires without extra SSTs')
@@ -325,7 +418,6 @@ def native(args):
 
     # Relay forwarding uses actual body contact, not nearest-object searches.
     o=fixture(m,0x2020)
-    h=m.get(o,'swing_helper_ptr',4)
     # Make a second stationary receiver then an ICZ receiver, all touching.
     members=[o]
     for index,sub in enumerate((0x2020,0x2040),1):
@@ -413,7 +505,8 @@ Play_SFX equ ${origin+0x1000:X}
                 m.act('Ref_'+label,ref)
                 for own,offset,size in [('obAngle',0x26,2),('swing_ang_vel',0x32,2),('swing_mode_timer',0x34,2),('swing_mode_started',0x31,1),('swing_dir_flag',0x30,1)]:
                     expected=int.from_bytes(m.cpu.mem_read(ref+offset,size),'big')
-                    assert m.get(o,own,size)==expected,(mode,standing,tick,own,m.get(o,own,size),expected)
+                    actual=m.get(o,own,1 if own=='swing_mode_timer' else size)
+                    assert actual==expected,(mode,standing,tick,own,actual,expected)
                 samples+=1
     return [f'{samples} SOZ/DEZ state samples against unchanged assembled S3&K integrators; either-rider adaptation']
 
@@ -437,7 +530,9 @@ def game(args):
             place(g, actor, 400, 540)
             g.put(actor, 'obControl', 1)
         g.write('Camera_X_pos', 250, 2)
-        g.write('Camera_Y_pos', 480, 2)
+        # Keep the upper arc inside the camera so the partner stays in play.
+        g.write('Camera_Min_Y_pos', 0, 2)
+        g.write('Camera_Y_pos', 420, 2)
         objects = pool[:len(flips)]
         for obj, flip in zip(objects, flips):
             for field, value, size in (('code', g.s['SwingingPtfm'], 4),
@@ -518,12 +613,12 @@ def extended_game(args):
                 for tick in range(450):
                     run()
                     assert g.get(o,'obStatus')&bit,('rider lost',mode,phase,rider,tick)
-                    if g.get(o,'swing_mode_timer',2)==30:
+                    if g.get(o,'swing_mode_timer')==30:
                         paused=True;break
                 assert paused,('no endpoint pause',mode,phase,rider)
                 endpoint=(g.get(o,'obX',2),g.get(o,'obY',2))
                 run(40)
-                assert g.get(o,'swing_mode_timer',2)==30 and endpoint==(g.get(o,'obX',2),g.get(o,'obY',2))
+                assert g.get(o,'swing_mode_timer')==30 and endpoint==(g.get(o,'obX',2),g.get(o,'obY',2))
                 place(g,rider,160,540);g.put(rider,'obControl',1)
                 # Releasing both actors must allow the held endpoint timer to run.
                 for tick in range(450):
@@ -537,7 +632,9 @@ def extended_game(args):
             o=setup(0x45)
             board(o,who,16)
             g.put(who,'obVelX',speed,2);g.put(who,'obInertia',speed,2)
-            run(2)
+            for _ in range(8):
+                run()
+                if g.get(o,'swing_mode_started'):break
             assert g.get(o,'swing_mode_started'),('no ICZ input',who,speed)
             peak=0;ride=0
             for tick in range(150):
@@ -562,9 +659,9 @@ def extended_game(args):
         assert g.get('v_player','obRoutine')<6
         g.video.save(args.output/'extended-game'/f'release-{sub:04X}.png')
         checks.append(dict(case='release',subtype=sub,body=body))
-    # The real GHZ4 arch stops an outward ICZ swing until its momentum
+    # The real GHZ4 wall stops an outward ICZ swing until its momentum
     # dissipates. Initial impulse is fixture state; no wall routine is patched.
-    o=setup(0x46,x=0x1000,y=0x300)
+    o=setup(0x46,x=0x7F0,y=0x500)
     g.put(o,'swing_mode_started',1);g.put(o,'swing_ang_vel',0x400,2)
     held=0
     for tick in range(240):
@@ -578,7 +675,7 @@ def extended_game(args):
     checks.append(dict(case='momentum-wall',held_updates=held,returned=True))
     # Same real GHZ4 floor: dry bounce/slide, water above it, and floor above
     # water. These fixtures exercise actual cartridge/CD terrain services.
-    for water in (None,0x300,0x380):
+    for water in (None,0x300,0x600):
         controller=setup(0x26,x=0x400,y=0x280)
         o=physical(g,controller)&65535
         g.put(controller,'obRoutine',4)
@@ -610,6 +707,7 @@ def main():
     p.add_argument('--output',type=Path,required=True)
     p.add_argument('--core',type=Path)
     p.add_argument('--system-directory',type=Path)
+    p.add_argument('--all-words',action='store_true',help='exercise all 65536 words on each of the five suspension constructors')
     p.add_argument('--pal',action='store_true')
     p.add_argument('--game-part',choices=('basic','extended'),help=argparse.SUPPRESS)
     args=p.parse_args();args.output.mkdir(parents=True,exist_ok=True)

@@ -7,28 +7,47 @@
 ;                5 SOZ half-circle lift, 6 DEZ quarter-circle lift, 7 S2 trap.
 ; 0-8 links are supported. 9-F are reserved, clamped to 8, never payloads.
 ; ---------------------------------------------------------------------------
-swing_body_shape =	obTimeFrame		; byte: independently selected Obj18 art, 0-4
-swing_mode_started =	obAnim			; 0 idle/global, 1 active, 2 relay active, 3 relay rest
-swing_dir_flag =	obPrevAni
-swing_orientation =	objoff_2E		; byte: quarter-turn angle
-swing_preset =		objoff_2F		; byte: interaction 0-11; reserved values use 0
-swing_helper_ptr =	objoff_30		; long: packed decorative chain
-swing_mode_timer =	objoff_34		; word: endpoint pause / static release delay
-swing_ang_vel =		objoff_36		; word: 8.8 angular velocity
-swing_orig_y =		objoff_38		; word: pivot Y
-swing_orig_x =		objoff_3A		; word: pivot X
-swing_radius =		objoff_3C		; word: 16*links+8
-swing_movement =	objoff_3E		; long: cached movement routine
-swing_previous_x =	objoff_42		; word: preceding position / collision X
-swing_last_angle =	objoff_44		; word: raw pose angle, $100 before the first pose
-swing_contact =		objoff_46		; word: last relay neighbour
-swing_cooldown =	objoff_48		; byte: relay feedback guard
-swing_motion_type =	objoff_49		; byte: cached movement bits from the placement subtype
-swing_impulse =		objoff_4A		; word: pending signed world impulse
-swing_body =		objoff_4C		; word: owned Obj18 body, attached or released
-swing_helper_owner =	objoff_4C		; word: back-reference in the packed helper
-swing_debris_speed =	swing_impulse		; word: fall velocity in the detached helper
-swing_debris_life =	swing_helper_owner	; word: remaining updates in the detached helper
+; Suspension SST. Only the body and chain draw. The root has no animation,
+; linear velocity or NPC hitbox. Keep obWidth for PlatformMount_settings.
+swing_transform =	obFrame			; byte: sign mirrors angle, bits 6-5 hold half the phase
+swing_previous_x =	obVelX			; word: X before motion, for wall and relay tests
+swing_ang_vel =		obVelY			; word: signed 8.8 angular velocity
+swing_body_shape =	obTimeFrame		; byte: independent Obj18 artwork, 0-4
+swing_mode_started =	obAniFrame		; byte: 0 idle, 1 active, 2 relay active, 3 relay rest
+
+; Exclusive movement state. Static uses the timer alone. Lifts and the trap
+; use both bytes. ICZ and relay-driven pendulums use the word for wall rollback.
+swing_mode_timer =	obAnim			; byte: 0-60 updates
+swing_dir_flag =	obPrevAni		; byte: lift/trap acceleration direction
+swing_rollback =	swing_mode_timer	; word: pre-step angle (obAngle is 8.8 here)
+
+; Geometry and dispatch. Keep Y/X consecutive for the packed-link calculation.
+swing_orig_y =		objoff_2E		; word: pivot Y
+swing_orig_x =		objoff_30		; word: pivot X
+swing_movement =	objoff_32		; word: signed callback offset, zero for ICZ
+swing_last_angle =	objoff_34		; word: raw pose 0-$FF, $100 until first update
+
+; Ownership and relay. Every movement can receive a pulse while attached.
+swing_body =		objoff_36		; word: owned Obj18 body, attached or released
+swing_helper_ptr =	objoff_38		; word: owned packed chain, zero to retry
+swing_contact =		objoff_3A		; word: last relay neighbour
+swing_impulse =		objoff_3C		; word: pending signed world impulse
+swing_cooldown =	objoff_3E		; byte: relay feedback guard
+swing_radius =		objoff_3F		; byte: unsigned 16*links+8, maximum $88
+
+; Separate chain SST. Eight six-byte link records fill $18-$47. On ICZ
+; release the chain drops its owner and starts a debris countdown.
+swing_max_links =	8
+swing_helper_owner =	objoff_48		; word: reciprocal suspension reference
+swing_debris_life =	swing_helper_owner	; byte: updates left after release
+swing_debris_speed =	objoff_4A		; word: signed 8.8 debris velocity
+
+	if (subspr_data+swing_max_links*next_subspr>swing_helper_owner)||(swing_debris_speed+2>object_size)
+		fatal "Swing links or debris exceed the packed chain SST"
+	endif
+	if (swing_dir_flag<>swing_rollback+1)||(swing_orig_x<>swing_orig_y+2)||(swing_helper_ptr<>swing_body+2)||(swing_impulse<>swing_contact+2)
+		fatal "Swing SST paired fields must be consecutive"
+	endif
 
 status_standing_mask = $18
 swing_motion_mask = $70
@@ -39,7 +58,7 @@ swing_pose_unset = $100
 swing_detach_bit = 4              ; bit 12 in the subtype's high byte
 swing_relay_bit = 5               ; bit 13 in the subtype's high byte
 swing_debris_gravity = $18
-swing_max_links = 8              ; declared packed capacity, including 0 links
+
 ; ---------------------------------------------------------------------------
 ; Keep the suspension's code pointer stable for the body, helper and relay.
 ; ---------------------------------------------------------------------------
@@ -57,8 +76,8 @@ SwingingPtfm_HelperDisplay:
 		movea.w	swing_helper_owner(a0),a1
 		cmpi.l	#SwingingPtfm,code(a1)
 		bne.s	.orphan
-		move.l	swing_helper_ptr(a1),d0
-		cmpa.l	d0,a0
+		move.w	a0,d0
+		cmp.w	swing_helper_ptr(a1),d0
 		bne.s	.orphan
 		move.w	#$200,d0
 		jmp	DisplaySprite3
@@ -88,7 +107,6 @@ SwingingPtfm_InitArt:
 		move.b	#Map_Obj17_height,height_pixels(a0)
 		move.w	#make_art_tile(ArtTile_GHZ_MZ_Swing,0,0),obGfx(a0)
 		move.b	#4,obRender(a0)
-		move.w	#$180,obPriority(a0)
 		move.b	#sprite_bound($18,Map_Obj17_width),obActWid(a0)
 		move.b	#8,obHeight(a0)
 		move.w	obX(a0),swing_orig_x(a0)
@@ -108,24 +126,24 @@ SwingingPtfm_InitArt:
 		move.w	#ArtTile_SMZ_Swing,obGfx(a0)
 .settings:
 		move.w	obSubtype(a0),d4
+		; Fold both placement mirrors into one signed quarter-turn transform.
+		; X adds half a turn, exactly one mirror reverses angular direction.
 		move.w	d4,d0
 		lsr.w	#8,d0
-		move.w	d0,d1
-		andi.w	#$F,d0
-		cmpi.w	#Platform_SwingPresetCount,d0
-		blo.s	.profile_ready
-		moveq	#platform_top,d0
-.profile_ready:
-		move.b	d0,swing_preset(a0)
-		andi.w	#$C0,d1
-		move.b	d1,swing_orientation(a0)
+		andi.w	#$C0,d0
+		lsr.b	#1,d0
+		moveq	#3,d1
+		and.b	obStatus(a0),d1
+		move.b	SwingingPtfm_Mirrors(pc,d1.w),d1
+		eor.b	d1,d0
+		move.b	d0,swing_transform(a0)
 		moveq	#0,d0
-		move.l	d0,swing_helper_ptr(a0)
-		move.l	d0,swing_mode_timer(a0)
-		move.w	d0,swing_contact(a0)
-		move.l	d0,swing_cooldown(a0)
-		move.w	d0,swing_body(a0)
-		move.w	d0,swing_mode_started(a0)
+		move.w	d0,swing_ang_vel(a0)
+		move.b	d0,swing_mode_started(a0)
+		move.w	d0,swing_rollback(a0)	; also clears timer and direction
+		move.l	d0,swing_body(a0)	; body and helper
+		move.l	d0,swing_contact(a0)	; contact and pending impulse
+		move.b	d0,swing_cooldown(a0)
 		move.w	#swing_pose_unset,swing_last_angle(a0)
 		move.w	d4,d0
 		andi.w	#$F,d0
@@ -135,35 +153,34 @@ SwingingPtfm_InitArt:
 .length:
 		lsl.w	#4,d0
 		addq.w	#8,d0
-		move.w	d0,swing_radius(a0)
+		move.b	d0,swing_radius(a0)
 		move.w	d4,d0
 		andi.w	#swing_motion_mask,d0
-		move.b	d0,swing_motion_type(a0)
 		lsr.w	#2,d0			; four bytes per motion entry
 		lea	SwingingPtfm_MotionIndex(pc),a1
 		move.w	2(a1,d0.w),obAngle(a0)
-		adda.w	(a1,d0.w),a1
-		move.l	a1,swing_movement(a0)
+		move.w	(a1,d0.w),swing_movement(a0)
 		bsr.w	SwingingPtfm_Move
 		bsr.w	SwingingPtfm_TryBody	; first free slot belongs to the physical body
-		bsr.w	SwingingPtfm_TryHelper
-		move.w	obX(a0),swing_previous_x(a0)
-		rts
+		bra.s	SwingingPtfm_TryHelper
+
+SwingingPtfm_Mirrors:
+		dc.b	$00,$C0,$80,$40		; none, X, Y, XY
 
 ; ---------------------------------------------------------------------------
 ; Validate once before the motion step. Rebuild a lost or unallocated chain.
 ; ---------------------------------------------------------------------------
 SwingingPtfm_TryHelper:
-		move.l	swing_helper_ptr(a0),d0
+		move.w	swing_helper_ptr(a0),d0
 		beq.s	.spawn
-		movea.l	d0,a1
+		movea.w	d0,a1
 		cmpi.l	#SwingingPtfm_HelperDisplay,code(a1)
 		bne.s	.lost
 		move.w	a0,d0
 		cmp.w	swing_helper_owner(a1),d0
 		beq.s	.return
 .lost:
-		clr.l	swing_helper_ptr(a0)
+		clr.w	swing_helper_ptr(a0)
 .spawn:
 		jsr	(FindFreeObj).l
 		beq.s	.create
@@ -178,8 +195,8 @@ SwingingPtfm_TryHelper:
 		move.b	#$90,mainspr_width(a1)
 		move.b	#$90,mainspr_height(a1)
 		move.b	#2,mainspr_mapframe(a1)
-		move.w	swing_radius(a0),d0
-		subq.w	#8,d0
+		moveq	#0,d0
+		move.b	swing_radius(a0),d0	; low nibble is always 8
 		lsr.w	#4,d0
 		move.b	d0,mainspr_childsprites(a1)
 		move.w	swing_orig_x(a0),obX(a1)
@@ -192,7 +209,7 @@ SwingingPtfm_TryHelper:
 		move.w	#1,(a2)+
 		dbf	d0,.links
 .helperReady:
-		move.l	a1,swing_helper_ptr(a0)
+		move.w	a1,swing_helper_ptr(a0)
 		move.w	a0,swing_helper_owner(a1)
 		move.w	swing_last_angle(a0),d0
 		bra.w	SwingingPtfm_ApplyAngle_Force	; populate the new helper at the current angle
@@ -211,6 +228,7 @@ SwingingPtfm_TryBody:
 		beq.s	.return
 .lost:
 		clr.w	swing_body(a0)
+		andi.b	#$E7,obStatus(a0)	; the missing body no longer supports riders
 .spawn:
 		jsr	(Platform_CreateSwingBody).l
 		bcs.s	.return
@@ -224,11 +242,16 @@ SwingingPtfm_SetSolid:
 		bsr.s	SwingingPtfm_TryBody
 		bsr.w	SwingingPtfm_UpdateMotion
 		bsr.s	SwingingPtfm_Interact
-		cmpi.b	#swing_motion_momentum,swing_motion_type(a0)
-		bne.s	.release
+		tst.w	swing_movement(a0)
+		bne.s	.detach
 		jsr	(Platform_SwingMomentumInput).l
-.release:
+.detach:
+		btst	#swing_detach_bit,obSubtype(a0)
+		beq.s	.relay
 		bsr.w	SwingingPtfm_DetachCheck
+.relay:
+		btst	#swing_relay_bit,obSubtype(a0)
+		beq.w	SwingingPtfm_ChkDel
 		bsr.w	SwingingPtfm_Relay
 		bra.w	SwingingPtfm_ChkDel
 
@@ -250,26 +273,28 @@ SwingingPtfm_Interact:
 .return:
 		rts
 
+; ---------------------------------------------------------------------------
+; Signed callback offset and initial 8.8 angle, in placement subtype order.
+; ICZ is the dispatch base so a zero offset identifies authored momentum.
+; A relay can enter that code without changing the original callback.
+; ---------------------------------------------------------------------------
+SwingingPtfm_MotionIndex:
+		dc.w	SwingingPtfm_Motion_Normal-SwingingPtfm_MotionBase,0
+		dc.w	SwingingPtfm_Motion_Half-SwingingPtfm_MotionBase,0
+		dc.w	SwingingPtfm_Motion_Static-SwingingPtfm_MotionBase,0
+		dc.w	SwingingPtfm_Motion_Rotate-SwingingPtfm_MotionBase,0
+		dc.w	SwingingPtfm_Motion_Momentum-SwingingPtfm_MotionBase,0
+		dc.w	SwingingPtfm_Motion_SOZ-SwingingPtfm_MotionBase,$4000
+		dc.w	SwingingPtfm_Motion_DEZ-SwingingPtfm_MotionBase,0
+		dc.w	SwingingPtfm_Motion_Trap-SwingingPtfm_MotionBase,$8000
+; ---------------------------------------------------------------------------
 SwingingPtfm_UpdateMotion:
 		bsr.w	SwingingPtfm_TryHelper
 SwingingPtfm_Move:
 		move.w	obX(a0),swing_previous_x(a0)
-		movea.l	swing_movement(a0),a1
-		jmp	(a1)
+		move.w	swing_movement(a0),d0
+		jmp	SwingingPtfm_MotionBase(pc,d0.w)
 
-; ---------------------------------------------------------------------------
-; Movement callback and initial 8.8 angle, in placement subtype order.
-; ---------------------------------------------------------------------------
-SwingingPtfm_MotionIndex:
-		dc.w	SwingingPtfm_Motion_Normal-SwingingPtfm_MotionIndex,0
-		dc.w	SwingingPtfm_Motion_Half-SwingingPtfm_MotionIndex,0
-		dc.w	SwingingPtfm_Motion_Static-SwingingPtfm_MotionIndex,0
-		dc.w	SwingingPtfm_Motion_Rotate-SwingingPtfm_MotionIndex,0
-		dc.w	SwingingPtfm_Motion_Momentum-SwingingPtfm_MotionIndex,0
-		dc.w	SwingingPtfm_Motion_SOZ-SwingingPtfm_MotionIndex,$4000
-		dc.w	SwingingPtfm_Motion_DEZ-SwingingPtfm_MotionIndex,0
-		dc.w	SwingingPtfm_Motion_Trap-SwingingPtfm_MotionIndex,$8000
-; ---------------------------------------------------------------------------
 SwingingPtfm_Motion_Normal:
 		cmpi.b	#2,swing_mode_started(a0)
 		bhs.s	SwingingPtfm_Motion_Momentum
@@ -309,13 +334,17 @@ SwingingPtfm_Motion_Rotate:
 
 ; ICZ's constant angular acceleration, capped visible excursion and return.
 ; The angle is displacement from rest; positive displacement travels right.
+SwingingPtfm_MotionBase:
 SwingingPtfm_Motion_Momentum:
-		move.w	obAngle(a0),-(sp)
 		tst.b	swing_mode_started(a0)
-		beq.s	.pose
+		bne.s	.active
+		moveq	#$40,d0			; ICZ at rest, including its first pose
+		bra.w	SwingingPtfm_ApplyAngle
+.active:
 		cmpi.b	#3,swing_mode_started(a0)
-		beq.s	.pose
+		beq.w	.return			; relay at rest, helper retry already rebuilt the pose
 		move.w	obAngle(a0),d2
+		move.w	d2,swing_rollback(a0)
 		move.w	d2,d3
 		move.w	swing_ang_vel(a0),d1
 		tst.w	d2
@@ -334,7 +363,7 @@ SwingingPtfm_Motion_Momentum:
 		clr.w	swing_ang_vel(a0)
 		cmpi.b	#2,swing_mode_started(a0)
 		bne.s	.idle
-		cmpi.b	#swing_motion_momentum,swing_motion_type(a0)
+		tst.w	swing_movement(a0)
 		beq.s	.idle
 		move.b	#3,swing_mode_started(a0)
 		bra.s	.store
@@ -342,8 +371,7 @@ SwingingPtfm_Motion_Momentum:
 		clr.b	swing_mode_started(a0)
 .store:
 		move.w	d2,obAngle(a0)
-.pose:
-		move.w	obAngle(a0),d0
+		move.w	d2,d0
 		cmpi.w	#$6E00,d0
 		ble.s	.negativeLimit
 		move.w	#$6E00,d0
@@ -356,19 +384,16 @@ SwingingPtfm_Motion_Momentum:
 		neg.b	d0
 		addi.b	#$40,d0
 		bsr.w	SwingingPtfm_ApplyAngle
-		move.w	(sp)+,d3
 		tst.b	swing_mode_started(a0)
 		beq.s	.return
 		; A wall can hold the outward swing while its momentum dissipates.
 		move.w	obX(a0),d0
 		sub.w	swing_previous_x(a0),d0
 		beq.s	.return
-		move.w	d3,-(sp)
 		jsr	(Platform_BodyWall).l
-		move.w	(sp)+,d3
 		tst.w	d1
 		bpl.s	.return
-		move.w	d3,obAngle(a0)
+		move.w	swing_rollback(a0),obAngle(a0)
 		moveq	#$40,d0
 		sub.b	obAngle(a0),d0
 		bra.w	SwingingPtfm_ApplyAngle_Force
@@ -385,12 +410,12 @@ SwingingPtfm_Motion_DEZ:
 		move.w	#$2000,d5
 		move.w	#$80,d6
 SwingingPtfm_Lift:
-		tst.w	swing_mode_timer(a0)
+		tst.b	swing_mode_timer(a0)
 		beq.s	.trigger
 		move.b	obStatus(a0),d0
 		andi.b	#status_standing_mask,d0
 		bne.w	.pose
-		subq.w	#1,swing_mode_timer(a0)
+		subq.b	#1,swing_mode_timer(a0)
 		bra.w	.pose
 .trigger:
 		tst.b	swing_mode_started(a0)
@@ -424,7 +449,7 @@ SwingingPtfm_Lift:
 		add.w	d0,obAngle(a0)
 		tst.w	d0
 		bne.s	.negativeMoving
-		move.w	#30,swing_mode_timer(a0)
+		move.b	#30,swing_mode_timer(a0)
 .negativeMoving:
 		cmp.w	obAngle(a0),d5
 		bls.s	.pose
@@ -436,9 +461,9 @@ SwingingPtfm_Lift:
 		bra.w	SwingingPtfm_ApplyAngle
 
 SwingingPtfm_Motion_Trap:
-		tst.w	swing_mode_timer(a0)
+		tst.b	swing_mode_timer(a0)
 		beq.s	.trigger
-		subq.w	#1,swing_mode_timer(a0)
+		subq.b	#1,swing_mode_timer(a0)
 		bra.w	.pose
 .trigger:
 		tst.b	swing_mode_started(a0)
@@ -475,7 +500,7 @@ SwingingPtfm_Motion_Trap:
 		clr.b	swing_dir_flag(a0)
 .pause:
 		clr.w	swing_ang_vel(a0)
-		move.w	#60,swing_mode_timer(a0)
+		move.b	#60,swing_mode_timer(a0)
 		bsr.w	SwingingPtfm_Sound
 .pose:
 		moveq	#0,d0
@@ -508,20 +533,16 @@ SwingingPtfm_ApplyAngle:
 		rts
 SwingingPtfm_ApplyAngle_Force:
 		move.w	d0,swing_last_angle(a0)
-		btst	#0,obStatus(a0)
-		beq.s	.yFlip
-		neg.w	d0
-		addi.w	#$80,d0
-.yFlip:
-		btst	#1,obStatus(a0)
-		beq.s	.orientation
-		neg.w	d0
+		move.b	swing_transform(a0),d1
+		bpl.s	.orientation
+		neg.b	d0
 .orientation:
-		add.b	swing_orientation(a0),d0
+		add.b	d1,d1			; discard the sign and restore the full phase
+		add.b	d1,d0
 		jsr	(CalcSine).l
-		move.l	swing_helper_ptr(a0),d6
+		move.w	swing_helper_ptr(a0),d6
 		beq.s	.single
-		movea.l	d6,a1
+		movea.w	d6,a1
 		moveq	#0,d6
 		move.b	mainspr_childsprites(a1),d6
 		subq.w	#1,d6
@@ -567,7 +588,8 @@ SwingingPtfm_ApplyAngle_Force:
 		asr.w	#5,d1
 		bra.s	.setPosition
 .single:
-		move.w	swing_radius(a0),d6
+		moveq	#0,d6
+		move.b	swing_radius(a0),d6
 		muls.w	d6,d0
 		muls.w	d6,d1
 		asr.l	#8,d0
@@ -599,9 +621,8 @@ SwingingPtfm_Sounds:
 ; Release the existing Obj18 body. No allocation, copy, standing-index transfer
 ; or grip reparenting is needed; only this suspension owns placement state.
 SwingingPtfm_DetachCheck:
-		btst	#swing_detach_bit,obSubtype(a0)
-		beq.w	.return
-		move.b	swing_motion_type(a0),d2
+		move.w	obSubtype(a0),d2
+		andi.w	#swing_motion_mask,d2
 		cmpi.b	#swing_motion_momentum,d2
 		beq.s	.momentum
 		move.b	obStatus(a0),d0
@@ -612,8 +633,8 @@ SwingingPtfm_DetachCheck:
 .endpoint:
 		cmpi.b	#swing_motion_static,d2
 		bne.s	.moving
-		addq.w	#1,swing_mode_timer(a0)
-		cmpi.w	#30,swing_mode_timer(a0)
+		addq.b	#1,swing_mode_timer(a0)
+		cmpi.b	#30,swing_mode_timer(a0)
 		blo.w	.return
 		bra.s	.release
 .moving:
@@ -624,9 +645,11 @@ SwingingPtfm_DetachCheck:
 .otherEndpoint:
 		tst.w	swing_last_angle(a0)
 		beq.s	.release
-		cmpi.w	#30,swing_mode_timer(a0)
+		cmpi.b	#swing_motion_momentum,d2
+		blo.w	.return			; only lifts and traps have endpoint timers
+		cmpi.b	#30,swing_mode_timer(a0)
 		beq.s	.release
-		cmpi.w	#60,swing_mode_timer(a0)
+		cmpi.b	#60,swing_mode_timer(a0)
 		bne.w	.return
 		bra.s	.release
 .momentum:
@@ -668,17 +691,16 @@ SwingingPtfm_DetachCheck:
 		movea.l	(sp)+,a0
 		move.b	#4,obRoutine(a0)
 		andi.b	#$E7,obStatus(a0)
-		cmpi.b	#swing_motion_momentum,swing_motion_type(a0)
+		tst.w	swing_movement(a0)
 		bne.s	.return
 		; ICZ releases the existing packed links as debris, not individual SSTs.
-		move.b	#1,ob2ndRout(a0)
-		move.l	swing_helper_ptr(a0),d0
+		move.w	swing_helper_ptr(a0),d0
 		beq.s	.hide_chain
-		movea.l	d0,a2
+		movea.w	d0,a2
 		move.l	#SwingingPtfm_ChainDebris,code(a2)
 		clr.w	swing_debris_speed(a2)
-		move.w	#60,swing_debris_life(a2)
-		clr.l	swing_helper_ptr(a0)
+		move.b	#60,swing_debris_life(a2)
+		clr.w	swing_helper_ptr(a0)
 .hide_chain:
 		move.w	swing_orig_x(a0),obX(a0)
 		move.w	swing_orig_y(a0),obY(a0)
@@ -686,16 +708,17 @@ SwingingPtfm_DetachCheck:
 		rts
 
 SwingingPtfm_PostDetach:
-		tst.b	ob2ndRout(a0)
-		bne.s	SwingingPtfm_ChkDel
+		tst.w	swing_movement(a0)
+		beq.s	SwingingPtfm_ChkDel	; ICZ discarded its helper, never rebuild it
 		bsr.w	SwingingPtfm_UpdateMotion
 
 SwingingPtfm_ChkDel:
+		moveq	#0,d1
+		move.b	swing_radius(a0),d1
 		move.w	swing_orig_x(a0),d0
-		add.w	swing_radius(a0),d0
+		add.w	d1,d0
 		addi.w	#$80,d0
 		sub.w	(Camera_X_pos_coarse_back).w,d0
-		move.w	swing_radius(a0),d1
 		add.w	d1,d1
 		addi.w	#$300,d1
 		cmp.w	d1,d0
@@ -718,9 +741,9 @@ SwingingPtfm_ChkDel:
 		bls.s	.return
 
 SwingingPtfm_DelAll:
-		move.l	swing_helper_ptr(a0),d0
+		move.w	swing_helper_ptr(a0),d0
 		beq.s	.body
-		movea.l	d0,a1
+		movea.w	d0,a1
 		cmpi.l	#SwingingPtfm_HelperDisplay,code(a1)
 		bne.s	.body
 		move.w	a0,d0
@@ -744,11 +767,10 @@ SwingingPtfm_DelAll:
 		jmp	(UnloadObject).l
 
 ; ---------------------------------------------------------------------------
-; The detached helper keeps its packed records. Accumulate the scaled
-; velocity directly, in the former suspension impulse/owner fields.
+; The detached helper keeps its packed records and no longer has an owner.
 ; ---------------------------------------------------------------------------
 SwingingPtfm_ChainDebris:
-		subq.w	#1,swing_debris_life(a0)
+		subq.b	#1,swing_debris_life(a0)
 		bne.s	.fall
 		jmp	(DeleteObject).l
 .fall:
@@ -781,8 +803,8 @@ SwingingPtfm_ChainDebris:
 ; received impulse, never scan-order proximity. Static members forward without
 ; moving. A source pointer and eight-update cooldown stop feedback through them.
 SwingingPtfm_Relay:
-		btst	#swing_relay_bit,obSubtype(a0)
-		beq.w	.inactive
+		cmpi.b	#2,obRoutine(a0)	; a release can snap the root back to the pivot
+		bne.w	.inactive		; never send that displacement as an impulse
 		tst.w	swing_body(a0)
 		beq.w	.inactive
 		move.l	d7,-(sp)
@@ -872,7 +894,8 @@ SwingingPtfm_Relay:
 
 ; Classification uses the authored mode, even during temporary relay motion.
 SwingingPtfm_ReceiveImpulse:
-		move.b	swing_motion_type(a0),d0
+		move.w	obSubtype(a0),d0
+		andi.w	#swing_motion_mask,d0
 		cmpi.b	#swing_motion_static,d0
 		blo.s	.impulse		; ordinary pendulum or half-swing
 		cmpi.b	#swing_motion_momentum,d0
@@ -897,7 +920,7 @@ SwingingPtfm_ReceiveImpulse:
 		cmpi.b	#2,swing_mode_started(a0)
 		bhs.s	.activateRelay
 		moveq	#$40,d0
-		cmpi.b	#swing_motion_momentum,swing_motion_type(a0)
+		tst.w	swing_movement(a0)
 		beq.s	.activateRelay
 		sub.b	swing_last_angle+1(a0),d0
 		lsl.w	#8,d0

@@ -76,7 +76,7 @@ def main():
             if x<360:buttons={7}
             elif x>398 or vx>0x40:buttons={6}
             elif vx< -0x40:buttons={7}
-            if not jumped and x>=218:jumped=True;jump_start=t
+            if not jumped and x>=204:jumped=True;jump_start=t
             if jumped and t-jump_start<24:buttons.add(0)
         g.buttons=buttons;run()
         assert g.get('v_player','obRoutine')<6, ('entrance death',args.player,t)

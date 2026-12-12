@@ -1451,8 +1451,9 @@ are unrolled, with a variable-length compaction loop only for nonempty tiers.
 This preserves allocation
 in earlier or later slots and avoids an additional check in the renderer.
 
-Movement dispatch uses the cached callback. Classification uses the placement
-movement bits cached at construction, including during a temporary relay swing.
+Movement dispatch uses a signed word relative to the ICZ handler. Zero therefore
+identifies an authored ICZ swing. Detach and relay read the original movement
+from the subtype even when an ordinary pendulum temporarily uses ICZ physics.
 The word-sized pose cache reserves `$100` for the first pose. A newly allocated
 helper and a wall rollback both rebuild the pose directly. Packed-link positions
 start from the pivot in 16.16, with integer coordinates extracted by `SWAP`.
@@ -1493,10 +1494,50 @@ SMZ2's twelve hazards are converted; normal placements are unchanged. Debug
 exposes the new motions and retains the intentional ball presets. SonLVL owns
 separate movement, body-preset, sound, detachment, relay and orientation fields.
 
-The suspension stores its body reference at `$4C`; the body stores its parent
-at the same private offset and its grip at `$48`. The packed helper has a
-reciprocal owner reference outside its eight records. The suspension's
-raw pose angle occupies `$44` and its movement bits occupy `$49`.
+### Suspension SST
+
+Only the body and chain draw. The root can therefore reuse its frame, velocity
+and animation fields. `$25` is unused. Routine 4 and the original motion callback
+distinguish a continuing chain from an ICZ release. A released root cannot send
+a relay impulse when its position returns to the pivot.
+
+| Root offset | Use |
+| --- | --- |
+| `$05` | Angular transform. Bit 7 reverses the angle, bits 6–5 encode the phase after mirroring. |
+| `$18/$1A` | Previous world X and signed angular velocity, both words. |
+| `$1C–$1F` | Height, mount settings, body shape and activation state, one byte each. |
+| `$20–$21` | Static uses the timer byte. Lifts and traps use timer and direction. ICZ and relay-driven pendulums use the word for the pre-step angle on a wall hit. |
+| `$26/$2C` | 8.8 motion angle and the original placement word. |
+| `$2E/$30` | Pivot Y and X, consecutive words. |
+| `$32/$34` | Callback displacement and raw pose cache. |
+| `$36/$38` | Body and packed helper addresses, sign-extended from words. Zero means absent. |
+| `$3A/$3C/$3E` | Relay contact and signed impulse words, then cooldown byte. All can coexist with active motion. |
+| `$3F` | Unsigned radius byte, `$08–$88`. |
+| `$40–$4F` | Free in the suspension. |
+
+The body still keeps its grip at `$48` and parent at `$4C`. The helper owns
+eight six-byte records at `$18–$47`. Its reciprocal owner word at `$48` gives
+way to a lifetime byte on breakup, with signed debris speed at `$4A`.
+
+### Choosing combinations
+
+Each artwork constructor accepts 27,648 words with defined selectors. Of the
+remaining 37,888, 21,504 have only a reserved length, 9,216 only a reserved
+interaction, and 7,168 both. The editor keeps the raw word. The engine applies
+both fallbacks independently. All eight motions allow relay and detachment
+together. Check the source of activation separately.
+
+| Selection | Activation or limitation |
+| --- | --- |
+| Interaction `A`, motion 4 | The non-solid hazard rejects rail input. Enable relay and supply a pulse to move it. A rider on a mount cannot substitute for rail input. |
+| Interaction `A`, motions 5/6 | Use a standing rider on a supporting mount or an incoming relay pulse to start the lift. |
+| Interaction `A`, motions 2/3 with detach | A mount must supply standing contact. A pulse passes through without starting rider-driven release. |
+| Interaction `A`, motions 0/1 with detach | A supporting mount or an active relay swing can permit release at the endpoint. |
+| Motion 7 | Proximity can activate a trap even without a solid body. |
+| Sound bit | Only the half-swing, lifts and trap request material sounds. The zone table currently selects GHZ and SMZ. |
+
+Interaction `B` retains solidity. The non-solid restrictions above apply to
+`A` alone.
 
 Examples: `$0045` is a five-link player-powered safe platform; `$1045` adds
 breakaway; `$4A16` is a six-link half-swing, harmful everywhere, rotated 90

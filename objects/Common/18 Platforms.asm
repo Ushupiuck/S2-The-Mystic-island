@@ -855,14 +855,15 @@ Platform_HangingOffset:
 Platform_SwingPresets:
 		dc.w $0000,$0100,$0200,$0300,$0400,$0500,$0600,$0700,$0800,$0900,$0A00,$0B00
 Platform_SwingPresets_End:
-Platform_SwingPresetCount = (Platform_SwingPresets_End-Platform_SwingPresets)/2
+	if (Platform_SwingPresets_End-Platform_SwingPresets)<>platform_profile_count*2
+		fatal "Every shared platform interaction needs one swing preset"
+	endif
 
 ; a0 suspension -> a1 body. Carry set = no free SST, retry on a later update.
 Platform_CreateSwingBody:
 		jsr	(FindFreeObj).l
 		bne.w	.full
-		moveq	#0,d0
-		move.b	swing_preset(a0),d0
+		bsr.w	Platform_Profile	; decode the suspension word only when allocating
 		add.w	d0,d0
 		lea	Platform_SwingPresets(pc),a2
 		move.w	(a2,d0.w),d0

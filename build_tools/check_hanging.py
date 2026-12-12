@@ -192,7 +192,7 @@ def native(args):
 			m.put(top,'obStatus',2);m.put(top,'obX',m.get(body,'obX',2),2);m.put(top,'obY',m.get(body,'obY',2)-m.get(body,'obHeight')-19+2,2);m.put(top,'obVelY',0x100,2)
 			visible(m,o,0x94);m.act('SwingingPtfm_Interact',o)
 			assert m.get(bottom,'obControl')==3 and m.get(top,'obStatus')&8,(profile,bottom,'swing grab')
-			stand=m.get(top,'standonobject');m.put(o,'swing_mode_timer',29,2)
+			stand=m.get(top,'standonobject');m.put(o,'swing_mode_timer',29)
 			m.act('SwingingPtfm_DetachCheck',o)
 			assert physical(m,o)==body and m.get(body,'code')==m.s['Platform_SuspendedBody']
 			assert m.get(body,'Plat_hanger',2)==child&65535 and m.get(top,'standonobject')==stand

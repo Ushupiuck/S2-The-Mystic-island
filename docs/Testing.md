@@ -782,7 +782,7 @@ entries after it. Also inspect spring colors, flips and diagonal support motion.
 ```sh
 python build_tools/check_floating_platforms.py --rom s2built.bin --listing md-main.lst --output test-results/platforms/native
 python build_tools/check_floating_platforms_game.py --rom s2built.bin --listing md-main.lst --core /path/to/core.so --system-directory /path/to/mode1-fixture --output test-results/platforms/game
-python build_tools/check_swing_motion.py --output test-results/swings/native --s3-source /path/to/skdisasm/sonic3k.asm
+python build_tools/check_swing_motion.py --output test-results/swings/native --all-words --s3-source /path/to/skdisasm/sonic3k.asm
 python build_tools/check_swing_motion.py --output test-results/swings/game --core /path/to/core.so --system-directory /path/to/mode1-fixture
 python build_tools/check_staircase.py --output test-results/staircase/native
 python build_tools/check_staircase.py --core /path/to/core.so --system-directory /path/to/mode1-fixture --output test-results/staircase/game
@@ -820,8 +820,14 @@ Optional upstream motion oracles use skdisasm
 `0f10a373ff0e3d5c0033ed7d13c678bcb927c7b0`. These assemble unchanged source
 instructions and compare motion/flags/RNG, with explicit fixture boundaries.
 The ordinary-platform oracle currently uses bundled Linux x86-64 tools.
-Swing `--before-rom`/`--before-listing` requires the specific pre-body-split
-build; platform `--before-ref` audits the preceding placement encoding.
+Swing `--before-rom` and `--before-listing` compare half-swing positions with
+an earlier matching build that exports the swing entry points. The optional
+`--all-words` sweep constructs every subtype on all five artwork IDs and checks
+presets, clamping, orientation, owner and untouched root bytes. The regular
+suite exercises simultaneous relay/release during rollback, pauses and ICZ
+breakup. Use the real GHZ4 wall at `$7F0,$500` for the outward hold. The
+controller route in `check_ghz4_playtest.py` jumps before the first monitor.
+Platform `--before-ref` audits the preceding placement encoding.
 
 Late reversal cannot cancel already-queued wheel DMA. Regenerate rails with
 `build_swing_rails.py` and the mounted button with `build_platform_button.py`;
