@@ -297,6 +297,14 @@ def main():
 	# Frame 1 is the first physical pose in the reordered full-size body bank.
 	assert not frames(rom, symbols['Map_Tails'])[0]
 	assert frames(rom, symbols['Map_Tails'])[1]
+	assert len(frames(rom, symbols['Map_Tails'])) == len(FRAME_ORDER) == 249
+	assert symbols['Tails_ExtraFirstFrame'] == 0xCF
+	# Both live slide cues remain intact; the discarded aliases used these
+	# same source tiles. The complete source banks are deliberately retained.
+	for frame, cue in ((0x48, 0xF3FB), (0x49, 0xF40B)):
+		address = symbols['TailsDynPLC']
+		start = address + struct.unpack_from('>H', rom, address+2*frame)[0]
+		assert struct.unpack_from('>HH', rom, start) == (1, cue)
 	standing_cue = symbols['TailsDynPLC'] + struct.unpack_from('>H', rom, symbols['TailsDynPLC']+2)[0]
 	assert struct.unpack_from('>HH', rom, standing_cue) == (1, 0xB000)
 	assert symbols['TailsFrame_RollFirst'] == 0x3D

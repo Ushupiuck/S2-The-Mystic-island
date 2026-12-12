@@ -207,8 +207,8 @@ PLC_Tails_:
 		dc.w TailsCue_C5-PLC_Tails_	; $CC
 		dc.w TailsCue_C6-PLC_Tails_	; $CD
 		dc.w TailsCue_C5-PLC_Tails_	; $CE
-		dc.w TailsCue_48-PLC_Tails_	; $CF
-		dc.w TailsCue_49-PLC_Tails_	; $D0
+		dc.w TailsCue_01-PLC_Tails_	; $CF
+		dc.w TailsCue_01-PLC_Tails_	; $D0
 		dc.w TailsCue_01-PLC_Tails_	; $D1
 		dc.w TailsCue_01-PLC_Tails_	; $D2
 		dc.w TailsCue_01-PLC_Tails_	; $D3
@@ -222,35 +222,33 @@ PLC_Tails_:
 		dc.w TailsCue_01-PLC_Tails_	; $DB
 		dc.w TailsCue_01-PLC_Tails_	; $DC
 		dc.w TailsCue_01-PLC_Tails_	; $DD
-		dc.w TailsCue_01-PLC_Tails_	; $DE
-		dc.w TailsCue_01-PLC_Tails_	; $DF
-		dc.w TailsCue_C7-PLC_Tails_	; $E0
-		dc.w TailsCue_C8-PLC_Tails_	; $E1
-		dc.w TailsCue_C9-PLC_Tails_	; $E2
-		dc.w TailsCue_CA-PLC_Tails_	; $E3
-		dc.w TailsCue_CB-PLC_Tails_	; $E4
-		dc.w TailsCue_CC-PLC_Tails_	; $E5
-		dc.w TailsCue_CD-PLC_Tails_	; $E6
-		dc.w TailsCue_CE-PLC_Tails_	; $E7
-		dc.w TailsCue_CF-PLC_Tails_	; $E8
-		dc.w TailsCue_D0-PLC_Tails_	; $E9
-		dc.w TailsCue_D1-PLC_Tails_	; $EA
-		dc.w TailsCue_D2-PLC_Tails_	; $EB
-		dc.w TailsCue_D3-PLC_Tails_	; $EC
-		dc.w TailsCue_D4-PLC_Tails_	; $ED
-		dc.w TailsCue_D4-PLC_Tails_	; $EE
-		dc.w TailsCue_D5-PLC_Tails_	; $EF
-		dc.w TailsCue_D6-PLC_Tails_	; $F0
+		dc.w TailsCue_C7-PLC_Tails_	; $DE
+		dc.w TailsCue_C8-PLC_Tails_	; $DF
+		dc.w TailsCue_C9-PLC_Tails_	; $E0
+		dc.w TailsCue_CA-PLC_Tails_	; $E1
+		dc.w TailsCue_CB-PLC_Tails_	; $E2
+		dc.w TailsCue_CC-PLC_Tails_	; $E3
+		dc.w TailsCue_CD-PLC_Tails_	; $E4
+		dc.w TailsCue_CE-PLC_Tails_	; $E5
+		dc.w TailsCue_CF-PLC_Tails_	; $E6
+		dc.w TailsCue_D0-PLC_Tails_	; $E7
+		dc.w TailsCue_D1-PLC_Tails_	; $E8
+		dc.w TailsCue_D2-PLC_Tails_	; $E9
+		dc.w TailsCue_D3-PLC_Tails_	; $EA
+		dc.w TailsCue_D4-PLC_Tails_	; $EB
+		dc.w TailsCue_D4-PLC_Tails_	; $EC
+		dc.w TailsCue_D5-PLC_Tails_	; $ED
+		dc.w TailsCue_D6-PLC_Tails_	; $EE
+		dc.w TailsCue_D7-PLC_Tails_	; $EF
+		dc.w TailsCue_D8-PLC_Tails_	; $F0
 		dc.w TailsCue_D7-PLC_Tails_	; $F1
-		dc.w TailsCue_D8-PLC_Tails_	; $F2
-		dc.w TailsCue_D7-PLC_Tails_	; $F3
-		dc.w TailsCue_D6-PLC_Tails_	; $F4
-		dc.w TailsCue_D5-PLC_Tails_	; $F5
-		dc.w TailsCue_D9-PLC_Tails_	; $F6
+		dc.w TailsCue_D6-PLC_Tails_	; $F2
+		dc.w TailsCue_D5-PLC_Tails_	; $F3
+		dc.w TailsCue_D9-PLC_Tails_	; $F4
+		dc.w TailsCue_DA-PLC_Tails_	; $F5
+		dc.w TailsCue_DB-PLC_Tails_	; $F6
 		dc.w TailsCue_DA-PLC_Tails_	; $F7
-		dc.w TailsCue_DB-PLC_Tails_	; $F8
-		dc.w TailsCue_DA-PLC_Tails_	; $F9
-		dc.w TailsCue_D9-PLC_Tails_	; $FA
+		dc.w TailsCue_D9-PLC_Tails_	; $F8
 TailsCue_00:	dc.w 0
 TailsCue_01:	dc.w 1
 		dc.w $B000

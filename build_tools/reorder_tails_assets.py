@@ -12,7 +12,11 @@ from sprite_palette import PLAYER_FROM_SK, remap_pixels
 
 ROOT = Path(__file__).resolve().parents[1]
 EXTRA_FIRST = 0xD1
-FRAME_COUNT = 251
+SOURCE_FRAME_COUNT = 251
+FRAME_COUNT = 249
+# S&K's lowered slide aliases share art with $89/$8A. Ground offsets
+# now come from the renderer; keep the source art, not the extra frame IDs.
+REMOVED_SOURCE_FRAMES = (0xCB, 0xCC)
 COMMON = (
 	# Blank, standing, waiting, balance and looking up
 	0, 0xAD, 0xAE, 0xAF, 0xB1, 0xB2, 0xB3, 0xB4, 0x82, 0x8D, 0x9A, 0x9B, 0xB0,
@@ -27,7 +31,8 @@ COMMON = (
 	# Tumble and high-speed run
 	*range(0x31, 0x3D), *range(0xC3, 0xCB),
 )
-FRAME_ORDER = COMMON + tuple(i for i in range(EXTRA_FIRST) if i not in COMMON) + tuple(range(EXTRA_FIRST, FRAME_COUNT))
+FRAME_ORDER = COMMON + tuple(i for i in range(EXTRA_FIRST)
+	if i not in COMMON and i not in REMOVED_SOURCE_FRAMES) + tuple(range(EXTRA_FIRST, SOURCE_FRAME_COUNT))
 OLD_TO_NEW = {old: new for new, old in enumerate(FRAME_ORDER)}
 assert len(OLD_TO_NEW) == FRAME_COUNT and len(FRAME_ORDER) == FRAME_COUNT
 
@@ -41,7 +46,7 @@ TAIL_DIRECTION_END = 0x16
 assert sorted(TAIL_FRAME_ORDER) == list(range(45))
 
 
-def source_cues(text, count=FRAME_COUNT):
+def source_cues(text, count=SOURCE_FRAME_COUNT):
 	refs, records = [], {}
 	current = None
 	for raw in text.splitlines():
@@ -110,9 +115,12 @@ def make_plc(cues, order):
 
 
 def reorder_binary(data, order=FRAME_ORDER):
-	size = len(order)*2
+	source_count = SOURCE_FRAME_COUNT if order == FRAME_ORDER else len(order)
+	size = source_count*2
 	assert struct.unpack_from('>H',data)[0] == size
-	return b''.join(data[old*2:old*2+2] for old in order) + data[size:]
+	removed = size-len(order)*2
+	return b''.join(struct.pack('>H', struct.unpack_from('>H',data,old*2)[0]-removed)
+		for old in order) + data[size:]
 
 
 def source_assets(skdisasm):

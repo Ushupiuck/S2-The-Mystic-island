@@ -374,10 +374,10 @@ CollisionSwitcher_TurnPlayer:
 		dc.b 1,$F9,$F9,$F8,$F8,$F7,$F7,1
 .sonic:	dc.b 1,$F4,$F4,$F5,$F5,$F6,$F6,1
 		dc.b 1,$F4,$F4,1,1,$F8,$F8,1
-.tails:	dc.b 1,$E7,$E7,$E9,$E9,$E8,$E8,1
-		dc.b 1,$E7,$E7,1,1,$E6,$E6,1
-.mini_tails:	dc.b 1,$F6,$F6,$F8,$F8,$F9,$F9,1
-		dc.b 1,$F6,$F6,1,1,$F7,$F7,1
+.tails:	dc.b 1,$E5,$E5,$E7,$E7,$E6,$E6,1
+		dc.b 1,$E5,$E5,1,1,$E4,$E4,1
+.mini_tails:	dc.b 1,$F4,$F4,$F6,$F6,$F7,$F7,1
+		dc.b 1,$F4,$F4,1,1,$F5,$F5,1
 
 CollisionSwitcher_FinishTurn:
 		btst	d6,switch_riders(a0)

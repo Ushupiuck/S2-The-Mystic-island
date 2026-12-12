@@ -1093,10 +1093,13 @@ layout: `$00` is blank, `$01` stands, walk `$0D-$2C`, run `$2D-$3C`, roll
 roll/spindash frames than Sonic; his tumble poses occupy `$62-$6D`.
 `build_tools/reorder_tails_assets.py --skdisasm /path/to/skdisasm --write` uses
 pinned skdisasm `73de97c6b55055bcb8089c1d55d006b02136f163` to reproduce both
-body banks and the live cues. All 251 body frame entries and 3,187 source tiles
-are retained. The extra bank keeps its `$D1` boundary; miniature flight IDs
-`$EE-$F5` are unchanged. The miniature converter applies the same body-frame
-permutation to its packed tables. The separate tail bank also starts with its
+body banks and the live cues. The redundant lowered slide aliases (old
+`$CF/$D0`, upstream `$CB/$CC`) have been removed; the 249 live body frames
+retain both airborne-aligned slide poses `$48/$49`. The extra bank begins at
+`$CF` and miniature flight uses `$EC-$F3`. All 3,187 source tiles remain,
+including art outside current DPLC references, for future source mappings.
+The miniature converter applies the same compact body-frame permutation to
+its packed tables. The separate tail bank also starts with its
 idle swish: blank `$00`, swish `$01-$05`, directional roll `$06-$15`, spindash
 `$16-$19`, skid `$1A-$1D`, push `$1E-$21`, flight `$22-$23`, hanging `$24-$27`.
 All 45 entries and 139 source tiles remain. The sixteen rolling poses retain
@@ -1232,7 +1235,7 @@ a separate overhead grip, so those IDs use hands-up climbing poses.
 Grounded poses carry an explicit foot radius in the converter: ten pixels for
 the miniature standing/charging body and eight for the ball. It anchors the
 opaque pixels before rotating slope poses; airborne poses retain their authored
-center. Tails's five flight scripts use body frames `$EE-$F5`, including the
+center. Tails's five flight scripts use body frames `$EC-$F3`, including the
 two rotor, two carrying and four tired poses. The separate tail's `$22/$23`
 frames remain blank because these body poses already contain the rotor.
 Normal animation IDs and the existing body/tail VRAM allocations are retained.
