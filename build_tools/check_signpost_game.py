@@ -10,12 +10,12 @@ import struct
 from pathlib import Path
 from genesis_test_core import Genesis
 from check_object_course import boot_level
-from check_companion_followup import isolate, spawn, place
+from check_companion_followup import isolate, spawn, place, reset_cpu
 from check_sprite_assets import frames
+from check_rising_crushers import seek
 
 
 def check_approach(g, player):
-	from check_rising_crushers import seek
 	from check_boss_shared_art import unpack
 
 	def tiles(bank, count):
@@ -84,9 +84,100 @@ def check_ground_contact(g, sign, label):
 		assert g.get(sign, 'obY', 2) + 31 == 0x5BF, (label, 'signpost foot')
 
 
+def wait_for_destination(g, case, ring_entry, next_act):
+	from check_blue_spheres_game import await_playable
+	s = g.s
+	for _ in range(2300):
+		g.run()
+		assert not g.read('v_errortype'), (case, 'ROM exception')
+		if ring_entry:
+			if g.read('v_vbla_routine', 2) == s['Vint_BlueSpheres']:
+				stage = 0 if g.read('v_bsph_campaign_policy') == s['BSph_CampaignOfficial'] else s['BSph_StageCount']
+				await_playable(g, stage)
+				break
+		elif (g.read('Current_ZoneAndAct', 2) == next_act and g.read('v_gamemode', 2) == s['Level']
+				and g.read('v_vbla_routine', 2) == s['Vint_Level'] and g.read('f_timecount')
+				and g.get('v_player', 'obRoutine') == 2):
+			break
+	else:
+		raise AssertionError((case, 'finish did not reach its destination'))
+	assert not g.read('Debug_placement_mode', 2) and not g.read('f_pause', 2)
+
+
+def check_ghz1_high_crossings(g):
+	# Keep the authored sign and ring. Only stage the approach, then let the
+	# players cross above the loader's normal Y band and descend under gravity.
+	s = g.s
+	initial = g.save()
+	pool = range(s['v_lvlobjspace'] & 65535, s['v_lvlobjend'] & 65535, s['object_size'])
+	post_x, post_y = 0x2560, 0x6A2
+	for mode, case in ((s['PlayerMode_Knuckles'], 'glide-ring'), (s['PlayerMode_Knuckles'], 'glide-ground'),
+			(s['PlayerMode_Tails'], 'fly'), (s['PlayerMode_SonicAndTails'], 'carry-sonic'),
+			(s['PlayerMode_KnucklesAndTails'], 'carry-knuckles')):
+		g.restore(initial)
+		boot_level(g, zone=0, act=0, player=mode)
+		g.write('v_rings', 60, 2)
+		glide = mode == s['PlayerMode_Knuckles']
+		x, y = post_x - (182 if glide else 32), post_y - 460
+		seek(g, x, y+56)
+		sign = next((a for a in pool if g.get(a, 'code') == s['Signpost']
+			and g.get(a, 'obX', 2) == post_x), None)
+		assert sign is not None and g.get(sign, 'obY', 2) == post_y, (case, 'sign missing above finish')
+		assert g.get(sign, 'obRoutine') == 2 and g.read('f_timecount'), (case, 'premature finish')
+		place(g, 'v_player', x, y)
+		if glide:
+			for field, value in (('obStatus', 6), ('jumping', 1), ('obAnim', s['AniIDSonAni_Roll']),
+					('obHeight', s['sonic_roll_height']), ('obWidth', s['sonic_roll_width'])):
+				g.put('v_player', field, value)
+			g.buttons = {0, 7}  # jump + right initiates the glide
+		else:
+			tails = 'v_player' if mode == s['PlayerMode_Tails'] else 'v_player2'
+			if tails == 'v_player2':
+				place(g, tails, x, y-36)
+				reset_cpu(g)
+				g.write('Tails_CPU_idle_timer', 600, 2)
+			g.put(tails, 'tails_flight_flag', 1)
+			g.put(tails, 'tails_flight_energy', s['Tails_FlightBudget'])
+			# Coast into the ring without steering or moving either actor after pickup.
+			g.put(tails, 'obVelX', 0xA8, 2)
+		for _ in range(100):
+			g.run()
+			if g.get('v_player', 'obX', 2) >= post_x:
+				break
+			assert g.read('f_timecount'), (case, 'sign triggered before crossing')
+		else:
+			raise AssertionError((case, 'missed crossing'))
+		band = g.read('Camera_Y_pos', 2) & s['Object_Load_CoarseMask']
+		assert band + s['Object_Load_YBelow'] < post_y, (case, 'sign inside normal load band')
+		if glide:
+			assert g.get('v_player', 'knuckles_glide_flag') == 1
+		elif mode == s['PlayerMode_Tails']:
+			assert g.get('v_player', 'tails_flight_flag')
+		else:
+			assert g.read('Flying_carrying_Sonic_flag'), (case, 'passenger lost before crossing')
+		assert g.get(sign, 'obRoutine') == 4 and not g.read('f_timecount'), (case, 'missed high finish')
+		ring_entry = case != 'glide-ground'
+		if not ring_entry:
+			g.run(5)  # glide a little farther to clear the ring
+		g.buttons = set()
+		for _ in range(300):
+			g.run()
+			if g.get('v_endcard', 'code') == s['GotThrough']:
+				break
+		else:
+			raise AssertionError((case, 'no results after high crossing'))
+		if ring_entry:
+			assert g.read('f_bigring') and not g.get('v_player', 'code'), (case, 'missed ring')
+		else:
+			assert not g.read('f_bigring') and g.get('v_player', 'code'), (case, 'unexpected ring entry')
+			assert not g.get('v_player', 'obStatus') & 2, (case, 'missed ground')
+		wait_for_destination(g, case, ring_entry, 0x001)
+		print(f'GHZ1 {case}: high crossing, results and destination passed.', flush=True)
+	g.restore(initial)
+
+
 def check_finish_transitions(g, player):
 	from check_debug_states import press_debug
-	from check_rising_crushers import seek
 	s = g.s
 	initial = g.save()
 	pool = range(s['v_lvlobjspace'] & 65535, s['v_lvlobjend'] & 65535, s['object_size'])
@@ -158,19 +249,7 @@ def check_finish_transitions(g, player):
 			press_debug(g, s['DebugType_Placement'] if case == 'placement-next' else s['DebugType_FrameCycle'])
 			run(3)
 			assert g.read('Debug_placement_mode', 2)
-		for _ in range(2300):
-			run()
-			if ring_entry:
-				ready = g.read('v_vbla_routine', 2) == s['Vint_S1SS'] and g.get('v_player', 'obRoutine')
-			else:
-				ready = (g.read('Current_ZoneAndAct', 2) == 0xF01 and g.read('v_gamemode', 2) == s['Level']
-					and g.read('v_vbla_routine', 2) == s['Vint_Level'] and g.read('f_timecount')
-					and g.get('v_player', 'obRoutine') == 2)
-			if ready:
-				break
-		else:
-			raise AssertionError((case, 'finish did not reach its destination'))
-		assert not g.read('Debug_placement_mode', 2) and not g.read('f_pause', 2)
+		wait_for_destination(g, case, ring_entry, 0xF01)
 		run(30)
 		g.video.save(g.output / f'{case}-destination.png')
 		print(f'MMZ1 {case}: results and destination passed for player mode {player}.', flush=True)
@@ -339,12 +418,14 @@ def main():
 	p.add_argument('--pal',action='store_true')
 	args=p.parse_args()
 	g=Genesis(args.core,args.rom,args.listing,args.output,args.pal,system_directory=args.system_directory)
+	check_ghz1_high_crossings(g)
 	check_object_art_overlay(g,args.player)
 	transitions=check_finish_transitions(g,args.player)
 	check_approach(g,args.player)
 	boot_level(g,zone=0,act=0,player=args.player)
 	isolate(g);base=g.save();rom=args.rom.read_bytes()
-	checks=transitions+['finish buffers: springs, spikes, all monitor slots and reclaimed HUD tail stay intact',
+	checks=transitions+['GHZ1 high crossings: glide, solo flight and both passengers reach Blue Spheres or Act 2',
+		'finish buffers: springs, spikes, all monitor slots and reclaimed HUD tail stay intact',
 		'GHZ1/2, SMZ1 and MMZ1: no entry preload, one common finish PLC, pickups and retreat']
 	actors=['v_player','v_player2'] if args.player==0 else ['v_player']
 	def run(n=1):

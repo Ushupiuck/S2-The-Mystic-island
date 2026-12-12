@@ -111,6 +111,26 @@ def main():
 		for who in ('v_player','v_player2'):
 			for f,v,n in [('code',m.s['Obj01'],4),('obX',px,2),('obY',0x300,2),('obRoutine',2,1),('obAnim',2,1),('obVelY',0xFF00,2)]:m.put(who,f,v,n)
 		return obj
+	# At the upper route the normal loading band ends at $680. The giant
+	# ring at $650 is in range, but the sign at $6A2 needs its own Y flag.
+	for era in range(4):
+		m.start()
+		m.write('Current_Timezone', era)
+		m.cam(0x24BF, 0x48A)
+		m.act('ObjectsManager')
+		signs = [a for a in m.live().values() if m.get(a, 'code') == m.s['Signpost']
+			and m.get(a, 'obX', 2) == 0x2560]
+		assert len(signs) == 1 and m.get(signs[0], 'obY', 2) == 0x6A2, (era, 'GHZ1 high approach')
+		m.write('f_timecount', 1)
+		m.put('v_player', 'obStatus', 2)
+		m.put('v_player', 'obY', 0x4F1, 2)
+		m.put('v_player', 'obX', 0x255F, 2)
+		act('Signpost_Init', signs[0])
+		assert m.read('f_timecount')
+		m.put('v_player', 'obX', 0x2560, 2)
+		act('Signpost_Main', signs[0])
+		assert m.get(signs[0], 'obRoutine') == 4 and not m.read('f_timecount')
+	checks.append('GHZ1 upper route loads the placed sign and starts its spin in every era')
 	check_bonus_loading(m, setup, act)
 	checks.append('hidden bonuses: one constructor PLC in all 64 acts, no update/popup reload, either collector and ordinary visible lifetime')
 	for word in (0,0xFFFC):

@@ -901,7 +901,17 @@ Native card checks pin S3&K's 120/270/240-update delays and reject the announcem
 on failed/partial results; this does not implement transformation gameplay.
 `--case normal --time-seconds 599` checks the five-digit 100,000 secret bonus.
 
-The signpost game runner visits MMZ1 Present's authored signpost and giant ring.
+The native signpost check loads GHZ1's upper approach in all four eras
+and verifies that the clock stops at the sign's X coordinate.
+The game runner stages a GHZ1 approach 460 pixels above the sign
+with 60 rings. Knuckles glides, and Tails flies alone or carries Sonic or
+Knuckles. Each crossing must stop the clock while the sign is still below
+the normal loading band. The real giant ring removes the player before
+results, then Blue Spheres must become playable. Holding the glide five
+more frames clears the ring and must lead to Act 2. Both regions use the
+same inputs. The fixture uses the act's own placements throughout.
+
+The runner also visits MMZ1 Present's authored signpost and giant ring.
 It positions the primary character at the finish, crosses using real movement,
 then enters the ring before or after landing; the slow stationary finish is
 also covered. Both `--player 0` (Sonic with Tails) and `--player 2` (solo Tails)

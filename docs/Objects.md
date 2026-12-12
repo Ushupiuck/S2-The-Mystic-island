@@ -975,8 +975,15 @@ and both player passes, including dense-scene guard/probe overhead.
 
 Object `$7E` uses subtype bit 0: `$0000` is the ordinary placed signpost;
 `$0001` starts 32 pixels above the current camera and drops into its arena.
-`$0002` selects the SMZ2 Mecha trap; higher subtype bits remain preserved.
-The editor exposes **Entry**.
+`$0002` selects the SMZ2 Mecha trap. The editor exposes **Entry** and **Finish height**.
+Once loaded, a placed sign with subtype bit 2 (`$0004`) accepts crossings
+from 128 pixels above its origin through 127 pixels below it.
+
+GHZ1's single sign at `$2560,$06A2` uses the [any-Y flag](#placement-format-and-ownership)
+and subtype `$0000`. This lets players flying or gliding above the finish
+start the spin before the giant ring removes them. Set the flag per placement
+so exits on different routes can keep separate loading bands and height checks.
+
 A sky-drop locks horizontal scrolling at the camera's current X and stops
 the act clock immediately; create it after any boss escape/arena cleanup.
 This subtype does not perform boss-specific cleanup or act transitions.
