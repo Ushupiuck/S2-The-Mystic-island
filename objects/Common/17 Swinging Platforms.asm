@@ -7,31 +7,30 @@
 ;                5 SOZ half-circle lift, 6 DEZ quarter-circle lift, 7 S2 trap.
 ; 0-8 links are supported. 9-F are reserved, clamped to 8, never payloads.
 ; ---------------------------------------------------------------------------
-swing_max_links = 8              ; declared packed capacity, including 0 links
-swing_orientation = objoff_2E     ; byte: quarter-turn angle
-swing_body_shape = obTimeFrame     ; byte: independently selected Obj18 art, 0-4
-swing_preset = objoff_2F          ; byte: interaction 0-11; reserved values use 0
-swing_helper_ptr = objoff_30      ; long: packed decorative chain
-swing_mode_timer = objoff_34      ; word: endpoint pause / static release delay
-swing_ang_vel = objoff_36         ; word: 8.8 angular velocity
-swing_orig_y = objoff_38          ; word: pivot Y
-swing_orig_x = objoff_3A          ; word: pivot X
-swing_radius = objoff_3C          ; word: 16*links+8
-swing_movement = objoff_3E        ; long: cached movement routine
-swing_previous_x = objoff_42      ; word: preceding position / collision X
-swing_last_angle = objoff_44      ; word: raw pose angle, $100 before the first pose
-swing_contact = objoff_46         ; word: last relay neighbour
-swing_cooldown = objoff_48        ; byte: relay feedback guard
-swing_motion_type = objoff_49     ; byte: cached movement bits from the placement subtype
-swing_impulse = objoff_4A         ; word: pending signed world impulse
-swing_body = objoff_4C            ; word: owned Obj18 body, attached or released
-swing_helper_owner = objoff_4C    ; word: back-reference in the packed helper
-swing_debris_speed = swing_impulse ; word: fall velocity in the detached helper
-swing_debris_life = swing_helper_owner ; word: remaining updates in the detached helper
-swing_mode_started = obAnim      ; 0 idle/global, 1 active, 2 relay active, 3 relay rest
-swing_dir_flag = obPrevAni
-status_standing_mask = $18
+swing_body_shape =	obTimeFrame		; byte: independently selected Obj18 art, 0-4
+swing_mode_started =	obAnim			; 0 idle/global, 1 active, 2 relay active, 3 relay rest
+swing_dir_flag =	obPrevAni
+swing_orientation =	objoff_2E		; byte: quarter-turn angle
+swing_preset =		objoff_2F		; byte: interaction 0-11; reserved values use 0
+swing_helper_ptr =	objoff_30		; long: packed decorative chain
+swing_mode_timer =	objoff_34		; word: endpoint pause / static release delay
+swing_ang_vel =		objoff_36		; word: 8.8 angular velocity
+swing_orig_y =		objoff_38		; word: pivot Y
+swing_orig_x =		objoff_3A		; word: pivot X
+swing_radius =		objoff_3C		; word: 16*links+8
+swing_movement =	objoff_3E		; long: cached movement routine
+swing_previous_x =	objoff_42		; word: preceding position / collision X
+swing_last_angle =	objoff_44		; word: raw pose angle, $100 before the first pose
+swing_contact =		objoff_46		; word: last relay neighbour
+swing_cooldown =	objoff_48		; byte: relay feedback guard
+swing_motion_type =	objoff_49		; byte: cached movement bits from the placement subtype
+swing_impulse =		objoff_4A		; word: pending signed world impulse
+swing_body =		objoff_4C		; word: owned Obj18 body, attached or released
+swing_helper_owner =	objoff_4C		; word: back-reference in the packed helper
+swing_debris_speed =	swing_impulse		; word: fall velocity in the detached helper
+swing_debris_life =	swing_helper_owner	; word: remaining updates in the detached helper
 
+status_standing_mask = $18
 swing_motion_mask = $70
 swing_motion_half = $10
 swing_motion_static = $20
@@ -40,7 +39,7 @@ swing_pose_unset = $100
 swing_detach_bit = 4              ; bit 12 in the subtype's high byte
 swing_relay_bit = 5               ; bit 13 in the subtype's high byte
 swing_debris_gravity = $18
-
+swing_max_links = 8              ; declared packed capacity, including 0 links
 ; ---------------------------------------------------------------------------
 ; Keep the suspension's code pointer stable for the body, helper and relay.
 ; ---------------------------------------------------------------------------
@@ -866,12 +865,10 @@ SwingingPtfm_Relay:
 		move.w	d5,swing_contact(a0)
 		move.l	(sp)+,d7
 		rts
-.clearContact:
-		clr.w	swing_contact(a0)
-.return:
-		move.l	(sp)+,d7
-.inactive:
-		rts
+
+.clearContact:	clr.w	swing_contact(a0)
+.return:	move.l	(sp)+,d7
+.inactive:	rts
 
 ; Classification uses the authored mode, even during temporary relay motion.
 SwingingPtfm_ReceiveImpulse:
@@ -907,8 +904,7 @@ SwingingPtfm_ReceiveImpulse:
 		move.w	d0,obAngle(a0)
 .activateRelay:
 		move.b	#2,swing_mode_started(a0)
-		rts
+.return:	rts
 .activate:
 		move.b	#1,swing_mode_started(a0)
-.return:
 		rts
