@@ -267,6 +267,7 @@ Debug_ResetPlayerStats:
 		move.b	d0,move_lock(a1)
 		move.b	d0,stick_to_convex(a1)
 		move.b	d0,jumping(a1)
+		move.b	d0,double_jump_flag(a1)
 		move.b	d0,standonobject(a1)
 		move.b	d0,scroll_delay_counter(a1)
 		move.b	d0,obAngle(a1)
@@ -293,7 +294,6 @@ Debug_ResetPlayerStats:
 		move.w	#Camera_LookCenter,(Camera_Y_pos_bias).w
 		cmpi.b	#CharacterID_Tails,character_id(a1)
 		bne.s	.return
-		move.b	d0,tails_flight_flag(a1)
 		move.b	d0,tails_flight_energy(a1)
 		move.b	d0,tails_hidden(a1)
 .return:

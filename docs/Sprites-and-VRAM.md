@@ -232,10 +232,9 @@ portrait tiles and eight name/counter tiles) from pinned skdisasm `73de97c6b5505
 regenerated with `build_life_art.py --skdisasm /path/to/skdisasm`. His portrait
 is reused by subtype 8 directly from HUD VRAM; Tails' subtype 9 stays cacheable.
 All three lists use two requests, with no new monitor subtype, duplicate
-Knuckles portrait, RAM state or VRAM bank. Modes 3/4 are HUD-ready only until
-the character port activates them.
+Knuckles portrait, RAM state or VRAM bank. Both Knuckles modes use this list.
 
-Animated poses use the shared `Load_DynamicPLC` loader, including Sonic, Tails
+Animated poses use the shared `Load_DynamicPLC` loader for the three players
 and their miniature forms. It queues a whole frame atomically and updates its
 cache only after admission. Raw PLCs instead serialize resident scene loads
 through `v_plc_buffer`; they do not replace that frame-selection/cache contract.
@@ -1106,7 +1105,7 @@ use the same indices. Shared cues are stored once.
 Animation IDs and commands retain their previous meaning. Tumble, pushing,
 hanging and bonus-stage Debug consumers use the reordered frame IDs.
 
-### Knuckles player assets (Experimental, not integrated)
+### Knuckles player assets (Experimental)
 
 `build_tools/reorder_knuckles_assets.py --skdisasm /path/to/skdisasm --write`
 reproduces Knuckles' art, mappings, DPLCs and `animations/Knuckles.asm` from
@@ -1116,12 +1115,17 @@ its tiles at source offset zero. Walk `$0D-$2C`, run `$2D-$3C`, roll
 `$3D-$41`, spindash `$42-$47`, push `$48-$4B` and duck `$4C-$4D`
 follow Sonic's corresponding frame groups. The remaining character-specific
 poses follow the explicit source-ID ordering in the importer; `OLD_TO_NEW`
-records the complete translation for later code integration. All 251 frames
+records the translation used by Object 01. All 251 frames
 and 4,092 source tiles remain; the per-frame VRAM tile sequence, mappings,
 palette and animation timing/control operands are preserved. The maximum
-upload remains 29 tiles. Original hardcoded frame references in the unassembled
-S3K player reference still use upstream IDs; adapt them during the port.
-No player object or character selector is changed by this asset work.
+upload remains 29 tiles in the existing 32-tile primary bank.
+
+`LoadSonicDynPLC_Frame` selects the source using `character_id` and the current
+mapping. The level, miniature and maze profiles all use the same pose IDs.
+A size change invalidates the primary cache even if the next frame ID matches.
+The full-size grip starts at `$E8`. The MMZ revolving door uses `$F1-$F3`
+on the front turn and `$F9-$F7` in descending order on the back turn.
+The [reference player](S3K-player-reference.md) retains native S3&K IDs.
 
 ### Mecha Sonic standard fight
 
@@ -1214,12 +1218,14 @@ so changes to the level palette can be made independently.
 
 ### Miniature player art
 
-`build_tools/build_mini_player_art.py` packs the supplied Sonic and Tails
+`build_tools/build_mini_player_art.py` packs all three supplied character
 crops into miniature mappings and DPLCs, including the separate tail poses.
 The converter assigns the shared palette roles and reuses overlapping tile
 runs. Each bank keeps the ordinary player frame IDs and reuses that player’s
 VRAM destination. Miniature and full-size players can appear simultaneously.
-The Knuckles crop is reference art for later work.
+Mini Knuckles reuses the full-size frame numbers for gliding, sliding, wall
+movement, pull-ups, recoil and the revolving door. The supplied sheet lacks
+a separate overhead grip, so those IDs use hands-up climbing poses.
 
 Grounded poses carry an explicit foot radius in the converter: ten pixels for
 the miniature standing/charging body and eight for the ball. It anchors the

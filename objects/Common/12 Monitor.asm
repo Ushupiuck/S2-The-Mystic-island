@@ -136,7 +136,9 @@ Monitor_SolidCharacter:
 .stale:		bclr	d6,obStatus(a0)
 .contact:	moveq	#Monitor_ContactWidth,d1
 		moveq	#Monitor_ContactHeight,d2
-		cmpi.b	#AniIDSonAni_Roll,obAnim(a1)
+		exg	a0,a1
+		jsr	(Player_RollOrGlide).l
+		exg	a0,a1
 		jne	(SolidObject_cont).l
 		; Charging stays solid. A released roll breaks through TouchResponse.
 .return:	rts

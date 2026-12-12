@@ -10,6 +10,7 @@ Dust_SkidBankFrame = 12
 Dust_MinAir = 12
 Dust_SkidInterval = 4
 Dust_SkidYOffset = 16
+Dust_SlideYOffset = 6
 
 ; Called at player initialization; a full object pool simply omits the effect.
 CreatePlayerDust:
@@ -85,7 +86,14 @@ Dust_Main:
 		tst.w	(Debug_placement_mode).w
 		bne.w	.idle
 		btst	#status.player.in_air,obStatus(a2)
+		beq.s	.ground
+		; Only Knuckles keeps the airborne controller for a ground slide.
+		cmpi.b	#CharacterID_Knuckles,character_id(a2)
 		bne.w	.idle
+		cmpi.b	#Knuckles_Sliding,knuckles_glide_flag(a2)
+		beq.w	.skid
+		bra.w	.idle
+.ground:
 		cmpi.b	#AniIDSonAni_Spindash,obAnim(a2)
 		bne.s	.checkskid
 		cmpi.b	#1,spindash_flag(a2)
@@ -140,8 +148,11 @@ Dust_Main:
 		move.w	obX(a2),obX(a1)
 		moveq	#0,d0
 		move.b	default_y_radius(a2),d0
-		add.w	obY(a2),d0
 		addi.w	#Dust_SkidYOffset-sonic_height,d0
+		btst	#status.player.in_air,obStatus(a2)
+		beq.s	.place
+		moveq	#Dust_SlideYOffset,d0
+.place:		add.w	obY(a2),d0
 		move.w	d0,obY(a1)
 		move.l	obMap(a0),obMap(a1)
 		move.b	height_pixels(a0),height_pixels(a1)

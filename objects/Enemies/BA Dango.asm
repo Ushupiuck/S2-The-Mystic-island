@@ -307,7 +307,15 @@ MMZ_Dango_Touch:
 		bne.s	.bounce
 		cmpi.b	#AniIDSonAni_Spindash,obAnim(a0)
 		beq.s	.bounce
+		jsr	(Player_RollOrGlide).l
+		beq.s	.gliding
 		jmp	(Touch_Enemy).l
+.gliding:
+		; A glide hits the curled shell like a roll. Keep its airborne
+		; rebound centered, with the correct full or miniature ball.
+		clr.b	double_jump_flag(a0)
+		jsr	(Player_RollSize).l
+		move.w	d0,obHeight(a0)
 .bounce:
 		move.w	obVelX(a1),d2
 		move.w	obVelX(a0),d0

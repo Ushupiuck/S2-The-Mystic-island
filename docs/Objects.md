@@ -774,9 +774,12 @@ notable shared-service fields are:
 | `$40`, `$41` | 1 each | `tails_hidden`, `player_unfolding` |
 | `$42` | 2 | `player_dust_ptr` |
 | `$44`, `$45` | 1 each | `default_y_radius`, `default_x_radius` |
-| `$46-$48` | 1 each | `character_id`, `double_jump_flag` (also Tails flight), `tails_flight_energy` |
+| `$46` | 1 | `character_id` (Sonic 0, Tails 1, Knuckles 2) |
+| `$47` | 1 | `double_jump_flag`, also `tails_flight_flag` or `knuckles_glide_flag` |
+| `$48` | 1 | `tails_flight_energy` or `knuckles_glide_turn` (turn angle, climb timer or pull-up step) |
 | `$49` | 1 | `conveyor_applied` |
-| `$4A-$4D` | 4 | Free in the player SST; other object types may use these offsets |
+| `$4A` | 2 | `knuckles_wall_x` for horizontal displacement while climbing |
+| `$4C-$4D` | 2 | Free in the player SST |
 
 Word/long operands must be even and fit within `$4E`. Object-private `objoff_XX`
 aliases name actual offsets; check the services using them before adding state.

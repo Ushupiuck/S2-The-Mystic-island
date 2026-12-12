@@ -1091,15 +1091,15 @@ BlueSpheres_Render:
 		bsr.w	BlueSpheres_DrawHUDIcons
 		; S3&K actor priorities: tail $100, Tails $180, Sonic $200.
 		; Earlier SAT links win sprite overlap; tile priority is unchanged.
-		tst.w	(Player_mode).w
+		bsr.w	BlueSpheres_HasCompanion
 		beq.w	.drawTails
 		cmpi.w	#PlayerMode_Tails,(Player_mode).w
 		bne.w	.drawSonic
 .drawTails:
 		bsr.w	BlueSpheres_DrawTail
 		bsr.w	BlueSpheres_DrawTails
-		tst.w	(Player_mode).w
-		bne.w	.charactersDone
+		cmpi.w	#PlayerMode_Tails,(Player_mode).w
+		beq.w	.charactersDone
 .drawSonic:
 		bsr.w	BlueSpheres_DrawSonic
 .charactersDone:
@@ -1117,7 +1117,7 @@ BlueSpheres_Render:
 		move.w	#$110,(a6)+
 		subq.w	#1,d7
 		bmi.w	.finish
-		tst.w	(Player_mode).w
+		bsr.w	BlueSpheres_HasCompanion
 		bne.w	.finish
 		move.w	#$127,(a6)+
 		move.b	#$F,(a6)+
@@ -1297,15 +1297,23 @@ BlueSpheres_InitActors:
 
 ; The primary player's movement and jump are performed in BlueSpheres_Step.
 ; Companion input/auto-jump and tail animation are the upstream routines.
+BlueSpheres_HasCompanion:
+		tst.w	(Player_mode).w
+		beq.s	.return
+		cmpi.w	#PlayerMode_KnucklesAndTails,(Player_mode).w
+.return:	rts
+
 BlueSpheres_UpdateActors:
 		bsr.w	BlueSpheres_ProjectActors
-		tst.w	(Player_mode).w
+		bsr.s	BlueSpheres_HasCompanion
 		bne.w	.single
 		lea	(BSph_State+BSph_Companion).l,a0
 		bsr.w	BlueSpheres_CompanionTick
+		bra.s	.tail
 .single:
-		cmpi.w	#PlayerMode_Sonic,(Player_mode).w
-		beq.w	.return
+		cmpi.w	#PlayerMode_Tails,(Player_mode).w
+		bne.s	.return
+.tail:
 		lea	(BSph_State+BSph_Tail).l,a0
 		bsr.w	BlueSpheres_TailTick
 .return:
@@ -1491,8 +1499,8 @@ BSphPlayer_sub_9402:
 		rts
 BlueSpheres_TailTick:
 		lea	(BSph_State+BSph_Primary).l,a1
-		tst.w	(Player_mode).w
-		bne.w	.parent
+		cmpi.w	#PlayerMode_Tails,(Player_mode).w
+		beq.w	.parent
 		lea	(BSph_State+BSph_Companion).l,a1
 .parent:
 		move.w	$24(a1),$24(a0)
@@ -1711,8 +1719,8 @@ BlueSpheres_DrawSonic:
 
 BlueSpheres_DrawTails:
 		lea	(BSph_State+BSph_Primary).l,a4
-		tst.w	(Player_mode).w
-		bne.w	.primary
+		cmpi.w	#PlayerMode_Tails,(Player_mode).w
+		beq.w	.primary
 		lea	(BSph_State+BSph_Companion).l,a4
 .primary:
 		moveq	#0,d0
@@ -1723,8 +1731,8 @@ BlueSpheres_DrawTails:
 		move.w	#ArtTile_BSph_Tails*tile_size,d4
 		bsr.w	BlueSpheres_DPLC
 		lea	(BSph_State+BSph_Primary).l,a4
-		tst.w	(Player_mode).w
-		bne.w	.body
+		cmpi.w	#PlayerMode_Tails,(Player_mode).w
+		beq.w	.body
 		lea	(BSph_State+BSph_Companion).l,a4
 .body:
 		moveq	#0,d0

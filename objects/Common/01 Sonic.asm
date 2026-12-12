@@ -1,8 +1,9 @@
 ; ===========================================================================
 ; ---------------------------------------------------------------------------
-; Object 01 - Sonic
+; Object 01 - Sonic and Knuckles
 ; Normal-player behavior follows S3&K, adapted to this engine's SST and art.
-; S3&K shield abilities; unrestricted rolling-jump air control.
+; Knuckles movement from the consolidated S3&K / KiS2 reference.
+; Both retain unrestricted rolling-jump air control.
 ; ---------------------------------------------------------------------------
 
 Obj01:
@@ -38,17 +39,28 @@ Obj01_Index:
 		dc.w Obj01_Dead-Obj01_Index		; 6
 		dc.w Obj01_ResetLevel-Obj01_Index	; 8
 ; ===========================================================================
-; Obj01_Main:
-Obj01_Init:
-		addq.b	#2,obRoutine(a0)		; => Obj01_Control
-		move.b	#sonic_height,obHeight(a0)
-		move.b	#sonic_width,obWidth(a0)
-		move.b	#sonic_height,default_y_radius(a0)
-		move.b	#sonic_width,default_x_radius(a0)
+; The rotating stage shares these mappings and bounds but owns its art.
+Obj01_SetCharacter:
+		cmpi.w	#PlayerMode_Knuckles,(Player_mode).w
+		bhs.s	.knuckles
+		clr.b	character_id(a0)
 		move.l	#Map_Sonic,obMap(a0)
 		move.b	#Map_Sonic_height,height_pixels(a0)
-		move.w	#$100,obPriority(a0)
 		move.b	#sprite_bound($18,Map_Sonic_width),obActWid(a0)
+		rts
+.knuckles:
+		move.b	#CharacterID_Knuckles,character_id(a0)
+		move.l	#Map_Knuckles,obMap(a0)
+		move.b	#Map_Knuckles_height,height_pixels(a0)
+		move.b	#sprite_bound($18,Map_Knuckles_width),obActWid(a0)
+		rts
+
+Obj01_Init:
+		addq.b	#2,obRoutine(a0)		; => Obj01_Control
+		move.w	#sonic_height<<8|sonic_width,obHeight(a0)
+		move.w	obHeight(a0),default_y_radius(a0)
+		bsr.s	Obj01_SetCharacter
+		move.w	#$100,obPriority(a0)
 		move.b	#4,obRender(a0)
 		move.w	#Player_DefaultTopSpeed,(Sonic_top_speed).w
 		move.w	#Player_DefaultAcceleration,(Sonic_acceleration).w
@@ -66,7 +78,6 @@ Obj01_Init:
 		move.w	obTopSolidBit(a0),(v_lamp_solid).w
 
 Obj01_Init_Continued:
-		clr.b	character_id(a0)
 		jsr	(Player_RestoreSize).l
 		bsr.w	CreatePlayerDust
 		clr.b	flips_remaining(a0)
@@ -80,7 +91,7 @@ Obj01_Init_Continued:
 		subq.w	#4,obY(a0)
 
 ; ---------------------------------------------------------------------------
-; Normal state for Sonic
+; Normal state for Sonic and Knuckles
 ; ---------------------------------------------------------------------------
 
 Obj01_Control:
@@ -101,9 +112,26 @@ loc_FABC:
 		moveq	#6,d0
 		and.b	obStatus(a0),d0		; airborne and rolling state bits
 		move.w	Obj01_Modes(pc,d0.w),d1
-		jsr	Obj01_Modes(pc,d1.w)		; run Sonic's movement control code
+		jsr	Obj01_Modes(pc,d1.w)
+		bra.s	Obj01_AfterMovement
+
+; secondary states under state Obj01_Control
+Obj01_Modes:	dc.w Obj01_MdNormal_Checks-Obj01_Modes
+		dc.w Obj01_MdAir-Obj01_Modes
+		dc.w Obj01_MdRoll-Obj01_Modes
+		dc.w Obj01_MdJump-Obj01_Modes
 
 Obj01_ControlsLock:
+		; A tunnel, lift or other controller may take over in mid-climb.
+		tst.b	character_id(a0)
+		beq.s	Obj01_AfterMovement
+		tst.b	knuckles_glide_flag(a0)
+		beq.s	Obj01_AfterMovement
+		clr.b	knuckles_glide_flag(a0)
+		cmpi.b	#KnucklesAni_Glide,obAnim(a0)
+		bne.s	Obj01_AfterMovement
+		move.b	#AniIDSonAni_Walk,obAnim(a0)
+Obj01_AfterMovement:
 		tst.w	(Camera_Min_Y_pos).w
 		bpl.s	.no_wrap
 		andi.w	#Level_YWrapMask,obY(a0)
@@ -130,12 +158,6 @@ loc_FAFE:
 .carried:
 		jmp	(TouchResponse).l
 
-; ===========================================================================
-; secondary states under state Obj01_Control
-Obj01_Modes:	dc.w Obj01_MdNormal_Checks-Obj01_Modes
-		dc.w Obj01_MdAir-Obj01_Modes
-		dc.w Obj01_MdRoll-Obj01_Modes
-		dc.w Obj01_MdJump-Obj01_Modes
 ; ===========================================================================
 ; ||||||||||||||| S U B R O U T I N E |||||||||||||||||||||||||||||||||||||||
 
@@ -386,6 +408,8 @@ loc_FC98:
 ; ---------------------------------------------------------------------------
 ; loc_1A26E:
 Obj01_MdNormal_Checks:
+		tst.b	character_id(a0)
+		bne.s	Obj01_MdNormal		; Knuckles can move directly out of his wait
 		; If Sonic has been waiting for a while, and is tapping his foot
 		; impatiently, then make him blink once the player starts moving
 		; again. Likewise, if he's been waiting for so long that he's laying
@@ -436,27 +460,36 @@ Obj01_MdNormal_Skip:
 ; End of subroutine Obj01_MdNormal
 
 ; ===========================================================================
-; Sonic's airborne movement. Shield actions run only during a player jump.
+; A held jump alone cannot start a glide. Falling from a ledge or spring
+; still goes through ordinary air control until the next player jump.
 Obj01_MdJump:
+		tst.b	character_id(a0)
+		bne.s	.knuckles
 		bsr.w	Sonic_ShieldMoves
+		bra.s	Obj01_MdAir.normal
+.knuckles:
+		bsr.w	Knuckles_TryGlide
 Obj01_MdAir:
+		tst.b	knuckles_glide_flag(a0)
+		beq.s	.normal
+		tst.b	character_id(a0)
+		bne.w	Knuckles_AirMove
+.normal:
 		bsr.w	Sonic_JumpHeight
 		bsr.w	Sonic_JumpDirection
-		bsr.w	Player_LevelBound
-		movem.w	obVelX(a0),d0/d2			; load xy speed
-		lsl.l	#8,d0					; shift velocity to line up with the middle 16 bits of the 32-bit position
-		lsl.l	#8,d2					; shift velocity to line up with the middle 16 bits of the 32-bit position
-		add.l	d0,obX(a0)				; add to x-axis position ; note this affects the subpixel position x_sub(a0) = 2+x_pos(a0)
-		add.l	d2,obY(a0)				; add to y-axis position ; note this affects the subpixel position y_sub(a0) = 2+y_pos(a0)
-		addi.w	#Player_AirGravity,obVelY(a0)				; increase vertical speed (apply gravity)
-		btst	#6,obStatus(a0)			; is Sonic underwater?
-		beq.s	loc_FCEA			; if not, branch
-		subi.w	#Player_AirGravity-Player_WaterGravity,obVelY(a0)			; reduce gravity by $28 ($38-$28=$10)
-
-loc_FCEA:
+		bsr.w	Player_MoveAndFall
 		bsr.w	Sonic_JumpAngle
 		bra.w	Sonic_DoLevelCollision
 ; End of subroutine Obj01_MdAir
+
+; Air steering and the landing callback belong to the character.
+Player_MoveAndFall:
+		bsr.w	Player_LevelBound
+		jsr	(ObjectMoveAndFall).l
+		btst	#status.player.underwater,obStatus(a0)
+		beq.s	.return
+		subi.w	#Player_AirGravity-Player_WaterGravity,obVelY(a0)
+.return:	rts
 
 ; ===========================================================================
 ; Start of subroutine Obj01_MdRoll
@@ -732,9 +765,13 @@ Player_CheckWallsOnGround:
 		cmpi.b	#$80,d2
 		beq.s	loc_FED2
 		add.w	d1,obVelX(a0)
-		bset	#status.player.pushing,obStatus(a0)
 		clr.w	obInertia(a0)
+		btst	#status.player.x_flip,obStatus(a0)
+		bne.s	.away			; sliding backward into the right wall
+.push:		bset	#status.player.pushing,obStatus(a0)
 .return:	rts
+.away:		bclr	#status.player.pushing,obStatus(a0)
+		rts
 ; ---------------------------------------------------------------------------
 
 loc_FED2:
@@ -744,9 +781,10 @@ loc_FED2:
 
 loc_FED8:
 		sub.w	d1,obVelX(a0)
-		bset	#status.player.pushing,obStatus(a0)
 		clr.w	obInertia(a0)
-		rts
+		btst	#status.player.x_flip,obStatus(a0)
+		bne.s	Player_CheckWallsOnGround.push
+		bra.s	Player_CheckWallsOnGround.away
 ; ---------------------------------------------------------------------------
 
 loc_FEF2:
@@ -799,11 +837,6 @@ Sonic_TurnLeft:
 		bclr	#0,obStatus(a0)
 		move.w	#SndID_Skidding,d0
 		jmp	(PlaySound_Special).l
-		; TODO: Uncomment and implement these lines. When that time comes, the jmp will change, too.
-	;	cmpi.b	#12,air_left(a0)
-	;	blo.s	Sonic_MoveLeft.return	; if he's drowning, branch to not make dust
-	;	move.b	#6,(Sonic_Dust+routine).w
-	;	move.b	#$15,(Sonic_Dust+mapping_frame).w
 ; End of function Sonic_MoveLeft
 
 
@@ -848,11 +881,6 @@ loc_FFDE:
 		bset	#0,obStatus(a0)
 		move.w	#SndID_Skidding,d0
 		jmp	(PlaySound_Special).l
-		; TODO: Uncomment and implement these lines. When that time comes, the jmp will change, too.
-	;	cmpi.b	#12,air_left(a0)
-	;	blo.s	Sonic_MoveLeft.return	; if he's drowning, branch to not make dust
-	;	move.b	#6,(Sonic_Dust+routine).w
-	;	move.b	#$15,(Sonic_Dust+mapping_frame).w
 ; End of function Sonic_MoveRight
 
 
@@ -1171,6 +1199,10 @@ Player_ResizePosition:
 		rts
 
 Player_EnterRoll:
+		cmpi.b	#CharacterID_Knuckles,character_id(a0)
+		bne.s	.roll
+		clr.b	knuckles_glide_flag(a0)	; a forced roll can interrupt a glide
+.roll:
 		bset	#status.player.rolling,obStatus(a0)
 		move.b	#AniIDSonAni_Roll,obAnim(a0)
 		bsr.s	Player_RollSize
@@ -1189,7 +1221,7 @@ Player_ResizeRoom:
 		tst.b	(MCD_TerrainReady).l
 		beq.s	Player_ResizeRoomReady.clear
 Player_ResizeRoomReady:
-		bsr.s	Player_ResizePosition
+		bsr.w	Player_ResizePosition
 		jmp	(Player_ProbeShapeRoom).l
 .clear:
 		moveq	#0,d1
@@ -1391,6 +1423,9 @@ Obj01_NoRoll:
 
 Sonic_Jump:
 		move.b	(v_jpadpresslogical).w,d0
+; Tails branches here with his own pressed buttons. A successful jump
+; discards the caller's ground update and resumes in the object loop.
+Player_Jump:
 		andi.b	#btnABC,d0
 		beq.s	Obj01_NoRoll
 		moveq	#0,d0
@@ -1399,11 +1434,16 @@ Sonic_Jump:
 		bsr.w	sub_13102
 		cmpi.w	#6,d1
 		blt.s	Obj01_NoRoll
-		move.w	#Sonic_JumpSpeed,d2
+		lea	.speeds(pc),a1
+		cmpi.b	#CharacterID_Knuckles,character_id(a0)
+		bne.s	.water
+		addq.w	#4,a1
+.water:
+		move.w	(a1)+,d2
 		btst	#status.player.underwater,obStatus(a0)
-		beq.s	+
-		move.w	#Sonic_WaterJumpSpeed,d2
-+
+		beq.s	.launch
+		move.w	(a1),d2
+.launch:
 		moveq	#0,d0
 		move.b	obAngle(a0),d0
 		subi.b	#$40,d0
@@ -1428,9 +1468,9 @@ Sonic_Jump:
 .return:	rts
 ; ---------------------------------------------------------------------------
 
-;loc_1031E:
-	;	bset	#4,obStatus(a0)
-	;	rts
+.speeds:
+		dc.w Sonic_JumpSpeed,Sonic_WaterJumpSpeed
+		dc.w Knuckles_JumpSpeed,Knuckles_WaterJumpSpeed
 ; End of function Sonic_Jump
 
 
@@ -1526,6 +1566,478 @@ Sonic_ShieldMoves:
 		jmp	(PlaySound_Special).l
 .return:	rts
 ; End of function Sonic_ShieldMoves
+
+; ---------------------------------------------------------------------------
+; Knuckles in Object 01. The glide state overlays Sonic's shield-use byte.
+; The signed turn angle, climbing counter and ledge index never coexist.
+; ---------------------------------------------------------------------------
+Knuckles_TryGlide:
+		tst.b	jumping(a0)
+		beq.s	.return
+		tst.b	knuckles_glide_flag(a0)
+		bne.s	.return
+		tst.b	spindash_flag(a0)	; a forced tunnel roll owns the ball
+		bne.s	.return
+		move.b	(v_jpadpresslogical).w,d0
+		andi.b	#btnABC,d0
+		beq.s	.return
+		move.w	#-Sonic_JumpReleaseSpeed,d1
+		btst	#status.player.underwater,obStatus(a0)
+		beq.s	.ready
+		move.w	#-Sonic_WaterJumpReleaseSpeed,d1
+.ready:
+		cmp.w	obVelY(a0),d1
+		bgt.s	.return
+		andi.b	#~((1<<status.player.rolling)|(1<<status.player.rolljumping)|(1<<status.player.pushing))&$FF,obStatus(a0)
+		clr.b	jumping(a0)
+		move.b	#Knuckles_Gliding,knuckles_glide_flag(a0)
+		addi.w	#$200,obVelY(a0)
+		bpl.s	.fall
+		clr.w	obVelY(a0)
+.fall:
+		move.w	#Knuckles_GlideSpeed,obInertia(a0)
+		moveq	#0,d0
+		btst	#status.player.x_flip,obStatus(a0)
+		beq.s	.right
+		moveq	#-$80,d0
+.right:
+		move.b	d0,knuckles_glide_turn(a0)
+		clr.w	obAngle(a0)
+.return:	rts
+
+; The compact shape is private to the terrain pass. External objects always
+; see the configured standing size, including the frame that starts a climb.
+Knuckles_AirMove:
+		move.b	knuckles_glide_flag(a0),d0
+		cmpi.b	#Knuckles_Dropping,d0
+		beq.w	Knuckles_Drop
+		bsr.w	Player_ResetScr
+		cmpi.b	#Knuckles_Mantling,d0
+		beq.w	Knuckles_Ledge
+		move.w	#Knuckles_GlideRadius<<8|Knuckles_GlideRadius,obHeight(a0)
+		cmpi.b	#Player_MiniHeight,default_y_radius(a0)
+		bne.s	.full
+		move.w	#Player_MiniWidth<<8|Player_MiniWidth,obHeight(a0)
+.full:
+		cmpi.b	#Knuckles_Climbing,d0
+		beq.w	Knuckles_Climb
+		cmpi.b	#Knuckles_Sliding,d0
+		beq.w	Knuckles_Slide
+		bsr.w	Knuckles_Steer
+		bsr.w	Player_LevelBound
+		tst.b	knuckles_glide_flag(a0)
+		beq.w	Knuckles_RestoreShape	; death plane
+		jsr	(ObjectMove).l
+		bsr.w	Player_AirContacts
+		btst	#MCD_ServiceWall,d0
+		bne.w	Knuckles_TryGrab
+		btst	#MCD_ServiceLanded,d0
+		bne.w	Knuckles_GlideLand
+		move.b	(v_jpadholdlogical).w,d0
+		andi.b	#btnABC,d0
+		beq.w	Knuckles_Release
+		moveq	#0,d0
+		move.b	knuckles_glide_turn(a0),d0
+		addi.b	#$10,d0
+		lsr.w	#5,d0
+		bclr	#status.player.x_flip,obStatus(a0)
+		cmpi.b	#4,d0
+		bne.s	.pose
+		bset	#status.player.x_flip,obStatus(a0)
+.pose:
+		move.b	.frames(pc,d0.w),obFrame(a0)
+		bra.w	Knuckles_HoldPose
+.frames:
+		dc.b	KnucklesFrame_Glide,KnucklesFrame_Glide+1,KnucklesFrame_Glide+2,KnucklesFrame_Glide+3
+		dc.b	KnucklesFrame_Glide,KnucklesFrame_Glide+3,KnucklesFrame_Glide+2,KnucklesFrame_Glide+1
+
+; The stored speed is a magnitude. Rotate its horizontal component through
+; the shared sine table, and let a partially completed turn finish on its own.
+Knuckles_Steer:
+		move.w	obInertia(a0),d0
+		cmpi.w	#Knuckles_GlideSpeed,d0
+		bhs.s	.cruise
+		addq.w	#8,d0
+		bra.s	.speed
+.cruise:
+		cmpi.w	#Knuckles_GlideMaxSpeed,d0
+		bhs.s	.speed
+		moveq	#$7F,d1
+		and.b	knuckles_glide_turn(a0),d1
+		bne.s	.speed
+		addq.w	#4,d0
+.speed:
+		move.w	d0,obInertia(a0)
+		moveq	#0,d0
+		move.b	knuckles_glide_turn(a0),d0
+		btst	#button_left,(v_jpadholdlogical).w
+		beq.s	.right
+		cmpi.b	#$80,d0
+		beq.s	.right
+		tst.b	d0
+		bpl.s	.turn
+		neg.b	d0
+		bra.s	.turn
+.right:
+		btst	#button_right,(v_jpadholdlogical).w
+		beq.s	.coast
+		tst.b	d0
+		beq.s	.velocity
+		bmi.s	.turn
+		neg.b	d0
+		bra.s	.turn
+.coast:
+		moveq	#$7F,d1
+		and.b	d0,d1
+		beq.s	.velocity
+.turn:
+		addq.b	#2,d0
+		move.b	d0,knuckles_glide_turn(a0)
+.velocity:
+		jsr	(CalcSine).l
+		muls.w	obInertia(a0),d1
+		asr.l	#8,d1
+		move.w	d1,obVelX(a0)
+		moveq	#$20,d0
+		cmpi.w	#$80,obVelY(a0)
+		blt.s	.sink
+		neg.w	d0
+.sink:
+		add.w	d0,obVelY(a0)
+		move.w	(Camera_Min_Y_pos).w,d0
+		bmi.s	.return
+		addi.w	#$10,d0
+		cmp.w	obY(a0),d0
+		ble.s	.return
+		move.w	obVelX(a0),d0
+		asr.w	#1,d0
+		move.w	d0,obVelX(a0)
+		lsr.w	obInertia(a0)
+.return:	rts
+
+Knuckles_FaceMotion:
+		bclr	#status.player.x_flip,obStatus(a0)
+		tst.w	obVelX(a0)
+		bpl.s	.return
+		bset	#status.player.x_flip,obStatus(a0)
+.return:	rts
+
+Knuckles_Release:
+		bsr.s	Knuckles_FaceMotion
+		move.w	obVelX(a0),d0
+		asr.w	#2,d0
+		move.w	d0,obVelX(a0)
+Knuckles_LetGo:
+		move.b	#Knuckles_Dropping,knuckles_glide_flag(a0)
+		move.b	#KnucklesAni_Drop,obAnim(a0)
+		bra.w	Knuckles_RestoreShape
+
+Knuckles_Drop:
+		bsr.w	Sonic_JumpDirection
+		bsr.w	Player_MoveAndFall
+		pea	.landed(pc)
+		bra.w	Player_AirCollision
+.landed:
+		cmpi.b	#2,obRoutine(a0)
+		bne.s	.return
+		clr.l	obVelX(a0)
+		clr.w	obInertia(a0)
+		bsr.w	Player_ResetOnFloor
+		move.b	#15,move_lock(a0)
+		move.b	#KnucklesAni_Land,obAnim(a0)
+		move.w	#SndID_Thump,d0
+		jmp	(PlaySound_Special).l
+.return:	rts
+
+Knuckles_GlideLand:
+		bsr.s	Knuckles_FaceMotion
+		move.b	obAngle(a0),d0
+		addi.b	#$20,d0
+		andi.b	#$C0,d0
+		bne.w	Knuckles_Land
+		move.b	#Knuckles_Sliding,knuckles_glide_flag(a0)
+		move.b	#KnucklesFrame_Slide,obFrame(a0)
+		clr.w	obVelY(a0)
+		move.w	#SndID_Skidding,d0
+		jsr	(PlaySound_Special).l
+		bra.w	Knuckles_HoldPose
+
+; Stay in the airborne controller during the skid. Probe both feet even
+; on release so the last pixel of a ledge cannot become an invisible floor.
+Knuckles_Slide:
+		bsr.w	Player_LevelBound
+		tst.b	knuckles_glide_flag(a0)
+		beq.w	Knuckles_RestoreShape
+		jsr	(ObjectMove).l
+		bsr.w	Player_AirContacts
+		bsr.w	loc_13146
+		cmpi.w	#14,d1
+		bge.w	Knuckles_LetGo
+		add.w	d1,obY(a0)
+		move.b	d3,obAngle(a0)
+		move.b	(v_jpadholdlogical).w,d0
+		andi.b	#btnABC,d0
+		beq.s	.stop
+		move.w	obVelX(a0),d0
+		bmi.s	.left
+		subi.w	#$20,d0
+		ble.s	.stop
+		bra.s	.moving
+.left:
+		addi.w	#$20,d0
+		bge.s	.stop
+.moving:
+		move.w	d0,obVelX(a0)
+		move.w	d0,obInertia(a0)
+		bra.w	Knuckles_HoldPose
+.stop:
+		clr.l	obVelX(a0)
+		clr.w	obInertia(a0)
+		bsr.w	Player_StandingRoom
+		bmi.w	Knuckles_HoldPose
+		bsr.s	Knuckles_Land
+		move.b	#15,move_lock(a0)
+		move.b	#KnucklesAni_GetUp,obAnim(a0)
+		rts
+
+Knuckles_Land:
+		move.w	default_y_radius(a0),d0
+		bsr.w	Player_Resize
+		bra.w	Player_ResetOnFloor
+
+; ---------------------------------------------------------------------------
+; Both hand and foot must see the same wall. The airborne waist sensor
+; reaches width+1, so use exactly that normal distance for the side pair.
+Knuckles_TryGrab:
+		bclr	#status.player.x_flip,obStatus(a0)
+		move.b	knuckles_glide_turn(a0),d0
+		addi.b	#$40,d0
+		bpl.s	.right
+		bset	#status.player.x_flip,obStatus(a0)
+		moveq	#$40,d0
+		bra.s	.pair
+.right:
+		moveq	#-$40,d0
+.pair:
+		addq.b	#1,obHeight(a0)
+		bsr.w	sub_13102
+		subq.b	#1,obHeight(a0)
+		or.w	d0,d1
+		beq.s	.grab
+		; A partial upper contact can still be the lip of a solid ledge.
+		bsr.w	Knuckles_FindLip
+		tst.w	d1
+		bmi.w	Knuckles_LetGo
+		add.w	d1,obY(a0)
+.grab:
+		clr.l	obVelX(a0)
+		clr.w	obInertia(a0)
+		clr.b	obAngle(a0)
+		move.w	obX(a0),knuckles_wall_x(a0)
+		move.b	#Knuckles_Climbing,knuckles_glide_flag(a0)
+		move.b	#KnucklesFrame_ClimbFirst,obFrame(a0)
+		move.b	#3,knuckles_glide_turn(a0)
+		move.w	#SndID_TailsGrab,d0
+		jsr	(PlaySound_Special).l
+		bra.w	Knuckles_HoldPose
+
+; Sample at the first pixel inside the wall, just above the hands.
+; d1.w = distance to its top, negative if no usable lip. d4.w = its X.
+Knuckles_FindLip:
+		moveq	#0,d3
+		move.b	obWidth(a0),d3
+		addq.w	#2,d3
+		btst	#status.player.x_flip,obStatus(a0)
+		beq.s	.right
+		neg.w	d3
+.right:
+		add.w	obX(a0),d3
+		move.w	d3,d4
+		move.w	obY(a0),-(sp)
+		move.w	obHeight(a0),-(sp)
+		moveq	#0,d0
+		move.b	obHeight(a0),d0
+		addq.w	#1,d0
+		sub.w	d0,obY(a0)
+		clr.b	obHeight(a0)
+		bsr.w	ChkFloorEdge_Part2
+		move.w	(sp)+,obHeight(a0)
+		move.w	(sp)+,obY(a0)
+		moveq	#1,d0
+		add.b	obHeight(a0),d0
+		cmp.w	d0,d1
+		bls.s	.return
+		moveq	#-1,d1
+.return:	rts
+
+Knuckles_Climb:
+		move.w	obX(a0),d0
+		cmp.w	knuckles_wall_x(a0),d0
+		bne.w	Knuckles_LetGo
+		btst	#status.player.on_object,obStatus(a0)
+		bne.w	Knuckles_LetGo
+		move.b	(v_jpadpresslogical).w,d0
+		andi.b	#btnABC,d0
+		bne.w	Knuckles_WallJump
+		move.b	(v_jpadholdlogical).w,d0
+		btst	#button_up,d0
+		bne.s	.up
+		; Check a rising floor even while idle. Keep the actual distance
+		; in d1 until after the landing decision, separate from the animation.
+		bsr.w	ChkFloorEdge
+		tst.w	d1
+		bmi.s	.floor
+		btst	#button_down,(v_jpadholdlogical).w
+		beq.s	.idle
+		tst.w	d1
+		beq.s	.floor
+		moveq	#1,d4
+		add.b	obHeight(a0),d4
+		bsr.w	Knuckles_WallAtOffset
+		tst.w	d1
+		bne.w	Knuckles_LetGo
+		addq.w	#1,obY(a0)
+		moveq	#-1,d1
+		bra.s	.animate
+.floor:
+		add.w	d1,obY(a0)
+		move.b	d3,obAngle(a0)
+		bra.w	Knuckles_Land
+.idle:
+		moveq	#0,d4
+		bsr.w	Knuckles_WallAtOffset
+		tst.w	d1
+		bne.w	Knuckles_LetGo
+		bra.w	Knuckles_HoldPose
+.up:
+		move.w	(Camera_Min_Y_pos).w,d0
+		bmi.s	.probe
+		addi.w	#16,d0
+		cmp.w	obY(a0),d0
+		bge.w	Knuckles_HoldPose
+.probe:
+		moveq	#1,d4
+		add.b	obHeight(a0),d4
+		neg.w	d4
+		bsr.s	Knuckles_WallAtOffset
+		cmpi.w	#4,d1
+		bge.w	Knuckles_TryLedge
+		tst.w	d1
+		bne.w	Knuckles_HoldPose
+		move.w	default_y_radius(a0),d0
+		move.w	obY(a0),d2
+		subq.w	#1,d2
+		bsr.w	Player_ProbeHeadroom
+		bmi.w	Knuckles_HoldPose
+		subq.w	#1,obY(a0)
+		moveq	#1,d1
+.animate:
+		subq.b	#1,knuckles_glide_turn(a0)
+		bpl.w	Knuckles_HoldPose
+		move.b	#3,knuckles_glide_turn(a0)
+		add.b	obFrame(a0),d1
+		cmpi.b	#KnucklesFrame_ClimbFirst,d1
+		bhs.s	.last
+		moveq	#KnucklesFrame_ClimbLast,d1
+.last:
+		cmpi.b	#KnucklesFrame_ClimbLast,d1
+		bls.s	.pose
+		moveq	#KnucklesFrame_ClimbFirst,d1
+.pose:
+		move.b	d1,obFrame(a0)
+		bra.w	Knuckles_HoldPose
+
+; One waist query shifted to the leading hand or foot, on the current path.
+Knuckles_WallAtOffset:
+		add.w	d4,obY(a0)
+		btst	#status.player.x_flip,obStatus(a0)
+		bne.s	.left
+		bsr.w	sub_132EE
+		bra.s	.done
+.left:
+		bsr.w	Sonic_HitWall
+.done:
+		sub.w	d4,obY(a0)
+		rts
+
+Knuckles_WallJump:
+		move.w	#-$380,obVelY(a0)
+		move.w	#$400,obVelX(a0)
+		bchg	#status.player.x_flip,obStatus(a0)
+		bne.s	.right
+		neg.w	obVelX(a0)
+.right:
+		move.b	#1,jumping(a0)
+		clr.b	knuckles_glide_flag(a0)
+		bset	#status.player.rolling,obStatus(a0)
+		move.b	#AniIDSonAni_Roll,obAnim(a0)
+		bsr.w	Player_RollSize
+		move.w	d0,obHeight(a0)
+		move.w	#SndID_Jump,d0
+		jmp	(PlaySound_Special).l
+
+Knuckles_TryLedge:
+		bsr.w	Knuckles_FindLip
+		tst.w	d1
+		bmi.w	Knuckles_LetGo
+		move.w	obY(a0),d2
+		add.w	d1,d2
+		move.w	d2,d5		; align the first step even on a partial lip
+		moveq	#1,d0
+		add.b	obHeight(a0),d0
+		add.b	default_y_radius(a0),d0
+		sub.w	d0,d2
+		move.w	d4,d3
+		move.w	default_y_radius(a0),d0
+		move.b	#$80,d1
+		bsr.w	Player_ProbeShapeRoom
+		bmi.w	Knuckles_HoldPose
+		move.w	d5,obY(a0)
+		move.b	#Knuckles_Mantling,knuckles_glide_flag(a0)
+		clr.b	knuckles_glide_turn(a0)
+		bsr.w	Knuckles_RestoreShape
+		clr.b	obTimeFrame(a0)
+Knuckles_Ledge:
+		tst.b	obTimeFrame(a0)
+		bne.s	.return
+		moveq	#0,d0
+		move.b	knuckles_glide_turn(a0),d0
+		lea	.steps(pc),a1
+		cmpi.b	#Player_MiniHeight,default_y_radius(a0)
+		bne.s	.pose
+		lea	.mini(pc),a1
+.pose:
+		adda.w	d0,a1
+		move.b	(a1)+,obFrame(a0)
+		move.b	(a1)+,d1
+		ext.w	d1
+		btst	#status.player.x_flip,obStatus(a0)
+		beq.s	.right
+		neg.w	d1
+.right:
+		add.w	d1,obX(a0)
+		move.b	(a1),d1
+		ext.w	d1
+		add.w	d1,obY(a0)
+		move.b	#6,obTimeFrame(a0)
+		addq.b	#3,knuckles_glide_turn(a0)
+		cmpi.b	#.mini-.steps,knuckles_glide_turn(a0)
+		bne.s	.return
+		bsr.w	Player_ResetOnFloor
+		move.b	#AniIDSonAni_Wait,obAnim(a0)
+.return:	rts
+; Frame, horizontal step toward the wall, vertical step. End at the lip
+; plus the actual waist clearance, feet exactly one pixel above the top.
+.steps:	dc.b	$7E,3,-3, $7F,8,-10, $80,-8,-12, $02,9,-5
+.mini:	dc.b	$7E,2,-2, $7F,4,-5,  $80,-4,-6,  $02,5,-3
+
+Knuckles_HoldPose:
+		move.w	#KnucklesAni_Glide<<8|KnucklesAni_Glide,obAnim(a0)
+		move.b	#$20,obTimeFrame(a0)
+		clr.b	obAniFrame(a0)
+Knuckles_RestoreShape:
+		move.w	default_y_radius(a0),obHeight(a0)
+		rts
 
 ; ---------------------------------------------------------------------------
 ; Subroutine to check for starting to charge a spindash
@@ -1714,6 +2226,7 @@ Sonic_SlopeRepel:
 		rts
 
 
+Tails_JumpAngle:
 Sonic_JumpAngle:
 		move.b	obAngle(a0),d0	; get Sonic's angle
 		beq.s	loc_104BC	; if already 0, branch
@@ -1872,6 +2385,8 @@ Sonic_ResetOnFloor:
 		btst	#obStatusSecondary_hasShield,obStatusSecondary(a0)
 		bne.w	Sonic_BubbleBounce
 .clear_ability:
+Tails_ResetOnFloor:
+Player_ResetOnFloor:
 		clr.b	double_jump_flag(a0)
 		tst.b	spindash_flag(a0)
 		bne.s	.reset			; forced rolls retain their ball and animation
@@ -1881,7 +2396,10 @@ Sonic_ResetOnFloor:
 		bclr	#status.player.pushing,obStatus(a0)
 		; Roll-jump locking stays removed; rolling jumps retain air control.
 		clr.b	jumping(a0)
+		cmpa.w	#v_player,a0
+		bne.s	.keep_combo		; a sidekick landing cannot end the leader's chain
 		clr.w	(v_itembonus).w
+.keep_combo:
 		clr.b	flip_angle(a0)
 		clr.b	flip_turned(a0)
 		clr.b	flips_remaining(a0)
@@ -2057,11 +2575,11 @@ Obj01_ResetLevel:
 
 
 Sonic_Animate:
-		lea	SonicAniData(pc),a1	; Get animation script
-	;	tst.b	(Super_Sonic_flag).w	; Are we Super?
-	;	beq.s	+			; Skip if not
-	;	lea	AniSuperSonic(pc),a1	; Get Super animation script
-;+
+		lea	SonicAniData(pc),a1
+		tst.b	character_id(a0)
+		beq.s	.selected
+		lea	AniKnuckles_(pc),a1
+.selected:
 		moveq	#0,d0			; Get current animation
 		move.b	obAnim(a0),d0
 		cmp.b	obPrevAni(a0),d0	; has animation changed?
@@ -2073,9 +2591,11 @@ Sonic_Animate:
 
 SAnim_Do:
 		add.w	d0,d0
-		adda.w	(a1,d0.w),a1		; jump to appropriate animation	script
-		move.b	(a1),d0
-		bmi.s	SAnim_WalkRun		; if animation is walk/run/roll/jump, branch
+		move.w	(a1,d0.w),d1
+		move.b	(a1,d1.w),d0
+		bmi.s	SAnim_WalkRun		; keep the character table for speed selection
+		adda.w	d1,a1
+PlayerAnim_Timed:
 		move.b	obStatus(a0),d1
 		andi.b	#1,d1
 		andi.b	#$FC,obRender(a0)
@@ -2085,15 +2605,12 @@ SAnim_Do:
 		move.b	d0,obTimeFrame(a0)	; load frame duration
 		; fall through
 ; -------------------------------------------------------------------------
-SAnim_Do2:
+PlayerAnim_NextFrame:
 		moveq	#0,d1
-		move.b	obAniFrame(a0),d1	; load current frame number
-		move.b	1(a1,d1.w),d0		; read sprite number from script
-		bpl.s	SAnim_Next		; frame IDs below $80, including zero
-		cmpi.b	#afChange,d0			; is it a flag from FC to FF?
-		bhs.s	SAnim_End_FF		; MJ: if so, branch to flag routines
-	;	bge.s	SAnim_End_FF		; MJ: if so, branch to flag routines
-
+		move.b	obAniFrame(a0),d1
+		move.b	1(a1,d1.w),d0
+		cmpi.b	#$FC,d0			; high-numbered poses below $FC are still frames
+		bhs.s	SAnim_End_FF
 SAnim_Next:
 		move.b	d0,obFrame(a0)		; load sprite number
 		addq.b	#1,obAniFrame(a0)	; next frame number
@@ -2153,12 +2670,12 @@ SAnim_WalkRun:
 		beq.s	+
 		add.w	d2,d2
 +
-	;	tst.b	(Super_Sonic_flag).w
-	;	bne.s	SAnim_Super
-		lea	SonAni_Run(pc),a1
 		cmpi.w	#$600,d2
-		bhs.s	+
-		lea	SonAni_Walk(pc),a1
+		blo.s	.walk
+		adda.w	AniIDSonAni_Run*2(a1),a1
+		bra.s	+
+.walk:
+		adda.w	AniIDSonAni_Walk*2(a1),a1
 		add.b	d0,d0
 +
 		add.b	d0,d0
@@ -2188,6 +2705,9 @@ SAnim_WalkRun:
 
 SAnim_Tumble:
 		moveq	#$5F,d3		; Sonic 2 body frames
+		tst.b	character_id(a0)
+		beq.s	PlayerAnim_Tumble
+		move.w	#KnucklesFrame_TumbleFirst,d3
 PlayerAnim_Tumble:
 		move.b	flip_angle(a0),d0
 		moveq	#0,d1
@@ -2231,10 +2751,12 @@ SAnim_Roll:
 		addq.b	#1,d0			; is the start flag = $FE?
 		bne.s	SAnim_Push		; if not, branch
 		mvabs.w	obInertia(a0),d2
-		lea	SonAni_Roll2(pc),a1
 		cmpi.w	#$600,d2
-		bhs.s	+
-		lea	SonAni_Roll(pc),a1
+		blo.s	.slow
+		adda.w	AniIDSonAni_Roll2*2(a1),a1
+		bra.s	+
+.slow:
+		adda.w	AniIDSonAni_Roll*2(a1),a1
 +
 		neg.w	d2
 		addi.w	#$400,d2
@@ -2247,7 +2769,7 @@ SAnim_Roll:
 		andi.b	#1,d1
 		andi.b	#~(1<<render_flags.x_flip|1<<render_flags.y_flip),obRender(a0)
 		or.b	d1,obRender(a0)
-		bra.w	SAnim_Do2
+		bra.w	PlayerAnim_NextFrame
 ; ---------------------------------------------------------------------------
 
 SAnim_Push:
@@ -2268,17 +2790,15 @@ SAnim_Push:
 +
 		lsr.w	#6,d2
 		move.b	d2,obTimeFrame(a0)
-		lea	SonAni_Push(pc),a1
-	;	tst.b	(Super_Sonic_flag).w
-	;	beq.s	+
-	;	lea	(SupSonAni_Push).l,a1
-+
-		bra.w	SAnim_Do2
+		adda.w	AniIDSonAni_Push*2(a1),a1
+		bra.w	PlayerAnim_NextFrame
 ; End of function Sonic_Animate
 ; ===========================================================================
 ; ---------------------------------------------------------------------------
 ; Animation script - Sonic
 ; ---------------------------------------------------------------------------
+		include "animations/Knuckles.asm"
+
 ; off_1B618:
 SonicAniData:			offsetTable
 SonAni_Walk_ptr:		offsetTableEntry.w SonAni_Walk		;  0 ;   0
@@ -2476,6 +2996,8 @@ LoadSonicDynPLC_Frame:
 		cmp.b	(a3),d0
 		beq.s	.return			; stable pose needs no art or mapping setup
 		move.w	#ArtTile_Sonic*tile_size,d4
+		tst.b	character_id(a0)
+		bne.s	.knuckles
 		cmpi.l	#Map_MiniSonic,obMap(a0)
 		beq.s	.mini
 		lea	(SonicDynPLC).l,a2
@@ -2484,6 +3006,16 @@ LoadSonicDynPLC_Frame:
 .mini:
 		lea	(MiniSonicDynPLC).l,a2
 		move.l	#Art_MiniSonic,d6
+		jmp	(Load_DynamicPLC.uncached).l
+.knuckles:
+		cmpi.l	#Map_MiniKnuckles,obMap(a0)
+		bne.s	.full
+		lea	(MiniKnucklesDynPLC).l,a2
+		move.l	#Art_MiniKnuckles,d6
+		jmp	(Load_DynamicPLC.uncached).l
+.full:
+		lea	(KnucklesDynPLC).l,a2
+		move.l	#Art_Knuckles,d6
 		jmp	(Load_DynamicPLC.uncached).l
 .return:
 		rts

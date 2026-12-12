@@ -269,45 +269,36 @@ See_Spring:
 		move.b	d1,see_frame(a1)
 		move.b	d1,see_frame(a0)
 		cmp.b	obFrame(a1),d1
-		beq.s	loc_14FB6
-		lea	(v_player).w,a2
-		bclr	#3,obStatus(a1)
-		beq.s	loc_14FA8
-	;	bsr.s	sub_14FC4
-		; Optimization: fall through
-		move.w	obVelY(a0),obVelY(a2)
-		neg.w	obVelY(a2)
-		bset	#1,obStatus(a2)
-		bclr	#3,obStatus(a2)
-		clr.b	see_parent(a2)
-		move.b	#$10,obAnim(a2)
-		move.b	#2,obRoutine(a2)
+		beq.s	.settle
+		move.w	obVelY(a0),d2
+		neg.w	d2
+		move.l	a0,-(sp)
+		movea.l	a1,a0			; see-saw owns the riders, not its ball
+		moveq	#0,d3
+		lea	(v_player).w,a1
+		moveq	#status.npc.p1_standing,d6
+		bsr.s	.launch
+		lea	(v_player2).w,a1
+		moveq	#status.npc.p2_standing,d6
+		bsr.s	.launch
+		movea.l	(sp)+,a0
+		tst.b	d3
+		beq.s	.settle
 		move.w	#SndID_Spring,d0
-		jmp	(PlaySound_Special).w
-
-loc_14FA8:
-		lea	(v_player2).w,a2
-		bclr	#4,obStatus(a1)
-		beq.s	loc_14FB6
-	;	bsr.s	sub_14FC4
-		; Optimization: fall through
-		move.w	obVelY(a0),obVelY(a2)
-		neg.w	obVelY(a2)
-		bset	#1,obStatus(a2)
-		bclr	#3,obStatus(a2)
-		clr.b	see_parent(a2)
-		move.b	#$10,obAnim(a2)
-		move.b	#2,obRoutine(a2)
-		move.w	#SndID_Spring,d0
-		jmp	(PlaySound_Special).w
-
-loc_14FB6:
-		; obVelX & obVelY are adjacent in ObjectRAM, so they can be cleared in one go
-	;	clr.w	obVelX(a0)
-	;	clr.w	obVelY(a0)
+		jsr	(PlaySound_Special).l
+.settle:
 		clr.l	obVelX(a0)
 		subq.b	#2,obRoutine(a0)
 		rts
+
+.launch:
+		jsr	(ReleaseObjectRider).l
+		bne.s	.return
+		jsr	(Player_ResetForLaunch).l
+		move.w	d2,obVelY(a1)
+		move.b	#AniIDSonAni_Spring,obAnim(a1)
+		moveq	#1,d3
+.return:	rts
 ; ---------------------------------------------------------------------------
 See_YPos:	dc.w	 -8,  -$1C,  -$2F,  -$1C,    -8	; 0
 See_DataSlope:	dc.b  $14, $14,	$16, $18, $1A, $1C, $1A	; 0

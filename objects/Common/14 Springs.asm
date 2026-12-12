@@ -141,7 +141,7 @@ Springs_Up:
 		rts
 .launch:
 		jsr	(ReleaseObjectRider).l
-		bsr.w	Springs_ResetPlayer
+		bsr.w	Player_ResetForLaunch
 		move.w	obYSub(a0),obYSub(a1)
 		move.w	#$100,obAnim(a0)
 		addq.w	#8,obY(a1)
@@ -238,7 +238,7 @@ Springs_HorizontalActor:
 .return:	rts
 
 sub_E474:
-		bsr.w	Springs_ResetPlayer
+		bsr.w	Player_ResetForLaunch
 		move.w	#$300,obAnim(a0)
 		move.w	Spring_baseVelocity(a0),obVelX(a1)
 		addq.w	#8,obX(a1)
@@ -296,7 +296,7 @@ Springs_Down:
 		bcs.s	sub_E64E
 .return:	rts
 sub_E64E:
-		bsr.w	Springs_ResetPlayer
+		bsr.w	Player_ResetForLaunch
 		move.w	#$100,obAnim(a0)
 		subq.w	#8,obY(a1)
 		move.w	Spring_baseVelocity(a0),obVelY(a1)
@@ -343,7 +343,7 @@ loc_E754:
 
 loc_E762:
 		jsr	(ReleaseObjectRider).l
-		bsr.w	Springs_ResetPlayer
+		bsr.w	Player_ResetForLaunch
 		move.w	obYSub(a0),obYSub(a1)
 		addq.w	#6,obY(a1)
 		move.b	#$10,obAnim(a1)
@@ -428,7 +428,7 @@ Springs_DiagonallyDown:
 
 sub_E870:
 		move.l	obVelX(a1),-(sp)
-		bsr.w	Springs_ResetPlayer
+		bsr.w	Player_ResetForLaunch
 		subq.w	#6,obY(a1)
 		bra.w	Springs_DiagonalLaunch
 ; ===========================================================================
@@ -555,10 +555,11 @@ Springs_TestActor:
 ; Clobbers: d0, CCR
 ; ===========================================================================
 
-Springs_ResetPlayer:
+Player_ResetForLaunch:
 		moveq	#0,d0
 		move.b	d0,jumping(a1)
 		move.b	d0,spindash_flag(a1)
+		move.w	d0,spindash_counter(a1)
 		move.b	d0,double_jump_flag(a1)
 		bclr	#status.player.rolljumping,obStatus(a1)
 

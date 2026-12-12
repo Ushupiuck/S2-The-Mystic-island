@@ -1,19 +1,56 @@
 # Players, solids and effects
 
-Sonic's movement is adapted from S3&K, using the project's collision/input
-services and the shared SST. Tails supports flight, swimming and carrying
-Sonic. Imported player/effect art follows the palette and bank ownership in
-[Sprites and VRAM](Sprites-and-VRAM.md); this guide owns gameplay behavior.
+Object 01 runs Sonic and Knuckles. Object 02 runs Tails as the leader or as
+either character's companion. Use the actor's `character_id` for behavior,
+the player slot for ownership and `Player_mode` for party selection. On Level
+Select, C cycles Sonic & Tails (0), Sonic (1), Tails (2), Knuckles (3) and
+Knuckles & Tails (4). Art and bank ownership are in
+[Sprites and VRAM](Sprites-and-VRAM.md).
+
 Sonic supports the S3&K Insta-Shield and the fire, lightning and bubble shields.
 Super forms and the homing attack remain unfinished. The old sound-only homing
 hook is retained in `objects/W.I.P Objects/Sonic Homing Attack.asm`; its future
 regular-blue-shield action is not enabled. Rolling jumps retain air steering.
 
-On Mode 1, Sonic and Tails push their landing callbacks with PC-relative `pea`
-before branching to the shared airborne collision transport. The transport
-invokes the callback on landing and discards it while the actor remains airborne.
+The three characters share jump setup, roll sizing, gravity, landing, timed
+animation decoding and the terrain transport. The ordinary airborne paths push
+a landing callback with PC-relative `pea`. The transport invokes it on landing
+and discards it while airborne. Only the leader's landing clears the enemy
+combo. Object landings use the same identity check for Sonic's bubble bounce.
 
-Terrain geometry uses the active normal/tangent radii for either character.
+## Knuckles
+
+Object 01 uses standing radii 19/9 and ball radii 14/7 for both characters.
+Tails stands at 15/9. Knuckles jumps at `$600` dry and `$300` underwater.
+Press jump again during a real jump to glide. Hold to continue, steer left or
+right to turn and release to drop. A forced roll, spring launch or walk off
+a ledge cannot start a glide.
+
+| `knuckles_glide_flag` | Response |
+|---|---|
+| 1, gliding | Accelerate from `$400` toward `$1800`. Try the wall first when the CD reports a wall and a landing together. |
+| 2, dropping | Releasing jump quarters horizontal speed. A bumper or boss supplies its own rebound. A terrain landing locks motion for 15 ticks. |
+| 3, sliding | Hold jump to skid, slowing by `$20` per tick. Release or stop to get up under a clear ceiling. Losing both feet causes a drop. |
+| 4, climbing | Up and Down move along the current wall. Jump kicks away. An external horizontal displacement releases the grip. |
+| 5, pulling up | Check the lip and standing clearance before committing to the ledge animation. Restore grounded control on top. |
+
+The state aliases Sonic's shield action and Tails's flight flag. Read it only
+for Knuckles. Terrain uses 10/10 radii during glide, slide and climb (5/5 for
+miniature Knuckles). Ordinary object handlers see the configured standing
+radii. A slide retains airborne control and emits skid dust at Y+6 every four
+ticks while full size, dry, with sufficient air and a free dust bank.
+
+Gliding and sliding attack enemies, monitors and the time generator. Only
+active gliding deflects projectiles marked for shield deflection. A curled
+Dango rebounds the attacker as a ball. Springs, see-saws and the SMZ stomper
+clear pending jump, charge and ability state before launch. Air-enabled
+auto-roll gates take over a glide. Ground-only gates wait for ground contact.
+See the [disassembly comparison](S3K-player-reference.md) for the original
+sites, port decisions and work remaining.
+
+## Shared terrain and movement
+
+Terrain geometry uses each actor's active normal and tangent radii.
 The CD executor retains them across the paired scans; ground attachment,
 jump clearance and proposed growth share those same four directional pairs.
 Side and forward probes reach the active width plus one contact pixel.
@@ -73,7 +110,7 @@ landing pass, a descending player's side sensors likewise defer shallow-floor
 contact to the paired floor sensors. This preserves horizontal speed when a
 tight curve briefly releases the actor. Rising waist sensors defer a roof
 normal to the paired head probes too; true side walls retain their blocking
-response. Both rules serve Sonic and Tails through the
+response. All three characters use the
 same terrain paths, including their miniature forms. A horizontal jump that
 grazes a wall with one head sensor compares roof penetration with the trailing
 waist sensor. It clears the shallower overlap and keeps outward velocity.
@@ -99,14 +136,14 @@ transfer support without a temporary Y correction or camera step.
 
 Corkscrews and spring tumbles share angle/facing calculation, with each character
 selecting its own mapping range: Sonic's S2 frames `$5F-$6A`, Tails's reordered frames
-`$62-$6D`. Pushing refreshes the upright facing before the animation timer can
+`$62-$6D` and Knuckles's `$8A-$95`. Pushing refreshes the upright facing before the animation timer can
 return, so a held pushing frame cannot inherit the walker's slope flips.
 
-Sonic and Tails enter their normal states directly. Both write inertia to X
+All three enter their normal states directly. They write inertia to X
 and clear Y on a zero-angle floor before the usual wall probe. Their body
 DPLC routines check the cached frame before choosing a source. Tails uses the
 same early check for his separate rotor and copies both flight velocities as
-one pair while carrying Sonic.
+one pair while carrying a passenger.
 
 ## Miniature players
 
@@ -128,10 +165,10 @@ standing radius rather than a character-ID height correction.
 
 Manual controller 2 input takes precedence over following AI for ten seconds.
 Ordinary offscreen recovery retains its five-second timeout. Flight energy
-uses the existing `(8*60)/2` half-frame budget. Carrying Sonic uses frames
-`$D5-$D9` and an initial center-pose upload; S3's frame
-numbers would select unrelated poses here. As in S3&K, a forced drop keeps the
-carry pose until landing. Tails's hurt handler releases Sonic's control lock
+uses the existing `(8*60)/2` half-frame budget. Tails uses frames `$D5-$D9`
+while carrying either passenger and uploads the center pose first. Knuckles
+uses the overhead grip starting at `$E8`. A forced drop keeps the carrier's
+pose until landing. Tails's hurt handler releases the passenger's control lock
 before recoil, and object-controlled movement cancels active manual flight
 before releasing any passenger. Neither path waits for Tails to land.
 The carrying offset is the two standing radii minus six pixels: 28 pixels for
@@ -161,7 +198,7 @@ tail art. Reload the parent pointer after directional animation: `CalcAngle`
 uses `a2` for its lookup tables. Stage-specific behavior is documented in
 [Special stage](Special-stage.md#debug-and-movement).
 
-Companion approach targets use a standing Sonic's live platform-relative X/Y,
+Companion approach targets use the standing leader's live platform-relative X/Y,
 including bridge sag. An established approach steers during the jump and stops
 within eight horizontal pixels. Tails closes large gaps before jumping; within
 the 64-pixel jump window, a grounded Tails can jump immediately toward a higher
@@ -182,7 +219,7 @@ CPU spindash recovery. A moving spring landing on flat ground uses normal
 steering. When sharing a carrier
 with nearly stationary Sonic, the target is clamped inside it and stale
 horizontal input is discarded, preventing Tails from chasing a toe off its edge.
-When both are attached to the same running disc, Tails rides at Sonic's pace
+When both are attached to the same running disc, Tails rides at the leader's pace
 and suppresses ordinary positional steering and auto-jumps. The existing
 `stick_to_convex` byte carries the disc slot plus one while attached. A jump
 or disc release clears it and restores normal following. Controller 2 can
@@ -334,12 +371,12 @@ Object status rider bits 3/4 represent primary/companion; the on-object flag on
 either player is bit 3. Capsule detachment clears bit 3 on both players and sets
 their airborne state, preserving subsequent terrain following.
 
-Smashable walls cache each actor's horizontal speed before solidity stops it.
-Each grounded rolling attack needs that actor's own side-contact/pushing flag
-and at least `$480` speed. Companion Tails can break walls independently of
-Sonic; a distant rolling actor cannot borrow the other's contact. Breaking also
-releases either player still standing on that wall, while preserving riders
-owned by another surface.
+Smashable walls save each actor's horizontal speed before solidity stops it.
+Use the side contact returned for that actor. Knuckles breaks the wall from
+either side at any speed and drops out of a glide with his momentum intact.
+Landing on top leaves it standing. Sonic and Tails need a grounded roll at
+`$480` or faster. Either actor can break the wall independently. Breaking it
+releases riders still owned by that wall.
 
 Life monitors reuse the portrait actually loaded for the HUD; the opposite
 portrait uses the shared monitor DPLC cache. The art selection and its recorded

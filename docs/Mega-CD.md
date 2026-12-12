@@ -208,12 +208,18 @@ waits for the terrain executor. Each record is a VDP command long, a count word
 of data longs, then those data. Word RAM remains MD-owned until consumption.
 Restarts and scene changes drain jobs before clearing their controls.
 
-Paired sensors and the complete Sonic/Tails airborne collision pass execute
+Paired sensors and the complete airborne collision pass for all players execute
 on CD. MD sends only the required coordinates, radii, velocity and flags, then
 applies the result and any character-specific landing callback. Ground attachment
 also executes on CD; object behavior and motion remain MD-owned. Small single
 probes pay mailbox overhead: clock speed alone does not guarantee a gain.
 The terrain runner measures complete calls, including waits.
+
+`Player_AirContacts` captures `MCD_SubFlags` in `d0.b` before releasing the
+mailbox. Bit 3 (`MCD_ServiceWall`) reports a clipped waist sensor independently
+of bit 0 (`MCD_ServiceLanded`). A slope deferred to the floor or ceiling pair
+does not set the wall bit. Object 01 tests wall first while gliding. The
+ordinary `Player_AirCollision` wrapper dispatches only the landing callback.
 
 The frequent six-byte enemy/ring floor request has a dedicated dispatch entry,
 `MCD_SubTerrainObjectFloor`, which bypasses the generic object's command test,

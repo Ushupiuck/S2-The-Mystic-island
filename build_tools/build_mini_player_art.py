@@ -22,6 +22,12 @@ SONIC_COLORS = {
 	(0, 0, 128): 12, (0, 56, 192): 11, (0, 104, 240): 10,
 	(24, 136, 240): 10, (48, 160, 240): 10, (104, 208, 240): 10,
 }
+KNUCKLES_COLORS = {
+	**SONIC_COLORS,
+	(240, 96, 128): 13, (240, 128, 136): 13, (232, 40, 88): 13,
+	(208, 0, 64): 14, (152, 0, 48): 14, (88, 0, 24): 15,
+	(216, 208, 32): 5, (0, 88, 0): 2, (0, 200, 0): 3,
+}
 TAILS_COLORS = {
 	(0, 0, 0): 1,
 	(64, 0, 0): 15, (224, 0, 0): 13,
@@ -99,6 +105,40 @@ def sonic_rows():
 	return rows
 
 
+def knuckles_rows():
+	# Match the reordered full-size IDs. The sheet has no separate hanging
+	# sequence, so the hand-up climbing poses double as overhead grips.
+	rows = [(0, 0, None, 0, 10)] * 251
+	rows[0] = None
+	repeats(rows, 2, 8, 0, 1, foot=10)
+	repeats(rows, 0xB, 2, 0, 9, foot=10)
+	repeats(rows, 0xD, 8, 1, 0, angles=4, foot=10)
+	repeats(rows, 0x2D, 4, 1, 14, angles=4, foot=10)
+	repeats(rows, 0x3D, 5, 2, 1, available=7, foot=8)
+	rows[0x41] = (2, 0, None, 0, 8)
+	repeats(rows, 0x42, 6, 4, 0, available=4, foot=10)
+	repeats(rows, 0x48, 4, 4, 4, foot=10)
+	repeats(rows, 0x4C, 2, 0, 16, foot=10)
+	repeats(rows, 0x4E, 2, 4, 10, available=1)
+	repeats(rows, 0x50, 2, 3, 6)
+	repeats(rows, 0x52, 10, 2, 11, available=4, center=27)
+	repeats(rows, 0x5C, 2, 2, 21)
+	repeats(rows, 0x5F, 3, 4, 11, available=1)
+	rows[0x63] = (3, 17, None, 0)
+	repeats(rows, 0x64, 2, 3, 22, foot=10)
+	repeats(rows, 0x66, 12, 4, 12, available=8, foot=10)
+	repeats(rows, 0x78, 6, 3, 6)
+	repeats(rows, 0x7E, 3, 3, 12)
+	rows[0x81] = (2, 16, None, 0, 5)
+	rows[0x82] = (2, 18, None, 0, 10)
+	for index in range(12):
+		rows[0x8A+index] = (3, 17+index%5, 30, index*30)
+	repeats(rows, 0xE8, 7, 3, 6, available=4)
+	for frame, column in ((0xF1, 17), (0xF2, 18), (0xF3, 19), (0xF7, 19), (0xF8, 20), (0xF9, 17)):
+		rows[frame] = (3, column, None, 0, 10)
+	return rows
+
+
 def tails_rows():
 	rows = [(0, 0, None, 0, 10)] * 251
 	rows[0] = None
@@ -165,7 +205,9 @@ def offset_table(rows):
 def build():
 	sonic = Image.open(ROOT/'art/sources/Mania Mini Sonic.png').convert('RGB')
 	tails = Image.open(ROOT/'art/sources/Mania Mini Tails.png').convert('RGB')
+	knuckles = Image.open(ROOT/'art/sources/Mania Mini Knuckles.png').convert('RGB')
 	banks = (
+		('Mini Knuckles', knuckles, KNUCKLES_COLORS, (20, 80, 140, 200, 260), 30, knuckles_rows()),
 		('Mini Sonic', sonic, SONIC_COLORS, (21, 81, 141, 199), 30, sonic_rows()),
 		('Mini Tails', tails, TAILS_COLORS, (20, 80, 140, 198, 256), 34, tails_rows()),
 		('Mini Tails tails', tails, TAILS_COLORS, (20, 80, 140, 198, 256), 34, tail_rows()),

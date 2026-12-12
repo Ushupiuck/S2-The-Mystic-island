@@ -522,7 +522,7 @@ WindTunnel_Player:
 		bclr	d0,obStatus(a3)
 .detached:
 		bset	#status.player.in_air,obStatus(a0)
-		bclr	#status.player.pushing,obStatus(a0)
+		andi.b	#~((1<<status.player.pushing)|(1<<status.player.rolljumping))&$FF,obStatus(a0)
 		bclr	#status_secondary.sliding,obStatusSecondary(a0)
 		clr.b	double_jump_flag(a0)
 		clr.b	jumping(a0)
@@ -603,6 +603,11 @@ WindTunnel_Player:
 .steer_y:
 		btst	#bitUp,d6
 		beq.s	+
+		; Up cannot steer out through a tunnel roof. A vertical flow
+		; or suction still owns its full authored exit velocity.
+		move.w	obY(a0),d0
+		cmp.w	wt_min_y(a2),d0
+		bls.s	+
 		subi.w	#$100,obVelY(a0)
 +
 		btst	#bitDn,d6

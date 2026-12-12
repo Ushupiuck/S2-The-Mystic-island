@@ -241,7 +241,8 @@ def revolving_turns(n):
 		assert door_frames[3+pose] == [(y+offset, size, tile, x)
 			for offset in (-88, 88) for y, size, tile, x in door_frames[pose]]
 	actors = ('v_player', 'v_player2')
-	for actor, path, flip, mini, axis in product(actors, range(2), range(2), range(2), (0, 4)):
+	profiles = (('v_player', 'Sonic'), ('v_player2', 'Tails'), ('v_player', 'Knuckles'))
+	for (actor, name), path, flip, mini, axis in product(profiles, range(2), range(2), range(2), (0, 4)):
 		n.start()
 		n.write('Camera_X_pos_coarse_back', 256, 2)
 		for who in actors:
@@ -262,9 +263,9 @@ def revolving_turns(n):
 		assert [n.get(rail, 'obX', 2) for rail in rails] == [512, 484, 539]
 		assert all(n.get(rail, 'obY', 2) == 512 for rail in rails)
 		companion = actor == 'v_player2'
-		character = s['CharacterID_Tails'] if companion else 0
-		radius = 10 if mini else 19
-		mapping = ('Map_MiniTails' if companion else 'Map_MiniSonic') if mini else ('Map_Tails' if companion else 'Map_Sonic')
+		character = s['CharacterID_'+name]
+		radius = 10 if mini else (15 if companion else 19)
+		mapping = 'Map_'+('Mini' if mini else '')+name
 		for field, value, size in (('character_id', character, 1), ('obX', 512, 2),
 				('obY', 512+88-9-radius, 2), ('obStatus', 8|flip, 1), ('obRender', 4|flip, 1),
 				('standonobject', (root-s['v_objspace'])//s['object_size'], 1),
@@ -282,6 +283,10 @@ def revolving_turns(n):
 			assert n.get(actor, 'obControl') == (0x83 if tick<31 else 0)
 		assert caps == {3, 4}
 		assert len(set(frames)) >= 3 and n.get(root, 'switch_phase') == 128
+		if name == 'Knuckles':
+			poses = (1,0xF9,0xF8,0xF7,1) if path else (1,0xF1,0xF2,0xF3,1)
+			assert frames[::4] == [poses[i] for i in (0,1,1,2,2,3,3,4)], frames
+			assert n.get(actor, 'obMap', 4) == s[mapping]
 		assert n.get(actor, 'obStatus') & 1 == flip^1
 		assert n.get(actor, 'obGfx', 2)>>15 == path
 		for _ in range(8): n.act('CollisionSwitcher_Revolve', root)
@@ -1101,11 +1106,11 @@ def size_laser_native(args):
 	n.write('v_colladdr2', 0x3E0001, 4)
 	dma = s['VDP_Command_Buffer'] & 0xFFFF
 	full = s['VDP_Command_Buffer_Slot'] & 0xFFFF
-	for actor, name in (('v_player', 'Sonic'), ('v_player2', 'Tails')):
+	for actor, name in (('v_player', 'Sonic'), ('v_player', 'Knuckles'), ('v_player2', 'Tails')):
 		tails = name == 'Tails'
 		stand = s['tails_height' if tails else 'sonic_height']
 		for field, value, size in (
-				('character_id', int(tails), 1), ('obMap', s['Map_'+name], 4),
+				('character_id', s['CharacterID_'+name], 1), ('obMap', s['Map_'+name], 4),
 				('obFrame', 1, 1), ('obHeight', stand, 1), ('default_y_radius', stand, 1),
 				('obX', 600, 2), ('obY', roof+48-stand, 2)):
 			n.put(actor, field, value, size)
@@ -1212,7 +1217,7 @@ def size_laser_game(args):
 			placed += 1
 	assert placed == 18 and len(emitters) == 5
 
-	for player, actor in ((0,'v_player'),(0,'v_player2'),(2,'v_player')):
+	for player, actor in ((0,'v_player'),(0,'v_player2'),(2,'v_player'),(3,'v_player')):
 		g.restore(initial)
 		g.buttons, g.buttons2 = set(), set()
 		boot_level(g,zone=15,act=1,player=player)
@@ -1237,19 +1242,20 @@ def size_laser_game(args):
 				raise AssertionError((player,actor,x,y,'no transformation'))
 			assert g.get(actor,'obRoutine') == 4 and g.read('v_rings',2) == 42
 			assert g.get(other,'default_y_radius') == other_height
-			name = 'Tails' if player == 2 or actor == 'v_player2' else 'Sonic'
+			bank_name = 'Tails' if player == 2 or actor == 'v_player2' else 'Sonic'
+			name = 'Knuckles' if player == 3 else bank_name
 			prefix = 'Mini' if shrink else ''
 			assert g.get(actor,'obMap',4) == s['Map_'+prefix+name]
 			if shrink:
 				g.run(5)
 				g.video.save(args.output/'size-lasers'/f'{player}-{actor}-mini.png')
-				frame = g.read(name+'_LastLoadedDPLC')
+				frame = g.read(bank_name+'_LastLoadedDPLC')
 				address = s['Mini'+name+'DynPLC']
 				cue = address + struct.unpack_from('>H',g.rom,address+frame*2)[0]
 				count, run = struct.unpack_from('>HH',g.rom,cue)
 				assert count == 1
 				start = s['Art_Mini'+name]+(run&0xFFF)*32
-				bank = s['ArtTile_'+name]*32
+				bank = s['ArtTile_'+bank_name]*32
 				length = ((run>>12)+1)*32
 				assert bytes(g.vram[(bank+i)^1] for i in range(length)) == g.rom[start:start+length]
 				mini = g.save()
@@ -1286,9 +1292,44 @@ def size_laser_game(args):
 					assert (g.get(actor,'obX',2)-x)*direction > 48, (player,actor,direction,'stalled spindash')
 					g.video.save(args.output/'size-lasers'/f'{player}-{actor}-spindash-{direction}.png')
 				g.restore(mini)
+	# Fly through each actual pulse. Stage a jump, then use a fresh button
+	# edge for gliding. The second encounter keeps the first beam's mini form.
+	g.restore(initial)
+	hold(g,'v_player')
+	boot_level(g,zone=15,act=1,player=3)
+	for x,y,shrink in ((0x1B79,0x587,True),(0x1830,0x288,False)):
+		seek(g,x,y)
+		ready = g.save()
+		for delay in range(0,32,4):
+			g.restore(ready)
+			hold(g,'v_player')
+			g.run(delay)
+			place(g,'v_player',x-34,(y&~15)+(36 if shrink else 52))
+			for field,value,size in (('obStatus',6,1),('obAnim',2,1),('jumping',1,1),
+					('obHeight',0x0E07 if shrink else 0x0805,2),('obVelY',0xFE00,2)):
+				g.put('v_player',field,value,size)
+			g.write('v_rings',42,2)
+			hold(g,'v_player',0)
+			gliding = False
+			for _ in range(16):
+				g.run()
+				assert not g.read('v_errortype')
+				if g.get('v_player','obRoutine') == 4:
+					break
+				gliding = g.get('v_player','knuckles_glide_flag') == s['Knuckles_Gliding']
+			if gliding and g.get('v_player','obRoutine') == 4:
+				break
+		else:
+			raise AssertionError(('glider missed beam',x))
+		assert not g.get('v_player','knuckles_glide_flag') and g.read('v_rings',2) == 42
+		assert g.get('v_player','obHeight',2) == (0x0A05 if shrink else 0x1309)
+		assert g.get('v_player','obMap',4) == s['Map_MiniKnuckles' if shrink else 'Map_Knuckles']
+		assert g.get('v_player','obVelY',2) == 0xFC00
+		g.run(6)
+		g.video.save(args.output/'size-lasers'/f'glide-beam-{x:X}.png')
 	g.close()
-	print('Size lasers: five authored emitters and independent Sonic/Tails forms passed.',flush=True)
-	return dict(placements=placed,sonic=True,solo_tails=True,companion_tails=True,mini_art=True,low_tunnel=True,two_way_mini_spindash=True)
+	print('Size lasers: five authored emitters and all three characters passed.',flush=True)
+	return dict(placements=placed,sonic=True,knuckles=True,glide_beams=2,solo_tails=True,companion_tails=True,mini_art=True,low_tunnel=True,two_way_mini_spindash=True)
 
 
 

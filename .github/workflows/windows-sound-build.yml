@@ -20,6 +20,7 @@ on:
       - build_tools/check_palette_transitions.py
       - build_tools/check_card_art.py
       - build_tools/check_knuckles_assets.py
+      - build_tools/check_knuckles.py
       - build_tools/check_player_interactions.py
       - build_tools/check_sprite_assets.py
       - build_tools/check_monitor_art.py
@@ -42,6 +43,17 @@ on:
       - animations/Knuckles.asm
       - build_tools/sprite_palette.py
       - art/uncompressed/Knuckles.unc
+      - art/uncompressed/Mini Knuckles.unc
+      - art/uncompressed/Special stage Knuckles.unc
+      - mappings/sprite/Mini Knuckles.bin
+      - mappings/spriteDPLC/Mini Knuckles.bin
+      - mappings/spriteDPLC/Special stage Knuckles.bin
+      - build_tools/build_special_sonic_art.py
+      - _inc/Player Size.asm
+      - _inc/Object Collision.asm
+      - _inc/Mega CD Terrain*.asm
+      - level/layout/EHZ_2.kosp
+      - mappings/128x128/EHZ2.*
       - mappings/sprite/Knuckles.bin
       - mappings/spriteDPLC/Knuckles.bin
       - build_tools/check_signpost.py
@@ -98,6 +110,9 @@ jobs:
       - name: Verify imported Knuckles art, mappings and DPLCs
         if: ${{ github.ref_name == 'Mystic-Island-(Experimental)' }}
         run: python build_tools\check_knuckles_assets.py
+      - name: Test Knuckles movement, both terrain CPUs and contact responses
+        if: ${{ github.ref_name == 'Mystic-Island-(Experimental)' }}
+        run: python build_tools\check_knuckles.py
       - name: Test reordered player frame consumers
         if: ${{ github.ref_name == 'Mystic-Island-(Experimental)' }}
         run: python build_tools\check_player_interactions.py --rom s2built.bin --listing md-main.lst --output player-interaction-report

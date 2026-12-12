@@ -9,7 +9,7 @@ from argparse import ArgumentParser
 from pathlib import Path
 import re
 import struct
-from sprite_palette import KNUCKLES_FROM_SK
+from sprite_palette import KNUCKLES_FROM_SK, PLAYER_TO_S1_STAGE_TAILS, remap_pixels
 from reorder_knuckles_assets import import_assets, cue_tiles, FRAME_ORDER
 from check_sprite_assets import frames
 
@@ -62,6 +62,15 @@ def main():
 		assert symbols[label] % 2 == 0
 		assert symbols[label+'_End']-symbols[label] == len(data)
 		assert rom[symbols[label]:symbols[label+'_End']] == data
+	# The rotating maze uses the first stage line. Its fur ramp is one slot
+	# earlier than in levels. Compare assembled DPLC output pixel for pixel.
+	assert PLAYER_TO_S1_STAGE_TAILS[13:16] == (12, 13, 14)
+	stage_art = symbols['Art_SpecialStageKnuckles']
+	stage_plc = rom[symbols['DPLC_SpecialStageKnuckles']:]
+	for frame in range(0x3D, 0x42):
+		body = b''.join(art[t*32:t*32+32] for t in cue_tiles(plc, frame))
+		rolling = b''.join(rom[stage_art+t*32:stage_art+t*32+32] for t in cue_tiles(stage_plc, frame))
+		assert len(rolling) == 16*32 and rolling == remap_pixels(body, PLAYER_TO_S1_STAGE_TAILS), frame
 	if args.skdisasm:
 		for name, expected in import_assets(args.skdisasm).items():
 			path = ROOT / name

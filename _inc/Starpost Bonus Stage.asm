@@ -73,8 +73,11 @@ Starpost_BonusRestoreSwitches:
 ; d0.w = level track on entry, selected track on return.
 Starpost_BonusSelectMusic:
 		move.b	(Starpost_BonusPlayers).l,d1
-		tst.w	(Player_mode).w		; only Sonic & Tails mode spawns a second player
+		tst.w	(Player_mode).w
+		beq.s	.companion
+		cmpi.w	#PlayerMode_KnucklesAndTails,(Player_mode).w
 		bne.s	.tempo
+.companion:
 		or.b	(Starpost_BonusPlayers+Starpost_PlayerStateSize).l,d1
 .tempo:
 		btst	#obStatusSecondary_hasSpeedShoes,d1

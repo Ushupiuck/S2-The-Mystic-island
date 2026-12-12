@@ -88,7 +88,9 @@ def tunnel(g, act, player, path, output):
 		('obAngle',0,1),('obTopSolidBit',12+path*2,1),
 		('obLRBSolidBit',13+path*2,1),('invtime',255,1)):
 		g.put('v_player',field,value,size)
-	trace, pictures = [], []
+	# CD waits can repeat the initial position on the first video frame.
+	# Include the staged start in every run before removing repeats.
+	trace, pictures = [[520,625,0,4]], []
 	for tick in range(100):
 		run(g)
 		assert g.get('v_player','obTopSolidBit')==12+path*2
@@ -207,7 +209,8 @@ def walls(g, act, rom, output):
 	g.write('Debug_mode_flag',1)
 	g.write('Debug_object',index)
 	press_debug(g,1)
-	g.run(4)
+	# Let the VDP catch up after Debug scrolls the camera to its lower limit.
+	g.run(8)
 	assert g.get('v_player','obMap',4) == s['Map_Obj3C']
 	def capture(obj):
 		x = g.get(obj,'obX',2)-g.read('Camera_X_pos_copy',2)
@@ -288,7 +291,7 @@ def main():
 		system_directory=args.system_directory)
 	results, bodies, saws, wall_runs = [], [], [], []
 	for act in (0,1):
-		for player in (0,2):
+		for player in (0,2,3):
 			g.core.retro_reset()
 			boot_level(g,zone=3,act=act,player=player)
 			resident_terrain(g,act)
@@ -318,7 +321,7 @@ def main():
 	g.core.retro_reset()
 	boot_level(g,zone=5,act=0,player=0)
 	saws.extend(seesaws(g,5,0,args.output))
-	for player in (0,2):
+	for player in (0,2,3):
 		# Acts can spend different frames waiting for the CD. Compare physics
 		# updates, removing consecutive repeats caused by those scheduler waits.
 		rows = []

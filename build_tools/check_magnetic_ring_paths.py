@@ -221,7 +221,7 @@ def game(a):
 		return obj
 	try:
 		for era,directory in enumerate(('', 'past/', 'good future/', 'bad future/')):
-			g.restore(cold);boot_level(g,zone=15,act=1,timezone=era,vram_clear=1);level=g.save()
+			g.restore(cold);boot_level(g,zone=15,act=1,player=a.player,timezone=era,vram_clear=1);level=g.save()
 			positions=expand(decode((ROOT/('level/rings/'+directory+'LV0F_2.bin')).read_bytes()))
 			rx,ry=max(((x,y) for x,y in positions if y&0xC000==0x8000 and x<0x848),key=lambda p:p[0])
 			for actor,partner in (('v_player','v_player2'),('v_player2','v_player')):
@@ -323,6 +323,7 @@ def main():
 	p=ArgumentParser(description=__doc__);p.add_argument('--rom',type=Path,default=ROOT/'s2built.bin')
 	p.add_argument('--listing',type=Path,default=ROOT/'md-main.lst');p.add_argument('--core',type=Path)
 	p.add_argument('--system-directory',type=Path);p.add_argument('--pal',action='store_true');p.add_argument('--output',type=Path,required=True)
+	p.add_argument('--player',type=int,choices=(0,4),default=0,help='Partner modes, Sonic or Knuckles with Tails')
 	a=p.parse_args();report=game(a) if a.core else native(a)
 	a.output.parent.mkdir(parents=True,exist_ok=True);a.output.write_text(json.dumps(report,indent=2)+'\n');print(json.dumps(report,indent=2))
 

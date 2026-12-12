@@ -319,13 +319,12 @@ SolidObject_ChkBounds:
 		cmp.w	d1,d5
 		bhi.w	SolidObject_TopBottom			; branch, if horizontal distance is greater than vertical distance
 
-SolidObject_LeftRight:
-	; If Sonic is extremely close to the top or bottom, then branch.
-	; I guess the point of this is to let Sonic walk over objects that
-	; are barely poking out of the ground?
+		; KiS2 routes the four-pixel top allowance through the landing
+		; test even at a corner. A squash escape below must stay lateral.
 		cmpi.w	#4,d1
-		bls.s	SolidObject_SideAir
+		bls.w	SolidObject_TopBottom
 
+SolidObject_LeftRight:
 		tst.w	d0
 		beq.s	SolidObject_AtEdge
 		bmi.s	SolidObject_InsideRight
@@ -346,7 +345,7 @@ SolidObject_StopCharacter:
 
 SolidObject_AtEdge:
 		sub.w	d0,obX(a1)
-		btst	#1,obStatus(a1)
+		btst	#status.player.in_air,obStatus(a1)
 		bne.s	SolidObject_SideAir
 		move.l	d6,d4
 		addq.b	#2,d4				; Character is pushing, not standing
@@ -939,12 +938,7 @@ loc_F916:
 		beq.s	+
 		move.l	a0,-(sp)
 		movea.l	a1,a0
-		move.w	a0,d1
-		subi.w	#v_objspace,d1
-		bne.s	loc_F954
-		cmpi.w	#PlayerMode_Tails,(Player_mode).w	; TODO
-		beq.s	loc_F954		; TODO
-		bsr.w	Sonic_ResetOnFloor
+		bsr.w	Sonic_ResetOnFloor	; checks character_id before a bubble bounce
 		movea.l	(sp)+,a0
 		tst.w	obVelY(a1)
 		bmi.s	.return		; bubble bounce left the surface immediately
@@ -954,14 +948,6 @@ loc_F916:
 .return:	rts
 ; ===========================================================================
 
-loc_F954:
-		bsr.w	Tails_ResetOnFloor
-		movea.l	(sp)+,a0
-		bset	#status.player.on_object,obStatus(a1)
-		bclr	#status.player.in_air,obStatus(a1)
-		bset	d6,obStatus(a0)
-		rts
-; ===========================================================================
 ; loc_F968:
 SlopedPlatform_cont:
 		tst.w	obVelY(a1)

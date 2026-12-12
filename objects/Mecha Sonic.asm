@@ -900,8 +900,6 @@ MS_CheckLandingCamper:
 		bsr.s	.player
 		btst	#MS_diving_bit,MS_flags(a0)
 		bne.w	MS_Return
-		tst.w	(Player_mode).w
-		bne.w	MS_Return
 		lea	(v_player2).w,a1
 .player:
 		tst.l	code(a1)

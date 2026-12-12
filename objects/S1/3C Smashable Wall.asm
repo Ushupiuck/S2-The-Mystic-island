@@ -61,6 +61,12 @@ Smash_Solid:	; Routine 2
 		move.w	obX(a0),d4
 		bsr.w	SolidObject
 		lea	(v_player).w,a1
+		cmpi.b	#CharacterID_Knuckles,character_id(a1)
+		bne.s	.push
+		btst	#16+p1_touch_side_bit,d6	; includes airborne side contact
+		beq.s	.companion
+		bsr.s	.knuckles
+.push:
 		btst	#p1_pushing_bit,obStatus(a0)
 		beq.s	.companion
 		move.w	smash_speed(a0),d0
@@ -75,6 +81,19 @@ Smash_Solid:	; Routine 2
 		rts
 ; ---------------------------------------------------------------------------
 
+.knuckles:
+		move.w	smash_speed(a0),d2
+		cmpi.b	#Knuckles_Gliding,knuckles_glide_flag(a1)
+		bne.s	.break
+		exg	a0,a1
+		jsr	(Knuckles_LetGo).l
+		exg	a0,a1
+		bclr	#status.player.x_flip,obStatus(a1)
+		tst.w	d2
+		bpl.s	.break
+		bset	#status.player.x_flip,obStatus(a1)
+		bra.s	.break
+
 .chkroll:
 		cmpi.b	#AniIDSonAni_Roll,obAnim(a1)
 		bne.s	.donothing
@@ -85,6 +104,7 @@ Smash_Solid:	; Routine 2
 .chkspeed:
 		cmpi.w	#$480,d0	; is this actor's speed $480 or higher?
 		bcs.s	.donothing	; if not, branch
+.break:
 		move.w	d2,obVelX(a1)
 		addq.w	#4,obX(a1)
 		lea	Obj3C_FragSpdRight(pc),a4 ; use fragments that move right

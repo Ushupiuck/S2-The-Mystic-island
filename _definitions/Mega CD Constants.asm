@@ -37,6 +37,7 @@ MCD_ServiceError:	equ	$40
 MCD_ServiceLanded:	equ	0	; bit number
 MCD_ServiceInertia:	equ	1	; bit number
 MCD_ServiceDetached:	equ	2	; bit number
+MCD_ServiceWall:	equ	3	; waist clipped by terrain, independent of landing
 
 ; ---------------------------------------------------------------------------
 ; PRG-RAM bounds and capacities; allocations are in Mega CD RAM.asm.

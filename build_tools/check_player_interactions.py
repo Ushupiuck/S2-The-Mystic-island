@@ -18,7 +18,11 @@ def animation_checks(args):
 	n = Native(args.rom, args.listing)
 	n.start()
 	failures, push_samples, tumble_samples = [], 0, 0
-	for character, base, push in (('Sonic', 0x5F, 0x48), ('Tails', n.s['TailsFrame_TumbleFirst'], n.s['TailsFrame_PushFirst'])):
+	for character, base, push in (('Sonic', 0x5F, 0x48),
+			('Tails', n.s['TailsFrame_TumbleFirst'], n.s['TailsFrame_PushFirst']),
+			('Knuckles', n.s['KnucklesFrame_TumbleFirst'], 0x48)):
+		n.put('v_player', 'character_id', n.s['CharacterID_'+character])
+		animate = 'Tails_Animate' if character == 'Tails' else 'Sonic_Animate'
 		for facing in (0, 1):
 			for angle in range(256):
 				for delay in (0, 6, 32):
@@ -28,7 +32,7 @@ def animation_checks(args):
 						('obRender', 0x84), ('obTimeFrame', delay)):
 						n.put('v_player', field, value)
 					n.put('v_player', 'obInertia', 0, 2)
-					n.act(character + '_Animate', 'v_player')
+					n.act(animate, 'v_player')
 					push_samples += 1
 					if n.get('v_player', 'obRender') != 0x84 | facing:
 						failures.append((character, 'pushing', facing, angle, delay))
@@ -37,7 +41,7 @@ def animation_checks(args):
 					for field, value in (('obAnim', 0), ('obPrevAni', 0), ('obStatus', facing),
 						('obRender', 0x87), ('flip_angle', angle), ('flip_turned', turned)):
 						n.put('v_player', field, value)
-					n.act(character + '_Animate', 'v_player')
+					n.act(animate, 'v_player')
 					phase = (angle + 11) & 255
 					flags = facing
 					if facing and not turned:

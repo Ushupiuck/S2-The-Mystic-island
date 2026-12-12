@@ -286,6 +286,7 @@ CollisionSwitcher_RevolveActor:
 		bset	d6,switch_inside(a0)
 		bset	d6,switch_riders(a0)
 		move.b	#$83,obControl(a1)
+		clr.b	double_jump_flag(a1)
 		move.b	#AniIDSonAni_Blank,obAnim(a1)	; separate Tails rotor stays hidden
 		clr.l	obVelX(a1)
 		clr.w	obInertia(a1)
@@ -307,8 +308,8 @@ CollisionSwitcher_RevolveActor:
 		bclr	d6,switch_inside(a0)
 		rts
 
-; Use the existing CD turning poses in Sonic's ordinary frame table. Tails
-; uses his S3&K front/back poses; miniature forms select their own mappings.
+; Each actor owns a front and a back sequence in its ordinary frame table.
+; The miniature profiles use the same IDs except for Tails.
 CollisionSwitcher_TurnPlayer:
 		btst	d6,switch_riders(a0)
 		beq.w	.return
@@ -325,6 +326,9 @@ CollisionSwitcher_TurnPlayer:
 		sub.b	switch_turn(a0),d0
 		lsr.w	#2,d0
 		move.w	d0,d7
+		lea	.knuckles(pc),a2
+		cmpi.b	#CharacterID_Knuckles,character_id(a1)
+		beq.s	.path
 		lea	.sonic(pc),a2
 		cmpi.b	#CharacterID_Tails,character_id(a1)
 		bne.s	.path
@@ -366,6 +370,8 @@ CollisionSwitcher_TurnPlayer:
 .return:	rts
 .lost:
 		bra.w	CollisionSwitcher_ReleaseActor
+.knuckles:	dc.b 1,$F1,$F1,$F2,$F2,$F3,$F3,1
+		dc.b 1,$F9,$F9,$F8,$F8,$F7,$F7,1
 .sonic:	dc.b 1,$F4,$F4,$F5,$F5,$F6,$F6,1
 		dc.b 1,$F4,$F4,1,1,$F8,$F8,1
 .tails:	dc.b 1,$E7,$E7,$E9,$E9,$E8,$E8,1

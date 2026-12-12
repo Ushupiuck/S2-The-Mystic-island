@@ -308,7 +308,7 @@ def native(a):
 	def signed(v):return v-65536 if v&32768 else v
 	for angle in range(256):
 		sn,cs=sine(angle),sine(angle+64)
-		for character in (0,s['CharacterID_Tails']):
+		for character in (0,s['CharacterID_Tails'],s['CharacterID_Knuckles']):
 			for status in (0,1,0x11,0x21,0x41):
 				for facing in (0,1):
 					reset();m.write('v_gamemode',s['BonusStage'],2);m.write('v_ssangle',angle<<8,2)
@@ -354,6 +354,8 @@ def native(a):
 		return (s['v_ssbuffer1']+row*128+col)&0xFFFFFF
 	def setup_insta():
 		reset();m.write('v_gamemode',s['BonusStage'],2);m.write('v_ssrotate',0x40,2)
+		# Normal path selectors at $3E/$3F alias the rotating-stage cooldowns.
+		m.put('v_player','ost_ss_updown_time',0,2)
 		m.put('v_player','code',s['BonusPlayer']);m.put('v_player','obRoutine',2)
 		m.put('v_player','obX',60*24-20,2);m.put('v_player','obY',60*24-68,2)
 		m.put('v_player','obStatus',0x86);m.put('v_player','double_jump_flag',1)
@@ -522,8 +524,12 @@ def native(a):
 		for row in range(44, 60):
 			m.cpu.mem_write(stage_cell(row, 40), bytes(16))
 		place_stage({(49, 40): ring, (49, 43): 0xFF, (49, 44): 0x33, (49, 45): ring})
-		guard = bytes([0xA5]) * ((capacity + 1) * 8)
-		m.cpu.mem_write(sat, guard)
+		# BS_ShowLayout appends to the initialized SAT and reuses its links.
+		guard = bytearray([0xA5]) * ((capacity + 1) * 8)
+		guard[3:capacity*8:8] = bytes(range(1, capacity))+bytes(1)
+		if existing < capacity:
+			guard[existing*8:existing*8+4] = bytes(4)
+		m.cpu.mem_write(sat, bytes(guard))
 		m.write('v_spritecount', existing)
 		m.act('BS_ShowLayout')
 
@@ -566,9 +572,9 @@ def native(a):
 				assert m.cpu.reg_read(UC_M68K_REG_D7)==d7
 				stage_precise_probes+=1
 	# Single-cell corridors on both axes; traverse the real movement/fall
-	# path at each gravity quadrant, with both characters.
+	# path at each gravity quadrant, with all three characters.
 	stage_narrow_passages=0
-	for character in (0,s['CharacterID_Tails']):
+	for character in (0,s['CharacterID_Tails'],s['CharacterID_Knuckles']):
 		for horizontal in (False,True):
 			for direction in (-1,1):
 				setup_insta();m.put('v_player','character_id',character)

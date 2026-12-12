@@ -95,8 +95,11 @@ AutoSpin_Actor:
 		bcc.s	.return
 		tst.b	obControl(a1)
 		bne.s	.return
-		tst.b	tails_flight_flag(a1)
-		bne.s	.return
+		tst.b	double_jump_flag(a1)
+		beq.s	.cross
+		cmpi.b	#CharacterID_Knuckles,character_id(a1)
+		bne.s	.return			; do not interrupt flight or a shield move
+.cross:
 		btst	#0,d3
 		beq.s	.exit
 		tst.b	spindash_flag(a1)

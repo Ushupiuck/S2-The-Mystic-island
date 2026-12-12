@@ -54,7 +54,7 @@ def main():
 	p.add_argument('--rom', type=Path, default=ROOT/'s2built.bin')
 	p.add_argument('--listing', type=Path, default=ROOT/'md-main.lst')
 	p.add_argument('--core', type=Path, required=True)
-	p.add_argument('--system-directory', type=Path, required=True)
+	p.add_argument('--system-directory', type=Path)
 	p.add_argument('--output', type=Path, required=True)
 	p.add_argument('--pal', action='store_true')
 	args = p.parse_args()
@@ -62,7 +62,7 @@ def main():
 		system_directory=args.system_directory)
 	initial = g.save()
 	rows = []
-	for player, actor in ((0, 'v_player'), (0, 'v_player2'), (2, 'v_player')):
+	for player, actor in ((0, 'v_player'), (0, 'v_player2'), (2, 'v_player'), (3, 'v_player')):
 		g.restore(initial)
 		boot_level(g, zone=0, player=player)
 		isolate(g)
@@ -138,6 +138,12 @@ def main():
 		run({0}, 3)
 		run(set(), 5)
 		assert g.get(actor, 'obStatus')&6 == 6 and g.get(actor, 'obHeight') == 8
+		if player == 3:
+			run({0}, 10)
+			assert g.get(actor, 'knuckles_glide_flag') == g.s['Knuckles_Gliding']
+			assert g.get(actor, 'obMap', 4) == g.s['Map_MiniKnuckles']
+			assert g.get(actor, 'obHeight') == 10 and g.get(actor, 'obWidth') == 5
+			g.video.save(args.output/f'{stem}-glide.png')
 		if tails:
 			run({0}, 3)
 			run(set(), 6)

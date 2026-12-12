@@ -405,11 +405,8 @@ Stomper_LaunchRiders:
 		jsr	(ReleaseObjectRider).l
 		bne.s	.return
 		move.w	MMZ_crush_launch(a0),obVelY(a1)
-		bclr	#status.player.rolljumping,obStatus(a1)
-		clr.b	jumping(a1)
-		clr.b	spindash_flag(a1)
-		clr.b	tails_flight_flag(a1)
-		move.b	#$10,obAnim(a1)
+		jsr	(Player_ResetForLaunch).l
+		move.b	#AniIDSonAni_Spring,obAnim(a1)
 .return:
 		rts
 

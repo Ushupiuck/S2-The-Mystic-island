@@ -230,7 +230,7 @@ MMZ_LaserRecoil:
 		clr.b	standonobject(a0)
 		andi.b	#1<<status.player.x_flip|1<<status.player.underwater,obStatus(a0)
 		bset	#status.player.in_air,obStatus(a0)
-		clr.b	tails_flight_flag(a0)
+		clr.b	double_jump_flag(a0)	; includes glide, climb and ledge pull-up
 		clr.b	spindash_flag(a0)
 		clr.b	jumping(a0)
 		clr.b	stick_to_convex(a0)

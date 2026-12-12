@@ -204,16 +204,44 @@ player_unfolding:	equ $41     ; byte; compact pose requested standing this updat
 player_dust_ptr:	equ $42     ; word; validated dust-controller pointer
 default_y_radius:	equ $44     ; byte; standing collision Y radius
 default_x_radius:	equ $45     ; byte; standing collision X radius
-character_id:		equ $46     ; byte; Sonic = 0, Tails = 1
+character_id:		equ $46     ; byte; Sonic = 0, Tails = 1, Knuckles = 2
 double_jump_flag:	equ $47     ; character-specific aerial ability state
 knuckles_glide_flag:	equ double_jump_flag
 tails_flight_flag:	equ double_jump_flag
 tails_flight_energy:	equ $48     ; byte; half-frame flight budget
 conveyor_applied:	equ $49     ; byte; prevents stacked belt pushes in one player update
-			; $4A-$4D are free in the player SST
+knuckles_glide_turn:	equ tails_flight_energy	; angle, climb counter or ledge step
+knuckles_wall_x:	equ $4A		; word, detach if an object displaces the climber
+			; $4C-$4D are free in the player SST
 ; ---------------------------------------------------------------------------
-; Tails CPU Flags
+; Player identities in the SST, independent of the menu's team selection.
+CharacterID_Sonic:	equ 0
 CharacterID_Tails:	equ 1
+CharacterID_Knuckles:	equ 2
+
+; Knuckles uses Sonic's standing and rolling sizes.
+Knuckles_JumpSpeed:		equ $600
+Knuckles_WaterJumpSpeed:	equ $300
+Knuckles_GlideRadius:		equ 10
+Knuckles_GlideSpeed:		equ $400
+Knuckles_GlideMaxSpeed:		equ $1800
+Knuckles_Gliding:		equ 1
+Knuckles_Dropping:		equ 2
+Knuckles_Sliding:		equ 3
+Knuckles_Climbing:		equ 4
+Knuckles_Mantling:		equ 5
+KnucklesAni_Glide:		equ $20
+KnucklesAni_Drop:		equ $21
+KnucklesAni_GetUp:		equ $22
+KnucklesAni_Land:		equ $23
+KnucklesFrame_Glide:		equ $52
+KnucklesFrame_Carried:		equ $E8		; overhead grip, not the $24 boxing animation
+KnucklesFrame_ClimbFirst:	equ $78
+KnucklesFrame_ClimbLast:	equ $7D
+KnucklesFrame_Slide:		equ $81
+KnucklesFrame_TumbleFirst:	equ $8A
+
+; Tails CPU flags and movement
 tails_width:		equ 9
 tails_roll_height:	equ 14
 tails_roll_width:	equ 7
@@ -583,18 +611,18 @@ p2_touch_top       = 1<<p2_touch_top_bit
 touch_top_mask     = p1_touch_top|p2_touch_top
 
 ; ---------------------------------------------------------------------------
-; Player modes (character selection remains a future feature)
+; Level Select character modes
 PlayerMode_SonicAndTails:	equ 0
 PlayerMode_Sonic:		equ 1
 PlayerMode_Tails:		equ 2
-PlayerMode_Knuckles:		equ 3	; reserved gameplay; HUD ready
-PlayerMode_KnucklesAndTails:	equ 4	; reserved gameplay; HUD ready
+PlayerMode_Knuckles:		equ 3
+PlayerMode_KnucklesAndTails:	equ 4
 PlayerControl_SkipWallCollision:	equ 6	; bit in f_playerctrl and obControl
 PlayerInputLock_Automatic:	equ 1	; logical input is supplied by the level script
 PlayerInputLock_Over:		equ $81	; also prohibit Debug while the over-screen owns input
 PlayerInputLock_Drowning:	equ PlayerInputLock_Over	; no Debug resurrection once drowning begins
 
-; Shared Sonic/Tails movement settings. Speeds use 8.8 pixels/frame;
+; Shared player movement settings. Speeds use 8.8 pixels/frame;
 ; acceleration and deceleration use 8.8 pixels/frame squared.
 Player_DefaultTopSpeed:		equ $600
 Player_DefaultAcceleration:	equ $C
@@ -1392,7 +1420,7 @@ Debug_Speed:		ds.b	1			; (1 byte)
 v_vbla_byte =		*				; see next line
 Vint_runcount:		ds.l	1			; v_vbla_byte in Sonic 1; the number of times V-int has run
 
-Player_mode		ds.w	1			; PlayerMode_*; Knuckles remains reserved
+Player_mode		ds.w	1			; PlayerMode_*
 Player_option		ds.w	1			; title selection (-1 prompt), Options or code menu cursor
 Current_ZoneAndAct =	*
 v_zone:			; For compatibility

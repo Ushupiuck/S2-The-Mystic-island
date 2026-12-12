@@ -2281,9 +2281,12 @@ Level_SkipTtlCard:
 ;		cmpi.b	#id_EHZ,(Current_Zone).w; This is an example on how to skip
 ;		beq.s	Level_ChkDebug		; the 2nd player, if neccesary
 
-LevelInit_LoadTails:	; S3&K companion, enabled in Sonic & Tails mode
+LevelInit_LoadTails:
 		tst.w	(Player_mode).w
+		beq.s	.companion
+		cmpi.w	#PlayerMode_KnucklesAndTails,(Player_mode).w
 		bne.s	Level_ChkDebug
+.companion:
 		move.l	#Obj02,(v_player2).w	; load Tails object
 		move.w	(v_player+obX).w,(v_player2+obX).w	; copy player 1's x position to player 2
 		move.w	(v_player+obY).w,(v_player2+obY).w	; copy player 1's y position to player 2
@@ -7075,10 +7078,10 @@ RunTouchObject_Insert:
 ; ---------------------------------------------------------------------------
 Obj_Index:
 		dc.l ObjNull		; $00 - reserved for now
-		dc.l Obj01		; $01 - Sonic
+		dc.l Obj01		; $01 - Sonic / Knuckles
 		dc.l Obj02		; $02 - Tails
 		dc.l TailsTails		; $03 - Tails' tails
-		dc.l BonusPlayer		; $04 - Sonic or Tails in the Bonus Stage
+		dc.l BonusPlayer		; $04 - selected leader in the rotating bonus stage
 		dc.l SpindashDust		; $05 - independent spindash/skid dust
 		dc.l Splash		; $06 - Water splash in HPZ
 		dc.l MouthBubbles		; $07 - Small bubbles from Sonic's face while underwater
@@ -8682,7 +8685,7 @@ loc_19912:
 ; ---------------------------------------------------------------------------
 
 loc_19926:
-		cmpi.b	#AniIDSonAni_Roll,obAnim(a0)
+		bsr.w	Player_RollOrGlide
 		bne.s	.return
 .break:
 		neg.w	obVelY(a0)
@@ -8786,13 +8789,25 @@ Touch_Inv:	; Touch_E3?
 	;	bra.w	Touch_Enemy
 ; ---------------------------------------------------------------------------
 
+; Z set for monitor-breaking contact. An idle spindash still stands on
+; monitors. The same state byte means flight or a shield move on other actors.
+Player_RollOrGlide:
+		cmpi.b	#AniIDSonAni_Roll,obAnim(a0)
+		beq.s	.return
+		cmpi.b	#CharacterID_Knuckles,character_id(a0)
+		bne.s	.return
+		cmpi.b	#Knuckles_Gliding,knuckles_glide_flag(a0)
+		beq.s	.return
+		cmpi.b	#Knuckles_Sliding,knuckles_glide_flag(a0)
+.return:	rts
+
 ; Return carry for attacks accepted by the enemy touch response.
 Player_AttacksOnContact:
 		btst	#obStatusSecondary_isInvincible,obStatusSecondary(a0)	; is Sonic invincible?
 		bne.s	.attack			; if yes, branch
 		cmpi.b	#AniIDSonAni_Spindash,obAnim(a0)
 		beq.s	.attack
-		cmpi.b	#AniIDSonAni_Roll,obAnim(a0)
+		bsr.s	Player_RollOrGlide
 		beq.s	.attack
 		cmpi.b	#CharacterID_Tails,character_id(a0)	; spinning tails attack while flying
 		bne.s	.ordinary_contact
@@ -8829,6 +8844,15 @@ Touch_Enemy:
 		neg.w	obVelX(a0)
 		neg.w	obVelY(a0)
 		neg.w	obInertia(a0)		; full rebound, as in the original S3&K fight
+		cmpi.b	#CharacterID_Knuckles,character_id(a0)
+		bne.s	.hit
+		cmpi.b	#Knuckles_Gliding,knuckles_glide_flag(a0)
+		bne.s	.hit
+		jsr	(Knuckles_LetGo).l	; keep the rebound and face the boss
+		bclr	#status.player.x_flip,obStatus(a0)
+		tst.w	obVelX(a0)
+		bmi.s	.hit
+		bset	#status.player.x_flip,obStatus(a0)
 .hit:
 		clr.b	obColType(a1)
 		subq.b	#1,obColProp(a1)
@@ -8898,6 +8922,13 @@ Touch_Hurt:
 .no_element:
 		btst	#obStatusSecondary_isInvincible,obStatusSecondary(a0)
 		bne.w	Hurt_ChkSpikes.exit
+		cmpi.b	#CharacterID_Knuckles,character_id(a0)
+		bne.s	.damage
+		cmpi.b	#Knuckles_Gliding,knuckles_glide_flag(a0)
+		bne.s	.damage
+		btst	#3,shield_reaction(a1)	; contact only, no extended shield radius
+		jne	(Shield_DeflectProjectile).l
+.damage:
 		tst.b	flashtime(a0)
 		bne.w	Hurt_ChkSpikes.exit
 		movea.l	a1,a2
@@ -11124,6 +11155,7 @@ Art_KnucklesLifeText_End = Art_KnucklesLives_End
 Art_Sonic:	binclude	"art/uncompressed/Sonic's art.unc"
 		even
 Art_SpecialStageSonic:	binclude "art/uncompressed/Special stage Sonic.unc"
+Art_SpecialStageKnuckles:	binclude "art/uncompressed/Special stage Knuckles.unc"
 		even
 Art_SpecialStageTailsTail:	binclude "art/uncompressed/Special stage Tails tails.unc"
 		even
@@ -11133,6 +11165,7 @@ Art_HangingSonic:	binclude "art/uncompressed/Sonic hanging.unc"
 ; S&K body/extra/tail pixels are remapped to Pal_SonicTails' slot order.
 ; Preserve this hack's warmer skin shades and green-to-dark-red replacement.
 Art_MiniSonic:	binclude	"art/uncompressed/Mini Sonic.unc"
+Art_MiniKnuckles:	binclude	"art/uncompressed/Mini Knuckles.unc"
 Art_MiniTails:	binclude	"art/uncompressed/Mini Tails.unc"
 Art_MiniTailsTail:	binclude	"art/uncompressed/Mini Tails tails.unc"
 Art_Tails:	binclude	"art/uncompressed/Tails' art.bin"
@@ -12871,10 +12904,12 @@ BlueSpheres_ResultPoseDPLC:
 Map_Sonic:	binclude	"mappings/sprite/Sonic Mappings.bin"
 		even
 Map_MiniSonic:	binclude	"mappings/sprite/Mini Sonic.bin"
+Map_MiniKnuckles:	binclude	"mappings/sprite/Mini Knuckles.bin"
 		even
 SonicDynPLC:	binclude	"mappings/spriteDPLC/Sonic DPLCs.bin"
 		even
 MiniSonicDynPLC:	binclude	"mappings/spriteDPLC/Mini Sonic.bin"
+MiniKnucklesDynPLC:	binclude	"mappings/spriteDPLC/Mini Knuckles.bin"
 		even
 
 ; $02 Tails
@@ -12934,6 +12969,7 @@ Map_S1SSMagneticRing:
 		dc.w $1000+(ArtTile_SS_Sparkles-ArtTile_SS_Rings),-8
 		even
 DPLC_SpecialStageSonic:	binclude "mappings/spriteDPLC/Special stage Sonic.bin"
+DPLC_SpecialStageKnuckles:	binclude "mappings/spriteDPLC/Special stage Knuckles.bin"
 		even
 DPLC_SpecialStageTailsTail:	binclude "mappings/spriteDPLC/Special stage Tails tails.bin"
 		even
@@ -13649,8 +13685,7 @@ LiveObjectIndex := LiveObjectIndex+1
 		jmp	(RunTouchObject.tail).l
 	endif
 
-; Knuckles player assets from S&K (not yet selected by character code).
-; Keep the added bank after existing data so other DMA source addresses stay put.
+; Knuckles shares the primary player bank and cached frame with Sonic.
 ; Shared player palette, standard S3K six-byte mappings and packed DPLCs.
 Knuckles_FrameCount = 251
 Art_Knuckles:	binclude "art/uncompressed/Knuckles.unc"

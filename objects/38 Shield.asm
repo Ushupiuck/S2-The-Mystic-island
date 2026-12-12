@@ -550,6 +550,7 @@ Shield_TouchProjectiles:
 		add.w	d0,d0
 		cmp.w	d0,d1
 		bhs.s	.return
+Shield_DeflectProjectile:
 		movem.l	d6/a4,-(sp)
 		move.w	obX(a1),d1
 		sub.w	obX(a0),d1

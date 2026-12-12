@@ -267,6 +267,20 @@ for _ in range(9):
 	n.act('BlueSpheres_CompanionTick',regs={UC_M68K_REG_A0:base+s['BSph_Companion']})
 assert get('JumpingP2',1)==0x80
 
+# Go through dispatch as well. Only the two partner modes replay a jump.
+for mode in range(5):
+	reset(bytearray(1024))
+	n.write('Player_mode',mode,2)
+	put('Rate',0x1000)
+	call('InitActors')
+	n.write('v_jpadpress1',s['btnA'])
+	call('Jump')
+	n.write('v_jpadpress1',0)
+	for _ in range(9):
+		call('UpdateActors')
+	assert get('JumpingP2',1)==(0x80 if mode in (0,4) else 0),mode
+n.write('Player_mode',0,2)
+
 # Original fly-away acceleration and queued emerald art / approach.
 reset(bytearray(1024))
 put('Outcome',1,1)

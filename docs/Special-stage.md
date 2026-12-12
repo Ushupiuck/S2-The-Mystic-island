@@ -56,6 +56,8 @@ changed floor map and HUD numbers. The mode uses full-screen scrolling,
 so the horizontal-scroll upload is four bytes (not the level's $380-byte
 table); the original digit/shadow graphics occupy the rest of that VRAM.
 The Sonic and Tails art banks follow the SAT, with the normal DPLC queue.
+In Blue Spheres, modes 0 and 4 enable the delayed companion jump. Modes 3
+and 4 still use Sonic's primary actor art in this separate scene.
 The emerald art replaces the ring bank after the clear animation.
 
 The original S3&K contact-response queue, sparkle frames, primary jump
@@ -157,9 +159,9 @@ Ranges are **end exclusive**, during stage play before results PLCs load.
 | `$2AC0-$2B40` | Shared ring sparkles in the stage's sparkle bank |
 | `$2B40-$C000` | Free in this mode |
 | `$C000-$D000` | Live foreground map, 64x32 tiles |
-| `$D000-$D400` | Sonic allocation; rolling art uses its first `$200` bytes |
-| `$D400-$D600` | Tails rolling body, 16 tiles; unused with Sonic |
-| `$D600-$D6C0` | Tails directional tails, six tiles; unused with Sonic |
+| `$D000-$D400` | Sonic or Knuckles, one rolling frame in the first `$200` bytes |
+| `$D400-$D600` | Solo Tails rolling body, 16 tiles |
+| `$D600-$D6C0` | Solo Tails directional tails, six tiles |
 | `$D6C0-$E000` | Free in this mode |
 | `$E000-$F000` | Live background map, 64x32 tiles |
 | `$F000-$F380` | Horizontal scroll table |
@@ -240,7 +242,7 @@ The collected-ID list holds seven entries. Its former alignment byte is now
 duplicates cannot increase the count. Failed attempts say SPECIAL STAGE even
 when earlier emeralds are held. A successful attempt says SONIC/TAILS GOT A
 CHAOS EMERALD, or GOT THEM ALL when that pickup completes all seven. Solo
-Tails uses TAILS; Sonic selections use SONIC. Giant rings stop appearing at seven.
+Tails uses TAILS. Sonic and Knuckles currently use SONIC. Giant rings stop appearing at seven.
 
 Selection uses all seven layout pointers, skips owned emeralds and advances on
 failure too. Results reserve seven objects. Their positions depend on color,
@@ -300,7 +302,7 @@ whole-emulator memory snapshot.
 ## Carried shields
 
 The primary shield remains visible and functional inside the stage for both
-Sonic and solo Tails. `S1SS_EntryShield` captures its `$71` flags before scene
+Sonic, solo Tails and Knuckles. `S1SS_EntryShield` captures its `$71` flags before scene
 clears for checkpoint and giant-ring entry. `BonusPlayer_Main` restores them
 and calls the ordinary shield constructor. The absent companion's own shield
 and both timed powers remain in the checkpoint snapshot, paused until return. Stage exit updates the primary snapshot's
@@ -315,9 +317,9 @@ collectibles, walls and in-progress glass flashes are not shield targets.
 The active window is captured before movement so a landing cannot erase the
 last attack frame. Tails does not acquire an unshielded Insta-Shield.
 
-Ordinary jumping, gravity and bumpers retain their S1 physics. Sonic and solo
-Tails can use the elemental second-press shield actions here; flight is not
-available in this mode. Only Sonic has the unshielded Insta-Shield. Blue remains
+Ordinary jumping, gravity and bumpers retain their S1 physics. All three characters
+can use the elemental second-press shield actions here. The maze disables
+flight and gliding. Only Sonic has the unshielded Insta-Shield. Blue remains
 without its planned homing action. The stage has no typed damage or water countdown.
 
 `S1SS_ShieldMoves` reuses level Sonic's action selection, one-use gate, sound and
@@ -389,13 +391,18 @@ import archives. Keep the static tile-word attributes aligned with constants.
 
 ## Debug and movement
 
-Solo Tails selects his own body mappings/animation and spawns the separate
-`TailsTails` tail, following S3&K's rotating slot-bonus player setup. Sonic selections
-retain Sonic; no companion AI is spawned. Movement, collision radii and item
+The rotating stage uses the selected leader without a companion AI. Knuckles
+uses his own five rolling poses, `$3D-$41`. `build_special_sonic_art.py` packs
+80 source tiles and their cues from the level art. Its palette conversion
+moves reds `$D/$E/$F` to `$C/$D/$E` on the first maze palette line. The loader
+queues each 16-tile pose at `ArtTile_Sonic`. No palette swap is needed.
+
+Solo Tails selects his own body mappings and animation and spawns the separate
+`TailsTails` tail, following S3&K's rotating slot-bonus player setup. Movement, collision radii and item
 callbacks retain the S1 stage behavior. The tail follows velocity in all four
 directional animation families and stays through the accelerating goal exit.
 Placement and frame-cycle Debug hide it without deleting it. Stage frame-cycle
-Debug stays within Sonic's `$3D-$41` or Tails's `$3D-$3F` rolling poses.
+Debug stays within Sonic and Knuckles's `$3D-$41` or Tails's `$3D-$3F` rolling poses.
 Debug movement finishes before `S1SS_FixCamera` publishes the live camera and
 its renderer copies. The cursor and rotating grid therefore use the same final
 position, including the first movement tick, stops and direction reversals.
@@ -430,8 +437,8 @@ unchanged.
 
 Tails's body uses the ordinary rolling art and DPLCs on line 2. His separate
 tails remain on line 1, using the existing offline recoloring (including the
-white/gray fur and the warm B/F/A ramp). Sonic and the carried shields keep
-their stage-specific art on line 1. No additional palette row is reserved.
+white/gray fur and the warm B/F/A ramp). Sonic, Knuckles and the carried shields
+keep their stage-specific art on line 1. No additional palette row is reserved.
 
 The shared ring and pickup sparkle art now use line 2 in the rotating stage.
 Their four-tile VRAM banks stay at `ArtTile_SS_Rings` and

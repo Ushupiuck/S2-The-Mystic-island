@@ -91,7 +91,7 @@ LevelSelect_Loop:
 		beq.w	.launch
 		moveq	#btnR,d1
 		move.w	(Player_mode).w,d0
-		moveq	#PlayerMode_Tails,d2
+		moveq	#PlayerMode_KnucklesAndTails,d2
 		bsr.w	MenuScreen_AdjustValue
 		move.w	d0,(Player_mode).w
 		disable_ints
@@ -460,7 +460,10 @@ MenuScreen_WriteString:
 		rts
 MenuScreen_WriteCharacter:
 		move.w	(Player_mode).w,d0
-		andi.w	#3,d0
+		cmpi.w	#PlayerMode_KnucklesAndTails,d0
+		bls.s	.valid
+		moveq	#PlayerMode_SonicAndTails,d0
+.valid:
 		lsl.w	#2,d0
 		lea	MenuScreen_Characters(pc),a1
 		movea.l	(a1,d0.w),a1
@@ -556,8 +559,10 @@ LevelSelect_BlueRandom: dc.b "RANDOM",$FF
 MenuScreen_Both: dc.b "SONIC AND TAILS",$FF
 MenuScreen_Sonic: dc.b "SONIC",$FF
 MenuScreen_Tails: dc.b "TAILS",$FF
-MenuScreen_Reverse: dc.b "TAILS AND SONIC",$FF
+MenuScreen_Knuckles:	dc.b "KNUCKLES",$FF
+MenuScreen_KnucklesTails: dc.b "KNUCKLES AND TAILS",$FF
 LevelSelect_VRAMOff: dc.b "VRAM CLEAR OFF",$FF
 LevelSelect_VRAMOn: dc.b "VRAM CLEAR ON ",$FF
 	even
-MenuScreen_Characters: dc.l MenuScreen_Both,MenuScreen_Sonic,MenuScreen_Tails,MenuScreen_Reverse
+MenuScreen_Characters: dc.l MenuScreen_Both,MenuScreen_Sonic,MenuScreen_Tails
+		dc.l MenuScreen_Knuckles,MenuScreen_KnucklesTails

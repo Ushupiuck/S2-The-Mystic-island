@@ -26,20 +26,41 @@ def main():
 	g = Genesis(args.core, args.rom, args.listing, args.output, args.pal,
 		system_directory=args.system_directory)
 	title = g.save()
-	boot_level(g, zone=8)
-	isolate(g)
-	place(g, 'v_player', 160, 600)
-	place(g, 'v_player2', 160, 564)
-	reset_cpu(g)
-	g.write('Camera_X_pos', 0, 2)
-	g.write('Camera_Y_pos', 470, 2)
-	g.put('v_player2', 'tails_flight_flag', 1)
-	g.put('v_player2', 'tails_flight_energy', g.s['Tails_FlightBudget'])
-	g.write('Tails_CPU_idle_timer', 600, 2)
+	def pickup(player):
+		boot_level(g, zone=8, player=player)
+		isolate(g)
+		place(g, 'v_player', 160, 600)
+		place(g, 'v_player2', 160, 564)
+		reset_cpu(g)
+		g.write('Camera_X_pos', 0, 2)
+		g.write('Camera_Y_pos', 470, 2)
+		g.put('v_player2', 'tails_flight_flag', 1)
+		g.put('v_player2', 'tails_flight_energy', g.s['Tails_FlightBudget'])
+		g.write('Tails_CPU_idle_timer', 600, 2)
+
+	pickup(0)
 	g.run()
 	assert g.read('Flying_carrying_Sonic_flag') == 1, 'Fixture never picked up Sonic'
 	picked = g.save()
 	rows = []
+
+	# Repeat pickup with the other Object 01 passenger. Keep Sonic's more
+	# extensive release/collision fixtures below on the original state.
+	g.restore(title)
+	pickup(g.s['PlayerMode_KnucklesAndTails'])
+	poses = set()
+	for _ in range(36):
+		g.run()
+		assert g.read('Flying_carrying_Sonic_flag') == 1
+		assert g.get('v_player', 'obMap', 4) == g.s['Map_Knuckles']
+		poses.add(g.get('v_player', 'obFrame'))
+	assert poses == {0xE8, 0xE9, 0xEA}, poses
+	g.video.save(args.output / 'knuckles-carry.png')
+	g.buttons = {0}
+	g.run(2)
+	assert not g.read('Flying_carrying_Sonic_flag') and g.get('v_player', 'jumping')
+	rows.append({'case': 'Knuckles pickup, hanging and jump-off', 'passed': True})
+	g.restore(picked)
 
 	def sample():
 		fields = (('obX', 2), ('obY', 2), ('obVelY', 2), ('obRoutine', 1),

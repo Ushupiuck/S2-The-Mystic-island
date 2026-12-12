@@ -294,12 +294,7 @@ Obj02_MdJump:
 		bne.s	Tails_FlyingSwimming
 		bsr.w	Tails_JumpHeight
 		bsr.w	Tails_JumpDirection
-		jsr	(Player_LevelBound).l
-		jsr	(ObjectMoveAndFall).l
-		btst	#status.player.underwater,obStatus(a0)
-		beq.s	.collision
-		subi.w	#Player_AirGravity-Player_WaterGravity,obVelY(a0)
-.collision:
+		bsr.w	Player_MoveAndFall
 		bsr.w	Tails_JumpAngle
 		bra.w	Tails_DoLevelCollision
 Tails_FlyingSwimming:
@@ -313,8 +308,6 @@ Tails_FlyingSwimming:
 		beq.s	.return
 		tst.b	tails_flight_flag(a0)
 		beq.w	Tails_ReleaseCarry
-		tst.w	(Player_mode).w
-		bne.s	.return
 		lea	(Flying_carrying_Sonic_flag).w,a2
 		lea	(v_player).w,a1
 		move.w	(v_jpadholdlogical).w,d0
@@ -1291,11 +1284,16 @@ TailS3_loc_144BA:
 		moveq	#0,d1
 		move.b	obAniFrame(a1),d1
 		addq.b	#1,obAniFrame(a1)
-		move.b	AniRaw_Tails_Carry(pc,d1.w),d0
+		lea	AniRaw_Tails_Carry(pc),a3
+		cmpi.b	#CharacterID_Knuckles,character_id(a1)
+		bne.s	.frame
+		lea	Knuckles_CarryFrames(pc),a3
+.frame:
+		move.b	(a3,d1.w),d0
 		cmpi.b	#-1,d0
 		bne.s	TailS3_loc_144E4
 		move.b	#0,obAniFrame(a1)
-		move.b	AniRaw_Tails_Carry(pc),d0
+		move.b	(a3),d0
 
 TailS3_loc_144E4:
 		move.b	d0,obFrame(a1)
@@ -1316,6 +1314,9 @@ TailS3_loc_144F8:
 		movem.l	(sp)+,d7/a0
 		rts
 ; ---------------------------------------------------------------------------
+Knuckles_CarryFrames:
+		dc.b $E8,$E9,$EA,$E9,$E8,$E9,$EA,$E9,afEnd
+		even
 SonAni_Carried:
 		dc.b Sonic_CarriedFrameDelay	; also available through Sonic's normal animation table
 AniRaw_Tails_Carry:
@@ -1376,8 +1377,14 @@ TailS3_sub_1459E:
 		move.w	obX(a0),obX(a1)
 		move.w	obY(a0),obY(a1)
 		add.w	d2,obY(a1)
-		move.w	#AniIDSonAni_Carried<<8,obAnim(a1)	; and obPrevAni
+		clr.b	double_jump_flag(a1)
+		move.w	#AniIDSonAni_Carried<<8,obAnim(a1)
 		move.b	#SonicFrame_CarriedFirst,obFrame(a1)
+		cmpi.b	#CharacterID_Knuckles,character_id(a1)
+		bne.s	.picked_up
+		move.w	#AniIDSonAni_Hang2<<8,obAnim(a1)
+		move.b	#KnucklesFrame_Carried,obFrame(a1)
+.picked_up:
 		move.b	#0,obTimeFrame(a1)
 		move.b	#0,obAniFrame(a1)
 		move.b	#3,obControl(a1)
@@ -1394,7 +1401,8 @@ TailS3_sub_1459E:
 		move.l	d0,(Tails_Carry_SavedXSpeed).w
 		move.l	d0,obVelX(a1)
 		; The pickup frame must upload the hanging pose before either sprite is drawn.
-		move.w	#SonicFrame_CarriedFirst,d0
+		moveq	#0,d0
+		move.b	obFrame(a1),d0
 		move.l	a2,-(sp)
 		jsr	(Perform_Player_DPLC).l
 		movea.l	(sp)+,a2
@@ -2046,50 +2054,7 @@ Obj02_NoRoll:
 
 Tails_Jump:
 		move.b	(v_jpadpresslogical2).w,d0
-		andi.b	#btnABC,d0
-		beq.s	Obj02_NoRoll
-		moveq	#0,d0
-		move.b	obAngle(a0),d0
-		addi.b	#$80,d0
-		bsr.w	sub_13102
-		cmpi.w	#6,d1
-		blt.s	Obj02_NoRoll
-		move.w	#Sonic_JumpSpeed,d2
-		btst	#status.player.underwater,obStatus(a0)
-		beq.s	+
-		move.w	#Sonic_WaterJumpSpeed,d2
-+
-		moveq	#0,d0
-		move.b	obAngle(a0),d0
-		subi.b	#$40,d0
-		jsr	(CalcSine).l
-		muls.w	d2,d1
-		asr.l	#8,d1
-		add.w	d1,obVelX(a0)
-		muls.w	d2,d0
-		asr.l	#8,d0
-		add.w	d0,obVelY(a0)
-		bset	#1,obStatus(a0)
-		bclr	#5,obStatus(a0)
-		addq.l	#4,sp
-		move.b	#1,jumping(a0)
-		clr.b	stick_to_convex(a0)
-		move.w	#SndID_Jump,d0
-		jsr	(PlaySound_Special).l
-		btst	#2,obStatus(a0)
-		bne.s	.return
-		jmp	(Player_EnterRoll).l
-.return:	rts
-; ---------------------------------------------------------------------------
-
-;loc_1031E:
-	;	bset	#4,obStatus(a0)
-	;	rts
-; End of function Tails_Jump
-
-
-; =============== S U B R O U T I N E =======================================
-
+		bra.w	Player_Jump
 
 Tails_JumpHeight:
 		tst.b	jumping(a0)
@@ -2241,59 +2206,6 @@ Tails_SpindashGround:
 		bra.w	AnglePos			; follow the ground while charging
 
 
-Tails_JumpAngle:
-		move.b	obAngle(a0),d0	; get Sonic's angle
-		beq.s	TailPhysics_loc_104BC	; if already 0, branch
-		bpl.s	TailPhysics_loc_104B2	; if higher than 0, branch
-		addq.b	#2,d0		; increase angle
-		bhs.s	TailPhysics_loc_104B8
-		moveq	#0,d0
-		bra.s	TailPhysics_loc_104B8
-; ---------------------------------------------------------------------------
-
-TailPhysics_loc_104B2:
-		subq.b	#2,d0		; decrease angle
-		bhs.s	TailPhysics_loc_104B8
-		moveq	#0,d0
-
-TailPhysics_loc_104B8:
-		move.b	d0,obAngle(a0)
-
-TailPhysics_loc_104BC:
-		move.b	flip_angle(a0),d0
-		beq.s	.return
-		tst.w	obInertia(a0)
-		bmi.s	TailPhysics_loc_104E0
-		move.b	flip_speed(a0),d1
-		add.b	d1,d0
-		bhs.s	+
-		subq.b	#1,flips_remaining(a0)
-		bhs.s	+
-		moveq	#0,d0
-		move.b	d0,flips_remaining(a0)
-+
-		move.b	d0,flip_angle(a0)
-.return:	rts
-; ---------------------------------------------------------------------------
-
-TailPhysics_loc_104E0:
-		move.b	flip_speed(a0),d1
-		sub.b	d1,d0
-		bhs.s	TailPhysics_loc_104F6
-		subq.b	#1,flips_remaining(a0)
-		bhs.s	TailPhysics_loc_104F6
-		moveq	#0,d0
-		move.b	d0,flips_remaining(a0)
-
-TailPhysics_loc_104F6:
-		move.b	d0,flip_angle(a0)
-		rts
-; End of function Tails_JumpAngle
-
-
-; =============== S U B R O U T I N E =======================================
-
-; Sonic_Floor:
 Tails_DoLevelCollision:
 		pea	Tails_ResetOnFloor(pc)
 		bra.w	Player_AirCollision
@@ -2302,23 +2214,6 @@ Tails_DoLevelCollision:
 
 ; =============== S U B R O U T I N E =======================================
 
-
-Tails_ResetOnFloor:
-		tst.b	spindash_flag(a0)
-		bne.s	.reset			; forced rolls retain their ball and animation
-		jsr	(Player_LandingPose).l
-.reset:
-		bclr	#status.player.in_air,obStatus(a0)
-		bclr	#status.player.pushing,obStatus(a0)
-		; Roll-jump locking stays removed; rolling jumps retain air control.
-		clr.b	jumping(a0)
-		clr.w	(v_itembonus).w
-		clr.b	flip_angle(a0)
-		clr.b	flip_turned(a0)
-		clr.b	flips_remaining(a0)
-		clr.b	tails_flight_flag(a0)
-		clr.b	scroll_delay_counter(a0)
-		rts
 
 ; ---------------------------------------------------------------------------
 
@@ -2461,64 +2356,7 @@ TailS3_loc_1588A:
 		add.w	d0,d0
 		adda.w	(a1,d0.w),a1
 		move.b	(a1),d0
-		bmi.s	TailS3_loc_158FA
-		move.b	obStatus(a0),d1
-		andi.b	#1,d1
-		andi.b	#$FC,obRender(a0)
-		or.b	d1,obRender(a0)
-		subq.b	#1,obTimeFrame(a0)
-		bpl.s	TailS3_locret_158C8
-		move.b	d0,obTimeFrame(a0)
-; End of function Animate_Tails
-
-
-; =============== S U B R O U T I N E =======================================
-
-
-TailS3_sub_158B0:
-		moveq	#0,d1
-		move.b	obAniFrame(a0),d1
-		move.b	1(a1,d1.w),d0
-		cmpi.b	#$FC,d0
-		bhs.s	TailS3_loc_158CA
-
-TailS3_loc_158C0:
-		move.b	d0,obFrame(a0)
-		addq.b	#1,obAniFrame(a0)
-
-TailS3_locret_158C8:
-		rts
-; ---------------------------------------------------------------------------
-
-TailS3_loc_158CA:
-		addq.b	#1,d0
-		bne.s	TailS3_loc_158DA
-		move.b	#0,obAniFrame(a0)
-		move.b	1(a1),d0
-		bra.s	TailS3_loc_158C0
-; ---------------------------------------------------------------------------
-
-TailS3_loc_158DA:
-		addq.b	#1,d0
-		bne.s	TailS3_loc_158EE
-		move.b	2(a1,d1.w),d0
-		sub.b	d0,obAniFrame(a0)
-		sub.b	d0,d1
-		move.b	1(a1,d1.w),d0
-		bra.s	TailS3_loc_158C0
-; ---------------------------------------------------------------------------
-
-TailS3_loc_158EE:
-		addq.b	#1,d0
-		bne.s	TailS3_locret_158F8
-		move.b	2(a1,d1.w),obAnim(a0)
-
-TailS3_locret_158F8:
-		rts
-; End of function TailS3_sub_158B0
-
-; ---------------------------------------------------------------------------
-
+		bpl.w	PlayerAnim_Timed	; ordinary scripts use the common player decoder
 TailS3_loc_158FA:
 		addq.b	#1,d0
 		bne.w	TailS3_loc_159C8
@@ -2617,7 +2455,7 @@ TailS3_loc_159C8:
 		andi.b	#$FC,obRender(a0)
 		or.b	d1,obRender(a0)
 		subq.b	#1,obTimeFrame(a0)
-		bpl.w	TailS3_locret_158C8
+		bpl.w	SAnim_Delay
 		move.w	obInertia(a0),d2
 		bpl.s	TailS3_loc_159EE
 		neg.w	d2
@@ -2637,7 +2475,7 @@ TailS3_loc_15A00:
 TailS3_loc_15A0A:
 		lsr.w	#8,d2
 		move.b	d2,obTimeFrame(a0)
-		bra.w	TailS3_sub_158B0
+		bra.w	PlayerAnim_NextFrame
 ; ---------------------------------------------------------------------------
 
 TailS3_loc_15A14:
@@ -2647,7 +2485,7 @@ TailS3_loc_15A14:
 		andi.b	#~(1<<render_flags.x_flip|1<<render_flags.y_flip),obRender(a0)
 		or.b	d1,obRender(a0)
 		subq.b	#1,obTimeFrame(a0)
-		bpl.w	TailS3_locret_158C8
+		bpl.w	SAnim_Delay
 		move.w	obInertia(a0),d2
 		bmi.s	TailS3_loc_15A24
 		neg.w	d2
@@ -2661,12 +2499,12 @@ TailS3_loc_15A2C:
 		lsr.w	#6,d2
 		move.b	d2,obTimeFrame(a0)
 		lea	(AniTails04).l,a1
-		bra.w	TailS3_sub_158B0
+		bra.w	PlayerAnim_NextFrame
 ; ---------------------------------------------------------------------------
 
 TailS3_loc_15A3C:
 		subq.b	#1,obTimeFrame(a0)
-		bpl.w	TailS3_locret_158C8
+		bpl.w	SAnim_Delay
 		move.w	obVelX(a2),d1
 		move.w	obVelY(a2),d2
 		jsr	(CalcAngle).l
@@ -2698,7 +2536,7 @@ TailS3_loc_15A92:
 		move.b	d0,d3
 		lea	(AniTails_Tail03).l,a1
 		move.b	#3,obTimeFrame(a0)
-		bsr.w	TailS3_sub_158B0
+		bsr.w	PlayerAnim_NextFrame
 		add.b	d3,obFrame(a0)
 		rts
 ; ---------------------------------------------------------------------------

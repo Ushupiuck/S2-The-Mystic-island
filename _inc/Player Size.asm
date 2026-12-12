@@ -6,23 +6,33 @@ Player_SizeProfile:
 		dc.l Map_Sonic,LoadSonicDynPLC
 		dc.w tails_height<<8|tails_width,Tails_LastLoadedDPLC&$FFFF
 		dc.l Map_Tails,LoadTailsDynPLC
+		dc.w sonic_height<<8|sonic_width,Sonic_LastLoadedDPLC&$FFFF
+		dc.l Map_Knuckles,LoadSonicDynPLC
+Player_MiniProfile:
 		dc.w Player_MiniHeight<<8|Player_MiniWidth,Sonic_LastLoadedDPLC&$FFFF
 		dc.l Map_MiniSonic,LoadSonicDynPLC
 		dc.w Player_MiniHeight<<8|Player_MiniWidth,Tails_LastLoadedDPLC&$FFFF
 		dc.l Map_MiniTails,LoadTailsDynPLC
+		dc.w Player_MiniHeight<<8|Player_MiniWidth,Sonic_LastLoadedDPLC&$FFFF
+		dc.l Map_MiniKnuckles,LoadSonicDynPLC
+
+; One 12-byte record per character ID, in the same order for both sizes.
+Player_SelectProfile:
+		lea	Player_SizeProfile(pc),a4
+		tst.b	d0
+		beq.s	.character
+		lea	Player_MiniProfile(pc),a4
+.character:
+		moveq	#0,d1
+		move.b	character_id(a0),d1
+		mulu.w	#12,d1
+		adda.w	d1,a4
+		rts
 
 ; d0.b = 0 to grow, nonzero to shrink. Carry means defer this transition.
 ; Keep the feet anchored and the prior shape if the new art cannot queue.
 Player_ChangeSize:
-		lea	Player_SizeProfile(pc),a4
-		tst.b	d0
-		beq.s	.character
-		lea	24(a4),a4
-.character:
-		cmpi.b	#CharacterID_Tails,character_id(a0)
-		bne.s	.check
-		lea	12(a4),a4
-.check:
+		bsr.s	Player_SelectProfile
 		move.w	(a4),d0
 		cmp.w	default_y_radius(a0),d0
 		beq.s	.done
@@ -93,11 +103,9 @@ Player_RestoreSize:
 .size:
 		btst	#0,d0
 		beq.s	.return
-		move.w	#Player_MiniHeight<<8|Player_MiniWidth,default_y_radius(a0)
-		move.w	default_y_radius(a0),obHeight(a0)
-		move.l	#Map_MiniSonic,obMap(a0)
-		cmpi.b	#CharacterID_Tails,character_id(a0)
-		bne.s	.return
-		move.l	#Map_MiniTails,obMap(a0)
+		bsr.w	Player_SelectProfile
+		move.w	(a4),default_y_radius(a0)
+		move.w	(a4),obHeight(a0)
+		move.l	4(a4),obMap(a0)
 .return:
 		rts

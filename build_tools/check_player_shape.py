@@ -140,19 +140,24 @@ def native_checks(rom, listing):
 						assert n.cpu.reg_read(UC_M68K_REG_D1)&65535 == 65535
 						assert n.cpu.reg_read(UC_M68K_REG_D2)&255 == q*64
 						counts['forward'] += 1
-						n.put(who, 'obInertia', direction*0x300&65535, 2)
-						n.act('Player_CheckWallsOnGround', who)
-						eligible = not (angle&63) or not ((angle+64)&128)
-						deferred = ((q*64-angle+32)&255) < 64
-						vx, vy, status, inertia = 0, 0, 0, direction*0x300&65535
-						if eligible and not deferred:
-							vx, vy = ((0, -256), (256, 0), (0, 256), (-256, 0))[q]
-							if q&1:
-								status, inertia = 32, 0
-						actual = tuple(n.get(who, field, size) for field, size in (
-							('obVelX', 2), ('obVelY', 2), ('obStatus', 1), ('obInertia', 2)))
-						assert actual == (vx&65535, vy&65535, status, inertia), ('forward response', who, h, w, path, angle, direction, q, actual)
-						counts['wall_response'] += 1
+						# Both facings must stop. Only facing into the wall counts as pushing.
+						for facing in (0, 1):
+							actor(who, h, w, x, y, angle=angle, path=path, status=facing)
+							n.put(who, 'obInertia', direction*0x300&65535, 2)
+							n.act('Player_CheckWallsOnGround', who)
+							eligible = not (angle&63) or not ((angle+64)&128)
+							deferred = ((q*64-angle+32)&255) < 64
+							vx, vy, status, inertia = 0, 0, facing, direction*0x300&65535
+							if eligible and not deferred:
+								vx, vy = ((0, -256), (256, 0), (0, 256), (-256, 0))[q]
+								if q&1:
+									inertia = 0
+									if facing == (q == 1):
+										status |= 32
+							actual = tuple(n.get(who, field, size) for field, size in (
+								('obVelX', 2), ('obVelY', 2), ('obStatus', 1), ('obInertia', 2)))
+							assert actual == (vx&65535, vy&65535, status, inertia), ('forward response', who, h, w, path, angle, direction, q, actual)
+							counts['wall_response'] += 1
 
 	# Exercise the documented support-directed bias independently of the
 	# requested normal too; otherwise equal cardinal masks hide bad rounding.

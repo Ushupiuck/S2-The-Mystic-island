@@ -3,7 +3,7 @@
 Open Level Select from the [title selector’s unlocked page](Title-Background.md#title-selector-and-options).
 Level Select exposes zones `$00-$0F`, four acts each, over two pages.
 NEXT/PREVIOUS sits above SOUND TEST. Directions select entries, A/B/START
-activates, and C cycles Sonic & Tails, Sonic, and Tails. Starter acts have valid
+activates, and C cycles the [five player modes](Players-and-effects.md). Starter acts have valid
 data and goals; they remain level-design templates.
 
 On SOUND TEST, play `01`, `03`, `05`, `07` to unlock Debug with the ring jingle.
@@ -739,7 +739,16 @@ all eras, then follows block/tile references before reusing their slots. The
 54 exclusive blocks and 114 exclusive tiles are available to the PP scenery.
 Shared blocks, editable unplaced blocks, platforms, walls and collision data
 for foreground blocks keep their IDs. The 14 PP chunks use these holes first;
-the act has 242 chunks and 926 terrain tiles, including the animation seeds.
+the act has 243 chunks and 926 terrain tiles, including the animation seeds.
+
+Present Act 2 uses private chunk `$F2` at foreground column 38, rows 6 and 7
+(zero based). It is `$8E` with only path A side/bottom solidity (`$2000`)
+added in the first column of eight blocks. Knuckles can climb across Y `$400`
+on the wall at X `$1300` on either path. Path B and the opposite face at
+X `$1480` retain their distinct geometry. The PP importer reserves private
+foreground IDs referenced by any era before allocating background chunks.
+Check both paths separately before extending a wall, especially near loops
+and hidden passages.
 
 Act 1 transfers its own 814-tile sheet. The unused gap from
 `ArtTile_EHZ_Common_End` to the first flower retains the preceding scene's

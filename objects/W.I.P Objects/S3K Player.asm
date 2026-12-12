@@ -6,7 +6,7 @@
 ; Community fixes: Clownacy and sonicretro disassembly contributors.
 ; S3&K reverse gravity, Super/Hyper, sounds and character-specific features retained.
 ; External S3&K engine symbols and includes are intentionally unresolved here.
-; Not included by md-main.asm; no Mystic Island player integration yet.
+; Unassembled. Live normal Knuckles is in objects/Common/01 Sonic.asm. See docs/S3K-player-reference.md.
 
 Obj_Sonic2P:
 		cmpa.w	#Player_1,a0

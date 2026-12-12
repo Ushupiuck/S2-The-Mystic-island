@@ -75,9 +75,16 @@ Bumper_bump:
 		move.w	d1,obVelX(a1)
 		move.w	d0,obVelY(a1)	; and bounce Sonic away
 		bset	#1,obStatus(a1)
-	;	bclr	#4,obStatus(a1)
-		bclr	#5,obStatus(a1)
+		bclr	#status.player.pushing,obStatus(a1)
 		clr.b	jumping(a1)
+		cmpi.b	#CharacterID_Knuckles,character_id(a1)
+		bne.s	.hit
+		tst.b	knuckles_glide_flag(a1)
+		beq.s	.hit
+		exg	a0,a1
+		jsr	(Knuckles_LetGo).l	; keep the bumper's velocity on the next frame
+		exg	a0,a1
+.hit:
 		move.b	#1,obAnim(a0)	; use "hit" animation
 		move.w	#SndID_Bumper,d0
 		jsr	(PlaySound).l		; queue bumper SFX with priority

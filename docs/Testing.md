@@ -285,6 +285,34 @@ to ensure the snapshot finished loading. This is an allocation reference, not a
 proof that a visually empty bank is unused. [Sprites and VRAM](Sprites-and-VRAM.md#shared-level-allocations)
 owns the shared bank lifetimes and overlay limits.
 
+## Knuckles on Experimental
+
+Run these with the current release ROM and matching listing in the repository
+root. The optional source comparison uses the revision in the
+[reference notes](S3K-player-reference.md).
+
+```sh
+python build_tools/check_knuckles_assets.py --skdisasm /path/to/skdisasm
+python build_tools/build_mini_player_art.py --check
+python build_tools/check_knuckles.py
+```
+
+The asset check compares the assembled maze cues against recolored level
+pixels. The native test executes both 68000 programs. It stages player states
+and inputs, then checks jumping, turns, dropping, sliding, ledge clearance,
+wall jumps, displacement and the two EHZ paths. It covers monitor solidity
+and touch, bosses, projectiles, breakable walls, Dango, time generators,
+overhead grips, launch and tunnel interruptions, dust and the full and mini
+DPLC sequences. DMA is recorded at the queue boundary.
+
+For hardware output use the existing core runners. `check_level_pages.py`
+selects both new modes and starts a glide. Its 64 act boots use the default
+party. `check_special_stage_players.py --player 3` and `--player 4` cover
+rolling, palette, Debug modes and exit. `check_magnetic_ring_paths.py --player 4`
+uses the authored MMZ2 curtain rings and revolving door in all four eras.
+The real stage fixtures position actors or arrange entry conditions. They
+do not certify every climbable seam or a full controller-only playthrough.
+
 ## Elemental shields and typed hurt regions
 
 Build first. `python build_tools/check_invisible_hazards.py --output test-results/hazards.json` runs all 256 sizes, four damage types, reserved
@@ -602,7 +630,7 @@ its subtype/VRAM tables here.
 | Player interactions | `check_player_interactions.py` | All ground angles/held-frame delays for pushing, character tumble ranges and independent wall speeds/contacts; `--core` adds EHZ corkscrews and controller-2 Tails wall breaks in both acts |
 | Top-only platforms | `check_smz_vanishing.py` | Rise/side pass-through, landing/ride height, disappearing support and adjacent-platform transfers for Sonic, primary Tails and sidekick Tails. Both slot orders/directions and rolling radii; shared flat/alternate/sloped support entries. `--core` checks actual foot and camera Y through the seam; repeat with `--pal`. |
 | Companion | `check_companion_followup.py`, `check_companion_hpz.py`, `check_companion_sbz.py` | Ledges/bridges/collapse, manual takeover, real HPZ routes, SMZ carrier transfer/captured catch-up; see fixture limits below |
-| Carrying Sonic | `check_tails_carry.py` | Real electrocuter hurt/death, carried-player release/landing, independent MMZ paths, movement locks `$01/$03/$81` and resumed gravity; `--probe` records old failures |
+| Carrying Sonic or Knuckles | `check_tails_carry.py` | Knuckles pickup, grip poses and jump-off. Real electrocuter hurt/death, carried-player release/landing, independent MMZ paths, movement locks `$01/$03/$81` and resumed gravity; `--probe` records old failures |
 | Shields, stars and water | `check_elemental_shields.py`, `check_magnetic_ring_paths.py`, `check_invisible_hazards.py`, `check_player_effects.py`, `check_water_effects.py`, `check_shared_followup.py` | Exact RAM/VRAM sources, regular/lost-ring frames, effect transitions, splashes/countdown cleanup, water DMA sharing/retry/pause, disc, one-way spring and trapdoor contacts, plus carrier/tail alignment |
 | Late effect positions | `check_tunnel_shields.py` | Shared automatic-path math across nine speeds/all signs and both actors; `--previous-rom/--previous-listing` compares all eight full routes, staggered entry and death cancellation. Exactly one update for all 113 slots, final-owner shields/stars and live SMZ2 tunnels; `--stars`, `--player 2`, `--tunnel 2` (horizontal route; default crosses Y wrap) |
 | Lifetime and giant ring | `check_object_lifetimes.py`, `check_giant_ring_entry.py` | Unload/delete, capsule terminal and collapsing-ledge cleanup, complete conveyor groups and actual giant-ring contact through the last flash frame |
@@ -620,7 +648,7 @@ its subtype/VRAM tables here.
 | Rolling tunnel entrances | `check_autospin.py` | Both actors, crossing axes and flips, with direction, speed and foot anchoring checks. `--core` walks into a real GHZ1 mouth and spindashes back through from the other side with Sonic and Tails. |
 | GHZ flowers | `check_ghz_flowers.py` | Native exact DMA cadence; `--core` adds live uploads, neighboring-bank guards and pause; `--act 1` through `4`, optional pre-flower `--reference` |
 | Metallic Madness Act 1 terrain/scenery | `check_metallic_madness.py` | Four era headers/collision bindings, 445 chunks, 1,160 native parallax/provider cases; `--source` adds 1,200 palette/tile updates per era against CD data. `--core --system-directory` visits 24 real scenes and checks visible VDP tiles/animated VRAM; `--pal` repeats PAL. Camera/timezone writes are fixtures, not a complete controller playthrough. |
-| EHZ terrain | `check_ehz_terrain.py` | Both acts' S-tunnels on both paths, five platform landings/all flips, actual Debug wall placement and breaks, return loading, S1 seesaw tilts/landings/launches in EHZ/HTZ |
+| EHZ terrain | `check_ehz_terrain.py` | All three characters in both acts' S-tunnels on both paths, five platform landings/all flips, actual Debug wall placement and breaks, return loading, S1 seesaw tilts/landings/launches in EHZ/HTZ |
 | EHZ waterfalls | `check_ehz_waterfalls.py` | Baked PP/reflection pixels, queue deferral, independent palette clocks and SAT pressure; `--core`, `--act 0`/`1`, optional `--before-rom`/`--before-listing` |
 | S1 fireballs | `check_s1_fireballs.py` | Mirrored fixed-point arcs, independent settings/flips, eight housing lens/emission variants read from live VRAM, maker offsets/intervals, offscreen/full/end-of-pool behavior, placement release, real CD impacts, both-player damage and all six controller-selected maker/projectile Debug presets |
 | Flame rendering | `check_fire_art.py --core CORE` | Eight EHZ/HTZ loads, six poses/four flips, both launcher orientations/four flips with exact SAT pieces, springs/spikes/monitors intact; both emitters through all 22 SMZ frames in both acts and original harmful-frame gating |
@@ -707,7 +735,10 @@ check samples all six Past panel frames in VRAM and the rendered panel at
 `$0730,$0050`. The MMZ2 laser fixtures visit all five emitters in the 18
 placements across eras. They transform Sonic, solo Tails and controller-2
 Tails at the authored beams and compare the miniature player VRAM bytes. The
-visits verify pulse gaps and floor contact for both beam colors.
+visits verify pulse gaps and floor contact for both beam colors. A staged
+jump and a real second press send Knuckles through a shrink pulse at
+`$1B79` and a growth pulse at `$1830`. Both must interrupt the glide and
+change the mapping and radii without taking rings.
 Native cases check the shape underneath a roof on either path, retry with
 a full DMA queue and preserve mixed forms through checkpoint and era saves.
 
@@ -836,10 +867,10 @@ for the score rules and RAM/VRAM allocations.
 | --- | --- |
 | `check_card_screens.py` | `--case normal`, `--case special`, solo `--player 1`/`2`; `--vram-clear 0`/`1` selects retention/clear before entry (default ON), with exact resident HUD/sparkle bytes checked on normal entry and results; actual glyph VRAM/rendering, heading/oval centers, CONTINUE spacing and both portrait poses |
 | `check_fast_clear.py` | Controller shoes-monitor to signpost/results/next-act path |
-| `check_special_stage_players.py` | Real menu entry, cloud/transition uploads before display enable, compact Sonic/Tails body/tail, live palette/SAT, four tail directions, Debug modes and goal exit |
+| `check_special_stage_players.py` | Real menu entry, cloud/transition uploads before display enable, all three bodies, directional tail art, live palette/SAT, four tail directions, Debug modes and goal exit |
 | `check_seventh_emerald.py` | Native seven awards/duplicates/896 selection cases and result positions/blink; `--core` adds real pickups/results with `--player 1`/`2`, `--pickup-count 1` or `--fail` |
 | `check_special_stage_overlap.py` | Stage 1 bumper approaches, DOWN/GOAL callbacks, R/UP/DOWN held for 120 updates and rearmed by jumping away, plus controller movement against an independent half-open collision oracle |
-| `check_elemental_shields.py` | Without `--core`, assembled stage collision, 24-pixel corridors, contact ordering, Insta-Shield, magnetic reservations, renderer offsets, sprite-table limits and shield vectors for both characters at all 256 angles |
+| `check_elemental_shields.py` | Without `--core`, assembled stage collision, 24-pixel corridors, contact ordering, Insta-Shield, magnetic reservations, renderer offsets, sprite-table limits and shield vectors for all three characters at all 256 angles |
 | `check_ss_debug.py`, `check_ss_debug_game.py` | Native fixed-point ties, free/full-grid bounds, padding and collection; game checks twelve placements, occupied-cell skips and cursor/camera alignment on taps, acceleration, stops and reversals |
 | `check_signpost.py`, `check_signpost_game.py` | Both entry modes, crossing/landing, hit boundaries, cooldown, full pools, popups, sparkles, giant-ring results and Debug transitions; native terrain/sound/DMA boundaries are stubbed |
 
@@ -1167,7 +1198,8 @@ grounded-only flag, span boundaries, missing partners and Debug re-entry.
 
 `check_mini_players.py --core CORE --system-directory BIOS --output OUTPUT`
 uses the real shrink beam, then ordinary inputs for walking, charging, rolling,
-jumping and Tails flight/tired poses as Sonic, solo Tails and controller-2 Tails.
+jumping and Knuckles gliding, as well as Tails flight and tired poses for
+both solo and controller-2 Tails.
 It reads the hardware SAT and uploaded body tiles to check grounded feet;
 CPU mapping fields can already describe the following VBlank's frame. It also
 checks hidden oversized dust, both mixed-size carry pairings, both-mini carrying

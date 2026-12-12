@@ -46,9 +46,21 @@ MCD_LoadTerrain:
 ; ===========================================================================
 ; Preserve d7, which was not scratch in the original collision ABI. Each entry
 ; submits one whole operation; paired player sensors never make separate calls.
-; Sonic/Tails push their own landing callback before entering this shared pass.
+; Ordinary players push a landing callback. Gliding needs both contact bits
+; from the same pass so it can try the wall first at a floor corner.
 Player_AirCollision:
 MCD_PlayerAirCollision:
+		bsr.s	Player_AirContacts
+		btst	#MCD_ServiceLanded,d0
+		beq.s	.airborne
+		movea.l	(sp)+,a1
+		jmp	(a1)
+.airborne:
+		addq.w	#4,sp
+		rts
+
+; Return the contact flags in d0.b before another request can reuse them.
+Player_AirContacts:
 		move.l	a5,-(sp)
 		move.w	sr,-(sp)
 		disable_ints
@@ -78,7 +90,8 @@ MCD_PlayerAirCollision:
 		move.w	(a5),obX(a0)
 		move.w	2(a5),obY(a0)
 		move.l	4(a5),obVelX(a0)
-		btst	#MCD_ServiceInertia,(MCD_SubFlags).l
+		move.b	(MCD_SubFlags).l,d0
+		btst	#MCD_ServiceInertia,d0
 		beq.s	.inertia
 		move.w	8(a5),obInertia(a0)
 .inertia:
@@ -86,16 +99,8 @@ MCD_PlayerAirCollision:
 		move.b	$C(a5),obAngle(a0)
 		move.b	$D(a5),obStatus(a0)
 		move.b	obAngle(a0),d3
-		btst	#MCD_ServiceLanded,(MCD_SubFlags).l
-		beq.s	.airborne
 		move.w	(sp)+,sr
 		movea.l	(sp)+,a5
-		movea.l	(sp)+,a1
-		jmp	(a1)
-.airborne:
-		move.w	(sp)+,sr
-		movea.l	(sp)+,a5
-		addq.w	#4,sp		; discard the unused landing callback
 		rts
 
 terraincall: macro operation

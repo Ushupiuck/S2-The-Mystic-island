@@ -246,7 +246,7 @@ Hanging_TryGrab:
 		clr.w	obInertia(a1)
 		clr.b	jumping(a1)
 		clr.b	spindash_flag(a1)
-		clr.b	tails_flight_flag(a1)
+		clr.b	double_jump_flag(a1)
 		clr.b	obAngle(a1)
 		clr.b	flip_angle(a1)
 		move.b	default_y_radius(a1),obHeight(a1)
@@ -390,8 +390,10 @@ Hanging_Jump:
 		bset	#status.player.rolling,obStatus(a1)
 		bclr	#status.player.rolljumping,obStatus(a1)
 		move.b	#1,jumping(a1)
-		move.b	#14,obHeight(a1)
-		move.b	#7,obWidth(a1)
+		exg	a0,a1
+		jsr	(Player_RollSize).l
+		exg	a0,a1
+		move.w	d0,obHeight(a1)		; release from the grip, no floor offset
 		move.b	#AniIDSonAni_Roll,obAnim(a1)
 		moveq	#$3D,d0		; shared first rolling frame
 		move.b	d0,obFrame(a1)
@@ -425,6 +427,8 @@ Hanging_ClearPlayer:
 		clr.b	standonobject(a1)
 		cmpi.l	#Obj02,code(a1)
 		beq.s	.tails
+		cmpi.b	#CharacterID_Knuckles,character_id(a1)
+		beq.s	.pose
 		move.l	#Map_Sonic,obMap(a1)
 		move.b	#$FF,(Sonic_LastLoadedDPLC).w
 		bra.s	.pose
@@ -452,16 +456,10 @@ Hanging_TerrainContact:
 		cmpi.w	#-16,d1
 		blt.s	.return
 		add.w	d1,obY(a1)
-		bsr.s	Hanging_ClearPlayer
+		bsr.w	Hanging_ClearPlayer
 		movem.l	a0-a2,-(sp)
 		movea.l	a1,a0
-		cmpi.l	#Obj02,code(a0)
-		beq.s	.tails
-		jsr	(Sonic_ResetOnFloor).l
-		bra.s	.landed
-.tails:
-		jsr	(Tails_ResetOnFloor).l
-.landed:
+		jsr	(Player_ResetOnFloor).l
 		clr.w	obVelY(a0)
 		movem.l	(sp)+,a0-a2
 		bra.w	Hanging_NormalArt
@@ -475,6 +473,8 @@ Hanging_DrawPlayer:
 		movea.l	a1,a0
 		cmpi.l	#Obj02,code(a0)
 		beq.s	.tails
+		cmpi.b	#CharacterID_Knuckles,character_id(a0)
+		beq.s	.knuckles
 		lea	(DPLC_HangingSonic).l,a2
 		lea	(Sonic_LastLoadedDPLC).w,a3
 		move.w	#ArtTile_Sonic*tile_size,d4
@@ -485,17 +485,24 @@ Hanging_DrawPlayer:
 		move.b	#sprite_bound(Map_Sonic_height,Map_HangingSonic_height),height_pixels(a0)
 		move.b	d0,obFrame(a0)
 		bra.s	.return
+.knuckles:
+		move.b	Hanging_KnucklesFrames(pc,d0.w),d0
+		move.w	d0,-(sp)
+		jsr	(LoadSonicDynPLC_Frame).l
+		bra.s	.loaded
 .tails:
 		lea	Hanging_TailsFrames(pc),a2
 		move.b	(a2,d0.w),d0
 		move.w	d0,-(sp)
 		jsr	(LoadTailsDynPLC_Frame).l
+.loaded:
 		movem.w	(sp)+,d0
 		bcs.s	.return
 		move.b	d0,obFrame(a0)
 .return:
 		movem.l	(sp)+,d0-d7/a0-a6
 		rts
+Hanging_KnucklesFrames:	dc.b $E8,$E9,$EA,$EB,$EA,$E9,$E8,0
 Hanging_TailsFrames:	dc.b $B9,$BA,$08,$BB,$BC,$BD,$50,0
 
 Hanging_NormalArt:

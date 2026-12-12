@@ -19,12 +19,12 @@ p = argparse.ArgumentParser(description=__doc__)
 for name in ('rom','listing','core','output'):
     p.add_argument('--'+name,type=Path,required=True)
 p.add_argument('--system-directory',type=Path)
-p.add_argument('--player',type=int,choices=(1,2),default=2)
+p.add_argument('--player',type=int,choices=(1,2,3,4),default=2)
 p.add_argument('--pal',action='store_true')
 a = p.parse_args()
 g = Genesis(a.core,a.rom,a.listing,a.output,a.pal,system_directory=a.system_directory)
 rom = a.rom.read_bytes()
-registers = (C.c_uint8*32).in_dll(g.core,'reg')
+registers = None if 'ClownMDEmu' in g.emulator else (C.c_uint8*32).in_dll(g.core,'reg')
 clouds = kosinski_plus_decode((ROOT/'art/Bonus & Special Stage/Bonus Clouds.kospm').read_bytes()[2:])[0][:81*32]
 transition = kosinski_plus_decode((ROOT/'art/Bonus & Special Stage/Bonus BG Transition.kospm').read_bytes()[2:])[0]
 entry_checks = 0
@@ -34,17 +34,24 @@ def vram(tile,length):
     return bytes(g.vram[(tile*32+i)^1] for i in range(length))
 
 
+def display_enabled():
+	if registers is not None:
+		return registers[1] & 0x40
+	# ClownMDEmu exposes the rendered output, not GX's VDP register array.
+	return g.video is not None and g.video.getcolors(1) is None
+
+
 def step(n=1):
-    global entry_checks
-    for _ in range(n):
-        g.run()
-        assert not g.read('v_errortype'),('CPU exception',g.frame)
-        if (g.read('v_gamemode',2)==g.s['BonusStage'] and
-                g.read('v_ssbg_art_uploaded',2)==8 and registers[1]&0x40):
-            assert not g.read('Kos_module_queue',4),'Background modules still queued while the stage is visible'
-            assert vram(g.s['ArtTile_SS_Background_Transition'],len(transition))==transition,'Opaque entry tiles not loaded before display enable'
-            assert vram(g.s['ArtTile_SS_Background_Clouds'],len(clouds))==clouds,'Cloud art incomplete at entry'
-            entry_checks += 1
+	global entry_checks
+	for _ in range(n):
+		g.run()
+		assert not g.read('v_errortype'),('CPU exception',g.frame)
+		if (g.read('v_gamemode',2)==g.s['BonusStage'] and
+				g.read('v_ssbg_art_uploaded',2)==8 and display_enabled()):
+			assert not g.read('Kos_module_queue',4),'Background modules still queued while the stage is visible'
+			assert vram(g.s['ArtTile_SS_Background_Transition'],len(transition))==transition,'Opaque entry tiles not loaded before display enable'
+			assert vram(g.s['ArtTile_SS_Background_Clouds'],len(clouds))==clouds,'Cloud art incomplete at entry'
+			entry_checks += 1
 
 
 def press(buttons):
@@ -93,19 +100,19 @@ else:
 step(5)
 assert entry_checks,'Visible entry was not sampled'
 assert g.get('v_player','code')==g.s['BonusPlayer']
-assert g.get('v_player','obMap',4)==g.s['Map_Tails' if a.player==2 else 'Map_Sonic']
-assert g.get('v_player','character_id')==int(a.player==2)
+name = ('Sonic', 'Tails', 'Knuckles', 'Knuckles')[a.player-1]
+assert g.get('v_player','obMap',4)==g.s['Map_'+name]
+assert g.get('v_player','character_id')==g.s['CharacterID_'+name]
 assert g.get('v_player','obGfx',2)&0x6000 == (0x2000 if a.player==2 else 0)
 assert not g.get('v_player2','code'),'Rotating stage spawned a companion AI'
 entry=g.save()
 g.video.save(a.output/'entry.png')
 
 body_range=range(g.s['TailsFrame_RollFirst'],g.s['TailsFrame_RollEnd']) if a.player==2 else range(0x3D,0x42)
-name='Tails' if a.player==2 else 'Sonic'
 base=g.s['ArtTile_Tails' if a.player==2 else 'ArtTile_Sonic']
 cache='Tails_LastLoadedDPLC' if a.player==2 else 'Sonic_LastLoadedDPLC'
 body_frames,tail_frames=set(),set()
-body_table,body_source=('TailsDynPLC','Art_Tails') if a.player==2 else ('DPLC_SpecialStageSonic','Art_SpecialStageSonic')
+body_table,body_source=('TailsDynPLC','Art_Tails') if a.player==2 else ('DPLC_SpecialStage'+name,'Art_SpecialStage'+name)
 ring_art=(ROOT/'art/uncompressed/Ring.bin').read_bytes()
 ring_frames={ring_art[i:i+128] for i in range(0,len(ring_art),128)}
 for tick in range(180):

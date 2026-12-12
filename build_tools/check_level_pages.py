@@ -2,11 +2,11 @@
 """Exercise the title selector, Options, Level Select, and every four-act launch."""
 from pathlib import Path
 import argparse
-import ctypes as C
 import json
 import struct
 from convert_s1_ss_background import kosinski_plus_decode
 from genesis_test_core import Genesis
+from reorder_knuckles_assets import cue_tiles
 
 p = argparse.ArgumentParser(description=__doc__)
 for name in ('rom', 'listing', 'core', 'output'):
@@ -113,57 +113,51 @@ def check_front_end():
 	g.buttons = set()
 	step(2)
 	assert requested and played, 'Opening the selector did not play the menu blip'
-	expect_menu_art()
-	first, second, only = (s['TitleMenu_'+name+'Box'] for name in ('First', 'Second', 'Only'))
-	assert tile_at(first, s['TitleMenu_BoxLeft'], 'vram_bg')&0x7ff == s['ArtTile_TitleMenu_Box']
-	press(RIGHT)
-	expect_option(first+2, 16, '1 PLAYER', True)
-	expect_option(second+2, 16, 'OPTIONS', False)
-	assert not tile_at(13,34) and not tile_at(13,5), 'Locked menu shows a page arrow'
+	# The title keeps its own font. Only Options swaps to the menu bank.
+	def title_rows(play, options, debug):
+		for name, data in zip(('Play', 'Options', 'Debug'), (play, options, debug)):
+			row = s['TitleMenu_'+name+'TitleRow']
+			offset = s['TitleMenu_'+data]
+			assert vram(s['vram_fg']+row*128+24, 32) == rom[offset:offset+32], data
+	title_rows('PlaySelected', 'OptionsRow', 'BlankRow')
 	g.video.save(args.output/'title-menu-locked.png')
-
 	press(DOWN)
-	expect_option(first+2, 16, '1 PLAYER', False)
-	expect_option(second+2, 16, 'OPTIONS', True)
+	title_rows('PlayRow', 'OptionsSelected', 'BlankRow')
 	press(START)
-	expect_option(first+1, 12, 'PLAYER SELECT', True)
-	expect_option(second+1, 12, 'SOUND TEST', False)
-	press(LEFT)
-	assert g.read('Player_mode', 2) == s['PlayerMode_Tails']
-	expect_text(first+3, 12, 'TAILS')
+	step(90)
+	expect_menu_art()
+	first, second, third = (s['TitleMenu_'+name+'Box'] for name in ('First', 'Second', 'Third'))
+	expect_option(first+1, 15, 'DIFFICULTY', True)
+	expect_option(second+2, 14, 'BLUE SPHERES', False)
 	press(DOWN)
-	expect_option(second+1, 12, 'SOUND TEST', True)
+	press(DOWN)
+	expect_option(third+1, 15, 'SOUND TEST', True)
 	press(LEFT)
-	expect_text(second+3, 12, f"{s['SoundTest_MaxID']:03X}")
+	expect_text(third+3, 18, f"{s['SoundTest_MaxID']:03X}")
 	press(RIGHT)
 	press(RIGHT)
-	expect_text(second+3, 12, '001')
+	expect_text(third+3, 18, '001')
 	press(C_BUTTON)
 	assert not g.read('f_debugcheat')
 	g.video.save(args.output/'title-options.png')
 	press(B)
-	expect_option(second+2, 16, 'OPTIONS', True)
-	press(UP)
+	title()
+	g.restore(initial)
+	press(START)
 	press(START)
 	wait_level(s['id_GHZ'], 0)
-	assert g.read('Player_mode', 2) == s['PlayerMode_Tails']
+	assert g.read('Player_mode', 2) == s['PlayerMode_SonicAndTails']
 	g.restore(initial)
 
-	# Enter the real title cheat. Test both directions and inspect the page
-	# after the first box layout has been replaced by the single debug box.
 	for button in (UP, DOWN, DOWN, DOWN, DOWN, UP):
 		press(button)
 	assert g.read('f_levselcheat') and not g.read('f_debugcheat')
 	press(START)
-	step(100)
-	expect_text(13,34,'>')
-	press(RIGHT)
-	expect_option(only+2,14,'LEVEL SELECT',True)
-	expect_text(13,5,'<')
-	assert not tile_at(first+2,16)
+	press(UP)
+	title_rows('BlankRow', 'BlankRow', 'DebugSelected')
 	g.video.save(args.output/'title-menu-unlocked.png')
-	press(LEFT)
-	expect_option(first+2,16,'1 PLAYER',True)
+	press(DOWN)
+	title_rows('PlaySelected', 'OptionsRow', 'BlankRow')
 	press(B)
 	title()
 	assert g.read('f_levselcheat')
@@ -234,12 +228,28 @@ step(); item(2)
 g.buttons = set()
 step(2)
 g.restore(menu)
-for mode, label in ((1, '01 SONIC'), (2, '02 TAILS'), (0, '00 SONIC AND TAILS')):
+for mode, label in ((1, '01 SONIC'), (2, '02 TAILS'), (3, '03 KNUCKLES'),
+		(4, '04 KNUCKLES AND TAILS'), (0, '00 SONIC AND TAILS')):
 	press(C_BUTTON)
 	assert g.read('Player_mode', 2) == mode
 	expect_text(25, 1, label)
-	if mode == 2:
-		g.video.save(args.output / 'tails-label.png')
+	if mode in (2, 3, 4):
+		g.video.save(args.output / f'player-{mode}-label.png')
+	if mode in (3, 4):
+		selected = g.save()
+		press(START)
+		wait_level(g.s['id_GHZ'], 0)
+		step(90)
+		assert g.get('v_player', 'code') == g.s['Obj01']
+		assert g.get('v_player', 'character_id') == g.s['CharacterID_Knuckles']
+		assert g.get('v_player2', 'code') == (g.s['Obj02'] if mode == 4 else 0)
+		for buttons, count in (({RIGHT}, 28), ({RIGHT, C_BUTTON}, 7), ({RIGHT}, 7), ({RIGHT, C_BUTTON}, 20)):
+			g.buttons = buttons
+			step(count)
+		assert g.get('v_player', 'knuckles_glide_flag') == g.s['Knuckles_Gliding']
+		assert g.get('v_player', 'obFrame') == g.s['KnucklesFrame_Glide']
+		g.video.save(args.output / f'player-{mode}-glide.png')
+		g.restore(selected)
 for button in (A, B, C_BUTTON, START):
 	g.restore(menu)
 	for _ in range(PAGE):
@@ -263,7 +273,7 @@ press(LEFT)
 assert g.read('v_levselsound', 2) == sound_count-1
 press(RIGHT)
 assert g.read('v_levselsound', 2) == 0
-zram = (C.c_uint8 * 8192).in_dll(g.core, 'zram')
+zram = g.zram
 playing = g.s['zSongFM1.PlaybackControl']
 for button in (B, C_BUTTON, START):
 	g.write('v_levselsound', g.s['CmdID_Stop'], 2)
@@ -311,6 +321,7 @@ g.restore(menu)
 for _ in range(LAST+1-BONUS):
 	press(UP)
 item(BONUS)
+g.write('Player_mode', 4, 2)
 press(START)
 for _ in range(800):
 	step()
@@ -319,6 +330,21 @@ for _ in range(800):
 else:
 	raise AssertionError('Special stage did not start')
 item(BONUS)
+step(6)
+# The first VBlank after a new pose may still display the preceding DMA.
+art = g.s['Art_SpecialStageKnuckles']
+dplc = rom[g.s['DPLC_SpecialStageKnuckles']:]
+poses = {f: b''.join(rom[art+32*t:art+32*(t+1)] for t in cue_tiles(dplc, f))
+	for f in range(0x3D, 0x42)}
+seen = set()
+for _ in range(180):
+	before = g.read('Sonic_LastLoadedDPLC')
+	step()
+	assert g.get('v_player', 'obMap', 4) == g.s['Map_Knuckles']
+	seen.add(g.get('v_player', 'obFrame'))
+	assert any(vram(g.s['ArtTile_Sonic']*32, len(poses[f])) == poses[f]
+		for f in (before, g.read('Sonic_LastLoadedDPLC')) if f in poses)
+assert seen == poses.keys()
 checks = []
 cd_chunks = g.s['Chunk_Table'] == 0x426000
 free_start = g.s.get('Free_RAM_Start', 0) & 0xFFFF

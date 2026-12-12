@@ -1708,6 +1708,7 @@ MCD_Air_SonAirCol_PosY:
 		blo.s	+
 		sub.w	d1,obX(a0)
 		clr.w	obVelX(a0)
+		bset	#MCD_ServiceWall,(MCD_SubOwnFlags).w
 +
 		bsr.w	MCD_SubAirRightSensor
 		tst.w	d1
@@ -1720,6 +1721,7 @@ MCD_Air_SonAirCol_PosY:
 		blo.s	+
 		add.w	d1,obX(a0)
 		clr.w	obVelX(a0)
+		bset	#MCD_ServiceWall,(MCD_SubOwnFlags).w
 +
 		bsr.w	MCD_SubAirFloorPair
 		tst.w	d1
@@ -1801,6 +1803,7 @@ MCD_Air_HorizontalWall:
 .clip:
 		add.w	d1,obX(a0)
 		clr.w	obVelX(a0)
+		bset	#MCD_ServiceWall,(MCD_SubOwnFlags).w
 		bset	#MCD_ServiceInertia,(MCD_SubOwnFlags).w
 		move.w	obVelY(a0),obInertia(a0)
 .ceiling:
@@ -1877,6 +1880,7 @@ MCD_Air_Sonic_FloorUp:
 		beq.s	MCD_Air_loc_10658
 		sub.w	d1,obX(a0)
 		clr.w	obVelX(a0)
+		bset	#MCD_ServiceWall,(MCD_SubOwnFlags).w
 
 MCD_Air_loc_10658:
 		bsr.w	MCD_SubAirRightSensor
@@ -1889,6 +1893,7 @@ MCD_Air_loc_10658:
 		beq.s	MCD_Air_loc_1066A
 		add.w	d1,obX(a0)
 		clr.w	obVelX(a0)
+		bset	#MCD_ServiceWall,(MCD_SubOwnFlags).w
 
 MCD_Air_loc_1066A:
 		bsr.w	MCD_SubAirCeilingPair

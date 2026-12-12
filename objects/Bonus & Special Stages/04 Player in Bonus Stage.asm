@@ -30,9 +30,7 @@ BonusPlayer_Main:	; Routine 0
 		addq.b	#2,obRoutine(a0)
 		move.b	#$E,obHeight(a0)
 		move.b	#7,obWidth(a0)
-		move.l	#Map_Sonic,obMap(a0)
-		move.b	#Map_Sonic_height,height_pixels(a0)
-		move.b	#Map_Sonic_width,width_pixels(a0)
+		jsr	(Obj01_SetCharacter).l
 		move.w	#make_art_tile(ArtTile_Sonic,0,0),obGfx(a0)
 		move.b	#4,obRender(a0)
 		move.w	#$100,obPriority(a0)
@@ -1051,8 +1049,8 @@ S1SS_ReleaseControlContacts:
 ; ---------------------------------------------------------------------------
 ; Stage shield abilities. Logical layout coordinates rotate onto the screen;
 ; fire/lightning/bubble action vectors use the inverse rotation so left/right,
-; up and down retain their visible meaning at every angle. Both players use
-; elemental abilities here; only Sonic has the unshielded Insta-Shield.
+; up and down retain their visible meaning at every angle. All characters use
+; elemental abilities here. Only Sonic has the unshielded Insta-Shield.
 ; Level Sonic owns selection, one-use gating, animation and sound.
 S1SS_ShieldMoves:
 		tst.b	double_jump_flag(a0)
@@ -1063,7 +1061,7 @@ S1SS_ShieldMoves:
 		tst.b	character_id(a0)
 		beq.s	.action
 		btst	#obStatusSecondary_hasShield,obStatusSecondary(a0)
-		beq.w	.return			; Tails has no unshielded Insta-Shield
+		beq.w	.return			; only Sonic has the unshielded Insta-Shield
 .action:
 		move.l	obVelX(a0),-(sp)
 		jsr	(Sonic_ShieldMoves).l
@@ -1509,7 +1507,7 @@ S1SS_ProjectRing:
 		move.w	d5,obY(a0)
 		rts
 
-; Sonic and Tails's separate tails still need stage-specific color indices.
+; Object 01 and Tails's separate tails need stage-specific color indices.
 ; Tails's rolling body uses the normal DPLC/art with palette line 2.
 SpecialStagePlayer_Animate:
 		cmpi.b	#CharacterID_Tails,character_id(a0)
@@ -1524,10 +1522,15 @@ LoadSpecialStagePlayerPLC:
 LoadSpecialStageSonicPLC:
 		moveq	#0,d0
 		move.b	obFrame(a0),d0
-		lea	(DPLC_SpecialStageSonic).l,a2
 		lea	(Sonic_LastLoadedDPLC).w,a3
 		move.w	#ArtTile_Sonic*tile_size,d4
+		lea	(DPLC_SpecialStageSonic).l,a2
 		move.l	#Art_SpecialStageSonic,d6
+		tst.b	character_id(a0)
+		beq.s	.upload
+		lea	(DPLC_SpecialStageKnuckles).l,a2
+		move.l	#Art_SpecialStageKnuckles,d6
+.upload:
 		jmp	(Load_DynamicPLC).l
 
 LoadSpecialStageTailsTailPLC:

@@ -238,8 +238,6 @@ Bub_ChkPlayer:
 		bsr.s	Bub_ChkPlayerRect
 		bne.s	.return
 .partner:
-		tst.w	(Player_mode).w
-		bne.s	Bub_ChkPlayerRect.miss
 		lea	(v_player2).w,a1
 		cmpi.l	#Obj02,code(a1)
 		bne.s	Bub_ChkPlayerRect.miss
