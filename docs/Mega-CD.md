@@ -93,10 +93,12 @@ storage live with their CD executors. The persistent sprite renderer now reserve
 `$A00` bytes immediately before `Free_RAM_Start`. `GameProgram` copies its entire
 ROM image into MD work RAM after the RAM clear; `Init_SpriteTable` and
 `Render_Sprites` execute there. The assembler checks the image fits. Player
-initialization and successful size changes patch three MOVEQ instructions per
-player slot with its slide origin and frame base. The SAT initializer resets
-both templates when a scene is cleared; ordinary rendering never compares
-player mapping pointers to select the displacement. The table
+initialization and successful size changes install three MOVEQ instructions
+per active player slot with its slide origin and frame base. Disabled profiles
+and scene resets install a six-byte absolute JMP that bypasses the offset path.
+The two player SSTs are at the start of the object pool, so ordinary world-space
+objects fall through after one unsigned address comparison; the renderer never
+compares player mapping pointers to select the displacement. The table
 below is historical and does not include this reservation.
 
 | Allocation | MD address, inclusive | Size |

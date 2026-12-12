@@ -168,7 +168,12 @@ Render_Sprites_NextEntry:
 		btst	#obRender.multi_sprite,d6
 		bne.w	Render_Sprites_Composite
 		btst	#obRender.level_fg,d6
-		beq.s	Render_Sprites_CheckBG
+		bne.s	Render_Sprites_World
+Render_Sprites_CheckBG:
+		btst	#obRender.level_bg,d6	; retain legacy background-relative objects
+		bne.s	Render_Sprites_World
+		move.w	obScreenY(a0),d1	; screen-space Y is at $12; world Y is at $14
+		bra.s	Render_Sprites_Visible
 Render_Sprites_World:
 		moveq	#0,d2
 		move.b	width_pixels(a0),d2
@@ -193,15 +198,10 @@ Render_Sprites_World:
 		bhs.w	Render_Sprites_NextObj
 		addi.w	#128,d1
 		sub.w	d3,d1
-		cmpa.w	#v_player,a0
-		beq.w	Render_Sprites_PlayerSlideOrigin
+		; Players occupy the first two SSTs. All subsequent objects fall
+		; straight through after one unsigned address comparison.
 		cmpa.w	#v_player2,a0
-		beq.w	Render_Sprites_PlayerSlideOrigin
-		bra.s	Render_Sprites_Visible
-Render_Sprites_CheckBG:
-		btst	#obRender.level_bg,d6	; retain legacy background-relative objects
-		bne.s	Render_Sprites_World
-		move.w	obScreenY(a0),d1	; screen-space Y is at $12; world Y is at $14
+		bls.w	Render_Sprites_PlayerSlideOrigin
 Render_Sprites_Visible:
 		ori.b	#$80,obRender(a0)
 		tst.w	d7
@@ -258,17 +258,17 @@ Render_Sprites_PlayerSlideOrigin:
 		bne.w	Render_Sprites_Visible
 		cmpa.w	#v_player,a0
 		beq.s	Render_Sprites_Player1Slide
-; The three MOVEQ words are replaced together with the active form's template.
+		cmpa.w	#v_player2,a0	; reject anything outside the two exact slots
+		bne.w	Render_Sprites_Visible
+; Active forms replace each six-byte JMP with three MOVEQs. A disabled
+; profile bypasses the frame and flip tests altogether. Absolute JMP is
+; deliberately identical at either address, including the ROM template.
 ; d2 = signed X, d3 = Y, d4 = first of two shared animation frames.
 Render_Sprites_Player2Slide:
-		moveq	#0,d2
-		moveq	#0,d3
-		moveq	#-2,d4
+		jmp	(Render_Sprites_Visible).l
 		bra.s	Render_Sprites_ApplySlide
 Render_Sprites_Player1Slide:
-		moveq	#0,d2
-		moveq	#0,d3
-		moveq	#-2,d4
+		jmp	(Render_Sprites_Visible).l
 Render_Sprites_ApplySlide:
 		move.b	obFrame(a0),d5
 		sub.b	d4,d5

@@ -167,6 +167,40 @@ def main():
             assert render(0x1B, 0) == shifted, (map_name, frame, flip)
             assert render(0x1B, 0, actor='v_player2') == shifted
             cases += 1
+    # A non-player with the same animation/frame must fall straight through,
+    # even while both player profiles are enabled in the same render pass.
+    m.start()
+    m.write('Level_started_flag', 0)
+    actors = [('v_player', 'Map_Sonic', 0x4E, -4, 4),
+              ('v_player2', 'Map_Tails', 0x48, 0, 8),
+              ('v_lvlobjspace', 'Map_Sonic', 0x4E, 0, 0)]
+    pointers, expected = [], []
+    for actor, map_name, frame, dx, dy in actors:
+        obj = m.s[actor]
+        pointers.append(obj & 0xFFFF)
+        for field, value, size in (
+            ('code', m.s['Obj01'], 4), ('obRoutine', 2, 1),
+            ('obRender', 4, 1), ('obStatus', 0, 1),
+            ('obX', 160, 2), ('obY', 112, 2),
+            ('width_pixels', 32, 1), ('height_pixels', 32, 1),
+            ('obMap', m.s[map_name], 4), ('obGfx', 0x220, 2),
+            ('obFrame', frame, 1), ('obAnim', 0x1B, 1),
+        ):
+            m.put(obj, field, value, size)
+        m.act('Render_SetSlideProfile', actor)
+        addr = m.s[map_name]
+        offset = int.from_bytes(m.cpu.mem_read(addr + frame * 2, 2), 'big')
+        count = int.from_bytes(m.cpu.mem_read(addr + offset, 2), 'big')
+        for y, size, tile, x in struct.iter_unpack('>bBHh', m.cpu.mem_read(addr + offset + 2, count * 6)):
+            expected.append(struct.pack('>HBBHH', origin_y + y + dy, size,
+                                        len(expected) + 1, (tile + 0x220) & 0xFFFF,
+                                        ((origin_x + x + dx) & 0x1FF) or 1))
+    m.cpu.mem_write(m.s['v_spritequeue'] & 0xFFFFFF,
+                    struct.pack('>HHHH', 6, *pointers))
+    m.act('Render_Sprites')
+    assert bytes(m.cpu.mem_read(base, len(expected) * 8)) == b''.join(expected)
+    assert m.read('v_spritecount') == len(expected)
+    cases += 1
     # Verify the boot copy, execution address and writable allocation.
     m.start()
     start = m.s['Render_Sprites_RAM_Start'] & 0xFFFFFF

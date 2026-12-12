@@ -1038,6 +1038,9 @@ v_pressstart	= v_objspace+object_size*5		; object variable space for the "PRESS 
 ; Reserved object slots
 v_player	= v_objspace+object_size*0		; object variable space for Sonic (1 SST)
 v_player2	= v_objspace+object_size*1		; object variable space for Tails (1 SST)
+	if (v_player<>v_objspace)||(v_player2<>v_player+object_size)
+		fatal "Renderer slide dispatch expects the first two SSTs to be players."
+	endif
 v_player2tails	= v_objspace+object_size*6		; object variable space for Tails' Tails (1 SST)
 v_shieldobj	= v_objspace+object_size*7		; object variable space for Sonic's shield (1 SST)
 v_shieldobj2	= v_objspace+object_size*8		; object variable space for Tails's shield (1 SST)

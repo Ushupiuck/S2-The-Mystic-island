@@ -35,7 +35,7 @@ Player_ChangeSize:
 		bsr.s	Player_SelectProfile
 		move.w	(a4),d0
 		cmp.w	default_y_radius(a0),d0
-		beq.s	.done
+		beq.s	.same		; unchanged form: no instruction patch needed
 		blo.s	.load
 		jsr	(Player_ResizeRoom).l
 		bmi.s	.defer
@@ -57,6 +57,7 @@ Player_ChangeSize:
 		jsr	(Player_Resize).l
 .done:
 		jsr	(Render_SetSlideProfile).l
+.same:
 		andi	#$FE,ccr
 		rts
 .restore:

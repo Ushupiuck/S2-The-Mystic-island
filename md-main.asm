@@ -7751,6 +7751,7 @@ Init_Renderer:
 		rts
 
 ; Install one six-byte instruction template for the actual player's form.
+; Disabled forms receive an absolute JMP that skips the complete offset path.
 ; Only called after successful initialization/size changes, never per frame.
 ; Preserve registers; non-player uses of the profile routines are ignored.
 Render_SetSlideProfile:
@@ -7798,9 +7799,7 @@ Render_ResetSlideProfiles:
 
 ; Executable instruction templates, copied as data; offsets are render-only.
 Render_SlideProfile_None:
-		moveq	#0,d2
-		moveq	#0,d3
-		moveq	#-2,d4
+		jmp	(Render_Sprites_Visible).l	; exact six-byte bypass
 Render_SlideProfile_Sonic:
 		moveq	#-4,d2
 		moveq	#4,d3
