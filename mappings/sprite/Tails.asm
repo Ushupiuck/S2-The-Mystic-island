@@ -207,8 +207,8 @@ Map_Tails_:
 		dc.w word_149D0E-Map_Tails_	; $CC
 		dc.w word_149D22-Map_Tails_	; $CD
 		dc.w word_149D30-Map_Tails_	; $CE
-		dc.w word_149A90-Map_Tails_	; $CF (legacy alias, airborne origin)
-		dc.w word_149A90-Map_Tails_	; $D0 (legacy alias, airborne origin)
+		dc.w word_149EDA-Map_Tails_	; $CF
+		dc.w word_149EDA-Map_Tails_	; $D0
 		dc.w word_149EDA-Map_Tails_	; $D1
 		dc.w word_149EDA-Map_Tails_	; $D2
 		dc.w word_149EDA-Map_Tails_	; $D3
@@ -222,35 +222,33 @@ Map_Tails_:
 		dc.w word_149EDA-Map_Tails_	; $DB
 		dc.w word_149EDA-Map_Tails_	; $DC
 		dc.w word_149EDA-Map_Tails_	; $DD
-		dc.w word_149EDA-Map_Tails_	; $DE
-		dc.w word_149EDA-Map_Tails_	; $DF
-		dc.w word_149EEE-Map_Tails_	; $E0
-		dc.w word_149EFC-Map_Tails_	; $E1
-		dc.w word_149F10-Map_Tails_	; $E2
-		dc.w word_149F1E-Map_Tails_	; $E3
-		dc.w word_149F38-Map_Tails_	; $E4
-		dc.w word_149F52-Map_Tails_	; $E5
-		dc.w word_149F66-Map_Tails_	; $E6
-		dc.w word_149F74-Map_Tails_	; $E7
-		dc.w word_149F88-Map_Tails_	; $E8
-		dc.w word_149F96-Map_Tails_	; $E9
-		dc.w word_149FAA-Map_Tails_	; $EA
-		dc.w word_149FBE-Map_Tails_	; $EB
-		dc.w word_149FC6-Map_Tails_	; $EC
-		dc.w word_149FDA-Map_Tails_	; $ED
-		dc.w word_149FDA-Map_Tails_	; $EE
-		dc.w word_149FEE-Map_Tails_	; $EF
-		dc.w word_149FFC-Map_Tails_	; $F0
-		dc.w word_14A00A-Map_Tails_	; $F1
-		dc.w word_14A018-Map_Tails_	; $F2
-		dc.w word_14A020-Map_Tails_	; $F3
-		dc.w word_14A02E-Map_Tails_	; $F4
-		dc.w word_14A03C-Map_Tails_	; $F5
-		dc.w word_14A04A-Map_Tails_	; $F6
-		dc.w word_14A058-Map_Tails_	; $F7
-		dc.w word_14A066-Map_Tails_	; $F8
-		dc.w word_14A06E-Map_Tails_	; $F9
-		dc.w word_14A07C-Map_Tails_	; $FA
+		dc.w word_149EEE-Map_Tails_	; $DE
+		dc.w word_149EFC-Map_Tails_	; $DF
+		dc.w word_149F10-Map_Tails_	; $E0
+		dc.w word_149F1E-Map_Tails_	; $E1
+		dc.w word_149F38-Map_Tails_	; $E2
+		dc.w word_149F52-Map_Tails_	; $E3
+		dc.w word_149F66-Map_Tails_	; $E4
+		dc.w word_149F74-Map_Tails_	; $E5
+		dc.w word_149F88-Map_Tails_	; $E6
+		dc.w word_149F96-Map_Tails_	; $E7
+		dc.w word_149FAA-Map_Tails_	; $E8
+		dc.w word_149FBE-Map_Tails_	; $E9
+		dc.w word_149FC6-Map_Tails_	; $EA
+		dc.w word_149FDA-Map_Tails_	; $EB
+		dc.w word_149FDA-Map_Tails_	; $EC
+		dc.w word_149FEE-Map_Tails_	; $ED
+		dc.w word_149FFC-Map_Tails_	; $EE
+		dc.w word_14A00A-Map_Tails_	; $EF
+		dc.w word_14A018-Map_Tails_	; $F0
+		dc.w word_14A020-Map_Tails_	; $F1
+		dc.w word_14A02E-Map_Tails_	; $F2
+		dc.w word_14A03C-Map_Tails_	; $F3
+		dc.w word_14A04A-Map_Tails_	; $F4
+		dc.w word_14A058-Map_Tails_	; $F5
+		dc.w word_14A066-Map_Tails_	; $F6
+		dc.w word_14A06E-Map_Tails_	; $F7
+		dc.w word_14A07C-Map_Tails_	; $F8
 word_1490AE:	dc.w 0
 word_1490B0:	dc.w 4
 		dc.b    0,   9,   0,   0, $FF, $E4

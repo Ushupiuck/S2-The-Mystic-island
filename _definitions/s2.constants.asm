@@ -253,7 +253,7 @@ Tails_FlightGravity:	equ 8
 Tails_FlapAcceleration:	equ $20
 Tails_FlapRiseLimit:	equ $100
 Tails_FlapStateLimit:	equ $20
-Tails_ExtraFirstFrame:	equ $D1
+Tails_ExtraFirstFrame:	equ $CF
 TailsFrame_RollFirst:	equ $3D
 TailsFrame_RollEnd:	equ $40	; exclusive
 TailsFrame_PushFirst:	equ $43

@@ -89,7 +89,7 @@ AniTails25:	dc.b    7, $58, $59, $5A, $5B, $5C, $FF
 AniTails26:	dc.b    3, $58, $59, $5A, $5B, $5C, $FF
 AniTails27:	dc.b    4, $60, $61, $FF
 AniTails28:	dc.b   $B, $5D, $5E, $5F, $FF
-AniTails29:	dc.b    2, $EB, $EB, $EC, $ED, $EC, $ED, $EC, $ED, $EC, $ED, $EC, $ED, $FD,   0
+AniTails29:	dc.b    2, $E9, $E9, $EA, $EB, $EA, $EB, $EA, $EB, $EA, $EB, $EA, $EB, $FD,   0
 		even
 
 ; Miniature flight rotates in the complete body; its separate rotor frames
@@ -98,8 +98,8 @@ AniMiniTailsFlight:
 		dc.w .fly-AniMiniTailsFlight,.ascend-AniMiniTailsFlight
 		dc.w .carry-AniMiniTailsFlight,.carry-AniMiniTailsFlight
 		dc.w .tired-AniMiniTailsFlight
-.fly:		dc.b 1,$EE,$EF,$FF
-.ascend:	dc.b 0,$EE,$EF,$FF
-.carry:	dc.b 1,$F0,$F1,$FF
-.tired:	dc.b 7,$F2,$F3,$F4,$F5,$FF
+.fly:		dc.b 1,$EC,$ED,$FF
+.ascend:	dc.b 0,$EC,$ED,$FF
+.carry:	dc.b 1,$EE,$EF,$FF
+.tired:	dc.b 7,$F0,$F1,$F2,$F3,$FF
 		even

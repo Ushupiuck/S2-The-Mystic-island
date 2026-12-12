@@ -115,8 +115,7 @@ Obj_Tails_Tail_AniSelection:
 		dc.b $A		; TailsAni_Hang2	-> Hanging
 		dc.b 0		; TailsAni_Bubble	->
 		dc.b 0,0,0	; TailsAni_Death,2,3	->
-		dc.b 0		; TailsAni_Slide2?	->
-		dc.b 0,0	; TailsAni_Hurt,Slide	->
+		dc.b 0,0,0	; TailsAni_Hurt, Hurt2, Slide -> Blank (tails are in body art)
 		dc.b 0		; TailsAni_Blank	->
 		dc.b 0,0	; TailsAni_Dummy4,5	->
 		dc.b 0		; TailsAni_HaulAss	->

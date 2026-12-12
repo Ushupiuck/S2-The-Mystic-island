@@ -153,14 +153,14 @@ def main():
 			for _ in range(16):
 				run({0})
 				frames.add(g.get(actor, 'obFrame'))
-			assert frames == {0xEE, 0xEF}, (stem, 'rotor not animating', frames)
+			assert frames == {0xEC, 0xED}, (stem, 'rotor not animating', frames)
 			g.video.save(args.output/f'{stem}-flying.png')
 			g.put(actor, 'tails_flight_energy', 0)
 			tired = set()
 			for _ in range(36):
 				run(set())
 				tired.add(g.get(actor, 'obFrame'))
-			assert tired == {0xF2, 0xF3, 0xF4, 0xF5}, (stem, tired)
+			assert tired == {0xF0, 0xF1, 0xF2, 0xF3}, (stem, tired)
 			g.video.save(args.output/f'{stem}-tired.png')
 		if player == 0:
 			# Try each mixed pairing and both-mini. Use real pickup and jump
