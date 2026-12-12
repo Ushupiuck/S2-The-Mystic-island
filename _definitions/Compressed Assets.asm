@@ -918,7 +918,7 @@ MCD_CompressedAssets:
 	dc.l Level_EHZ1,Level_EHZ1+$30F	; level/layout/EHZ_1.kosp
 	endif
 	if defined(Level_EHZ2)
-	dc.l Level_EHZ2,Level_EHZ2+$33F	; level/layout/EHZ_2.kosp
+	dc.l Level_EHZ2,Level_EHZ2+$33E	; level/layout/EHZ_2.kosp
 	endif
 	if defined(Level_EHZ3)
 	dc.l Level_EHZ3,Level_EHZ3+$32C	; level/layout/EHZ_3.kosp
@@ -1104,7 +1104,7 @@ MCD_CompressedAssets:
 	dc.l Map128_EHZ,Map128_EHZ+$2D4C	; mappings/128x128/EHZ.kosp
 	endif
 	if defined(Map128_EHZ2)
-	dc.l Map128_EHZ2,Map128_EHZ2+$2E64	; mappings/128x128/EHZ2.kosp
+	dc.l Map128_EHZ2,Map128_EHZ2+$2EA2	; mappings/128x128/EHZ2.kosp
 	endif
 	if defined(Map128_GHZ)
 	dc.l Map128_GHZ,Map128_GHZ+$1F68	; mappings/128x128/GHZ.kosp

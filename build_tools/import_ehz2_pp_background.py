@@ -126,6 +126,14 @@ def build(source, output):
 	paths = sorted((ROOT/'level/layout').rglob('EHZ_2.kosp'))
 	layouts = {p:load(p)[0] for p in paths}
 	fg_chunks = {v for plane in layouts.values() for row in plane for v in row}
+	# EHZ2-only foreground variants can follow the PP background. Keep
+	# their authored IDs and let the PP allocator reuse the gaps below.
+	shared_count = len(chunks)
+	private_ids = {i for i in fg_chunks if i >= shared_count}
+	if private_ids:
+		private = words((ROOT/'mappings/128x128/EHZ2.unc').read_bytes(),64)
+		for i in range(shared_count, max(private_ids)+1):
+			chunks.append(private[i] if i in private_ids else [0]*64)
 	fg_blocks = set(range(6)) | {v & 1023 for cid in fg_chunks for v in chunks[cid]}
 	fg_words = {w for bid in fg_blocks for w in blocks[bid]}
 	# Keep unplaced foreground chunks too. Only remove a chunk if an ordinary
@@ -138,6 +146,7 @@ def build(source, output):
 			all_foreground.update(i for row in fg for i in row)
 			old_background.update(i for row in bg for i in row)
 	drop_chunks = old_background - all_foreground - {0}
+	drop_chunks.update(set(range(shared_count, len(chunks))) - private_ids)
 	keep_chunks = set(range(len(chunks))) - drop_chunks
 	common_blocks = {w & 1023 for cid in keep_chunks for w in chunks[cid]}
 	drop_blocks = {w & 1023 for cid in drop_chunks for w in chunks[cid]} - common_blocks - set(range(6))
