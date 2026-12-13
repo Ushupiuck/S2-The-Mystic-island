@@ -178,7 +178,7 @@ SMZ_Spin_Spinner:	; Routine 4
 SMZ_Ani_Spin:	dc.w SMZ_Ani_Spin_trapopen-SMZ_Ani_Spin
 		dc.w SMZ_Ani_Spin_trapclose-SMZ_Ani_Spin
 		dc.w SMZ_Ani_Spin_spin1-SMZ_Ani_Spin
-		dc.w SMZ_Ani_Spin_spin2-SMZ_Ani_Spin
+		dc.w SMZ_Ani_Spin_spin1-SMZ_Ani_Spin	; same rotation, separate animation index
 
 SMZ_Ani_Spin_trapopen:	dc.b 3
 		dc.b 0, 1
@@ -201,11 +201,3 @@ SMZ_Ani_Spin_spin1:		dc.b 1
 		dc.b afBack, 1
 		even
 
-SMZ_Ani_Spin_spin2:		dc.b 1
-		dc.b 0, 1, 2, 3, 4
-		dc.b 3|$40, 2|$40, 1|$40, 0|$40
-		dc.b 1|$20|$40, 2|$20|$40, 3|$20|$40, 4|$20|$40
-		dc.b 3|$20, 2|$20, 1|$20
-		dc.b 0
-		dc.b afBack, 1
-		even
