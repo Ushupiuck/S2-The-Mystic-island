@@ -235,7 +235,7 @@ try:
 	n.act('ChaosEmeralds','v_ssresemeralds')
 	assert n.get('v_ssresemeralds','obFrame',2)==3
 	assert n.get('v_ssresemeralds','obX',2)==0x150
-	assert n.get('v_ssresemeralds','obY',2)==0xE4
+	assert n.get('v_ssresemeralds','obScreenY',2)==0xE4
 	n.write('v_lastbonus',3)
 	n.act('BonusStage_Load')
 	assert n.cpu.reg_read(UC_M68K_REG_D0)==4
