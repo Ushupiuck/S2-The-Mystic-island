@@ -183,6 +183,24 @@ n.act('BlueSpheres_DigitsToCode',regs={UC_M68K_REG_A0:base})
 assert n.cpu.reg_read(UC_M68K_REG_D0)==0xffffffff
 
 # Campaign stage policy, independent award, and canonical success history.
+# Stage order is S3&K; persistent IDs and results art are S1-style.
+order = (3,1,2,0,5,4,6)
+n.write('v_bsph_entry',0)
+n.write('v_bsph_campaign_policy',s['BSph_CampaignOfficial'])
+for stage, color in enumerate(order):
+	n.write('v_emeralds',stage)
+	n.cpu.mem_write(s['v_emldlist']&0xFFFFFF,bytes(order[:stage])+bytes(7-stage))
+	reset(bytearray(1024))
+	call('ChooseStage')
+	assert n.cpu.reg_read(UC_M68K_REG_D0)==stage and get('Reward',1)==stage+1
+	call('DisplayEmerald')
+	assert n.cpu.reg_read(UC_M68K_REG_D0)==stage
+	put('Cleared',255,1)
+	call('Award')
+	assert n.read('v_emeralds')==stage+1
+	assert n.cpu.mem_read((s['v_emldlist']&0xFFFFFF)+stage,1)==bytes([color])
+	call('Award')
+	assert n.read('v_emeralds')==stage+1
 n.write('v_bsph_entry',0)
 n.write('v_bsph_campaign_policy',s['BSph_CampaignRandom'])
 n.write('v_emeralds',2)

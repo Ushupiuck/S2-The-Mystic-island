@@ -441,7 +441,7 @@ def check_campaign_tally(g, rom):
 			if owned:
 				g.write('v_emeralds', owned)
 				for gem in range(owned):
-					g.write(s['v_emldlist']+gem, gem)
+					g.write(s['v_emldlist']+gem, (3,1,2,0,5,4,6)[gem])
 				put('Reward', owned+1, 1)
 			g.write(state+s['BSph_Board'], 0, 0x400)
 			g.write(state+s['BSph_Response'], 0, 0x100)
@@ -457,7 +457,8 @@ def check_campaign_tally(g, rom):
 			emeralds = g.read('v_emeralds')
 			reward = read('Reward', 1)
 			next_act = g.read('Current_ZoneAndAct', 2)
-			assert reward
+			assert reward == owned+1, ('Blue Spheres reward stage', reward, owned)
+			color = (3,1,2,0,5,4,6)[reward-1]
 			for _ in range(1000):
 				g.run()
 				if (read('TallyTimer') and read('TallySlide') == 0
@@ -468,7 +469,7 @@ def check_campaign_tally(g, rom):
 			assert g.read('v_emeralds') == emeralds+int(clear)
 			assert bool(g.read('v_ss_emerald_collected')) == clear
 			if clear:
-				assert g.read(s['v_emldlist']+emeralds) == reward-1
+				assert g.read(s['v_emldlist']+emeralds) == color
 			assert not g.get('v_endcard', 'code'), 'Campaign entered the rotating-stage tally'
 			assert g.read('HScroll_Mode') == s['HScroll_Line']
 			g.run(2)  # The settled scroll and sprite table reach VRAM on VBlank.
@@ -491,7 +492,7 @@ def check_campaign_tally(g, rom):
 				# The owned emeralds use the shared mapping frames and staggered
 				# slots. Allow for the update where they all flicker off.
 				expected = set()
-				for gem in (*range(emeralds), reward-1):
+				for gem in (*(3,1,2,0,5,4,6)[:emeralds], color):
 					pos = s['BlueSpheres_TallyGemPositions']+gem*4
 					x, y = struct.unpack_from('>HH', rom, pos)
 					expected.add((x-8, y-8, s['ArtTile_SS_Results_Emeralds']+gem*4))

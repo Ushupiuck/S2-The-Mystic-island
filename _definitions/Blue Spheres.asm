@@ -59,7 +59,7 @@ BSph_Response:		ds.b $100	; original 32 eight-byte contact records
 BSph_RingAnimTimer:	ds.b 1
 BSph_RingAnimFrame:	ds.b 1
 BSph_LifeFlags:		ds.b 1
-BSph_Reward:		ds.b 1	; 0 no campaign reward, 1..7 Chaos ID + 1
+BSph_Reward:		ds.b 1	; 0 no campaign reward, 1..7 Blue Spheres Chaos palette/stage index + 1
 BSph_Primary:		ds.b $48
 BSph_Companion:		ds.b $48
 BSph_Tail:		ds.b $48

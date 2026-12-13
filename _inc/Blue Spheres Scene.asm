@@ -224,7 +224,8 @@ BlueSpheres_ChooseStage:
 		moveq	#BSph_StageCount,d0
 		rts
 
-; d0 = first missing Chaos ID, or 7 when none remains.
+; d0 = first missing Blue Spheres stage/palette index, or 7 when all owned.
+; v_emldlist uses the shared S1-style color IDs, not S3&K stage order.
 BlueSpheres_FirstMissingChaos:
 		moveq	#0,d0
 		moveq	#0,d1
@@ -241,15 +242,25 @@ BlueSpheres_FirstMissingChaos:
 		bset	d3,d2
 		dbf	d1,.owned
 .missing:
-		btst	d0,d2
+		lea	BlueSpheres_ChaosIDs(pc),a1
+.next:
+		moveq	#0,d3
+		move.b	(a1,d0.w),d3
+		btst	d3,d2
 		beq.s	.return
 		addq.w	#1,d0
 		cmpi.w	#7,d0
-		blo.s	.missing
+		blo.s	.next
 .all:
 		moveq	#7,d0
 .return:
 		rts
+
+; Blue Spheres palette/layout order -> shared emerald art/inventory ID.
+; Green, yellow/orange, purple, blue, white, red, cyan.
+BlueSpheres_ChaosIDs:
+		dc.b 3,1,2,0,5,4,6
+		even
 
 ; d0.l = random canonical 27-bit ID. Only the campaign checks its history.
 ; Bound RNG retries; linear probing guarantees progress even for a bad seed.
@@ -945,6 +956,8 @@ BlueSpheres_Award:
 		subq.w	#1,d0
 		cmpi.w	#7,d0
 		bhs.s	.return
+		lea	BlueSpheres_ChaosIDs(pc),a1
+		move.b	(a1,d0.w),d0	; convert stage palette index to shared color ID
 		moveq	#0,d1
 		move.b	(v_emeralds).w,d1
 		cmpi.w	#7,d1
