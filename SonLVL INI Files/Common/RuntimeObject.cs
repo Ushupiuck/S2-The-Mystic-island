@@ -230,7 +230,12 @@ namespace MysticIsland.ObjectDefinitions
 				case "Lift": Bits("Travel duration", 0, 65535, "Subtype * 8 frames: moves 16 * subtype pixels horizontally and 8 * subtype pixels down before falling. X flip reverses horizontal travel."); break;
 				case "HPZWaterfall": Bits("Height", 0, 255, "Waterfall top = origin Y - 120 + subtype * 16 pixels, clamped to water. Values $10 and above add a second stream."); break;
 				case "EHZWaterfall": Bits("Configuration", 0, 255, "Waterfall configuration from object 49."); break;
-				case "Harpoon": Bits("Orientation", 1, 1, "X/Y flip changes the extension direction.", "Horizontal", "Vertical"); Bits("Initial motion", 0, 1, "Start extending or retracting.", "Extend", "Retract"); break;
+				case "Harpoon":
+					Bits("Orientation", 1, 1, "X/Y flip changes the extension direction.", "Horizontal", "Vertical");
+					Bits("Initial motion", 0, 1, "Start extending or retracting.", "Extend", "Retract");
+					Bits("Wait timer (frames)", 2, 63, "Delay at both ends of travel. The timer expires on underflow (one extra update); zero selects the original 60-frame timer.",
+						Enumerable.Range(0, 64).Select(i => i == 0 ? "60 (original default)" : (i * 4).ToString()).ToArray());
+					break;
 				case "FlapDoor": Bits("Interval (seconds)", 0, 65535, "The entire subtype is multiplied by 60 frames between opening and closing."); break;
 				case "Tilt": Bits("Duration", 4, 15, "Tilt duration = (value + 1) * 16 frames."); Bits("Phase", 0, 15, "Initial phase = (value + 1) * 16 frames."); break;
 				case "Bubbles": Bits("Generator", 7, 1, "Set for a bubble generator; clear for an individual bubble.", "Individual bubble", "Generator"); Bits("Frequency / size", 0, 127, "Generator frequency, or animation ID for an individual bubble."); break;

@@ -2,11 +2,16 @@
 ; ---------------------------------------------------------------------------
 ; Object C2 - harpoon (LZ), ported from Sonic 1's Object 16.
 ; Original behavior and animation: sonicretro/s1disasm, _incObj/16 LZ Harpoon.asm.
-; Subtype bit 1: vertical; bit 0: begin retracting. X/Y placement flips
-; mirror the art. All six original centered harmful collision sizes exist.
+; Low subtype: bit 1 = vertical; bit 0 = begin retracting.
+; Bits 2-7 encode the delay directly in multiples of 4 frames ($04-$FC).
+; A zero delay field selects the original timer value of 60 frames.
+; The timer expires on underflow, so the wait lasts delay + 1 updates.
+; X/Y placement flips mirror the art; the upper subtype byte is untouched.
+; All six original centered harmful collision sizes exist.
 ; ---------------------------------------------------------------------------
 
-harp_time: equ objoff_30		; time to wait between extending/retracting
+harp_delay:	equ objoff_30		; configured delay between extending/retracting
+harp_time:	equ objoff_31		; remaining unsigned wait timer
 
 Harpoon:
 		moveq	#0,d0
@@ -25,13 +30,17 @@ Harp_Main:	; Routine 0
 		move.w	#make_art_tile(ArtTile_LZ_Harpoon,0,0),obGfx(a0)		; set art tile
 		ori.b	#4,obRender(a0)		; set to playfield-positioned mode
 		move.w	#$200,obPriority(a0)		; set sprite priority
-		move.b	#40,obActWid(a0)		; set sprite display half-width
-		move.b	#40,height_pixels(a0)		; set sprite display half-height
+		move.w	#$2828,height_pixels(a0)	; set display half-height and half-width to 40
 		moveq	#3,d0
 		and.b	obSubtype+1(a0),d0		; get harpoon type (0 = sideways; 2 = upright)
 		move.b	d0,obAnim(a0)		; select initial extension/retraction animation
-		move.w	#60,harp_time(a0)		; set extending/retracting delay (60 frames)
-		clr.b	shield_reaction(a0)	; physical hazard, no elemental immunity
+		move.b	obSubtype+1(a0),d0		; get configured delay
+		andi.b	#$FC,d0				; discard orientation and initial motion
+		bne.s	.set_delay			; nonzero: use custom delay
+		moveq	#60,d0				; zero: original delay
+.set_delay:
+		move.b	d0,harp_delay(a0)		; save delay for subsequent cycles
+		move.b	d0,harp_time(a0)		; initialize waiting timer
 ; ---------------------------------------------------------------------------
 
 Harp_Move:	; Routine 2
@@ -52,9 +61,9 @@ Harp_ColTypes:	dc.b $9B	; frame 0, sideways, retracted (8 x 4 half-size)
 ; ===========================================================================
 
 Harp_Wait:	; Routine 4
-		subq.w	#1,harp_time(a0)		; decrement waiting timer
-		bpl.s	.display		; branch if time remains
-		move.w	#60,harp_time(a0)		; reset waiting timer (60 frames)
+		subq.b	#1,harp_time(a0)		; decrement unsigned waiting timer
+		bcc.s	.display			; branch until timer underflows
+		move.b	harp_delay(a0),harp_time(a0)	; reload configured delay
 		subq.b	#2,obRoutine(a0)		; go back to Harp_Move
 		bchg	#0,obAnim(a0)		; toggle between extending/retracting animation
 .display:
