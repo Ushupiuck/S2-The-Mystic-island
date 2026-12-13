@@ -32,19 +32,6 @@ base = g.save()
 checks = []
 
 
-def run(frames):
-	for _ in range(frames):
-		# A Mode 1 terrain query can straddle video frames. Sample the
-		# completed game pass, including both actors and their support.
-		for _ in range(12):
-			g.run()
-			assert not g.read('v_errortype'), ('CPU exception', g.frame)
-			if g.read('v_vbla_counter') == 1:
-				break
-		else:
-			raise AssertionError(('unfinished game pass', g.frame))
-
-
 def position(x, y):
     for actor, dx in zip(actors, (-4, 4)):
         for field, value, size in (
@@ -67,7 +54,7 @@ if args.placements:
             continue
         g.restore(base)
         position(x, (y & 0xFFF) - 64)
-        run(40)
+        g.run_level_updates(40)
         handle = g.placement_handle(index)
         owners = [a for a in pool if g.get(a, 'code') and g.get(a, 'respawn_addr', 2) == handle]
         assert len(owners) == 1, ('placement owner', index, x, y, owners)
@@ -96,14 +83,14 @@ else:
         # Keep the actors away while construction selects the movement.
         for actor in actors:
             g.put(actor, 'obX', 0x40, 2)
-        run(1)
+        g.run_level_updates(1)
         x, y = g.get(platform, 'obX', 2), g.get(platform, 'obY', 2)
         radius = g.get(platform,'obHeight')
         position(x, y - radius - g.get('v_player', 'obHeight'))
         for actor in actors:
             g.put(actor, 'obY', y - radius - g.get(actor, 'obHeight'), 2)
         g.put(platform, 'obRender', g.get(platform, 'obRender') | 0x80)
-        run(2)
+        g.run_level_updates(2)
         mask = 0x18 if len(actors) == 2 else 8
         assert g.get(platform, 'obStatus') & mask == mask, ('boarding', hex(subtype), [(a, g.get(a, 'obY', 2), g.get(a, 'obStatus')) for a in actors])
         if mode >= 14:
@@ -113,7 +100,7 @@ else:
         detached = False
         duration = 900 if falling and mode else 96 if mode == 7 else 400 if mode>=14 else 320 if mode==12 else 180
         for tick in range(duration):
-            run(1)
+            g.run_level_updates(1)
             code = g.get(platform, 'code')
             if not code and falling:
                 assert detached

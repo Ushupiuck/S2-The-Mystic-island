@@ -816,8 +816,11 @@ the CD state read count, child storage, wheel retry and spent-child behavior.
 The swing sweep guards both the root and its physical body. The chain helper
 has its own eight-link test.
 
-The ordinary platform game fixtures sample completed passes using
-`v_vbla_counter=1` like the wheel checks. `check_companion_followup.py`
+Ordinary platforms, mounted objects and wheel carriers use
+`Genesis.run_level_updates` to sample completed passes at `v_vbla_counter=1`.
+This keeps a monitor blink or a moving spring in step with its carrier even
+when a CD query takes an extra video frame. Repeat the mounted-object game
+fixtures with `--pal` for 50 Hz. `check_companion_followup.py`
 accepts `--system-directory` and applies GHZ1's `$200` foreground translation
 to the platform, actors and camera. Its moving ledge installs the cached
 movement displacement after the lead player boards.

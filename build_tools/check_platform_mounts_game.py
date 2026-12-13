@@ -14,8 +14,9 @@ def main():
     for name in ('rom', 'listing', 'core', 'output'):
         p.add_argument('--' + name, type=Path, required=True)
     p.add_argument('--system-directory', type=Path)
+    p.add_argument('--pal', action='store_true')
     args = p.parse_args()
-    g = Genesis(args.core, args.rom, args.listing, args.output, system_directory=args.system_directory)
+    g = Genesis(args.core, args.rom, args.listing, args.output, args.pal, system_directory=args.system_directory)
     boot_level(g, zone=0, act=3, player=0)
     art = (Path(__file__).resolve().parents[1] / 'art/uncompressed/Platform button.unc').read_bytes()
     first = g.s['ArtTile_PlatformButton'] * 32
@@ -23,11 +24,6 @@ def main():
     base = g.save()
     pool = list(range(g.s['v_lvlobjspace'] & 65535, g.s['v_lvlobjend'] & 65535, g.s['object_size']))
     checks = []
-
-    def run(n=1):
-        for _ in range(n):
-            g.run()
-            assert not g.read('v_errortype'), ('CPU exception', g.frame)
 
     def group(body):
         result = []
@@ -50,7 +46,7 @@ def main():
         for f,v,n in [('code',g.s['SwingingPtfm' if swing else 'Obj18'],4), ('obX',0x1A0,2),
                       ('obY',0x240,2), ('obSubtype',(0x2036 if swing else 0x21) if word is None else word,2),
                       ('PlatformMount_settings',setting,1)]:g.put(root,f,v,n)
-        run(4)
+        g.run_level_updates(4)
         body = g.get(root, 'swing_body', 2) if swing else root
         assert body and g.get(body,'code')
         return root, body, group(body)
@@ -64,7 +60,7 @@ def main():
                 assert len(children) == (2 if setting == 18 else 1)
                 positions = set()
                 for _ in range(100):
-                    run();positions.add((g.get(body,'obX',2),g.get(body,'obY',2)))
+                    g.run_level_updates();positions.add((g.get(body,'obX',2),g.get(body,'obY',2)))
                     assert group(body) == children
                     for index, child in enumerate(children):
                         dx, dy = expected_offsets(setting, index)
@@ -82,7 +78,7 @@ def main():
             for who in ('v_player','v_player2'):
                 place(g,who,x-80,y-32);g.put(who,'obControl',1)
             g.write('Camera_X_pos',max(0,x-160),2);g.write('Camera_Y_pos',max(0,y-100),2)
-            run(12)
+            g.run_level_updates(12)
             g.video.save(args.output / f'payload-{int(swing)}-{setting}.png')
 
     # Real landing, button animation/channel and standing ownership for either actor.
@@ -93,13 +89,13 @@ def main():
         place(g,other,g.get(child,'obX',2)-80,g.get(child,'obY',2)-30);g.put(other,'obControl',1)
         place(g,who,g.get(child,'obX',2),g.get(child,'obY',2)-g.get(who,'default_y_radius')-4)
         g.put(who,'obControl',1);g.put(who,'obVelY',0x100,2)
-        run(8)
+        g.run_level_updates(8)
         assert g.read(g.s['f_switch']+15)&1 and g.get(child,'obFrame')==1, ('button landing',who, [(a,g.get(a,'obX',2),g.get(a,'obY',2),g.get(a,'obStatus'),g.get(a,'obRoutine'),g.get(a,'obControl')) for a in (who,body,child)])
         assert g.get(body,'Plat_flags')&8 and g.get(body,'Plat_sag')>0, ('mounted rider activation',who)
         assert g.get(who,'obY',2)+g.get(who,'obHeight')==g.get(child,'obY',2)-6
         g.video.save(args.output / f'button-rider-{who}.png')
         # Move away without deleting the body: real momentary release.
-        place(g,who,0x140,0x180);g.put(who,'obControl',1);run(3)
+        place(g,who,0x140,0x180);g.put(who,'obControl',1);g.run_level_updates(3)
         assert not g.read(g.s['f_switch']+15)&1
     checks.append('both actors land on channel-F button; payload rider arms falling/sag and stepping away releases channel')
     for who in ('v_player','v_player2'):
@@ -112,7 +108,7 @@ def main():
                       ('obHeight',14,1),('obWidth',7,1),('obVelY',0x100,2),
                       ('obStatusSecondary',0,1),('invtime',0,1)]:g.put(who,f,v,n)
         g.write('v_rings',40,2)
-        run(100)
+        g.run_level_updates(100)
         assert g.get(child,'obRoutine')>=6 and g.get(body,'PlatformMount_flags')&2, ('monitor break',who)
         assert g.get(child,'obParent',2)==g.s[who]&65535, ('monitor collector',who)
         assert g.read('v_rings',2)==50, ('monitor reward',who,g.read('v_rings',2))
@@ -127,7 +123,7 @@ def main():
         place(g,who,x,y-16-g.get(who,'default_y_radius')+3)
         g.put(who,'obVelY',0x100,2);g.put(who,'obStatusSecondary',0);g.put(who,'invtime',0,1)
         g.write('v_rings',40,2)
-        run(5)
+        g.run_level_updates(5)
         assert g.get(who,'obRoutine')==4, ('mounted spikes damage',who)
         assert g.read('v_rings',2)==(40 if who=='v_player2' else 0), ('ordinary shared-ring damage rule',who)
     checks.append('both actors take ordinary spike damage from the mounted S1 trio')

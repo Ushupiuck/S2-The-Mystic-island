@@ -375,6 +375,18 @@ class Genesis:
 				if active:
 					self.capture_exception(pc)
 
+	def run_level_updates(self, count=1):
+		"""Advance active Mode 1 gameplay through complete object passes."""
+		for _ in range(count):
+			# A CD query can cross VBlank between a carrier and its child.
+			for _ in range(12):
+				self.run()
+				assert not self.read('v_errortype'), ('CPU exception', self.frame)
+				if self.read('v_vbla_counter') == 1:
+					break
+			else:
+				raise AssertionError(('unfinished game pass', self.frame))
+
 	def capture_exception(self, pc):
 		"""Keep the first failing frame; advanced handlers do not set v_errortype."""
 		registers = {name: self.core.m68k_get_reg(i) for i, name in

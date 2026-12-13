@@ -59,23 +59,14 @@ def main():
 						g.write(chunks+255*128+row*16+col*2, block if row >= 4 or (col in (0, 7) and row in wall_rows) else 0, 2)
 			a = spawn(g, 'WheelCarrier', x, y, payload)
 			g.put(a, 'obStatus', facing)
-			g.run(2)
+			g.run_level_updates(2)
 			g.write('v_framecount', phase, 2)
 			return a
-
-		def advance():
-			# A Mode 1 collision mailbox can cross a video frame. Sample the
-			# completed game pass, not a carrier between Move and Mount.
-			for _ in range(12):
-				g.run()
-				if g.read('v_vbla_counter') == 1:return
-			raise AssertionError('Game pass did not finish within twelve video frames')
 
 		def trace(a, count):
 			rows = []
 			for _ in range(count):
-				advance()
-				assert not g.read('v_errortype'), 'ROM exception'
+				g.run_level_updates()
 				assert g.get(a, 'code') == g.s['WheelCarrier']
 				child = g.get(a, 'wheel_child', 2)
 				assert g.get(child, 'code') == g.get(a, 'wheel_type', 4)
@@ -180,7 +171,7 @@ def main():
 		g.put(child, 'code', g.s['Explosion'], 4)
 		xs = []
 		for _ in range(150):
-			g.run()
+			g.run_level_updates()
 			assert g.get(a, 'code') == g.s['WheelCarrier']
 			xs.append(g.get(a, 'obX', 2))
 		finish('replaced-payload-restores-wheel-clearance', not g.get(a, 'wheel_child', 2) and 608 < max(xs) <= 616 and 536 <= min(xs) < 544)
@@ -198,7 +189,7 @@ def main():
 			('obHeight', 9, 1), ('obWidth', 7, 1), ('jumping', 1, 1), ('obVelY', 0x100, 2)):
 			g.put('v_player', field, value, size)
 		for _ in range(12):
-			g.run()
+			g.run_level_updates()
 			if g.get(child, 'obRoutine') >= 4:
 				break
 		assert g.get(child, 'code') == g.s['Monitor_Carried'] and g.get(child, 'obRoutine') >= 4, 'monitor was not broken'

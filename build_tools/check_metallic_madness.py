@@ -935,10 +935,7 @@ def floor_wheel_game(args):
 			assert g.get(child,'obSubtype')==(2 if short else 0)
 			xs=[]
 			for _ in range(350):
-				for frame in range(12):
-					g.run()
-					if g.read('v_vbla_counter')==1:break
-				else:raise AssertionError('Carrier update did not complete')
+				g.run_level_updates()
 				xs.append(g.get(a,'obX',2))
 				assert g.get(child,'obX',4)==g.get(a,'obX',4)
 			assert (min(xs),max(xs))==(center-(64 if short else 80),center+(64 if short else 80)),(era,short,min(xs),max(xs))
