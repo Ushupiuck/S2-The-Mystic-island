@@ -98,7 +98,7 @@
 	; can be turned into
 	add.w	dx,dx		; which can also be achieved via addition
 ; ---------------------------------------------------------------------------
-	lsl.w	#2,dx		; logic shift left by 1
+	lsl.w	#2,dx		; logic shift left by 2
 	; can be turned into
 	add.w	dx,dx		; which can also be achieved via addition
 	add.w	dx,dx

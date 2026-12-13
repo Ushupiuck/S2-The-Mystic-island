@@ -7105,7 +7105,7 @@ Obj_Index:
 		dc.l Obj19		; $19 - Platform from CPZ
 		dc.l Obj1A		; $1A - Collapsing platform from GHZ and HPZ
 		dc.l Obj1B		; $1B - Collapsing floors (SBZ and MZ?)
-		dc.l Obj1C		; $1C - Stage decorations in GHZ, EHZ, HTZ and HPZ
+		dc.l Scenery		; $1C - Stage decorations in GHZ, EHZ, HTZ and HPZ
 		dc.l Bridge		; $1D - Bridges in GHZ, EHZ and HPZ
 		dc.l HPZ_Waterfall		; $1E - Waterfall from Hidden Palace Zone
 		dc.l LabyrinthConvey		; $1F - Conveyor belts

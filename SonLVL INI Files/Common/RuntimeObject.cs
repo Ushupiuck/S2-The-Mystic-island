@@ -192,7 +192,7 @@ namespace MysticIsland.ObjectDefinitions
 						Load("../art/nemesis/HTZ zip-line platform.nem", CompressionType.Nemesis, "HTZ Descending lift.bin", 2)[3],
 						Load("../art/nemesis/HTZ zip-line platform.nem", CompressionType.Nemesis, "HTZ Descending lift.bin", 2)[4],
 						Load("../art/nemesis/HTZ zip-line platform.nem", CompressionType.Nemesis, "HTZ Descending lift.bin", 2)[1] };
-					Bits("Appearance", 0, 15, "Index into Obj1C_SubtypeConfig.", "HPZ bridge decoration", "HPZ pulsing orb", "EHZ bridge stake", "GHZ bridge stake", "Lift stake, frame 3", "Lift stake, frame 4", "Lift stake, frame 1");
+					Bits("Appearance", 0, 15, "Index into Scen_Conf.", "HPZ bridge decoration", "HPZ pulsing orb", "EHZ bridge stake", "GHZ bridge stake", "Lift cable support A (frame 3)", "Lift cable support B (frame 4)", "Detached lift suspension (frame 1)");
 					Bits("Animation", 4, 15, "Upper nibble selects the scenery animation.", "Stationary", "Animation 0", "Animation 1");
 					break;
 				case "Newtron":
@@ -227,7 +227,10 @@ namespace MysticIsland.ObjectDefinitions
 					Bits("Layer filter", 12, 1, "Use for MMZ2 poles behind the layer-changing terrain.", "Either path", "Required path only");
 					break;
 				case "Bonus": Bits("Points", 0, 255, "End-of-level hidden bonus.", "No points", "10000 points", "1000 points", "100 points"); break;
-				case "Lift": Bits("Travel duration", 0, 65535, "Subtype * 8 frames: moves 16 * subtype pixels horizontally and 8 * subtype pixels down before falling. X flip reverses horizontal travel."); break;
+				case "Lift":
+					Bits("Travel duration", 0, 0x1FFF, "Duration * 8 frames: moves 16 * duration pixels horizontally and 8 * duration pixels down. Zero wraps to 65536 frames. X flip reverses horizontal travel.");
+					Bits("End behavior", 15, 1, "Whether the lift detaches or stays on the cable after travelling.", "Detach and fall", "Stop on cable");
+					break;
 				case "HPZWaterfall": Bits("Height", 0, 255, "Waterfall top = origin Y - 120 + subtype * 16 pixels, clamped to water. Values $10 and above add a second stream."); break;
 				case "EHZWaterfall": Bits("Configuration", 0, 255, "Waterfall configuration from object 49."); break;
 				case "Harpoon":

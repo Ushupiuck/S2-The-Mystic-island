@@ -319,9 +319,11 @@ Debug_HTZ:	dc.w (Debug_HTZ_End-Debug_HTZ-2)/DebugEntry_size
 	dbug		Map_Obj18_GHZ,		Obj18,			$0093,				1,			make_art_tile(ArtTile_Level,2,0)
 	dbug		Map_Obj36,		Spikes,			0,				0,			make_art_tile(ArtTile_Spikes,0,0)
 	dbug		Map_obj5E,		Obj5E,			0,				0,			make_art_tile(ArtTile_HTZ_Seesaw,0,0)
-	dbug		Map_Obj16,		Obj16,			0,				0,			make_art_tile(ArtTile_HtzZipline,2,0)
-	dbug		Map_Obj16,		Obj1C,			4,				1,			make_art_tile(ArtTile_HtzZipline,2,0)
-	dbug		Map_Obj16,		Obj1C,			5,				2,			make_art_tile(ArtTile_HtzZipline,2,0)
+	dbug		Map_Obj16,		Obj16,			$14,				0,			make_art_tile(ArtTile_HtzZipline,2,0)
+	dbug		Map_Obj16,		Obj16,			$8014,				0,			make_art_tile(ArtTile_HtzZipline,2,0)
+	dbug		Map_Obj16,		Scenery,			4,				3,			make_art_tile(ArtTile_HtzZipline,2,0)
+	dbug		Map_Obj16,		Scenery,			5,				4,			make_art_tile(ArtTile_HtzZipline,2,0)
+	dbug		Map_Obj16,		Scenery,			6,				1,			make_art_tile(ArtTile_HtzZipline,2,0)
 	dbug		Map_GiantRing,		GiantRing,		0,				0,			make_art_tile(ArtTile_Giant_Ring,1,0)
 	dbug		Map_FireballMaker,	S1FireballSpawner,	$30,				1,			make_art_tile(ArtTile_FireballMaker,0,0)
 	dbug		Map_FireballMaker,	S1FireballSpawner,	$34,				1,			make_art_tile(ArtTile_FireballMaker,0,0)
@@ -366,7 +368,7 @@ Debug_HPZ:	dc.w (Debug_HPZ_End-Debug_HPZ-2)/DebugEntry_size
 	dbug		Map_Obj4C,		Obj4C,			0,				0,			make_art_tile(ArtTile_BBat,1,0)
 	dbug		Map_Octus,		Octus,			0,				0,			make_art_tile(ArtTile_Octus,1,0)
 	dbug		Map_Obj1A_HPZ,		Obj1A,			0,				0,			make_art_tile($34A,2,0)
-	dbug		Map_HPZ_Orb,		Obj1C,			$21,				3,			make_art_tile($35A,3,1)
+	dbug		Map_HPZ_Orb,		Scenery,			$21,				3,			make_art_tile($35A,3,1)
 	dbug		Map_GiantRing,		GiantRing,		0,				0,			make_art_tile(ArtTile_Giant_Ring,1,0)
 Debug_HPZ_End:
 
