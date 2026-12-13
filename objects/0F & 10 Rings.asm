@@ -17,7 +17,7 @@ Ring:
 		move.b	#$47,obColType(a0)
 		move.b	#sprite_bound(8,Map_Ring_width),obActWid(a0)
 Ring_Animate:
-		bra.w	MarkObjGone
+		jmp	(MarkObjGone).l
 ; ---------------------------------------------------------------------------
 LostRing_Collect:
 		; The moving body uses the single-mapping fast path; its pickup
@@ -85,7 +85,7 @@ lost_ring_floor_frame = objoff_32
 
 LostRings:
 		move.w	(v_rings).w,d5
-		beq.w	DeleteObject		; no phantom spill when the count is zero
+		jeq	(DeleteObject).l	; no phantom spill when the count is zero
 		cmpi.w	#32,d5
 		blo.s	.count
 		moveq	#32,d5
