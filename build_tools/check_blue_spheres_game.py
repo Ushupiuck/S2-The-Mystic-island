@@ -134,11 +134,14 @@ def check_actor_sprite_order(g):
         g.s['PlayerMode_Tails']: ['tail', 'tails'],
         g.s['PlayerMode_Knuckles']: ['sonic'],  # shared primary art bank
         g.s['PlayerMode_KnucklesAndTails']: ['tail', 'tails', 'sonic'],
+        g.s['PlayerMode_TailsAndTails']: ['tail', 'primary_tail', 'tails', 'sonic'],
     }[g.read('Player_mode', 2)]
     base = g.s['vram_sprites']
     tail = g.s['ArtTile_BSph_TailsTail']
     sonic = g.s['ArtTile_BSph_Sonic']
     tails = g.s['ArtTile_BSph_Tails']
+    dual = g.read('Player_mode', 2) == g.s['PlayerMode_TailsAndTails']
+    primary_tail = g.s['ArtTile_BSph_PrimaryTail']
     for _ in range(12):
         g.run()
         order = []
@@ -151,7 +154,8 @@ def check_actor_sprite_order(g):
             tile = ((g.vram[(pos+4)^1] << 8) | g.vram[(pos+5)^1]) & 0x7ff
             name = ('tails' if tails <= tile else
                     'sonic' if sonic <= tile else
-                    'tail' if tail <= tile else None)
+                    'tail' if tail <= tile else
+                    'primary_tail' if dual and primary_tail <= tile < primary_tail+9 else None)
             if name is not None and (not order or order[-1] != name):
                 order.append(name)
             link = g.vram[(pos+3)^1] & 0x7f
@@ -160,6 +164,56 @@ def check_actor_sprite_order(g):
         assert order == expected, (order, expected)
     print('Blue Spheres hardware SAT order:', expected, flush=True)
 
+
+def check_dual_fox_art(g, rom):
+    """Use independently phased tails; verify both actual VRAM banks."""
+    s = g.s
+    state = s['BSph_State']
+    records = ('BSph_Tail', 'BSph_PrimaryTail')
+    caches = ('BSph_TailFrame', 'BSph_PrimaryTailFrame')
+    banks = ('ArtTile_BSph_TailsTail', 'ArtTile_BSph_PrimaryTail')
+    table = s['PLC_SStageTailstails']
+    art = s['BlueSpheres_TailArt']
+    def cue(frame):
+        at = table+int.from_bytes(rom[table+frame*2:table+frame*2+2], 'big')
+        count = int.from_bytes(rom[at:at+2], 'big')
+        raw = bytearray()
+        for i in range(count):
+            word = int.from_bytes(rom[at+2+i*2:at+4+i*2], 'big')
+            start = art+(word&0xfff)*32
+            raw.extend(rom[start:start+((word>>12)+1)*32])
+        return bytes(raw)
+    def frames():
+        return tuple(g.read(state+s[name]) for name in caches)
+    def match(tile, frame):
+        if not 1 <= frame <= 14:
+            return False
+        expected = cue(frame)
+        assert 0 < len(expected) <= 9*32
+        start = tile*32
+        return bytes(g.vram[(start+i)^1] for i in range(len(expected))) == expected
+    assert s[banks[1]]*32 == 0xCE00
+    saved = g.save()
+    try:
+        # Inject a phase offset, independently of the shared stage velocity.
+        # A jump can occur at different times; identical source art must not
+        # force the two hardware sprites to share animation state.
+        g.write(state+s[records[1]]+0x22, 7)
+        g.write(state+s[records[1]]+0x20, 0x8000, 2)
+        different = False
+        for _ in range(24):
+            before = frames()
+            g.run()
+            after = frames()
+            assert g.read('v_scrposy_vdp', 2) == 0
+            for i, bank in enumerate(banks):
+                assert any(match(s[bank], frame) for frame in (before[i], after[i])), (bank, before, after)
+            different |= after[0] != after[1]
+        assert different, 'The two tails unexpectedly shared animation state'
+        g.video.save(g.output/'dual-tails-independent-art.png')
+        print('Mode 5: independently phased tail frames in both VRAM banks', flush=True)
+    finally:
+        g.restore(saved)
 
 def check_archive(g, rom, source, tile, expected_size=None):
     """Compare the complete uploaded bank against the independent host decoder."""
@@ -574,7 +628,7 @@ def main():
         p.add_argument('--'+name, type=Path, required=True)
     p.add_argument('--pal', action='store_true')
     p.add_argument('--stage', type=int, choices=range(15), default=0)
-    p.add_argument('--player', type=int, choices=(0, 1, 2, 3, 4), default=0)
+    p.add_argument('--player', type=int, choices=(0, 1, 2, 3, 4, 5), default=0)
     p.add_argument('--vram-clear', type=int, choices=(0, 1), default=1)
     a = p.parse_args()
     if a.stage == 0:
@@ -597,7 +651,19 @@ def main():
         g.write('f_vramclear', a.vram_clear)
         g.write('f_levselcheat', 1)
         g.enter_level_select()
-        g.write('Player_mode', a.player, 2)
+        if a.player == 5:
+            assert not g.read('f_twintailscheat')
+            g.write('v_levselitem', g.s['LevelSelect_SoundItem'], 2)
+            g.run(3)
+            for sound in (7, 0xA, 0x11, 5, 7, 6, 0xE, 0xF0, 8):
+                g.write('v_levselsound', sound, 2)
+                g.buttons = {0}
+                g.run(2)
+                g.buttons = set()
+                g.run(2)
+            assert g.read('f_twintailscheat') and g.read('Player_mode', 2) == 5
+        else:
+            g.write('Player_mode', a.player, 2)
         g.write('v_levselitem', g.s['LevelSelect_BlueItem'], 2)
         g.write('v_bsph_select', a.stage)
         g.run(5)
@@ -610,6 +676,8 @@ def main():
         check_debug_fade(g)
         rom = a.rom.read_bytes()
         check_archive(g, rom, 'BlueSpheres_KosMLayout', 'ArtTile_BSph_Layout', 44000)
+        if a.player == 5:
+            check_dual_fox_art(g, rom)
         if a.stage == 0:
             check_continue_award(g)
             check_life_awards(g)

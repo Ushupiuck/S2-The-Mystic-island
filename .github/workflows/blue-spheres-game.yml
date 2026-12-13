@@ -45,6 +45,7 @@ jobs:
           for stage in 0 14; do
             python build_tools/check_blue_spheres_game.py --core "$RUNNER_TEMP/gpgx/genesis_plus_gx_libretro.so" --rom s2built.bin --listing md-main.lst --stage "$stage" --output "test-results/blue-spheres-$stage"
           done
+          python build_tools/check_blue_spheres_game.py --core "$RUNNER_TEMP/gpgx/genesis_plus_gx_libretro.so" --rom s2built.bin --listing md-main.lst --stage 1 --player 5 --output test-results/blue-spheres-dual-tails
       - name: Exercise real title, Options and standalone Blue Spheres
         run: |
           python build_tools/check_menu_game.py --core "$RUNNER_TEMP/gpgx/genesis_plus_gx_libretro.so" --rom s2built.bin --listing md-main.lst --output test-results/menus
