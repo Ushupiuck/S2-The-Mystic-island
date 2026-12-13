@@ -67,7 +67,7 @@ TitleMenu_TitleControls:
 		move.w	#-1,(Player_option).w
 		bsr.w	TitleMenu_ClearTitle
 		move.l	#PressStartButton,(v_pressstart).w
-		move.b	#-1,(v_pressstart+ob2ndRout).w
+		move.b	#-1,(v_pressstart+TitlePrompt_LastFrame).w
 		move.w	#640,(v_generictimer).w
 .stay:
 		jmp	(TitleScreen_Loop).l

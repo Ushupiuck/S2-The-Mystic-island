@@ -3,6 +3,7 @@
 ; Object 4B - Buzzer from EHZ
 ; ---------------------------------------------------------------------------
 ; OST Variables:
+Obj4B_phase		= objoff_2E	; roaming or shooting
 Obj4B_move_timer	= objoff_30	; word
 Obj4B_turn_delay	= objoff_32	; word
 Obj4B_shot_timer	= objoff_34	; word
@@ -91,7 +92,7 @@ Obj4B_Init:
 
 Obj4B_Main:
 		moveq	#0,d0
-		move.b	ob2ndRout(a0),d0
+		move.b	Obj4B_phase(a0),d0
 		move.w	Obj4B_Main_Index(pc,d0.w),d1
 		jsr	Obj4B_Main_Index(pc,d1.w)
 		lea	Ani_obj4B(pc),a1
@@ -151,7 +152,7 @@ Obj4B_ChkPlayers:
 		beq.s	.return				; branch, if object is facing right
 		; Obj4B_ReadyToShoot
 		st	Obj4B_shooting_flag(a0)			; disable shooting
-		addq.b	#2,ob2ndRout(a0)		; => Obj4B_Shooting
+		addq.b	#2,Obj4B_phase(a0)		; => Obj4B_Shooting
 		move.b	#3,obAnim(a0)			; play shooting animation
 		move.w	#$32,Obj4B_shot_timer(a0)
 .return:	rts
@@ -162,7 +163,7 @@ Obj4B_PlayerIsLeft:
 		bne.s	.return				; branch, if object is facing left
 		; Obj4B_ReadyToShoot
 		st	Obj4B_shooting_flag(a0)			; disable shooting
-		addq.b	#2,ob2ndRout(a0)		; => Obj4B_Shooting
+		addq.b	#2,Obj4B_phase(a0)		; => Obj4B_Shooting
 		move.b	#3,obAnim(a0)			; play shooting animation
 		move.w	#$32,Obj4B_shot_timer(a0)
 .return:	rts
@@ -181,7 +182,7 @@ Obj4B_Shooting:
 ; ===========================================================================
 ; loc_16964:
 Obj4B_DoneShooting:
-		subq.b	#2,ob2ndRout(a0)		; => Obj4B_Roaming
+		subq.b	#2,Obj4B_phase(a0)		; => Obj4B_Roaming
 		rts
 ; ===========================================================================
 ; loc_1696A:

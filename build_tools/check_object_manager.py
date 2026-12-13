@@ -272,7 +272,7 @@ for player in ('v_player','v_player2'):
 	m.act('loc_198FA',player,{UC_M68K_REG_A1:obj|0xFF000000})
 	# A true rising underside hit bounces the player and drops the intact box.
 	assert m.get(obj,'code')==m.s['Monitor_Active'] and m.get(obj,'obRoutine')==2
-	assert m.get(obj,'ob2ndRout')==4 and m.get(obj,'obVelY',2)==0xFE80
+	assert m.get(obj,'Monitor_Falling')==4 and m.get(obj,'obVelY',2)==0xFE80
 	assert m.get(player,'obVelY',2)==0x100
 report['monitor_ground_roll_slopes_and_underside_bumps']=8
 # A held charge is still solid when falling onto a monitor. Rolling attacks

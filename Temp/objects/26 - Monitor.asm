@@ -1,6 +1,7 @@
 ; ---------------------------------------------------------------------------
 ; Object 26 - monitors
 ; ---------------------------------------------------------------------------
+Monitor_Falling	equ objoff_48	; underside bump from touch response
 
 Obj26:		;Monitor
 		moveq	#0,d0
@@ -39,7 +40,7 @@ Mon_Init:	; Routine 0
 		move.b	obSubtype(a0),obAnim(a0)
 
 Mon_Main:	; Routine 2
-		move.b	ob2ndRout(a0),d0 ; is monitor set to fall?
+		move.b	Monitor_Falling(a0),d0 ; is monitor set to fall?
 		beq.s	SolidObject_Monitor		; if not, branch
 		bsr.w	ObjectMoveAndFall
 		jsr	(ObjCheckFloorDist).l
@@ -47,7 +48,7 @@ Mon_Main:	; Routine 2
 		bpl.w	SolidObject_Monitor
 		add.w	d1,obY(a0)
 		clr.w	obVelY(a0)
-		clr.b	ob2ndRout(a0)
+		clr.b	Monitor_Falling(a0)
 
 SolidObject_Monitor:	; 2nd Routine 0
 		move.w	#$1A,d1

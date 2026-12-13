@@ -38,6 +38,8 @@ class Fixture:
 	def __init__(self, args):
 		self.args = args
 		self.g = g = Genesis(args.core, args.rom, args.listing, args.output, args.pal)
+		if args.baseline and 'cat_phase' not in g.s:
+			g.s['cat_phase'] = g.s['ob2ndRout']	# pre-migration reference listing
 		self.cpu = CpuPrefix.in_dll(g.core, 'm68k')
 		self.subcpu = CpuPrefix.in_dll(g.core, 's68k') if 'MCD_SubObjects' in g.s else None
 		g.core.m68k_set_reg.argtypes = [C.c_int, C.c_uint]
@@ -96,12 +98,11 @@ class Fixture:
 	def group(self, x, y, facing=0, subtype=0):
 		g = self.g
 		g.restore(self.initial)
-		if not self.args.baseline:
-			for a in self.pool():
-				g.write(a + 0x40, int.from_bytes(self.canary, 'big'), len(self.canary))
 		a = spawn(g, 'Caterkiller', x, y, subtype)
 		if not self.args.baseline:
-			g.write(a + 0x40, int.from_bytes(self.canary, 'big'), len(self.canary))
+			for part in self.pool():
+				g.write(part + 0x25, 0xA5)
+				g.write(part + 0x40, int.from_bytes(self.canary, 'big'), len(self.canary))
 		g.put(a, 'obStatus', facing)
 		g.put(a, 'obRender', facing)
 		return a
@@ -124,13 +125,14 @@ class Fixture:
 				g.put(a, 'obRender', g.get(a, 'obRender') | 128)
 				cost += self.act('Caterkiller', a)
 				if not self.args.baseline and g.get(a, 'code') == g.s['Caterkiller']:
+					assert g.read(a + 0x25) == 0xA5, ('shared-byte overwrite', hex(a))
 					assert g.read(a + 0x40, len(self.canary)) == int.from_bytes(self.canary, 'big'), ('SST overflow', hex(a))
 		return cost
 
 	def sample(self, head):
 		g = self.g
 		return [{f: g.get(a, f, n) for f, n in (
-			('code', 4), ('obRoutine', 1), ('ob2ndRout', 1), ('obX', 2), ('obY', 2),
+			('code', 4), ('obRoutine', 1), ('cat_phase', 1), ('obX', 2), ('obY', 2),
 			('obStatus', 1), ('obFrame', 1), ('obHeight', 1), ('cat_mode', 1),
 			('cat_segment_pos', 1), ('cat_path_credit', 2))} for a in self.parts(head)]
 
@@ -254,9 +256,9 @@ def terrain(f, variant=0):
 			rows = f.sample(head)
 			assert all(r['code'] == g.s['Caterkiller'] for r in rows), (label, frame, rows)
 			for i, row in enumerate(rows):
-				if row['ob2ndRout'] in (2, 6, 0x82, 0x86):
+				if row['cat_phase'] in (2, 6, 0x82, 0x86):
 					first_lands.setdefault(i, frame)
-			if rows[0]['ob2ndRout'] in (2, 4) and started is None:
+			if rows[0]['cat_phase'] in (2, 4) and started is None:
 				started = frame
 				if not f.args.baseline:
 					assert len(first_lands) == 4, (label, 'started before every landing', first_lands)
@@ -343,7 +345,7 @@ def lifecycle(f):
 	for lost in (0, 1, 2, 3):
 		head = f.group(0x190, 900)
 		f.frame(head)
-		assert [g.get(a, 'ob2ndRout') for a in f.parts(head)] == [0, 0x80, 0x80, 0x80]
+		assert [g.get(a, 'cat_phase') for a in f.parts(head)] == [0, 0x80, 0x80, 0x80]
 		g.put(f.parts(head)[lost], 'obY', 0x810, 2)
 		for _ in range(100):
 			f.frame(head)
@@ -363,7 +365,7 @@ def lifecycle(f):
 	parts = [a for a in f.pool() if g.get(a, 'code') == g.s['Caterkiller']]
 	assert len(parts) == 4 and gap not in parts
 	assert all(g.get(a, 'cat_parent', 2) == parts[i-1] for i, a in enumerate(parts) if i)
-	assert all(g.get(a, 'ob2ndRout') in (2, 4) for a in parts)
+	assert all(g.get(a, 'cat_phase') in (2, 4) for a in parts)
 	f.finish('noncontiguous-allocation-and-word-links')
 
 

@@ -16,6 +16,7 @@ Cat_Index:	dc.w Cat_Main-Cat_Index
 		dc.w Cat_Delete-Cat_Index
 		dc.w loc_16CC0-Cat_Index
 
+cat_phase	= objoff_3A		; after the packed path and parent long
 cat_wait_time	= obAniFrame		; 1 byte; delay between moves
 cat_mode	= obAnim		; 1 byte; bit 4 = segment up/down, bit 7 = animate
 cat_floormap	= objoff_2A		; $C bytes; 16 packed 6-bit floor entries
@@ -114,7 +115,7 @@ Cat_Head:	; Routine 2
 		tst.b	obStatus(a0)
 		bmi.w	loc_16C96
 		moveq	#0,d0
-		move.b	ob2ndRout(a0),d0
+		move.b	cat_phase(a0),d0
 		move.w	Cat_Index2(pc,d0.w),d1
 		jsr	Cat_Index2(pc,d1.w)
 		move.b	cat_mode(a0),d1
@@ -162,7 +163,7 @@ Cat_Index2:	dc.w .wait-Cat_Index2
 ; ===========================================================================
 
 .move:
-		addq.b	#2,ob2ndRout(a0)
+		addq.b	#2,cat_phase(a0)
 		move.b	#$10,cat_wait_time(a0)
 		move.w	#-$C0,obVelX(a0)
 		move.w	#$40,obInertia(a0)
@@ -212,7 +213,7 @@ loc_16B02:
 ; ===========================================================================
 
 .loc_16B5E:
-		subq.b	#2,ob2ndRout(a0)
+		subq.b	#2,cat_phase(a0)
 		move.b	#7,cat_wait_time(a0)
 		clr.w	obVelX(a0)
 		clr.w	obInertia(a0)
@@ -264,7 +265,7 @@ Cat_BodySeg1:	; Routine 4, 8
 		tst.b	obStatus(a0)
 		bmi.w	loc_16C90
 		move.b	cat_mode(a1),cat_mode(a0)
-		move.b	ob2ndRout(a1),ob2ndRout(a0)
+		move.b	cat_phase(a1),cat_phase(a0)
 		beq.w	loc_16C64
 		move.w	obInertia(a1),d1
 		move.w	d1,obInertia(a0)

@@ -1,6 +1,7 @@
 ; ---------------------------------------------------------------------------
 ; Object 21 - Vertical Ball Hog enemy
 ; ---------------------------------------------------------------------------
+hog_phase	= objoff_2E	; attack and patrol step
 hog_launchflag	= objoff_30	; byte; 0 to launch a cannonball
 hog_wait	= objoff_31	; byte; time between shots
 hog_backup	= objoff_32	; word; backup of hog_wait
@@ -54,11 +55,11 @@ Ballhog_Main:
 		move.b	#Map_BallHogV_height,height_pixels(a0)
 		move.b	#Map_BallHogV_width,width_pixels(a0)
 		move.w	#make_art_tile(ArtTile_Ball_HogV,1,0),obGfx(a0) ; and art pointer
-		move.b	#4,ob2ndRout(a0)	; set to timed mode
+		move.b	#4,hog_phase(a0)	; set to timed mode
 
 		cmpi.w	#$F,d0
 		bpl.s	.stationary_proto
-		sf	ob2ndRout(a0)		; Normal mode
+		sf	hog_phase(a0)		; Normal mode
 		add.w	d0,d0			; multiply by 60 frames (1 second)
 		add.w	d0,d0
 		move.w	d0,d1
@@ -81,7 +82,7 @@ Ballhog_Main:
 		lsl.w	#4,d0
 		sub.w	d1,d0
 		move.w	d0,hog_backup(a0)
-		move.b	#8,ob2ndRout(a0)	; set to timed mode
+		move.b	#8,hog_phase(a0)	; set to timed mode
 		move.b	#4,obRoutine(a0)
 		rts
 ; ---------------------------------------------------------------------------
@@ -95,7 +96,7 @@ Ballhog_Main:
 		move.b	#Map_BallHogV_width,width_pixels(a0)
 		move.w	#make_art_tile(ArtTile_Ball_HogV,1,0),obGfx(a0) ; and art pointer
 		move.b	#4,obRoutine(a0)
-		move.b	#4,ob2ndRout(a0)	; set to timed mode
+		move.b	#4,hog_phase(a0)	; set to timed mode
 		rts
 ; ===========================================================================
 
@@ -164,7 +165,7 @@ Ballhog_MakeBall:
 
 Ballhog_Action2:
 		moveq	#0,d0
-		move.b	ob2ndRout(a0),d0
+		move.b	hog_phase(a0),d0
 		move.w	.action_index(pc,d0.w),d1
 		jsr	.action_index(pc,d1.w)
 		lea	Ani_HogVert(pc),a1
@@ -185,7 +186,7 @@ Ballhog_Action2:
 Hog_Idle:
 		subq.w	#1,hog_timer(a0)
 		bpl.w	Hog_Idle3.fire
-		addq.b	#2,ob2ndRout(a0)
+		addq.b	#2,hog_phase(a0)
 		move.w	hog_backup(a0),hog_timer(a0)
 		move.w	#$40,obVelX(a0)
 		move.b	#1,obAnim(a0)
@@ -228,7 +229,7 @@ Hog_Move:
 		bcc.s	.not_below
 
 		move.w	#120,hog_cooldown(a0)	; set_cooldown
-		subq.b	#2,ob2ndRout(a0)
+		subq.b	#2,hog_phase(a0)
 		move.w	#60-1,hog_timer(a0)
 		clr.w	obVelX(a0)
 		sf	obAnim(a0)
@@ -261,7 +262,7 @@ Hog_Move:
 ; ---------------------------------------------------------------------------
 
 .finished_timer:
-		subq.b	#2,ob2ndRout(a0)
+		subq.b	#2,hog_phase(a0)
 		move.w	#60-1,hog_timer(a0)
 		clr.w	obVelX(a0)
 		sf	obAnim(a0)
@@ -274,7 +275,7 @@ Hog_Move:
 Hog_Idle2:
 		subq.w	#1,hog_timer(a0)
 		bpl.w	Hog_Idle3.fire
-		addq.b	#2,ob2ndRout(a0)
+		addq.b	#2,hog_phase(a0)
 		move.w	hog_backup(a0),hog_timer(a0)
 		move.w	hog_walk(a0),obVelX(a0)
 		move.b	#1,obAnim(a0)
@@ -312,7 +313,7 @@ Hog_Move2:
 		cmpi.w	#$80,d0
 		bcc.s	.not_below
 		move.w	#120,hog_cooldown(a0)	; set_cooldown
-		subq.b	#2,ob2ndRout(a0)
+		subq.b	#2,hog_phase(a0)
 		move.w	#60-1,hog_timer(a0)
 		move.w	obVelX(a0),hog_walk(a0)
 		clr.w	obVelX(a0)
@@ -351,7 +352,7 @@ Hog_Move2:
 ; ---------------------------------------------------------------------------
 
 .finished_timer:
-		subq.b	#2,ob2ndRout(a0)
+		subq.b	#2,hog_phase(a0)
 		move.w	#60-1,hog_timer(a0)
 		move.w	obVelX(a0),hog_walk(a0)
 		clr.w	obVelX(a0)
@@ -365,7 +366,7 @@ Hog_Move2:
 Hog_Idle3:
 		subq.w	#1,hog_timer(a0)
 		bpl.s	.fire
-		addq.b	#2,ob2ndRout(a0)
+		addq.b	#2,hog_phase(a0)
 		move.w	hog_backup(a0),hog_timer(a0)
 		sf	obAnim(a0)
 		sf	hog_launchflag(a0)
@@ -435,7 +436,7 @@ Hog_Move3:
 		cmpi.w	#$80,d0
 		bcc.s	.not_below
 		move.w	#120,hog_cooldown(a0)	; set_cooldown
-		subq.b	#2,ob2ndRout(a0)
+		subq.b	#2,hog_phase(a0)
 		move.w	hog_backup(a0),hog_timer(a0)
 		move.b	#2,obAnim(a0)
 		rts
@@ -445,7 +446,7 @@ Hog_Move3:
 		subq.w	#1,hog_timer(a0)
 		bpl.s	.return
 .throw_ball
-		subq.b	#2,ob2ndRout(a0)
+		subq.b	#2,hog_phase(a0)
 		move.w	hog_backup(a0),hog_timer(a0)
 		move.b	#2,obAnim(a0)
 .return:	rts

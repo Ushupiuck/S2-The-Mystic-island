@@ -8,8 +8,8 @@ platgroup_state:	equ objoff_34	; long, direct behavior entry
 platgroup_script:	equ objoff_38	; long, timed-frame cursor; rectangle uses its target XY
 platgroup_owner:	equ objoff_3C	; word, zero for root
 platgroup_link:		equ objoff_3E	; word, offset of reciprocal root field
-platgroup_count:	equ ob2ndRout	; number of child links in the root
 platgroup_members:	equ objoff_40	; up to seven word child links
+platgroup_count:	equ objoff_4E	; root only, after the seven member words
 platgroup_sequence:	equ objoff_44	; timed fixtures: return script (up to two links)
 platgroup_phase:	equ objoff_48	; curved platforms (up to four links)
 platgroup_spin:		equ objoff_4A	; curved platform's 8.8 animation accumulator

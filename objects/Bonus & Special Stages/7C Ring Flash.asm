@@ -1,9 +1,10 @@
 ; ---------------------------------------------------------------------------
 ; Object 7C - Flash from the Giant Ring object
 ; All flashes share one art bank/frame. Only the first drives its clock;
-; later flashes join it without restarting it. ob2ndRout holds these flags.
+; later flashes join it without restarting it.
 ; ---------------------------------------------------------------------------
 
+GRFlash_Flags = objoff_2E
 GRFlash_ClockOwner_bit = 0
 GRFlash_ParentHandled_bit = 1
 
@@ -26,19 +27,19 @@ Flash_Main:
 		move.w	#make_art_tile(ArtTile_Giant_Ring,0,0),obGfx(a0)
 		ori.b	#4,obRender(a0)
 		move.b	#sprite_bound($20,Map_GiantRing_width),obActWid(a0)
-		clr.b	ob2ndRout(a0)		; Initialize this flash's ownership/cleanup flags
+		clr.b	GRFlash_Flags(a0)		; Initialize this flash's ownership/cleanup flags
 		cmpi.b	#2,(v_gfxbigring).w
 		beq.s	Flash_Animate		; Join the existing flash animation
 		tst.b	(f_bigring).w
 		bne.s	Flash_Animate		; Never restart a completed entry
-		bset	#GRFlash_ClockOwner_bit,ob2ndRout(a0)
+		bset	#GRFlash_ClockOwner_bit,GRFlash_Flags(a0)
 		clr.b	obTimeFrame(a0)
 		move.b	#2,(v_gfxbigring).w	; Start flash animation
 		move.b	#-1,(v_ani2_frame).w
 		move.b	#-1,(v_ani2_prev).w	; Frame 0 now uses flash art, not ring art
 
 Flash_Animate:
-		btst	#GRFlash_ClockOwner_bit,ob2ndRout(a0)
+		btst	#GRFlash_ClockOwner_bit,GRFlash_Flags(a0)
 		beq.s	.checkframe
 		subq.b	#1,obTimeFrame(a0)
 		bpl.s	.checkframe
@@ -49,7 +50,7 @@ Flash_Animate:
 		bhs.s	.finished
 		cmpi.b	#3,(v_ani2_frame).w
 		blo.s	.display
-		bset	#GRFlash_ParentHandled_bit,ob2ndRout(a0)
+		bset	#GRFlash_ParentHandled_bit,GRFlash_Flags(a0)
 		bne.s	.display			; Each parent is handled only once
 		movea.l	objoff_40(a0),a1
 		cmpi.l	#GiantRing,code(a1)	; The parent may have left the screen/reused its slot
@@ -60,7 +61,7 @@ Flash_Animate:
 		bne.s	.entry
 		move.b	#6,obRoutine(a1)
 .entry:
-		btst	#GRFlash_ClockOwner_bit,ob2ndRout(a0)
+		btst	#GRFlash_ClockOwner_bit,GRFlash_Flags(a0)
 		beq.s	.display			; Only the owner performs the level-exit effects
 		move.b	#AniIDSonAni_Blank,(v_player+obAnim).w
 		move.b	#1,(f_bigring).w
@@ -75,7 +76,7 @@ Flash_Animate:
 		; Finish the entry even if Sonic's speed takes this flash offscreen.
 		bra.w	DisplaySprite
 .finished:
-		btst	#GRFlash_ClockOwner_bit,ob2ndRout(a0)
+		btst	#GRFlash_ClockOwner_bit,GRFlash_Flags(a0)
 		beq.w	DeleteObject
 ; ---------------------------------------------------------------------------
 

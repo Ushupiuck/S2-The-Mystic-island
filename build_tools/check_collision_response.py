@@ -153,6 +153,8 @@ def main():
 	compared=0
 	if args.previous_rom:
 		old=c.Manager(args.previous_rom,args.previous_listing)
+		if 'Monitor_Falling' not in old.s:
+			old.s['Monitor_Falling']=old.s['ob2ndRout']	# legacy underside bump
 		old_flash_size=old.s['invtime']-old.s['flashtime']
 		assert old_flash_size in (1,2)
 		for size in range(1,39):
@@ -172,7 +174,7 @@ def main():
 								machine.act('Add_SpriteToCollisionResponseList',a)
 								if dense:machine.write('Collision_response_list',65535,2)
 							machine.act('TouchResponse',who)
-							snapshots.append(([machine.get(a,f,n) for f,n in [('obRoutine',1),('ob2ndRout',1),('obParent',2),('obColType',1)]],[machine.get(who,f,n) for f,n in [('obVelY',2),('obRoutine',1),('flashtime',old_flash_size if machine is old else 1)]]))
+							snapshots.append(([machine.get(a,f,n) for f,n in [('obRoutine',1),('Monitor_Falling',1),('obParent',2),('obColType',1)]],[machine.get(who,f,n) for f,n in [('obVelY',2),('obRoutine',1),('flashtime',old_flash_size if machine is old else 1)]]))
 						assert snapshots[0]==snapshots[1]==snapshots[2],(size,who,duck,dx,dy,snapshots)
 						compared+=2
 		for flag in (9,0x46,0x47,0x81,0x87,0x98,0xD7):

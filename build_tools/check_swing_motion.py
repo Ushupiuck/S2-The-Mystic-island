@@ -100,7 +100,7 @@ def check_words(m):
 	slot = bytearray(3 * size)
 	struct.pack_into('>H', slot, s['obX'], 0x1800)
 	struct.pack_into('>H', slot, s['obY'], 0x400)
-	slot[s['ob2ndRout']] = 0xA5
+	slot[0x25] = slot[size + 0x25] = 0xA5	# unused in both suspension and body
 	guard = bytes([0xA5]) * (size - 0x40)
 	slot[0x40:size] = guard
 	body_guard = bytes([0x5A]) * (size - 0x3C)
@@ -127,7 +127,7 @@ def check_words(m):
 			assert data[size * 2 + s['mainspr_childsprites']] == min(links, 8)
 			assert struct.unpack_from('>H', data, size * 2 + s['swing_helper_owner'])[0] == root & 0xFFFF
 			assert data[s['swing_transform']] == ((word >> 9) & 0x60) ^ (0, 0xC0, 0x80, 0x40)[flip]
-			assert data[s['ob2ndRout']] == 0xA5 and data[0x40:size] == guard
+			assert data[0x25] == data[size + 0x25] == 0xA5 and data[0x40:size] == guard
 			assert data[size + 0x3C:2 * size] == body_guard
 		assert counts == [27648, 21504, 9216, 7168], counts
 	return ['327680 constructor cases: raw words, body presets, link bounds, mirrors, owner and unused SST bytes']

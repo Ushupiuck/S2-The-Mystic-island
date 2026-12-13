@@ -71,7 +71,7 @@ def owner(g,obj):
 
 
 def snapshot(g,a):
-    return {f:g.get(a,f,z) for f,z in [('layout_id',1),('code',4),('obRoutine',1),('ob2ndRout',1),
+    return {f:g.get(a,f,z) for f,z in [('layout_id',1),('code',4),('obRoutine',1),
             ('obX',2),('obY',2),('obRender',1),('obFrame',1),('obMap',4),('obGfx',2),
             ('respawn_addr',2),('obStatus',1),('obColType',1),('height_pixels',1)]}
 

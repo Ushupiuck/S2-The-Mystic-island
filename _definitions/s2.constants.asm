@@ -150,7 +150,7 @@ obAnim:			equ $20	; byte; current animation
 obPrevAni:		equ $21	; byte; previous animation
 respawn_addr:		equ $22	; word; placement index+1 on CD; zero for dynamic/Debug objects
 obRoutine:		equ $24	; byte; main routine
-ob2ndRout:		equ $25	; byte; secondary routine
+				; $25 is free in the shared layout
 obAngle:		equ $26	; byte; angle about the Z axis (some objects treat this as word for extra precision)
 obColType:		equ $28	; byte; NPC collision response type
 obColProp:		equ $29	; byte; NPC collision property
@@ -298,7 +298,6 @@ Tails_Carry_SavedYSpeed:	equ v_player2tails+objoff_40
 ; ---------------------------------------------------------------------------
 ; Raw scratch aliases name their actual offsets. Their availability depends
 ; on the services used by an object; they do not reserve extra RAM.
-objoff_25:		equ $25
 objoff_26:		equ $26
 objoff_27:		equ $27
 objoff_28:		equ $28
@@ -438,8 +437,6 @@ afEnd:		equ $FF	; return to beginning of animation
 afBack:		equ $FE	; go back (specified number) bytes
 afChange:	equ $FD	; run specified animation
 afRoutine:	equ $FC	; increment routine counter
-afReset:	equ $FB	; reset animation and 2nd object routine counter
-af2ndRoutine:	equ $FA	; increment 2nd routine counter
 ; ---------------------------------------------------------------------------
 ; Player collision sizes
 tails_height:		equ 30/2	; Tails's standing radius

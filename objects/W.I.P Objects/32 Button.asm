@@ -12,6 +12,7 @@
 ; Object 32 - buttons/switches
 ; ---------------------------------------------------------------------------
 
+button_behavior		= objoff_2E	; action, persistence and trigger bits
 capsule_triggered	= objoff_38
 external_settings	= objoff_3C	; word, subtype override from parent object
 
@@ -51,7 +52,7 @@ But_Pressed:	; Routine 2
 .skip:
 		move.w	d1,d0
 		andi.w	#$F0,d1					; filter out high nybble in d1
-		move.b	d1,ob2ndRout(a0)			; store behaviour
+		move.b	d1,button_behavior(a0)			; store behaviour
 		andi.w	#$F,d0					; now, filter out lower nybble in d0
 		lea	(f_switch).w,a3				; load button status array
 		lea	(a3,d0.w),a3				; go to byte for this button
@@ -60,7 +61,7 @@ But_Pressed:	; Routine 2
 
 ; Button_Types:
 		moveq	#0,d0
-		move.b	ob2ndRout(a0),d0
+		move.b	button_behavior(a0),d0
 		andi.b	#$60,d0			; keep only base family
 		lsr.b	#4,d0			; $00->$00, $20->$02, $40->$04, $60->$06
 		move.w	.buttons_Index(pc,d0.w),d1
@@ -79,7 +80,7 @@ But_Pressed:	; Routine 2
 ; Regular button
 ; ---------------------------------------------------------------------------
 .type00:
-		btst	#7,ob2ndRout(a0)			; is this a special, object-triggered button? (bit 7 set)
+		btst	#7,button_behavior(a0)			; is this a special, object-triggered button? (bit 7 set)
 		beq.s	.type00_CheckPlayer			; if not, branch
 		bsr.w	But_SBlock				; check if pushable block has landed on button
 		bne.w	.pressed				; if it has, branch
@@ -88,7 +89,7 @@ But_Pressed:	; Routine 2
 		move.b	obStatus(a0),d0
 		andi.b	#standing_mask,d0			; are Sonic or Tails standing on top of button?
 		bne.w	.pressed				; if yes, branch
-		btst	#4,ob2ndRout(a0)			; persistent?
+		btst	#4,button_behavior(a0)			; persistent?
 		bne.s	+					; if yes, don't clear
 		bclr	d3,(a3)					; clear stored button pressed state
 +		out_of_range.w	UnloadObject
@@ -100,7 +101,7 @@ But_Pressed:	; Routine 2
 .type20:
 		tst.b	objoff_3A(a0)				; already used?
 		bne.s	.type20_used				; then skip all of this
-		btst	#7,ob2ndRout(a0)			; is this a special, object-triggered button? (bit 7 set)
+		btst	#7,button_behavior(a0)			; is this a special, object-triggered button? (bit 7 set)
 		beq.s	.type20_CheckPlayer			; if not, branch
 		bsr.w	But_SBlock				; check if pushable block has landed on button
 		bne.s	.type20_use				; if it has, branch
@@ -109,7 +110,7 @@ But_Pressed:	; Routine 2
 		move.b	obStatus(a0),d0
 		andi.b	#standing_mask,d0			; are Sonic or Tails standing on top of button?
 		bne.w	.pressed				; if yes, branch
-		btst	#4,ob2ndRout(a0)			; persistent?
+		btst	#4,button_behavior(a0)			; persistent?
 		bne.s	+					; if yes, don't clear
 		bclr	d3,(a3)					; clear stored button pressed state
 +		out_of_range.w	UnloadObject
@@ -128,7 +129,7 @@ But_Pressed:	; Routine 2
 ; Explodes when pressed
 ; ---------------------------------------------------------------------------
 .type40:
-		btst	#7,ob2ndRout(a0)			; is this a special, object-triggered button? (bit 7 set)
+		btst	#7,button_behavior(a0)			; is this a special, object-triggered button? (bit 7 set)
 		beq.s	.type40_CheckPlayer			; if not, branch
 		bsr.w	But_SBlock				; check if pushable block has landed on button
 		bne.s	.pressed				; if it has, branch
@@ -136,7 +137,7 @@ But_Pressed:	; Routine 2
 		move.b	obStatus(a0),d0
 		andi.b	#standing_mask,d0			; are Sonic or Tails standing on top of button?
 		bne.s	.pressed				; if yes, branch
-		btst	#4,ob2ndRout(a0)			; persistent?
+		btst	#4,button_behavior(a0)			; persistent?
 	;	bne.s	.explode				; dummied out until it's been properly implemented
 		bne.s	+					; if yes, don't clear
 		bclr	d3,(a3)					; clear stored button pressed state

@@ -247,7 +247,7 @@ def main():
         maximum=0;queued=False
         for _ in range(90):
             g.run();queued|=bool(g.read('f_bigring'))
-            maximum=max(maximum,sum(bool(g.get(a,'ob2ndRout')&1) for a in objects(g,0x7C)))
+            maximum=max(maximum,sum(bool(g.get(a,'GRFlash_Flags')&1) for a in objects(g,0x7C)))
         assert queued, 'entry not queued'
         assert maximum<=1,('duplicate art owner',maximum)
         assert g.read('v_gamemode',2)==g.s['Level']

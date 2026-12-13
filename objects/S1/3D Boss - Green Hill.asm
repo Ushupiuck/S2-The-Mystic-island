@@ -6,6 +6,7 @@
 BGHZ_FlashColor = objoff_2E	; word: palette color saved before a hit
 BGHZ_WeaponReady = objoff_30	; byte: set by the fully extended chain
 BGHZ_BreakTimer = objoff_31	; byte: boss updates since the first explosion was created
+BGHZ_Phase = objoff_32		; ship flight, defeat and escape
 BGHZ_BaseX = objoff_34		; longs: ObjectMove_Reserved2's unbobbed position
 BGHZ_Parent = objoff_38		; long: face/exhaust -> ship
 BGHZ_BaseY = objoff_3C
@@ -101,7 +102,7 @@ BGHZ_LoadBoss:
 
 BGHZ_ShipMain:	; Routine 2
 		moveq	#0,d0
-		move.b	ob2ndRout(a0),d0
+		move.b	BGHZ_Phase(a0),d0
 		move.w	BGHZ_ShipIndex(pc,d0.w),d1
 		jsr	BGHZ_ShipIndex(pc,d1.w)
 		tst.l	code(a0)		; the escape state may have deleted the ship
@@ -127,7 +128,7 @@ BGHZ_ShipStart:
 		cmpi.w	#boss_ghz_y+$38,BGHZ_BaseY(a0)
 		blo.s	.return
 		clr.w	obVelY(a0)
-		move.b	#BGHZ_Approach,ob2ndRout(a0)
+		move.b	#BGHZ_Approach,BGHZ_Phase(a0)
 .return:
 		rts
 ; ---------------------------------------------------------------------------
@@ -150,7 +151,7 @@ BGHZ_MakeBall:
 		move.w	BGHZ_BaseX(a0),obX(a1)
 		move.w	BGHZ_BaseY(a0),obY(a1)
 		move.l	a0,BGHZ_Parent(a1)
-		move.b	#BGHZ_Deploy,ob2ndRout(a0)
+		move.b	#BGHZ_Deploy,BGHZ_Phase(a0)
 		move.w	#120-1,BGHZ_Timer(a0)	; S1's opening pause includes weapon deployment
 .return:
 		rts
@@ -164,7 +165,7 @@ BGHZ_ShipWait:
 		clr.w	BGHZ_Timer(a0)		; a full chain pool can retry indefinitely
 		rts
 .start_pass:
-		move.b	#BGHZ_Patrol,ob2ndRout(a0)
+		move.b	#BGHZ_Patrol,BGHZ_Phase(a0)
 		move.w	#64-1,BGHZ_Timer(a0)
 		move.w	#$100,obVelX(a0)
 		cmpi.w	#BGHZ_CenterX,BGHZ_BaseX(a0)
@@ -186,7 +187,7 @@ BGHZ_ShipMove:
 .turn:
 		bchg	#0,obStatus(a0)
 		move.w	#64-1,BGHZ_Timer(a0)
-		move.b	#BGHZ_Deploy,ob2ndRout(a0)
+		move.b	#BGHZ_Deploy,BGHZ_Phase(a0)
 		clr.w	obVelX(a0)
 		rts
 ; ---------------------------------------------------------------------------
@@ -203,7 +204,7 @@ BGHZ_UpdatePosition:
 ; ---------------------------------------------------------------------------
 
 BGHZ_CheckHits:
-		cmpi.b	#BGHZ_Explode,ob2ndRout(a0)
+		cmpi.b	#BGHZ_Explode,BGHZ_Phase(a0)
 		bhs.s	.return
 		tst.b	obStatus(a0)
 		bmi.s	BGHZ_Defeat
@@ -242,7 +243,7 @@ BGHZ_Defeat:
 		clr.w	obVelY(a0)
 		moveq	#100,d0
 		jsr	(AddPoints).l
-		move.b	#BGHZ_Explode,ob2ndRout(a0)
+		move.b	#BGHZ_Explode,BGHZ_Phase(a0)
 		move.w	#$B3,BGHZ_Timer(a0)
 		move.w	#CmdID_FadeOut,d0
 		jmp	(PlayMusic).l
@@ -262,7 +263,7 @@ BGHZ_ShipExplode:
 .recover:
 		bset	#0,obStatus(a0)
 		bclr	#7,obStatus(a0)
-		move.b	#BGHZ_Recover,ob2ndRout(a0)
+		move.b	#BGHZ_Recover,BGHZ_Phase(a0)
 		move.w	#-$26,BGHZ_Timer(a0)
 		move.b	#1,(Boss_defeated_flag).w
 		rts
@@ -280,7 +281,7 @@ BGHZ_ShipRecover:
 		beq.s	.music
 		cmpi.w	#$38,BGHZ_Timer(a0)
 		blo.s	.move
-		move.b	#BGHZ_Escape,ob2ndRout(a0)
+		move.b	#BGHZ_Escape,BGHZ_Phase(a0)
 		bra.s	.move
 .accelerate:
 		subq.w	#8,obVelY(a0)
@@ -319,11 +320,11 @@ BGHZ_FaceMain:	; Routine 4
 		cmpi.b	#2,obRoutine(a1)
 		bne.w	BGHZ_Delete
 		moveq	#BossFace_Normal,d1
-		cmpi.b	#BGHZ_Explode,ob2ndRout(a1)
+		cmpi.b	#BGHZ_Explode,BGHZ_Phase(a1)
 		bhs.s	.defeated
 		tst.b	BGHZ_FlashTimer(a1)
 		bne.s	.hurt
-		cmpi.b	#BGHZ_Deploy,ob2ndRout(a1)
+		cmpi.b	#BGHZ_Deploy,BGHZ_Phase(a1)
 		bne.s	.check_player
 		cmpi.w	#BGHZ_CenterX,BGHZ_BaseX(a1)
 		beq.s	.laugh
@@ -344,11 +345,11 @@ BGHZ_FaceMain:	; Routine 4
 		tst.w	obSubtype(a0)	; EggRobo holds its source defeated pose
 		bne.s	.burnt
 		moveq	#BossFace_Hurt,d1	; S1 alternates hit/normal during the explosions
-		cmpi.b	#BGHZ_Recover,ob2ndRout(a1)
+		cmpi.b	#BGHZ_Recover,BGHZ_Phase(a1)
 		blo.s	.animate
 .burnt:
 		moveq	#BossFace_Burnt,d1
-		cmpi.b	#BGHZ_Escape,ob2ndRout(a1)
+		cmpi.b	#BGHZ_Escape,BGHZ_Phase(a1)
 		blo.s	.animate
 		moveq	#BossFace_Panic,d1
 .animate:
@@ -363,7 +364,7 @@ BGHZ_FlameMain:	; Routine 6
 		cmpi.b	#2,obRoutine(a1)
 		bne.w	BGHZ_Delete
 		move.b	#BossExhaust_Off,obAnim(a0)
-		cmpi.b	#BGHZ_Escape,ob2ndRout(a1)
+		cmpi.b	#BGHZ_Escape,BGHZ_Phase(a1)
 		beq.s	.escape
 		tst.w	obVelX(a1)
 		beq.s	.display

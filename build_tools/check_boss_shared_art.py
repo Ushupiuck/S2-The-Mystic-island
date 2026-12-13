@@ -214,7 +214,7 @@ def native_checks(a):
 				('escape',12 if kind=='Obj3D' else 10,0,False,{0,5})):
 				if character:expected = {9} if name=='hurt' else ({10} if name in ('exploding','recover','escape') else {7,8})
 				m.put(body,'obStatus',flip)
-				m.put(body,'ob2ndRout',phase)
+				m.put(body,'BGHZ_Phase' if kind=='Obj3D' else 'EHZBoss_phase',phase)
 				if kind=='EHZBoss' and name=='escape':
 					m.put(body,'objoff_30',4)	# powered escape
 				m.put(body,'BGHZ_FlashTimer' if kind=='Obj3D' else 'objoff_42',flash)
@@ -236,14 +236,14 @@ def native_checks(a):
 			rotor = next(p for p in pool[1:] if m.get(p,'code')==s[kind] and m.get(p,'obRoutine')==16)
 			count = sum(bool(m.get(p,'code')) for p in pool)
 			assert count==8
-			m.put(body,'ob2ndRout',10)
+			m.put(body,'EHZBoss_phase',10)
 			m.put(body,'objoff_30',4)
 			m.act(kind,rotor)
 			assert m.get(rotor,'obMap',4)==s['Map_BossExhaust']
 			assert sum(bool(m.get(p,'code')) for p in pool)==count
 		else:
 			rotor = next(p for p in pool[1:] if m.get(p,'code')==s[kind] and m.get(p,'obRoutine')==6)
-			m.put(body,'ob2ndRout',s['BGHZ_Escape'])
+			m.put(body,'BGHZ_Phase',s['BGHZ_Escape'])
 		for flip in (0,1):
 			m.put(body,'obStatus',flip)
 			m.put(rotor,'obPrevAni',255)
@@ -452,7 +452,7 @@ def waterfall_burst_checks(g,body):
 	s,rom = g.s,bytes(g.rom.raw[:-1])
 	before = g.save()
 	try:
-		g.put(body,'ob2ndRout',s['BGHZ_Explode']);g.put(body,'BGHZ_Timer',0x400,2)
+		g.put(body,'BGHZ_Phase',s['BGHZ_Explode']);g.put(body,'BGHZ_Timer',0x400,2)
 		g.put(body,'BossBurst_Started',0);g.put(body,'obColType',0)
 		for _ in range(120):
 			g.run();assert not g.read('v_errortype')
@@ -566,7 +566,7 @@ def ghz_face_checks(a):
 	for tick in range(1500):
 		g.run();assert not g.read('v_errortype'),('GHZ exception',tick)
 		ships=[o for o in objects(g,0x3D) if g.get(o,'obRoutine')==2]
-		if ships and g.get(ships[0],'ob2ndRout')==s['BGHZ_Patrol']:break
+		if ships and g.get(ships[0],'BGHZ_Phase')==s['BGHZ_Patrol']:break
 	else:raise AssertionError('GHZ boss did not deploy')
 	eggman=unpack(rom,s['Kospm_EggmanFace'])
 	assert source_bytes('Art_EggmanFace',len(eggman))==eggman

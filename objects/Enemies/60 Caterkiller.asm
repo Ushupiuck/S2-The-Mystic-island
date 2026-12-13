@@ -16,6 +16,7 @@ Cat_Index:	dc.w Cat_Main-Cat_Index
 		dc.w Cat_Delete-Cat_Index
 		dc.w Cat_Scatter-Cat_Index
 ; ===========================================================================
+cat_phase	= objoff_2E		; head and segments, bit 7 for independent motion
 cat_wait_time	= obAniFrame		; 1 byte; delay between moves
 cat_mode	= obAnim		; bit 4 = gait phase, bit 7 = animate
 cat_path_credit	= obXSub		; grounded only: word of unspent trail distance (8.8)
@@ -132,7 +133,7 @@ Cat_Loop:
 		clr.w	obVelX(a1)
 		clr.w	obVelY(a1)
 		clr.b	cat_mode(a1)
-		move.b	#$80,ob2ndRout(a1)	; negative secondary state = independent landing
+		move.b	#$80,cat_phase(a1)	; negative secondary state = independent landing
 		clr.w	obXSub(a1)
 		clr.w	obYSub(a1)
 
@@ -166,7 +167,7 @@ Cat_Loop:
 		move.b	#7,cat_wait_time(a0)
 		clr.b	cat_segment_pos(a0)
 		; start Cat_Head in airborne state
-		clr.b	ob2ndRout(a0)
+		clr.b	cat_phase(a0)
 
 Cat_Head:	; Routine 2
 		tst.w	obSubtype(a0)
@@ -186,7 +187,7 @@ Cat_Head:	; Routine 2
 		tst.b	obStatus(a0)
 		bmi.w	loc_16C96
 		moveq	#0,d0
-		move.b	ob2ndRout(a0),d0
+		move.b	cat_phase(a0),d0
 		lea	Cat_Index2(pc),a1
 		move.w	(a1,d0.w),d1
 		jsr	(a1,d1.w)
@@ -243,7 +244,7 @@ Cat_Index2:
 		dc.w .settle-Cat_Index2
 ; ===========================================================================
 .endmove:
-		subq.b	#2,ob2ndRout(a0)
+		subq.b	#2,cat_phase(a0)
 		move.b	#7,cat_wait_time(a0)
 		clr.w	obVelX(a0)
 		rts
@@ -255,7 +256,7 @@ Cat_Index2:
 		tst.w	d1
 		bpl.s	.return
 		addq.b	#1,cat_landed(a0)
-		move.b	#6,ob2ndRout(a0)
+		move.b	#6,cat_phase(a0)
 .return:	rts
 ; ===========================================================================
 .settle:
@@ -272,9 +273,9 @@ Cat_Index2:
 		dbf	d0,.checkchild
 		cmpi.b	#4,cat_landed(a0)
 		bne.s	.return
-		cmpi.b	#8,ob2ndRout(a0)
+		cmpi.b	#8,cat_phase(a0)
 		beq.w	Cat_StartCrawl
-		move.b	#8,ob2ndRout(a0)
+		move.b	#8,cat_phase(a0)
 		clr.b	cat_seed_index(a0)
 		bra.w	Cat_StartCrawl
 ; ===========================================================================
@@ -283,7 +284,7 @@ Cat_Index2:
 		bpl.s	.return
 
 .move:
-		addq.b	#2,ob2ndRout(a0)
+		addq.b	#2,cat_phase(a0)
 		move.b	#$10,cat_wait_time(a0)
 		move.w	#-$C0,obVelX(a0)
 		cmpi.w	#2,obSubtype(a0)
@@ -392,10 +393,10 @@ Cat_Body:	; Routines 4, 6, 8
 		bhs.w	Cat_ParentInactive
 		tst.b	obStatus(a0)
 		bmi.w	loc_16C90
-		tst.b	ob2ndRout(a0)
+		tst.b	cat_phase(a0)
 		bmi.w	Cat_BodyLanding
 		move.b	cat_mode(a1),cat_mode(a0)
-		move.b	ob2ndRout(a1),ob2ndRout(a0)
+		move.b	cat_phase(a1),cat_phase(a0)
 		cmpi.b	#6,obRoutine(a0)
 		bne.s	Cat_BodySeg1
 
@@ -418,7 +419,7 @@ Cat_AniBody:
 		move.b	d0,obFrame(a0)
 
 Cat_BodySeg1:
-		cmpi.b	#2,ob2ndRout(a0)
+		cmpi.b	#2,cat_phase(a0)
 		beq.w	DisplaySprite
 		; The index-derived rate is prepared once after landing. Mirroring
 		; it reproduces both gait phases without propagating inertia fields.
@@ -466,14 +467,14 @@ Cat_StepCosts:
 		dc.w 0,cat_step_cost,cat_step_cost
 
 Cat_BodyLanding:
-		btst	#1,ob2ndRout(a0)
+		btst	#1,cat_phase(a0)
 		bne.w	DisplaySprite
 		cmpi.w	#$7FF,obY(a0)
 		bhi.w	Cat_Delete
 		bsr.w	Cat_FallPart
 		tst.w	d1
 		bpl.w	DisplaySprite
-		move.b	#$82,ob2ndRout(a0)
+		move.b	#$82,cat_phase(a0)
 		movea.w	cat_head(a0),a1
 		addq.b	#1,cat_landed(a1)
 		bra.w	DisplaySprite
@@ -520,7 +521,7 @@ Cat_StartCrawl:
 		lsr.w	#1,d2
 .startbody:
 		movea.w	(a2)+,a1
-		move.b	#2,ob2ndRout(a1)
+		move.b	#2,cat_phase(a1)
 		movea.w	cat_parent(a1),a3
 		moveq	#0,d1
 		move.b	obHeight(a3),d1
@@ -538,7 +539,7 @@ Cat_StartCrawl:
 .storerate:
 		move.w	d1,cat_gait_rate(a1)
 		dbf	d0,.startbody
-		move.b	#2,ob2ndRout(a5)
+		move.b	#2,cat_phase(a5)
 		move.b	#7,cat_wait_time(a5)
 		clr.b	obAngle(a5)
 		bra.s	.done
@@ -555,9 +556,9 @@ Cat_StartCrawl:
 ; in: a0 = child, a6 = parent, d7 = probe budget minus one; preserves a0/a5-a6
 ; out: d0 = -1 unsafe spacing / 0 unfinished / 1 finished
 Cat_SeedTrail:
-		cmpi.b	#$86,ob2ndRout(a0)
+		cmpi.b	#$86,cat_phase(a0)
 		beq.s	.probe
-		move.b	#$86,ob2ndRout(a0)
+		move.b	#$86,cat_phase(a0)
 		move.l	obX(a6),obX(a0)
 		move.l	obY(a6),obY(a0)
 		; Recorded deltas follow the floor. Different sprite radii need a
@@ -641,7 +642,7 @@ Cat_SeedTrail:
 .done:
 		clr.w	cat_path_credit(a0)
 		clr.w	obVelY(a0)
-		move.b	#$82,ob2ndRout(a0)
+		move.b	#$82,cat_phase(a0)
 		; A narrow ledge may offer less than 12px of floor behind us.
 		; Require the same 8px minimum floor-anchor spacing as the crawl.
 		move.w	obX(a6),d2

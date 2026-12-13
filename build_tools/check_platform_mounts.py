@@ -115,7 +115,8 @@ def check_live_storage(m, act, children):
 	size = s['object_size']
 	queue = s['v_spritequeue'] & 0xFFFFFF
 	empty = bytes(0x400)
-	guard = bytes([0xA5]) * (size - 0x40)
+	body_end = s['Plat_state'] + 1
+	guard = bytes([0xA5]) * (size - body_end)
 	reads = []
 	entry = s['Object_RespawnRead']
 	hook = m.cpu.hook_add(UC_HOOK_CODE, lambda *args: reads.append(1), begin=entry, end=entry)
@@ -127,24 +128,26 @@ def check_live_storage(m, act, children):
 			m.write('Camera_Max_Y_pos', 0x1000, 2)
 			m.act('ObjectsManager')
 			body = next(iter(m.live().values())) & 0xFFFFFF
-			m.cpu.mem_write(body + 0x40, guard)
+			m.cpu.mem_write(body + body_end, guard)
 			reads.clear()
 			act('Obj18', body)
 			group = children(body)
 			assert len(group) == (2 if setting == 18 else 1)
+			child_end = s['Monitor_Falling'] + 1 if setting == 23 else s['Mount_next'] + 2
+			child_guard = bytes([0x5A]) * (size - child_end)
 			for child in group:
-				m.cpu.mem_write(child + 0x48, guard[8:])
+				m.cpu.mem_write(child + child_end, child_guard)
 			grip = m.get(body, 'Plat_hanger', 2)
 			assert grip
 			m.put(body, 'PlatformMount_standing', 8)
 			for tick in range(400):
 				m.cpu.mem_write(queue, empty)
 				act('Plat_Top', body)
-				assert m.cpu.mem_read(body + 0x40, len(guard)) == guard
+				assert m.cpu.mem_read(body + body_end, len(guard)) == guard
 				if m.get(body, 'code') == s['Plat_FallingIntangible']:
 					break
 				assert children(body) == group and m.get(body, 'Plat_hanger', 2) == grip
-				assert all(m.cpu.mem_read(child + 0x48, len(guard) - 8) == guard[8:] for child in group)
+				assert all(m.cpu.mem_read(child + child_end, len(child_guard)) == child_guard for child in group)
 			else:
 				raise AssertionError(('long path failed to drop', setting))
 			assert not children(body) and not m.get(body, 'Plat_hanger', 2)
@@ -185,9 +188,11 @@ def check_carrier_words(m):
 	root = s['v_lvlobjspace'] & 0xFFFFFF
 	queue = s['v_spritequeue'] & 0xFFFFFF
 	empty_queue = bytes(0x400)
-	guard = bytes([0xA5]) * (size - 0x40)
+	body_end = s['Plat_state'] + 1
+	guard = bytes([0xA5]) * (size - body_end)
 	slot = bytearray(4 * size)	# platform + spring pair + grip
-	slot[0x40:size] = guard
+	slot[0x25] = 0xA5	# spare in both layouts
+	slot[body_end:size] = guard
 	struct.pack_into('>H', slot, s['obX'], 0x1800)
 	struct.pack_into('>H', slot, s['obY'], 0x400)
 
@@ -197,7 +202,7 @@ def check_carrier_words(m):
 		m.cpu.mem_write(queue, empty_queue)
 		m.act(entry, root)
 		data = m.cpu.mem_read(root, len(slot))
-		assert data[0x40:size] == guard, (entry, word)
+		assert data[0x25] == 0xA5 and data[body_end:size] == guard, (entry, word)
 		assert struct.unpack_from('>H', data, s['obSubtype'])[0] == word
 		return data
 
@@ -233,12 +238,14 @@ def check_carrier_words(m):
 	m.write('Camera_X_pos_coarse_back', 0x1700, 2)
 	struct.pack_into('>I', slot, 0, s['WheelCarrier'])
 	slot[s['PlatformMount_settings']] = 0
+	slot[s['Plat_state']] = 0xA5	# unused by wheels
 	for word in range(0x10000):
 		recipe = word & 15
 		if recipe >= 8:
 			recipe = 0
 		slot[s['obStatus']] = word >> 4 & 3
 		data = construct('WheelCarrier', word)
+		assert data[s['Plat_state']] == 0xA5, word
 		code = s['Springs' if recipe < 5 else 'Monitor_Carried' if recipe < 7 else 'Spikes']
 		subtype = (0, 2, 0x10, 0x12, 0x30, s['MonitorType_Rings'], s['MonitorType_Shield'], 0xA0)[recipe]
 		limit = (64 if word & 0x80 else 80) if word & 0x100 else 0
@@ -402,7 +409,9 @@ def main():
         act('SwingingPtfm_DetachCheck', obj)
         assert m.get(body, 'obRoutine') == 10 and children(body) == group
         act('Platform_SuspendedBody', body)
-        assert m.cpu.mem_read(body + 0x3C, len(spare)) == spare and children(body) == group
+        expected = bytearray(spare)
+        expected[m.s['Plat_state'] - 0x3C] = 0  # detaching cancels sliding
+        assert m.cpu.mem_read(body + 0x3C, len(spare)) == expected and children(body) == group
         act('SwingingPtfm_DelAll', obj)
         assert all(not m.get(a, 'code') for a in [obj, body] + group)
     checks.append('full-pool detachment retains all four payload families without new allocations')

@@ -42,14 +42,14 @@ def s1_reference_motion(args):
     """
     from native_test_core import Manager, UC_M68K_REG_D0
     original = args.s1disasm / '_incObj'
-    ship = (original / '3D, 48 Boss - GHZ Main and Wrecking Ball.asm').read_text()
+    ship = (original / '3D, 48 Boss - GHZ Main and Wrecking Ball.asm').read_text().replace('ob2ndRout', 'BGHZ_Phase')
     swing = (original / '15 Swinging Platforms.asm').read_text()
     move = (original / 'sub BossDefeated & BossMove.asm').read_text()
     sine = (original / 'sub CalcSine.asm').read_text()
     actual, reference = (Manager(args.rom, args.listing) for _ in range(2))
     s = actual.s
     aliases = {name: s[name] for name in (
-        'obX', 'obY', 'obVelX', 'obVelY', 'obStatus', 'ob2ndRout', 'obAngle',
+        'obX', 'obY', 'obVelX', 'obVelY', 'obStatus', 'BGHZ_Phase', 'obAngle',
         'boss_ghz_x', 'boss_ghz_y')}
     aliases.update(obBossX=s['BGHZ_BaseX'], obBossY=s['BGHZ_BaseY'],
                    BGHZ_BossGenericTimer=s['BGHZ_Timer'],
@@ -59,7 +59,7 @@ def s1_reference_motion(args):
                    swing_radius=0x3C, GBall_Swing_Direction=0x40,
                    GBall_Swing_Speed=0x42, object_size_bits=6, v_objspace=0xFF0200)
     begin = ship.index('\nBGHZ_ShipStart:')
-    end = ship.index('\t\tcmpi.b\t#8,ob2ndRout(a0)', begin)
+    end = ship.index('\t\tcmpi.b\t#8,BGHZ_Phase(a0)', begin)
     bob = ship[begin:end] + '\t\trts\n'
     flight = ship[ship.index('\nBGHZ_MakeBall:'):ship.index('\nBGHZ_Explode:')]
     # _move is upstream's optional instruction-encoding macro, not game logic.
@@ -68,7 +68,7 @@ def s1_reference_motion(args):
     source = ['\tCPU 68000', f'\tinclude "{(ROOT / "_definitions/s2.macrosetup.asm").as_posix()}"',
               '\t!org 0', '\tphase $300000']
     source += [f'{name} equ ${value:X}' for name, value in aliases.items()]
-    source += ['Ref_Step:', '\tmoveq #0,d0', '\tmove.b ob2ndRout(a0),d0',
+    source += ['Ref_Step:', '\tmoveq #0,d0', '\tmove.b BGHZ_Phase(a0),d0',
                '\tmove.w Ref_Index(pc,d0.w),d1', '\tjsr Ref_Index(pc,d1.w)', '\trts',
                'Ref_Index:', '\tdc.w BGHZ_ShipStart-Ref_Index,BGHZ_MakeBall-Ref_Index',
                '\tdc.w BGHZ_ShipMove-Ref_Index,BGHZ_ChgDir-Ref_Index',
@@ -106,7 +106,7 @@ def s1_reference_motion(args):
     for index, radius in enumerate((0, 16, 32, 48, 64, 96)):
         reference.cpu.mem_write(ref_root + index * 64 + 0x3C, bytes((radius,)))
     fields = (('BGHZ_BaseX', 4), ('BGHZ_BaseY', 4), ('obX', 2), ('obY', 2),
-              ('obVelX', 2), ('obVelY', 2), ('BGHZ_Timer', 2), ('ob2ndRout', 1),
+              ('obVelX', 2), ('obVelY', 2), ('BGHZ_Timer', 2), ('BGHZ_Phase', 1),
               ('obStatus', 1), ('BGHZ_BobAngle', 1))
     started, trace = False, []
     for tick in range(2400):
@@ -125,7 +125,7 @@ def s1_reference_motion(args):
         else:
             reference.act('Swing_UpdateSwingPosition', ref_root,
                           {UC_M68K_REG_D0: reference.get(ref_root, 'obAngle', 2) >> 8})
-            started = expected['ob2ndRout'] == 6
+            started = expected['BGHZ_Phase'] == 6
         roots = [a for a in pool if actual.get(a, 'code') == s['Obj48']]
         if roots and actual.get(body, 'BGHZ_WeaponReady'):
             root = roots[0]
@@ -310,11 +310,11 @@ def native_checks(args):
     m.put(pool[3], 'code', 0)
     m.act('Obj3D', body)
     assert len(parts('Obj3D')) == 3
-    m.put(body, 'ob2ndRout', s['BGHZ_Approach'])
+    m.put(body, 'BGHZ_Phase', s['BGHZ_Approach'])
     m.put(body, 'BGHZ_BaseX', s['BGHZ_CenterX'] << 16, 4)
     for _ in range(5):
         m.act('Obj3D', body)
-        assert m.get(body, 'ob2ndRout') == s['BGHZ_Approach']
+        assert m.get(body, 'BGHZ_Phase') == s['BGHZ_Approach']
         assert m.get(body, 'BGHZ_BaseX', 2) == s['BGHZ_CenterX']
     m.put(pool[4], 'code', 0)
     m.act('Obj3D', body)
@@ -326,7 +326,7 @@ def native_checks(args):
     for _ in range(180):
         m.act('Obj3D', body)
         m.act('Obj48', root)
-        assert m.get(body, 'ob2ndRout') == s['BGHZ_Deploy']
+        assert m.get(body, 'BGHZ_Phase') == s['BGHZ_Deploy']
         assert m.get(body, 'BGHZ_BaseX', 2) == s['BGHZ_CenterX']
         assert not m.get(body, 'obVelX', 2)
     assert m.get(body, 'BGHZ_Timer', 2) == 0  # no signed-timer wrap while allocation retries
@@ -335,7 +335,7 @@ def native_checks(args):
     assert len(parts('Obj48')) == 6 and m.get(root, 'obRoutine') == 2
     for _ in range(65):
         frame()
-        if m.get(body, 'ob2ndRout') == s['BGHZ_Patrol']:
+        if m.get(body, 'BGHZ_Phase') == s['BGHZ_Patrol']:
             break
     else:
         raise AssertionError('Ship did not resume after delayed chain allocation')
@@ -354,7 +354,7 @@ def native_checks(args):
     start()
     for tick in range(500):
         frame()
-        if m.get(body, 'ob2ndRout') == s['BGHZ_Deploy']:
+        if m.get(body, 'BGHZ_Phase') == s['BGHZ_Deploy']:
             break
     else:
         raise AssertionError('Weapon never spawned')
@@ -374,7 +374,7 @@ def native_checks(args):
     assert [m.get(a, 'GBall_Distance', 2) for a in children] == [16, 32, 48, 64, 96]
     assert m.get(root, 'obY', 2) - m.get(body, 'obY', 2) == 32
     assert m.get(children[-1], 'obY', 2) - m.get(body, 'obY', 2) == 128
-    while m.get(body, 'ob2ndRout') != s['BGHZ_Patrol']:
+    while m.get(body, 'BGHZ_Phase') != s['BGHZ_Patrol']:
         assert m.get(root, 'obAngle', 2) == 0x4080, 'Pendulum started before the first pass'
         frame()
         opening_wait += 1
@@ -420,7 +420,7 @@ def native_checks(args):
     m.act('Touch_Enemy', 'v_player', {UC_M68K_REG_A1: body})
     score = m.read('v_score', 4)
     frame()
-    assert m.get(body, 'ob2ndRout') == s['BGHZ_Explode']
+    assert m.get(body, 'BGHZ_Phase') == s['BGHZ_Explode']
     assert m.read('v_score', 4) == score + 100
     debris = parts('Obj48')
     assert len(debris) == 6
@@ -470,7 +470,7 @@ def native_checks(args):
     start()
     for _ in range(500):
         frame()
-        if m.get(body, 'ob2ndRout') == s['BGHZ_Patrol']:
+        if m.get(body, 'BGHZ_Phase') == s['BGHZ_Patrol']:
             break
     else:
         raise AssertionError('Weapon never became ready')
@@ -505,14 +505,14 @@ def native_checks(args):
     # Recovery clears the old defeated bit; pending pieces must still retire.
     start()
     m.act('Obj3D', body)
-    m.put(body, 'ob2ndRout', s['BGHZ_Approach'])
+    m.put(body, 'BGHZ_Phase', s['BGHZ_Approach'])
     m.put(body, 'BGHZ_BaseX', s['BGHZ_CenterX'] << 16, 4)
     m.act('Obj3D', body)
     root = parts('Obj48')[0]
     m.act('Obj48', root)
     weapon = parts('Obj48')
     assert len(weapon) == 6
-    m.put(body, 'ob2ndRout', s['BGHZ_Recover'])
+    m.put(body, 'BGHZ_Phase', s['BGHZ_Recover'])
     assert not m.get(body, 'BossBurst_Started')
     for a in weapon:
         m.act('Obj48', a)
@@ -520,19 +520,23 @@ def native_checks(args):
         assert not m.get(a, 'obColType')
     results.append('recovery releases pending parts even without a burst or the defeated bit')
 
-    # Both boss profiles use the imported three-frame burst scheduler.
-    for profile, parent_code, phase in (('GHZ', 'Obj3D', s['BGHZ_Explode']),
-                                         ('EHZ', 'EHZBoss', 6)):
+    # Each burst profile follows its own parent's private phase byte.
+    for profile, parent_code, field, phase in (
+            ('GHZ', 'Obj3D', 'BGHZ_Phase', s['BGHZ_Explode']),
+            ('EHZ', 'EHZBoss', 'EHZBoss_phase', 6),
+            ('Mecha', 'MechaSonic', 'MS_phase', s['MS_Defeat'])):
         start()
         m.put(body, 'code', s[parent_code])
         m.put(body, 'obRoutine', 2)
-        m.put(body, 'ob2ndRout', phase)
+        m.put(body, field, phase)
         fill()
         m.act('BossExplosion_Start', body, {UC_M68K_REG_D0: s['BossExplosion_' + profile]})
         assert not m.get(body, 'BossBurst_Started')
         m.put(pool[-1], 'code', 0)
         m.act('BossExplosion_Start', body, {UC_M68K_REG_D0: s['BossExplosion_' + profile]})
         control = parts('BossExplosion_Controller')[0]
+        assert m.get(control, 'BossBurst_PhaseOffset', 2) == s[field]
+        m.cpu.mem_write((body & 0xFFFFFF) + 0x25, b'\xA5')
         for a in pool[1:-1]:
             m.put(a, 'code', 0)
         for _ in range(4):
@@ -552,10 +556,10 @@ def native_checks(args):
         assert all(-32 <= x < 32 and -32 <= y < 32 for x, y in offsets)
         assert all(any(p[axis] < 0 for p in offsets) and
                    any(p[axis] >= 0 for p in offsets) for axis in (0, 1))
-        m.put(body, 'ob2ndRout', phase + 2)
+        m.put(body, field, phase + 2)
         m.act('BossExplosion_Controller', control)
         assert not m.get(control, 'code')
-    results.append('both burst profiles: full-pool retry, one controller, 3-frame cadence and centered RNG')
+    results.append('all three burst profiles: full-pool retry, one controller, 3-frame cadence and centered RNG')
 
     results.append(wall_checks(m, pool, args.rom.read_bytes()))
 
@@ -581,7 +585,7 @@ def native_checks(args):
 
     start()
     m.act('Obj3D', body)
-    m.put(body, 'ob2ndRout', s['BGHZ_Recover'])
+    m.put(body, 'BGHZ_Phase', s['BGHZ_Recover'])
     m.put(body, 'BGHZ_Timer', 0x2F, 2)
     m.write('Current_ZoneAndAct', 2, 2)
     m.write('f_lockscreen', 1)
@@ -659,7 +663,7 @@ def live_checks(args, decoded):
         g.run()
         valid()
         ships = [a for a in objects(g, 0x3D) if g.get(a, 'obRoutine') == 2]
-        if ships and g.get(ships[0], 'ob2ndRout') == s['BGHZ_Patrol']:
+        if ships and g.get(ships[0], 'BGHZ_Phase') == s['BGHZ_Patrol']:
             break
     else:
         raise AssertionError('GHZ boss did not deploy')
@@ -680,7 +684,7 @@ def live_checks(args, decoded):
         previous_x = fixed_x
         x = g.get(body, 'obX', 2)
         xs.append(x)
-        motion.append([fixed_x, g.get(body, 'obY', 2), g.get(body, 'ob2ndRout'),
+        motion.append([fixed_x, g.get(body, 'obY', 2), g.get(body, 'BGHZ_Phase'),
                        g.get(body, 'BGHZ_Timer', 2), g.get(body, 'obStatus')])
         if tick in (0, 126, 160, 254, 288, 382):
             g.video.save(args.output / f'flight-{tick:03}.png')

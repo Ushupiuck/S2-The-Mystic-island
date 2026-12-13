@@ -184,14 +184,14 @@ def live(a,act):
 		valid()
 		cycles.add(tuple(g.read(s['v_palette']+0x24+2*i,2) for i in range(4)))
 		flames=[p for p in objects(g,0x55) if g.get(p,'obRoutine')==16]
-		if tick>2 and g.get(body,'ob2ndRout')==0:
+		if tick>2 and g.get(body,'EHZBoss_phase')==0:
 			assert len(flames)==1
 			entry_flames.add(g.get(flames[0],'obFrame'))
 			assert g.get(flames[0],'obX',2)==g.get(body,'obX',2)+34
 			assert g.get(flames[0],'obY',2)==g.get(body,'obY',2)-4
 		if tick%2==0:
 			entry.append(g.video.copy())
-		if g.get(body,'ob2ndRout')==4:
+		if g.get(body,'EHZBoss_phase')==4:
 			break
 	else:
 		raise AssertionError('Boss did not dock')
@@ -291,7 +291,7 @@ def live(a,act):
 			assert bytes(g.vram[(burst_base+i)^1] for i in range(len(burst_art))) == burst_art, (tick, 'live burst bank overwritten')
 			burst_frames.update(g.get(p, 'obFrame') for p in bursts)
 		if g.get(body,'code'):
-			phase=g.get(body,'ob2ndRout')
+			phase=g.get(body,'EHZBoss_phase')
 			ter=g.get(body,'objoff_30')
 			if phase in (6,8) or (phase==10 and ter<4):
 				assert g.get(face,'obFrame')==(10 if pilot else 6), ('Expected defeated face',phase,ter)

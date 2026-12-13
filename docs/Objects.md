@@ -727,15 +727,28 @@ Use `object_size` for pointer arithmetic;
 | `$1E`, `$1F` | 1 each | `obTimeFrame`, `obAniFrame` |
 | `$20`, `$21` | 1 each | `obAnim`, `obPrevAni` |
 | `$22` | 2 | `respawn_addr`: placement-state handle (index + 1), zero for dynamic objects |
-| `$24`, `$25` | 1 each | `obRoutine`, `ob2ndRout` |
-| `$26` | 1 | `obAngle` |
+| `$24` | 1 | `obRoutine` |
+| `$25` | 1 | Free in the ordinary layout |
+| `$26–$27` | 2 | `obAngle` uses the high byte or the full word for 8.8 precision |
 | `$28`, `$29` | 1 each | `obColType`, `obColProp` for NPCs |
 | `$2A` | 1 | `obStatus` |
+| `$2B` | 1 | `shield_reaction` for harmful NPCs |
 | `$2C` | 2 | `obSubtype`: complete word; no universal secondary-subtype byte |
 
 Screen-space Y uses `obScreenY` at `$12`. Display bounds are independent of
-collision radii. Fields are conventions, not separately allocated storage:
-private overlays may reuse services an object does not use.
+collision radii. Objects may overlay fields for services they do not use.
+[Composite sprites](#composites-and-other-records) still pack coordinates
+across this area, including the `sub4_x_pos` word at `$24–$25`. The overlap
+only matters within a single SST. A platform and its composite chain have
+separate base addresses, so each can use those offsets independently.
+
+An object that needs a second state machine defines its own named byte in
+`$2E–$4F`. Check its private words, pointers, embedded sprites and any helpers
+that access it through a parent or child. For example, the Aquis body uses
+`Aquis_phase` at `$3E` after its wing pointer, while its cling effect uses
+`Aquis_clinging` at `$2F` between two timers. `AnimateSprite` handles
+`$FC–$FF`. Its `afRoutine` command advances `obRoutine` by two. The title
+intro uses it to step directly from animation to movement.
 
 `ExecuteObjects` updates reserved slots 0-5, then 9-22 and the dynamic pool.
 Shields in 7/8, star child construction and the separate tail in 6 follow the
@@ -1184,17 +1197,18 @@ Other packed layouts require their own audit when changing fields:
 | --- | --- |
 | Separate tail | Art cache `$38`, parent word `$42-$43`; remembered code/approach fields above |
 | Shield | Kind `$30`, flash timer `$31`, descriptor/source longs `$38-$3F`, parent word `$42-$43`, disjoint from bank/popup caches |
-| Caterkiller | Trail `$30-$3B`, packed parent long `$3C-$3F`, inertia `$40-$41`, distance `$42-$43` |
+| Caterkiller and Kemusi | Phase `$2E`, packed trail `$30–$37`, head's three child words `$38–$3D`, trail index `$3E`, landed count `$3F` |
+| Platform group root | Up to seven child words `$40–$4D`, child count `$4E`. Poh Bee keeps its bob shift at `$3E`. |
 | `$78` staircase | Timer `$30-$31`, slot/touch `$32-$33`, origins `$34-$37`, four offset words `$38-$3F`, parent `$40-$43`, four reciprocal member words `$44-$4B` |
-| GHZ ship | Saved flash color `$2E-$2F`, weapon-ready byte `$30`, breakup clock `$31`, base X/Y longs `$34/$3C`, timer `$40-$41`, flash/bob bytes `$42/$43` |
+| GHZ ship | Saved flash color `$2E-$2F`, weapon-ready byte `$30`, breakup clock `$31`, phase `$32`, base X/Y longs `$34/$3C`, timer `$40-$41`, flash/bob bytes `$42/$43` |
 | GHZ chain root | Five word child pointers `$2E-$37`, ship long `$38`, drop/radius words `$3C/$3E`, acceleration/flicker bytes `$40/$41`, angular velocity `$42-$43`, piece index `$44` |
 | GHZ chain children | Root word `$2E`, ship long `$38`, drop/radius words `$3C/$3E`, flicker byte `$41`, piece index `$44` |
 | GHZ/EHZ face child | Loaded-head / desired-frame bytes `$2E/$2F`, attachment words `$30/$32`, immutable source long `$34`, parent long `$38`, animation-table long `$40`; pilot selector in subtype bit 0 |
-| Boss burst controller | Parameter bytes `$2E-$31`, countdown/main-routine bytes `$32/$33`, expected parent code long `$34`, parent long `$38`; parent reserves started byte `$4C` |
+| Boss burst controller | Parameter bytes `$2E-$31`, countdown/main-routine bytes `$32/$33`, expected parent code long `$34`, parent long `$38`, phase offset word `$46`. The parent reserves `$4C` during defeat. |
 
-Caterkiller's packed parent high byte holds a segment index, relying on 68000
-24-bit addressing. Combined animation/velocity writes and private records are
-intentional overlays; the named-field scan cannot prove their runtime indices.
+Caterkiller body segments use `$38–$3D` for the head pointer, gait limit and
+preceding segment pointer. Word pointers rely on the object pool living in
+the top 32 KiB of work RAM. On the ground, `obXSub` holds trail distance credit.
 
 `Ring_Positions` reserves `$714` bytes for 300 placed rings and two
 sentinels. Each six-byte entry holds a timer/frame word, an X word and a tagged
@@ -1657,11 +1671,11 @@ The body keeps the same `$50`-byte slot through launch, bounce and drift.
 | `$18/$1A` | Movement C uses 8.8 speed and position. Starting a fall clears Y velocity before gravity takes over. | Physical X/Y velocities |
 | `$1E` | Fall endpoint selector | Previous rider flags for the ICZ rail |
 | `$24` | Phase or corner | Attached, falling or floating routine |
-| `$25` | Trap or braking state, then a delay or countdown of up to 60 updates | Sliding state |
 | `$2E–$35` | Unsagged Y long, grip address at `$32`, sag and flags | Same |
 | `$36/$38/$3A` | Retention width, culling X and origin Y | Suspension address, previous X for carrying and previous Y for water entry |
 | `$3C/$3E` | Origin X and movement displacement | Free |
-| `$40–$4F` | Free | Free |
+| `$40` | Trap or braking state, then a delay or countdown of up to 60 updates | Sliding state |
+| `$41–$4F` | Free | Free |
 
 The grip, [mount list](#mounted-platform-objects) and suspension address
 remain independent. A body can carry a pair of springs while somebody hangs
@@ -1820,7 +1834,9 @@ Its independent body artwork byte occupies `$1E`.
 
 In a child SST, the unused angle word at `$26` holds the kind. Parent and
 sibling links at `$44/$46` follow the monitor's icon velocity and collector
-and the spikes' push fields. `$48–$4F` are free. `PlatformMount_Types` pairs
+and the spikes' push fields. Monitors use `$48` for the falling flag, then
+reuse it for the icon hold timer after breaking. `$49–$4F` remain free.
+`PlatformMount_Types` pairs
 each manager entry with its local X and Y from the platform top. A lone
 spring always starts on the left. Only the right spring links back to a
 sibling, so it mirrors X even if its allocation succeeds on a later update.
@@ -2022,16 +2038,19 @@ art while animals are active. Its existing `Pri_EndAct` scan waits for the last
 `Flicky` object before invoking `Load_EndOfAct`, which starts results.
 
 `objects/FC, FD & FE Explosions.asm` owns the shared boss burst controller and
-its visual object. Both GHZ and EHZ call `BossExplosion_Start` during their
-exploding phase. The helper retries a full pool and creates one controller per
-boss; byte `$4C` is reserved in both parent SSTs. Bit 0 marks controller creation;
-bit 7 is set only after a burst allocation succeeds, so GHZ's breakup clock
-does not run while a controller is waiting for a free visual slot. The boss
-parameter rows give the finite counter (bit 7 means continuous), X/Y
-half-ranges and parent phase. Spreads must be nonzero powers of two. The
-boss emitters follow the parent until that phase ends, emitting every three
-frames. Low/high RNG
-words independently place bursts in `[-range,range-1]` on each axis. Animation,
+its visual object. GHZ, EHZ and Mecha Sonic call `BossExplosion_Start`
+during defeat. The helper retries a full pool and creates one controller
+per boss. Parent byte `$4C` records controller creation in bit 0 and the
+first successful burst in bit 7. Mecha clears its hit counter there before
+starting the controller. GHZ's breakup clock waits for the first burst.
+
+Each boss profile gives a count (bit 7 means continuous), power-of-two X/Y
+half-ranges, the defeat phase and a word locating that phase in the parent
+SST. The offsets are `$32` for GHZ, `$43` for EHZ and `$4E` for Mecha.
+The controller checks the parent's code, routine and phase before emitting
+every three frames. Wall, capsule and generator controllers leave the phase
+offset at zero and follow the parent's code and main routine alone.
+Low/high RNG words independently place bursts in `[-range,range-1]` on each axis. Animation,
 art and timing are described in [Sprites and VRAM](Sprites-and-VRAM.md#boss-explosions).
 
 The MMZ generator uses the same allocator and follows the parent during its

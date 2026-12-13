@@ -150,7 +150,7 @@ obj = g.s['v_lvlobjspace']
 for normal in (0x222,0,0x444):
     g.restore(stage)
     g.write(obj,0,g.s['object_size'])
-    g.put(obj,'ob2ndRout',4)
+    g.put(obj,'EHZBoss_phase',4)
     g.put(obj,'height_pixels',0x31)
     g.write(g.s['v_palette']+0x22,normal,2)
     for hit in range(7):

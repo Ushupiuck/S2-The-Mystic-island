@@ -84,7 +84,7 @@ def main():
 				for _ in range(180):
 					g.run()
 					head = next((a for a in f.pool() if g.get(a, 'code') == g.s['Caterkiller'] and g.get(a, 'respawn_addr', 2) == tag), None)
-					if head is not None and g.get(head, 'ob2ndRout') in (2, 4):
+					if head is not None and g.get(head, 'cat_phase') in (2, 4):
 						break
 				else:
 					raise AssertionError((act, index, x, py, 'did not crawl', head))
@@ -138,7 +138,7 @@ def main():
 			for subtype, head in heads.items():
 				parts = group(g, head)
 				assert all(g.get(a, 'code') == g.s['Caterkiller'] for a in parts), ('Debug coexistence', subtype)
-				assert g.get(head, 'ob2ndRout') in (2, 4)
+				assert g.get(head, 'cat_phase') in (2, 4)
 			if act == 2:
 				assert vram(g, g.s['ArtTile_SMZ_Kemusi'], len(raw)) == raw
 			assert vram(g, g.s['ArtTile_SMZ_Atlas'], len(atlas)) == atlas

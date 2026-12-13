@@ -7670,8 +7670,8 @@ Anim_Run:
 		moveq	#0,d1
 		move.b	obAniFrame(a0),d1		; load current frame number
 		move.b	1(a1,d1.w),d0			; read sprite number from script
-		cmp.b	#$FA,d0				; MJ: is it a flag from FA to FF?
-		bhs.s	Anim_End_FF			; MJ: if so, branch to flag routines
+		cmpi.b	#afRoutine,d0			; $FC-$FF are animation commands
+		bhs.s	Anim_End_FF
 ; loc_CF80:
 Anim_Next:
 		move.b	d0,d1				; move animation number to current frame number
@@ -7715,25 +7715,8 @@ Anim_End_FD:
 ; ===========================================================================
 ; loc_CFD6:
 Anim_End_FC:
-		addq.b	#1,d0				; is the end flag = $FC ?
-		bne.s	Anim_End_FB			; if not, branch
-		addq.b	#2,obRoutine(a0)		; jump to next routine
+		addq.b	#2,obRoutine(a0)		; advance the object's main routine
 		rts
-; ===========================================================================
-; loc_CFE0:
-Anim_End_FB:
-		addq.b	#1,d0				; is the end flag = $FB ?
-		bne.s	Anim_End_FA			; if not, branch
-		clr.b	obAniFrame(a0)			; reset animation
-		clr.b	ob2ndRout(a0)			; reset 2nd routine counter
-		rts
-; ===========================================================================
-; loc_CFF0:
-Anim_End_FA:
-		addq.b	#1,d0				; is the end flag = $FA ?
-		bne.s	Anim_End			; if not, branch
-		addq.b	#2,ob2ndRout(a0)		; jump to next routine
-Anim_End:	rts
 ; End of function AnimateSprite
 
 ; ===========================================================================
@@ -8767,9 +8750,9 @@ loc_1990E:
 
 loc_19912:
 		move.w	#-$180,obVelY(a1)
-		tst.b	ob2ndRout(a1)
+		tst.b	Monitor_Falling(a1)
 		bne.s	.return
-		move.b	#4,ob2ndRout(a1)
+		move.b	#4,Monitor_Falling(a1)
 .return:	rts
 ; ---------------------------------------------------------------------------
 

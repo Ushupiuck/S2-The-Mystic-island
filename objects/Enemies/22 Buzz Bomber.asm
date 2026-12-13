@@ -2,6 +2,7 @@
 ; ---------------------------------------------------------------------------
 ; Object 22 - Buzz Bomber from GHZ
 ; ---------------------------------------------------------------------------
+Buzz_phase	= objoff_2E	; wait or fly
 Buzz_time	= objoff_30	; time to wait for performing an action
 Buzz_status	= objoff_32	; 0 = still, 1 = flying, 2 = shooting
 Buzz_parent	= objoff_40
@@ -30,7 +31,7 @@ Obj22_Init:
 ; loc_A44A:
 Obj22_Main:
 		moveq	#0,d0
-		move.b	ob2ndRout(a0),d0
+		move.b	Buzz_phase(a0),d0
 		move.w	Obj22_Main_Index(pc,d0.w),d1
 		jsr	Obj22_Main_Index(pc,d1.w)
 		lea	Ani_obj22(pc),a1
@@ -47,7 +48,7 @@ Obj22_Move:
 		bpl.s	.return
 		btst	#1,Buzz_status(a0)
 		bne.s	Obj22_LoadMissile
-		addq.b	#2,ob2ndRout(a0)
+		addq.b	#2,Buzz_phase(a0)
 		move.w	#128-1,Buzz_time(a0)
 		move.w	#$400,obVelX(a0)
 		move.b	#1,obAnim(a0)
@@ -99,7 +100,7 @@ Obj22_NearSonic:
 		bpl.s	.return
 		move.b	#2,Buzz_status(a0)
 		move.w	#29,Buzz_time(a0)
-		subq.b	#2,ob2ndRout(a0)
+		subq.b	#2,Buzz_phase(a0)
 		clr.w	obVelX(a0)
 		clr.b	obAnim(a0)
 .return:	rts
@@ -109,7 +110,7 @@ loc_A536:
 		clr.b	Buzz_status(a0)
 		bchg	#0,obStatus(a0)
 		move.w	#59,Buzz_time(a0)
-		subq.b	#2,ob2ndRout(a0)
+		subq.b	#2,Buzz_phase(a0)
 		clr.w	obVelX(a0)
 		clr.b	obAnim(a0)
 		rts

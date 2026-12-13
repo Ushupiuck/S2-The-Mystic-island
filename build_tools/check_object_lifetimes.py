@@ -245,8 +245,9 @@ if args.game_zone is None:
 		obj = pool[0]
 		m.put(obj, 'code', m.s[entry], 4)
 		m.put(obj, 'obRoutine', routine)
-		m.put(obj, 'ob2ndRout', 1)
-		m.put(obj, 'objoff_30', 1, 2)
+		if routine == 10:
+			m.put(obj, 'Aquis_clinging', 1)
+			m.put(obj, 'objoff_30', 1, 2)
 		m.cpu.mem_write(queue, bytes(0x400))
 		m.act(entry, obj)
 		assert bytes(m.cpu.mem_read(obj & 0xFFFFFF, m.s['object_size'])) == bytes(m.s['object_size'])

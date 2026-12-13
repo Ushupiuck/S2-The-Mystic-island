@@ -18,7 +18,7 @@ Plat_rawY:	equ objoff_2E	; long: unsagged position, including fraction
 Plat_hanger:	equ objoff_32	; word: D9 grip, zero to retry
 Plat_sag:	equ objoff_34	; byte: sine angle, 0-$40
 Plat_flags:	equ objoff_35	; byte: bit 0 sag, 1 intangible, 2 fall enabled, 3 armed
-Plat_state:	equ ob2ndRout	; byte: rising trap, long-path braking or released slide
+Plat_state:	equ objoff_40	; byte: rising trap, long-path braking or released slide
 Plat_attached_bit = 4		; private Plat_flags bit, parent drives one update
 Plat_BallRadius:	equ 24
 

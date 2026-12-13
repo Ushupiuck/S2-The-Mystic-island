@@ -30,7 +30,7 @@ if args.before_listing:
 							'width_pixels', 'obPriority', 'obGfx', 'obMap', 'obX', 'obY',
 							'obVelX', 'obVelY', 'obHeight', 'obWidth', 'obTimeFrame',
 							'obAniFrame', 'obAnim', 'obPrevAni', 'respawn_addr',
-							'obRoutine', 'ob2ndRout', 'obAngle', 'obColType', 'obColProp',
+							'obRoutine', 'obAngle', 'obColType', 'obColProp',
 							'obStatus', 'obSubtype', 'obControl', 'obStatusSecondary']:
 		assert m.s[name] == before[name], (name, hex(before[name]), hex(m.s[name]))
 assert m.s['object_size'] == 0x50 and m.s['obSubtype'] == 0x2C

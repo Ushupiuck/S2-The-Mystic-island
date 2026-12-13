@@ -4,6 +4,8 @@
 ; Source: sonicretro/s2disasm, s2.asm / mappings/sprite/obj0E.asm.
 ; All screen Y positions are adjusted for the raised emblem.
 ; ---------------------------------------------------------------------------
+; Routine 0 initializes each sprite. The motion and animation steps share
+; the remaining even indices, so afRoutine can advance directly to the next step.
 TitleIntro_Counter equ objoff_30
 TitleIntro_Frame equ objoff_34
 TitleIntro_Path equ objoff_36
@@ -31,8 +33,8 @@ TitleSonicTails:
 		bne.w	TitleIntro_Skip
 .dispatch:
 		moveq	#0,d0
-		move.b	ob2ndRout(a0),d0
-		move.w	.index(pc,d0.w),d1
+		move.b	obRoutine(a0),d0
+		move.w	.index-2(pc,d0.w),d1
 		jmp	.index(pc,d1.w)
 .index:
 		dc.w TitleIntro_FadeIn-.index
@@ -48,7 +50,7 @@ TitleSonicTails:
 TitleIntro_FadeIn:
 		cmpi.w	#56,TitleIntro_Frame(a0)
 		blo.s	.return
-		addq.b	#2,ob2ndRout(a0)
+		addq.b	#2,obRoutine(a0)
 		jsr	(TitlePalette_StartEmblem).l
 		bra.w	TitleIntro_StartMusic
 .return:
@@ -57,7 +59,7 @@ TitleIntro_FadeIn:
 TitleIntro_SonicReveal:
 		cmpi.w	#128,TitleIntro_Frame(a0)
 		blo.s	.return
-		addq.b	#2,ob2ndRout(a0)
+		addq.b	#2,obRoutine(a0)
 		jsr	(TitlePalette_Reveal).l
 		bsr.w	TitleIntro_RevealCopyright
 		move.l	#TitleIntro_Mask,(v_titlemask).w
@@ -70,7 +72,7 @@ TitleIntro_SonicMove:
 		bra.w	TitleIntro_Move
 
 TitleIntro_SonicFinish:
-		addq.b	#2,ob2ndRout(a0)
+		addq.b	#2,obRoutine(a0)
 		move.b	#$D,obFrame(a0)
 		move.l	#TitleIntro_SonicHand,(v_titlesonichand).w
 		bra.w	TitleIntro_Display
@@ -78,14 +80,14 @@ TitleIntro_SonicFinish:
 TitleIntro_SpawnTails:
 		cmpi.w	#192,TitleIntro_Frame(a0)
 		blo.w	TitleIntro_Display
-		addq.b	#2,ob2ndRout(a0)
+		addq.b	#2,obRoutine(a0)
 		move.l	#TitleIntro_Tails,(v_titletails).w
 		bra.w	TitleIntro_Display
 
 TitleIntro_FlashBackground:
 		cmpi.w	#288,TitleIntro_Frame(a0)
 		blo.w	TitleIntro_Display
-		addq.b	#2,ob2ndRout(a0)
+		addq.b	#2,obRoutine(a0)
 		st	TitleIntro_Complete(a0)
 		clr.w	TitleIntro_Path(a0)
 		jsr	(TitlePalette_Flash).l
@@ -100,7 +102,7 @@ TitleIntro_SpawnFalling:
 .check:
 		cmp.w	TitleIntro_Frame(a0),d0
 		bhi.w	TitleIntro_Display
-		addq.b	#2,ob2ndRout(a0)
+		addq.b	#2,obRoutine(a0)
 		move.l	#TitleIntro_FallingStar,(v_titlefallstar).w
 		lea	(v_titlemask).w,a1
 		jsr	(DeleteObject2).l
@@ -117,8 +119,8 @@ TitleIntro_Tails:
 		rts
 .main:
 		moveq	#0,d0
-		move.b	ob2ndRout(a0),d0
-		move.w	.index(pc,d0.w),d1
+		move.b	obRoutine(a0),d0
+		move.w	.index-2(pc,d0.w),d1
 		jmp	.index(pc,d1.w)
 .index:
 		dc.w .move-.index,TitleIntro_Animate-.index,.finish-.index,TitleIntro_Display-.index
@@ -127,7 +129,7 @@ TitleIntro_Tails:
 		moveq	#28,d2
 		bra.w	TitleIntro_Move
 .finish:
-		addq.b	#2,ob2ndRout(a0)
+		addq.b	#2,obRoutine(a0)
 		move.l	#TitleIntro_TailsHand,(v_titletailshand).w
 		bra.w	TitleIntro_Display
 
@@ -141,7 +143,7 @@ TitleIntro_SonicHand:
 		move.w	#$AF,obScreenY(a0)
 		bra.w	TitleIntro_Display
 .main:
-		tst.b	ob2ndRout(a0)
+		cmpi.b	#2,obRoutine(a0)
 		bne.w	TitleIntro_Display
 		lea	TitleIntro_SonicHandPath(pc),a1
 		moveq	#12,d2
@@ -157,7 +159,7 @@ TitleIntro_TailsHand:
 		move.w	#$C5,obScreenY(a0)
 		bra.w	TitleIntro_Display
 .main:
-		tst.b	ob2ndRout(a0)
+		cmpi.b	#2,obRoutine(a0)
 		bne.w	TitleIntro_Display
 		lea	TitleIntro_TailsHandPath(pc),a1
 		moveq	#8,d2
@@ -177,19 +179,19 @@ TitleIntro_FlashingStar:
 		rts
 .main:
 		moveq	#0,d0
-		move.b	ob2ndRout(a0),d0
-		move.w	.index(pc,d0.w),d1
+		move.b	obRoutine(a0),d0
+		move.w	.index-2(pc,d0.w),d1
 		jmp	.index(pc,d1.w)
 .index:
 		dc.w TitleIntro_Animate-.index,.wait-.index,.next-.index
 .wait:
 		subq.w	#1,TitleIntro_Counter(a0)
 		bpl.s	.return
-		addq.b	#2,ob2ndRout(a0)
+		addq.b	#2,obRoutine(a0)
 .return:
 		rts
 .next:
-		clr.b	ob2ndRout(a0)
+		move.b	#2,obRoutine(a0)	; restart the flashing star
 		clr.b	obAniFrame(a0)
 		clr.b	obTimeFrame(a0)
 		move.w	#6,TitleIntro_Counter(a0)
@@ -239,7 +241,7 @@ TitleIntro_Move:
 		move.w	2(a1,d0.w),obScreenY(a0)
 		bra.s	TitleIntro_Display
 .advance:
-		addq.b	#2,ob2ndRout(a0)
+		addq.b	#2,obRoutine(a0)
 		bra.s	TitleIntro_Display	; keep the sprite queued on the transition frame
 
 TitleIntro_Animate:
@@ -279,7 +281,7 @@ TitleIntro_Skip:
 		andi.b	#$7F,(v_jpadpress1).w
 		andi.b	#$7F,(v_jpadpress2).w
 		st	TitleIntro_Complete(a0)
-		move.b	#$E,ob2ndRout(a0)
+		move.b	#$10,obRoutine(a0)	; TitleIntro_SpawnFalling
 		move.b	#$D,obFrame(a0)
 		move.w	#$108,obScreenX(a0)
 		move.w	#$88,obScreenY(a0)
@@ -304,7 +306,7 @@ TitleIntro_Skip:
 		lea	(v_titletails).w,a1
 		move.l	#TitleIntro_Tails,code(a1)
 		bsr.w	TitleIntro_FinalChild
-		move.b	#6,ob2ndRout(a1)
+		move.b	#8,obRoutine(a1)	; Tails is already at the display step
 		move.w	#$180,obPriority(a1)
 		move.b	#$4,obFrame(a1)
 		move.w	#$C8,obScreenX(a1)
@@ -326,8 +328,7 @@ TitleIntro_Skip:
 TitleIntro_FinalChild:
 		move.l	#Map_TitleST,obMap(a1)
 		move.w	#ArtTile_Title_Sonic_And_Tails,obGfx(a1)
-		move.b	#2,obRoutine(a1)
-		move.b	#2,ob2ndRout(a1)
+		move.b	#4,obRoutine(a1)	; hands have finished moving
 		rts
 
 ; SAT masking uses tile zero; it must be applied after the normal renderer,
@@ -378,11 +379,11 @@ TitleIntro_StarPath:
 
 Ani_TitleIntro:
 		dc.w Ani_TitleIntro_Sonic-Ani_TitleIntro,Ani_TitleIntro_Tails-Ani_TitleIntro,Ani_TitleIntro_Flash-Ani_TitleIntro,Ani_TitleIntro_Fall-Ani_TitleIntro
-Ani_TitleIntro_Sonic:	dc.b 1,5,6,7,$FA
+Ani_TitleIntro_Sonic:	dc.b 1,5,6,7,afRoutine
 		even
-Ani_TitleIntro_Tails:	dc.b 1,0,1,2,3,4,$FA
+Ani_TitleIntro_Tails:	dc.b 1,0,1,2,3,4,afRoutine
 		even
-Ani_TitleIntro_Flash:	dc.b 1,$9,$A,$B,$A,$9,$FA
+Ani_TitleIntro_Flash:	dc.b 1,$9,$A,$B,$A,$9,afRoutine
 		even
 Ani_TitleIntro_Fall:	dc.b 3,$F,$C,$FF
 		even

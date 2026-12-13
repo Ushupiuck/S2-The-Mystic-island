@@ -2,6 +2,7 @@
 ; ---------------------------------------------------------------------------
 ; Object 63 - Octus badnik
 ; ---------------------------------------------------------------------------
+octus_phase	= objoff_2E	; jump and firing sequence
 octus_startpos	= objoff_32
 octus_timer	= objoff_34
 ; ---------------------------------------------------------------------------
@@ -44,7 +45,7 @@ Octus_Init:
 
 Octus_Main:
 		moveq	#0,d0
-		move.b	ob2ndRout(a0),d0
+		move.b	octus_phase(a0),d0
 		move.w	Octus_SubIndex(pc,d0.w),d1
 		jsr	Octus_SubIndex(pc,d1.w)
 		lea	Ani_Octus(pc),a1
@@ -67,7 +68,7 @@ Octus_WaitForCharacter:
 		bhs.s	.return
 
 .activate:
-		addq.b	#2,ob2ndRout(a0)
+		addq.b	#2,octus_phase(a0)
 		move.b	#3,obAnim(a0)
 		move.b	#$20,octus_timer(a0)
 .return:	rts
@@ -84,7 +85,7 @@ Octus_CheckCharacterRange:
 Octus_DelayBeforeMoveUp:
 		subq.b	#1,octus_timer(a0)
 		bpl.s	Octus_WaitForCharacter.return
-		addq.b	#2,ob2ndRout(a0)
+		addq.b	#2,octus_phase(a0)
 		move.b	#4,obAnim(a0)
 		move.w	#-$200,obVelY(a0)
 .move:		jmp	(ObjectMove).l
@@ -92,7 +93,7 @@ Octus_DelayBeforeMoveUp:
 Octus_MoveUpAndFire:
 		addi.w	#$10,obVelY(a0)
 		bmi.s	Octus_DelayBeforeMoveUp.move
-		addq.b	#2,ob2ndRout(a0)
+		addq.b	#2,octus_phase(a0)
 		move.b	#60,octus_timer(a0)
 		jsr	(FindFreeObj).l
 		bne.s	.return
@@ -121,7 +122,7 @@ Octus_MoveUpAndFire:
 Octus_Hover:
 		subq.b	#1,octus_timer(a0)
 		bpl.s	.return
-		addq.b	#2,ob2ndRout(a0)
+		addq.b	#2,octus_phase(a0)
 .return:	rts
 ; ===========================================================================
 
@@ -130,7 +131,7 @@ Octus_MoveDown:
 		move.w	obY(a0),d0
 		cmp.w	octus_startpos(a0),d0
 		blo.s	.move
-		clr.b	ob2ndRout(a0)
+		clr.b	octus_phase(a0)
 		clr.b	obAnim(a0)
 		clr.w	obVelY(a0)
 		move.b	#1,obFrame(a0)

@@ -1,6 +1,7 @@
 ;----------------------------------------------------------------------------
 ; Object 4C - BBat badnik from HPZ
 ;----------------------------------------------------------------------------
+BBat_phase	= objoff_34	; after the two timers and home Y
 
 Obj4C:
 		moveq	#0,d0
@@ -30,7 +31,7 @@ Obj4C_Init:
 
 loc_16DA2:
 		moveq	#0,d0
-		move.b	ob2ndRout(a0),d0
+		move.b	BBat_phase(a0),d0
 		move.w	Obj4C_SubIndex(pc,d0.w),d1
 		jsr	Obj4C_SubIndex(pc,d1.w)
 		bsr.w	sub_16DC8
@@ -66,7 +67,7 @@ sub_16DE2:
 		bgt.s	locret_16E0E
 		cmpi.w	#-$80,d0
 		blt.s	locret_16E0E
-		move.b	#4,ob2ndRout(a0)
+		move.b	#4,BBat_phase(a0)
 		move.b	#2,obAnim(a0)
 		move.w	#8,objoff_2E(a0)
 		clr.b	objoff_42(a0)
@@ -137,7 +138,7 @@ loc_16E90:
 
 loc_16E9C:
 		move.b	#1,obAnim(a0)
-		clr.b	ob2ndRout(a0)
+		clr.b	BBat_phase(a0)
 		move.w	#$18,objoff_2E(a0)
 		rts
 ; End of function sub_16E44
@@ -172,7 +173,7 @@ loc_16EDE:
 		sf	objoff_41(a0)
 		clr.b	obAnim(a0)
 		move.b	#2,obRoutine(a0)
-		clr.b	ob2ndRout(a0)
+		clr.b	BBat_phase(a0)
 		move.w	#$18,objoff_2E(a0)
 		move.b	#1,obAnim(a0)
 		bclr	#0,obRender(a0)
@@ -208,7 +209,7 @@ loc_16F2E:
 		bne.s	locret_16F64
 		move.w	#$18,objoff_2E(a0)
 		move.w	#30,objoff_30(a0)
-		addq.b	#2,ob2ndRout(a0)
+		addq.b	#2,BBat_phase(a0)
 		move.b	#1,obAnim(a0)
 		clr.b	objoff_42(a0)
 
@@ -219,7 +220,7 @@ locret_16F64:
 loc_16F66:
 		subq.b	#1,objoff_2E(a0)
 		bpl.s	locret_16F70
-		subq.b	#2,ob2ndRout(a0)
+		subq.b	#2,BBat_phase(a0)
 
 locret_16F70:
 		rts

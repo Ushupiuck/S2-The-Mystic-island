@@ -9,6 +9,7 @@
 ; ---------------------------------------------------------------------------
 EHZBoss_saved_metal_color = objoff_34	; row-two slot C before the boss
 EHZBoss_flash_color = objoff_36	; original hit-flash color; unused word before child pointer
+EHZBoss_phase = objoff_43		; vehicle or part state, after the hit timer
 EHZBoss_origin_x = objoff_44
 EHZBoss_origin_y = objoff_46
 EHZBoss_LandingX = $29D0
@@ -279,7 +280,7 @@ EHZBoss_MakeGroundParts:
 
 EHZBoss_VehicleMain:	; EHZBoss_VehicleMain:
 	moveq	#0,d0
-	move.b	ob2ndRout(a0),d0
+	move.b	EHZBoss_phase(a0),d0
 	move.w	EHZBoss_off_2F270(pc,d0.w),d1
 	jmp	EHZBoss_off_2F270(pc,d1.w)
 ; ---------------------------------------------------------------------------
@@ -307,7 +308,7 @@ EHZBoss_loc_2F29A:
 	move.w	EHZBoss_origin_x(a0),d0
 	addi.w	#EHZBoss_LandingX,d0
 	move.w	d0,obX(a0)
-	addq.b	#2,ob2ndRout(a0)	; next routine
+	addq.b	#2,EHZBoss_phase(a0)	; next routine
 	jmp	(DisplaySprite).l
 ; ===========================================================================
 
@@ -342,7 +343,7 @@ EHZBoss_WaitActivation:	; EHZBoss_VehicleMain_Sub2_2:
 	subq.w	#1,objoff_2E(a0)	; timer
 	bpl.w	EHZBoss_Display
 	move.w	#-$200,obVelX(a0)
-	addq.b	#2,ob2ndRout(a0)
+	addq.b	#2,EHZBoss_phase(a0)
 	move.b	#$F,obColType(a0)
 	bset	#1,objoff_31(a0)	; boss now active and moving
 	jmp	(DisplaySprite).l
@@ -380,7 +381,7 @@ EHZBoss_FallDefeated:	; EHZBoss_VehicleMain_Sub6:
 
 EHZBoss_loc_2F35C:
 	clr.w	obVelX(a0)
-	addq.b	#2,ob2ndRout(a0)
+	addq.b	#2,EHZBoss_phase(a0)
 	move.w	#-$26,objoff_40(a0)
 	move.w	#$C,objoff_2E(a0)
 	jmp	(DisplaySprite).l
@@ -389,7 +390,7 @@ EHZBoss_loc_2F35C:
 EHZBoss_PauseDefeated:	; EHZBoss_VehicleMain_Sub8:
 	subq.w	#1,objoff_2E(a0)	; timer
 	bpl.w	EHZBoss_Display
-	addq.b	#2,ob2ndRout(a0)
+	addq.b	#2,EHZBoss_phase(a0)
 	move.b	#0,objoff_30(a0)	; tertiary routine
 	jmp	(DisplaySprite).l
 ; ===========================================================================
@@ -476,7 +477,7 @@ EHZBoss_return_2F4A4:
 ; ===========================================================================
 
 EHZBoss_CheckHits:	; routine to handle hits
-	cmpi.b	#6,ob2ndRout(a0)	; is only called when value is 4?
+	cmpi.b	#6,EHZBoss_phase(a0)	; is only called when value is 4?
 	bhs.s	EHZBoss_return_2F4EC	; thus unnecessary? (return if greater or equal than 6)
 	btst	#status.npc.no_balancing,obStatus(a0)
 	bne.s	EHZBoss_Defeated	; Sonic has just defeated the boss (i.e. bit 7 set)
@@ -511,7 +512,7 @@ EHZBoss_Defeated:	; boss defeated
 	jsr	(PlayMusic).l
 	moveq	#100,d0
 	jsr	(AddPoints).l	; add 1000 points, reward for defeating boss
-	move.b	#6,ob2ndRout(a0)
+	move.b	#6,EHZBoss_phase(a0)
 	move.w	#0,obVelX(a0)
 	move.w	#-$180,obVelY(a0)
 	move.w	#$B3,objoff_40(a0)	; timer
@@ -521,7 +522,7 @@ EHZBoss_Defeated:	; boss defeated
 ; ===========================================================================
 
 EHZBoss_GroundVehicle:	; EHZBoss_GroundVehicle:
-	tst.b	ob2ndRout(a0)
+	tst.b	EHZBoss_phase(a0)
 	bne.s	EHZBoss_loc_2F626
 ; EHZBoss_GroundVehicle_Sub0:
 	move.w	(Camera_Min_X_pos).w,d0
@@ -540,7 +541,7 @@ EHZBoss_loc_2F618:
 	move.w	EHZBoss_origin_x(a0),d0
 	addi.w	#EHZBoss_LandingX,d0
 	move.w	d0,obX(a0)
-	addq.b	#2,ob2ndRout(a0)
+	addq.b	#2,EHZBoss_phase(a0)
 	jmp	(DisplaySprite).l
 ; ---------------------------------------------------------------------------
 
@@ -561,7 +562,7 @@ EHZBoss_loc_2F626:	; EHZBoss_GroundVehicle_Sub2:
 
 EHZBoss_Wheel:	; EHZBoss_Wheel:
 	moveq	#0,d0
-	move.b	ob2ndRout(a0),d0
+	move.b	EHZBoss_phase(a0),d0
 	move.w	EHZBoss_off_2F672(pc,d0.w),d1
 	jmp	EHZBoss_off_2F672(pc,d1.w)
 ; ---------------------------------------------------------------------------
@@ -611,21 +612,21 @@ EHZBoss_loc_2F6C6:	; first foreground wheel
 	move.w	EHZBoss_origin_x(a0),d0
 	addi.w	#EHZBoss_LandingX+$1C,d0
 	move.w	d0,obX(a0)
-	addq.b	#2,ob2ndRout(a0)
+	addq.b	#2,EHZBoss_phase(a0)
 	bra.s	EHZBoss_loc_2F6E8
 
 EHZBoss_loc_2F6D2:	; second foreground wheel
 	move.w	EHZBoss_origin_x(a0),d0
 	addi.w	#EHZBoss_LandingX-$C,d0
 	move.w	d0,obX(a0)
-	addq.b	#2,ob2ndRout(a0)
+	addq.b	#2,EHZBoss_phase(a0)
 	bra.s	EHZBoss_loc_2F6E8
 
 EHZBoss_loc_2F6DE:	; background wheel
 	move.w	EHZBoss_origin_x(a0),d0
 	addi.w	#EHZBoss_LandingX-$2C,d0
 	move.w	d0,obX(a0)
-	addq.b	#2,ob2ndRout(a0)
+	addq.b	#2,EHZBoss_phase(a0)
 ; ---------------------------------------------------------------------------
 
 EHZBoss_loc_2F6E8:	; routine for all wheels
@@ -635,7 +636,7 @@ EHZBoss_loc_2F6E8:	; routine for all wheels
 	add.w	d1,obY(a0)	; reset on floor
 
 EHZBoss_loc_2F6FA:
-	tst.b	ob2ndRout(a0)
+	tst.b	EHZBoss_phase(a0)
 	beq.s	EHZBoss_loc_2F706
 	move.w	#-$200,obVelX(a0)	; if reached position, set velocity
 
@@ -651,7 +652,7 @@ EHZBoss_loc_2F714:	; EHZBoss_Wheel_Sub2:
 	bne.w	EHZBoss_Delete	; if boss non-existant
 	btst	#1,objoff_31(a1)
 	beq.w	EHZBoss_Display	; boss not moving yet (inactive)
-	addq.b	#2,ob2ndRout(a0)
+	addq.b	#2,EHZBoss_phase(a0)
 	cmpi.w	#$100,obPriority(a0)
 	bne.s	BranchTo_JmpTo35_DisplaySprite
 	move.w	obY(a0),d0
@@ -670,7 +671,7 @@ EHZBoss_loc_2F746:	; EHZBoss_Wheel_Sub4:
 	move.b	obRender(a1),obRender(a0)
 	btst	#status.npc.no_balancing,obStatus(a0)
 	beq.s	EHZBoss_loc_2F768	; has Sonic just defeated the boss (i.e. bit 7 set)?
-	addq.b	#2,ob2ndRout(a0)	; if yes, Sub6
+	addq.b	#2,EHZBoss_phase(a0)	; if yes, Sub6
 
 EHZBoss_loc_2F768:
 	bsr.w	EHZBoss_CheckDirection	; position check, sets direction
@@ -696,7 +697,7 @@ EHZBoss_loc_2F798:
 EHZBoss_loc_2F7A6:	; EHZBoss_Wheel_Sub6:
 	subq.w	#1,objoff_2E(a0)	; timer, initially set to $A (first delay until wheels rolling off)
 	bpl.w	EHZBoss_Display
-	addq.b	#2,ob2ndRout(a0)	; Sub8
+	addq.b	#2,EHZBoss_phase(a0)	; Sub8
 	move.w	#$A,objoff_2E(a0)
 	move.w	#-$300,obVelY(a0)	; first bounce higher
 	cmpi.w	#$100,obPriority(a0)
@@ -719,7 +720,7 @@ BranchTo_JmpTo36_MarkObjGone ; BranchTo
 ; ===========================================================================
 
 EHZBoss_Drill:	; EHZBoss_Spike:
-	tst.b	ob2ndRout(a0)
+	tst.b	EHZBoss_phase(a0)
 	bne.s	EHZBoss_loc_2F824
 ; EHZBoss_Spike_Sub0:
 	move.w	(Camera_Min_X_pos).w,d0
@@ -738,7 +739,7 @@ EHZBoss_loc_2F816:
 	move.w	EHZBoss_origin_x(a0),d0
 	addi.w	#EHZBoss_LandingX-$36,d0
 	move.w	d0,obX(a0)
-	addq.b	#2,ob2ndRout(a0)
+	addq.b	#2,EHZBoss_phase(a0)
 	jmp	(DisplaySprite).l
 ; ---------------------------------------------------------------------------
 
@@ -815,7 +816,7 @@ EHZBoss_Cockpit:	; Complete S1 cockpit on the EHZ chassis
 	cmpi.b	#2,obRoutine(a1)
 	bne.w	EHZBoss_Delete
 	moveq	#BossFace_Normal,d1
-	cmpi.b	#6,ob2ndRout(a1)
+	cmpi.b	#6,EHZBoss_phase(a1)
 	bhs.s	.defeated
 	tst.b	objoff_42(a1)
 	bne.s	.hurt
@@ -833,7 +834,7 @@ EHZBoss_Cockpit:	; Complete S1 cockpit on the EHZ chassis
 	bra.s	.animate
 .defeated:
 	moveq	#BossFace_Burnt,d1	; through the explosions, pause and unpowered hop
-	cmpi.b	#$A,ob2ndRout(a1)
+	cmpi.b	#$A,EHZBoss_phase(a1)
 	bne.s	.animate
 	cmpi.b	#4,objoff_30(a1)	; panic when the rear thruster ignites
 	bne.s	.animate
@@ -849,9 +850,9 @@ EHZBoss_Exhaust:
 	cmpi.b	#2,obRoutine(a1)
 	bne.w	EHZBoss_Delete
 	move.b	#BossExhaust_Off,obAnim(a0)
-	cmpi.b	#4,ob2ndRout(a1)
+	cmpi.b	#4,EHZBoss_phase(a1)
 	blo.s	.approach
-	cmpi.b	#$A,ob2ndRout(a1)
+	cmpi.b	#$A,EHZBoss_phase(a1)
 	bne.s	.display
 	cmpi.b	#4,objoff_30(a1)
 	bne.s	.display

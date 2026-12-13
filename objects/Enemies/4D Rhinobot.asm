@@ -1,6 +1,7 @@
 ; ---------------------------------------------------------------------------
 ; Object 4D - Rhinobot badnik
 ;----------------------------------------------------------------------------
+Rhinobot_phase	= objoff_2E	; wait or charge
 
 Obj4D:
 		moveq	#0,d0
@@ -34,7 +35,7 @@ Obj4D_Init:
 
 Obj4D_Main:
 		moveq	#0,d0
-		move.b	ob2ndRout(a0),d0
+		move.b	Rhinobot_phase(a0),d0
 		move.w	Obj4D_SubIndex(pc,d0.w),d1
 		jsr	Obj4D_SubIndex(pc,d1.w)
 		lea	Ani_Obj4D(pc),a1
@@ -49,7 +50,7 @@ Obj4D_SubIndex:
 loc_158FE:
 		subq.w	#1,objoff_34(a0)
 		bpl.s	.return
-		addq.b	#2,ob2ndRout(a0)
+		addq.b	#2,Rhinobot_phase(a0)
 		move.w	#-$80,obVelX(a0)
 		clr.b	obAnim(a0)
 		bchg	#0,obStatus(a0)
@@ -80,7 +81,7 @@ loc_15922:
 ; ---------------------------------------------------------------------------
 
 loc_15948:
-		subq.b	#2,ob2ndRout(a0)
+		subq.b	#2,Rhinobot_phase(a0)
 		move.w	#60-1,objoff_34(a0)
 		move.w	obVelX(a0),d0
 		ext.l	d0

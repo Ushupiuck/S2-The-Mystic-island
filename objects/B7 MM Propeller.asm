@@ -6,6 +6,7 @@ prop_timer = objoff_30		; parent patrol / child phase timer (word)
 prop_home_x = objoff_32		; parent placement X (word)
 prop_upper = objoff_34		; parent upper blade SST (word)
 prop_lower = objoff_36		; parent lower blade SST (word)
+prop_phase = objoff_38		; blade cycle index (0, 4, 8 or 12)
 prop_parent = objoff_3C		; blade owner SST (word)
 prop_y_offset = objoff_3E		; blade mount Y (word)
 prop_x_step = obVelX			; parent 16.16 X step; also uses unused obVelY
@@ -98,7 +99,7 @@ MM_Propeller:
 .initblade:
 		move.l	#MM_PropellerBlade,code(a1)
 		move.w	a0,prop_parent(a1)
-		move.b	d0,ob2ndRout(a1)
+		move.b	d0,prop_phase(a1)
 		move.b	#6,obFrame(a1)
 		move.w	#5,prop_timer(a1)
 		; An earlier SST first runs next frame. Account for the birth
@@ -141,10 +142,10 @@ MM_PropellerBlade:
 .timer:
 		subq.w	#1,prop_timer(a0)
 		bne.s	.animate
-		addq.b	#4,ob2ndRout(a0)
-		andi.b	#15,ob2ndRout(a0)
+		addq.b	#4,prop_phase(a0)
+		andi.b	#15,prop_phase(a0)
 		moveq	#0,d0
-		move.b	ob2ndRout(a0),d0
+		move.b	prop_phase(a0),d0
 		lea	.phases(pc,d0.w),a1
 		move.b	(a1)+,obFrame(a0)
 		move.b	(a1)+,obColType(a0)
@@ -154,7 +155,7 @@ MM_PropellerBlade:
 		move.w	#$FF,obAnim(a0)	; restart the six spinning frames
 		bra.s	.timer
 .animate:
-		cmpi.b	#12,ob2ndRout(a0)
+		cmpi.b	#12,prop_phase(a0)
 		bne.s	.draw
 		lea	Ani_MM_PropellerBlade(pc),a1
 		jsr	(AnimateSprite).l

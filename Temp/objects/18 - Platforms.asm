@@ -254,7 +254,6 @@ type04:
 		bclr	#3,obStatus(a1)
 		move.b	#2,obRoutine(a1)
 		bclr	#3,obStatus(a0)
-		clr.b	ob2ndRout(a0)
 		move.w	obVelY(a0),obVelY(a1)
 
 loc_8A28:

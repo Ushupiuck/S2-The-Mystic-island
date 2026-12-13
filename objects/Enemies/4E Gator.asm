@@ -1,6 +1,7 @@
 ;----------------------------------------------------------------------------
 ; Object 4E - Gator badnik from HPZ
 ;----------------------------------------------------------------------------
+Gator_phase	= objoff_2E	; wait or patrol
 
 Obj4E:
 		moveq	#0,d0
@@ -33,7 +34,7 @@ Obj4E_Init:
 
 Obj4E_Main:
 		moveq	#0,d0
-		move.b	ob2ndRout(a0),d0
+		move.b	Gator_phase(a0),d0
 		move.w	Obj4E_SubIndex(pc,d0.w),d1
 		jsr	Obj4E_SubIndex(pc,d1.w)
 		lea	Ani_Obj4E(pc),a1
@@ -48,7 +49,7 @@ Obj4E_SubIndex:
 loc_1725A:
 		subq.w	#1,objoff_34(a0)
 		bpl.s	.return
-		addq.b	#2,ob2ndRout(a0)
+		addq.b	#2,Gator_phase(a0)
 		move.w	#-$C0,obVelX(a0)
 		clr.b	obAnim(a0)
 		bchg	#0,obStatus(a0)
@@ -76,7 +77,7 @@ loc_1727E:
 ; ---------------------------------------------------------------------------
 
 loc_1729E:
-		subq.b	#2,ob2ndRout(a0)
+		subq.b	#2,Gator_phase(a0)
 		move.w	#60-1,objoff_34(a0)
 		clr.w	obVelX(a0)
 		move.b	#1,obAnim(a0)

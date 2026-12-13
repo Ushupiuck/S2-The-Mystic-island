@@ -128,14 +128,18 @@ BossBurst_Parent = objoff_38	; long: parent SST
 BossBurst_StartFrame = objoff_3C	; word: game update when the parent broke
 BossBurst_Script = objoff_3E	; long: next timed burst record
 BossBurst_Effect = objoff_42	; long: scripted explosion initializer
+BossBurst_PhaseOffset = objoff_46	; word: boss-specific phase byte, zero for other emitters
 
 ; ---------------------------------------------------------------------------
-; Burst counter, X/Y half-ranges, parent phase. Both spreads are centered on the
-; parent. Retain separate editable entries when bosses currently share a spread.
+; Boss profiles give count, X/Y half-ranges, defeat phase and its SST offset.
+; Wall emitters only copy the four spread bytes and follow the main routine.
 BossExplosion_Parameters:
 BossExplosion_Parameters_GHZ:	dc.b $80,$20,$20,BGHZ_Explode
+				dc.w BGHZ_Phase
 BossExplosion_Parameters_EHZ:	dc.b $80,$20,$20,6
+				dc.w EHZBoss_phase
 BossExplosion_Parameters_Mecha:	dc.b $80,$20,$20,MS_Defeat
+				dc.w MS_phase
 BossExplosion_Parameters_WallLarge:	dc.b $80,$80,$80,0
 BossExplosion_Parameters_WallSmall:	dc.b $80,$80,$80,0
 BossExplosion_Parameters_End:
@@ -153,7 +157,8 @@ BossExplosion_Start:	; a0 = boss, d0.w = parameter offset
 		move.l	#BossExplosion_Controller,d1
 		bsr.s	BossExplosion_NewController
 		bne.s	.return
-		move.l	(a2),BossBurst_Count(a1)
+		move.l	(a2)+,BossBurst_Count(a1)
+		move.w	(a2),BossBurst_PhaseOffset(a1)
 .return:
 		rts
 
@@ -189,7 +194,6 @@ BossExplosion_NewController:
 		jsr	(FindFreeObj).l
 		bne.s	.return
 		move.l	d1,code(a1)
-		move.b	ob2ndRout(a0),BossBurst_ParentState(a1)
 		bsr.s	BossExplosion_BindParent
 		move.b	#1,BossBurst_Started(a0)
 		moveq	#0,d0
@@ -223,9 +227,12 @@ BossExplosion_FollowParent:
 		move.b	obRoutine(a1),d0
 		cmp.b	BossBurst_ParentRoutine(a0),d0
 		bne.w	BossExplosion_ParentRoutineChanged
-		move.b	ob2ndRout(a1),d0
+		move.w	BossBurst_PhaseOffset(a0),d0
+		beq.s	.position		; capsule, generator and wall have no boss phase
+		move.b	(a1,d0.w),d0
 		cmp.b	BossBurst_ParentState(a0),d0
 		bne.w	BossExplosion_Delete
+.position:
 		move.w	obX(a1),obX(a0)
 		move.w	obY(a1),obY(a0)
 		btst	#1,d3

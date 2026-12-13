@@ -15,6 +15,7 @@ Crab_Index:
 		dc.w Crab_BallMain-Crab_Index	; 6
 		dc.w Crab_BallMove-Crab_Index	; 8
 
+crab_phase	= objoff_2E	; wait or walk
 crab_timedelay	= objoff_34
 crab_mode	= objoff_36
 ; ===========================================================================
@@ -43,7 +44,7 @@ Crab_Main:	; Routine 0
 
 Crab_Action:	; Routine 2
 		moveq	#0,d0
-		move.b	ob2ndRout(a0),d0
+		move.b	crab_phase(a0),d0
 		move.w	.index(pc,d0.w),d1
 		jsr	.index(pc,d1.w)
 		lea	Ani_obj61(pc),a1
@@ -63,7 +64,7 @@ Crab_Action:	; Routine 2
 		bne.s	.fire
 
 .movecrab:
-		addq.b	#2,ob2ndRout(a0)
+		addq.b	#2,crab_phase(a0)
 		move.w	#127,crab_timedelay(a0) ; set time delay to approx 2 seconds
 		move.w	#$80,obVelX(a0)	; move Crabmeat	to the right
 		bsr.w	Crab_SetAni
@@ -136,7 +137,7 @@ loc_9654:
 ; ===========================================================================
 
 loc_966E:
-		subq.b	#2,ob2ndRout(a0)
+		subq.b	#2,crab_phase(a0)
 		move.w	#59,crab_timedelay(a0)
 		clr.w	obVelX(a0)
 		bsr.w	Crab_SetAni

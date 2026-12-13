@@ -79,7 +79,7 @@ def native(a):
 		assert bytes(m.cpu.mem_read(base, 128)) == expected
 		assert m.get(body, 'EHZBoss_saved_metal_color', 2) == int.from_bytes(before[offset:offset+2], 'big')
 		# Cleanup must restore the saved word, not a hardcoded act color.
-		m.put(body, 'ob2ndRout', 10)
+		m.put(body, 'EHZBoss_phase', 10)
 		m.put(body, 'objoff_30', 4)
 		m.put(body, 'obRender', 4)
 		m.write('Camera_Max_X_pos', s['EHZBoss_CameraExitRight'], 2)

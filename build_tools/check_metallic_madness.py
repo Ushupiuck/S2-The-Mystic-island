@@ -1316,7 +1316,7 @@ def legacy_hazards(args):
 							n.put(a,'obRender',0x84)
 							n.act(n.get(a,'code'),a,regs={UC_M68K_REG_D7:0x3579006f})
 							assert n.cpu.reg_read(UC_M68K_REG_D7)==0x3579006f
-					for field,size in [('obX',4),('obY',4),('obVelX',2),('obVelY',2),('obRoutine',1),('ob2ndRout',1),('obFrame',1),('obAnim',2),('obTimeFrame',2),('obStatus',1),('obColType',2)]:
+					for field,size in [('obX',4),('obY',4),('obVelX',2),('obVelY',2),('obRoutine',1),('obFrame',1),('obAnim',2),('obTimeFrame',2),('obStatus',1),('obColType',2)]:
 						assert old.get(objects[0],field,size)==new.get(objects[1],field,size),(entry,param,flip,tick,field,old.get(objects[0],field,size),new.get(objects[1],field,size))
 					assert bool(old.get(objects[0],'code'))==bool(new.get(objects[1],'code'))
 					updates+=1

@@ -18,6 +18,7 @@ from check_signpost_game import park_fixture_camera
 def check_attack_angles(g, args):
 	initial = g.save()
 	s = g.s
+	falling = 'ob2ndRout' if args.probe and 'Monitor_Falling' not in s else 'Monitor_Falling'
 	roles = ('v_player', 'v_player2') if args.player == 0 else ('v_player',)
 	cases = (('right-up', -36, 0, 0x600, -0x400),
 		('left-up', 36, 0, -0x600, -0x400),
@@ -86,7 +87,7 @@ def check_attack_angles(g, args):
 				if tick in (5, 15, 29):
 					g.video.save(args.output / f'{who}-{"mini" if miniature else "full"}-{name}-{tick}.png')
 				broken |= g.get(mon, 'obRoutine') >= 4
-				kicked = g.get(mon, 'obRoutine') == 2 and g.get(mon, 'ob2ndRout') == 4
+				kicked = g.get(mon, 'obRoutine') == 2 and g.get(mon, falling) == 4
 				dropped |= kicked
 				bounced |= kicked and 0 < g.get(who, 'obVelY', 2) < 0x8000
 			if miniature:

@@ -23,12 +23,12 @@ Obj48:
 		bne.w	GBall_Delete
 		cmpi.b	#2,obRoutine(a1)
 		bne.w	GBall_Delete
-		cmpi.b	#BGHZ_Explode,ob2ndRout(a1)
+		cmpi.b	#BGHZ_Explode,BGHZ_Phase(a1)
 		blo.s	.dispatch
 		clr.b	obColType(a0)		; harmless immediately, still attached during the delay
 		tst.b	obRoutine(a0)		; an uninitialized weapon has no visible pieces
 		beq.w	GBall_Delete
-		cmpi.b	#BGHZ_Recover,ob2ndRout(a1)
+		cmpi.b	#BGHZ_Recover,BGHZ_Phase(a1)
 		bhs.w	GBall_BreakApart		; finish cleanup even if no burst slot was available
 		cmpi.b	#BGHZ_ChainBreakDelay,BGHZ_BreakTimer(a1)
 		bhs.w	GBall_BreakApart
@@ -146,7 +146,7 @@ GBall_Deploy:	; Routine 2
 		movea.l	GBall_Parent(a0),a1
 		move.b	#1,BGHZ_WeaponReady(a1)
 .wait_for_ship:
-		cmpi.b	#BGHZ_Patrol,ob2ndRout(a1)
+		cmpi.b	#BGHZ_Patrol,BGHZ_Phase(a1)
 		bne.w	GBall_PositionSwing	; S1 starts swinging with the first ship pass
 		move.b	#4,obRoutine(a0)
 		bra.w	GBall_PositionSwing

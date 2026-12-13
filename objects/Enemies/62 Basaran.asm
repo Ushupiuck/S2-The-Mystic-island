@@ -1,6 +1,7 @@
 ; ---------------------------------------------------------------------------
 ; Object 62 - Basaran enemy (MZ)
 ; ---------------------------------------------------------------------------
+Basaran_phase	= objoff_2E	; hanging, dropping, flying or returning
 player_distance	= objoff_34	; Sonic Y pos for the Basaran
 ; ---------------------------------------------------------------------------
 Basaran:
@@ -26,7 +27,7 @@ Bas_Main:	; Routine 0
 
 Bas_Action:	; Routine 2
 		moveq	#0,d0
-		move.b	ob2ndRout(a0),d0
+		move.b	Basaran_phase(a0),d0
 		move.w	.index(pc,d0.w),d1
 		jsr	.index(pc,d1.w)
 		lea	Ani_Bas(pc),a1
@@ -58,7 +59,7 @@ Bas_Action:	; Routine 2
 		andi.b	#7,d0
 		bne.s	.nodrop
 		move.b	#1,obAnim(a0)
-		addq.b	#2,ob2ndRout(a0)
+		addq.b	#2,Basaran_phase(a0)
 .nodrop:	rts
 ; ===========================================================================
 
@@ -76,7 +77,7 @@ Bas_Action:	; Routine 2
 		move.w	d1,obVelX(a0)	; make basaran fly horizontally
 		clr.w	obVelY(a0)	; stop basaran falling
 		move.b	#2,obAnim(a0)
-		addq.b	#2,ob2ndRout(a0)
+		addq.b	#2,Basaran_phase(a0)
 .dropmore:	rts
 
 .chkdel:
@@ -109,7 +110,7 @@ Bas_Action:	; Routine 2
 		add.b	d7,d0
 		andi.b	#7,d0
 		bne.s	.dontflyup
-		addq.b	#2,ob2ndRout(a0)
+		addq.b	#2,Basaran_phase(a0)
 .dontflyup:	rts
 ; ===========================================================================
 
@@ -123,7 +124,7 @@ Bas_Action:	; Routine 2
 		clr.w	obVelX(a0)	; stop basaran moving
 		clr.w	obVelY(a0)
 		clr.b	obAnim(a0)
-		clr.b	ob2ndRout(a0)
+		clr.b	Basaran_phase(a0)
 .noceiling:	rts
 ; ===========================================================================
 ; Subroutine to check Sonic's distance from the basaran

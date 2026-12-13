@@ -3,15 +3,16 @@
 ; position. Retain animation timing and the shared font; free SAT bandwidth
 ; for the foreground scenery sprites. Only queue a DMA on frame changes.
 ; ---------------------------------------------------------------------------
+TitlePrompt_LastFrame	equ objoff_2E	; last font row queued for DMA
 TitlePrompt_Row		equ 23
 
 PressStartButton:
 		lea	Ani_PSB(pc),a1
 		jsr	(AnimateSprite).l
 		move.b	obFrame(a0),d0
-		cmp.b	ob2ndRout(a0),d0
+		cmp.b	TitlePrompt_LastFrame(a0),d0
 		beq.s	.return
-		move.b	d0,ob2ndRout(a0)
+		move.b	d0,TitlePrompt_LastFrame(a0)
 		move.l	#TitlePrompt_Blank,d1
 		tst.b	d0
 		beq.s	.upload

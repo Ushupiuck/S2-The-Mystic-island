@@ -284,7 +284,6 @@ Debug_ResetPlayerStats:
 		ori.b	#1<<render_flags.level_fg,d1
 		move.b	d1,obRender(a1)
 		move.b	#2,obRoutine(a1)
-		move.b	d0,ob2ndRout(a1)
 		move.b	default_y_radius(a1),obHeight(a1)
 		move.b	default_x_radius(a1),obWidth(a1)
 		move.b	d0,(f_playerctrl).w

@@ -17,7 +17,8 @@ Monitor_Icon		equ obColType		; $28-$3F, ordinary sprite header
 Monitor_IconLive	equ Monitor_Icon+code+3
 Monitor_IconStamp	equ Monitor_Icon+obXSub	; last update (icon X has no fraction)
 Monitor_IconVelY	equ objoff_40
-Monitor_IconHold	equ ob2ndRout		; reuse the falling flag after break
+Monitor_Falling		equ objoff_48		; after collector and both mount links
+Monitor_IconHold	equ Monitor_Falling		; reuse the falling flag after break
 ; ---------------------------------------------------------------------------
 ; Carriers validate the child's code pointer. A wheel runs this entry from
 ; the manager, while a platform positions its child before calling it.
@@ -85,14 +86,14 @@ Monitor_Init:
 ; checking the two players against the box at its new position.
 ; ---------------------------------------------------------------------------
 Monitor_Active:
-		tst.b	ob2ndRout(a0)
+		tst.b	Monitor_Falling(a0)
 		beq.s	Monitor_Solid
 		jsr	(ObjectMoveAndFall).l
 		jsr	(ObjHitFloor).l
 		bpl.s	Monitor_Solid
 		add.w	d1,obY(a0)
 		clr.w	obVelY(a0)
-		clr.b	ob2ndRout(a0)
+		clr.b	Monitor_Falling(a0)
 
 Monitor_Solid:
 		; Each contact prepares its own inputs after any primary-player response.

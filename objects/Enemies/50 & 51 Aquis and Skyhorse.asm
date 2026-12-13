@@ -1,6 +1,8 @@
 ; ---------------------------------------------------------------------------
 ; Object 50 - Aquis badnik from HPZ
 ;----------------------------------------------------------------------------
+Aquis_phase	= objoff_3E	; follows the wing pointer at $3A-$3D
+Aquis_clinging	= objoff_2F	; shared cling effect, between its blink and lifetime counters
 
 Obj50:
 		moveq	#0,d0
@@ -68,7 +70,7 @@ Obj50_Main:
 		jsr	(AnimateSprite).l
 		move.w	#$39C,(v_waterpos1).w
 		moveq	#0,d0
-		move.b	ob2ndRout(a0),d0
+		move.b	Aquis_phase(a0),d0
 		move.w	Obj50_SubIndex(pc,d0.w),d1
 		jsr	Obj50_SubIndex(pc,d1.w)
 		bsr.w	Obj50_ControlWing
@@ -134,7 +136,7 @@ loc_16168:
 		moveq	#$20,d0
 		cmp.w	objoff_36(a0),d0
 		bgt.s	.return
-		move.b	#4,ob2ndRout(a0)
+		move.b	#4,Aquis_phase(a0)
 		move.b	#1,obAnim(a0)
 		move.w	#-$400,obVelY(a0)
 .return:	rts
@@ -148,7 +150,7 @@ loc_16058:
 		bne.s	loc_161C4
 		cmp.w	(v_waterpos1).w,d0
 		bgt.s	.return
-		subq.b	#2,ob2ndRout(a0)
+		subq.b	#2,Aquis_phase(a0)
 		st	objoff_30(a0)
 		clr.w	obVelY(a0)
 .return:	rts
@@ -157,7 +159,7 @@ loc_16058:
 loc_161C4:
 		cmp.w	objoff_2E(a0),d0
 		blt.s	loc_16058.return
-		subq.b	#2,ob2ndRout(a0)
+		subq.b	#2,Aquis_phase(a0)
 		sf	objoff_30(a0)
 		clr.w	obVelY(a0)
 		rts
@@ -170,7 +172,7 @@ loc_16066:
 		move.w	obY(a0),d0
 		cmp.w	(v_waterpos1).w,d0
 		blt.s	.return
-		move.b	#2,ob2ndRout(a0)
+		move.b	#2,Aquis_phase(a0)
 		clr.b	obAnim(a0)
 		move.w	objoff_34(a0),objoff_32(a0)
 		move.w	#$40,obVelY(a0)
@@ -230,7 +232,7 @@ sub_16184:
 		subq.w	#1,objoff_32(a0)
 		bne.s	.return
 		move.w	objoff_34(a0),objoff_32(a0)
-		addq.b	#2,ob2ndRout(a0)
+		addq.b	#2,Aquis_phase(a0)
 		move.w	#-$40,d0
 		tst.b	objoff_30(a0)
 		beq.s	+
@@ -294,7 +296,7 @@ loc_16242:
 
 Obj50_Routine0A:
 		bsr.w	sub_1629E
-		tst.b	ob2ndRout(a0)
+		tst.b	Aquis_clinging(a0)
 		beq.s	.return
 		subq.w	#1,objoff_30(a0)
 		beq.w	loc_1639A
@@ -318,7 +320,7 @@ loc_16290:
 
 
 sub_1629E:
-		tst.b	ob2ndRout(a0)
+		tst.b	Aquis_clinging(a0)
 		bne.s	.return
 		move.b	(v_player+obRoutine).w,d0
 		cmpi.b	#2,d0
@@ -328,7 +330,7 @@ sub_1629E:
 		ori.b	#4,obRender(a0)
 		move.w	#$80,obPriority(a0)
 		move.b	#5,obAnim(a0)
-		st	ob2ndRout(a0)
+		st	Aquis_clinging(a0)
 		move.w	#$12C,objoff_30(a0)
 		move.b	#3,objoff_2E(a0)
 .return:	rts
@@ -427,6 +429,7 @@ byte_163CF:	dc.b   5, $B, $C, $B, $C, $B, $C,afEnd
 ; ---------------------------------------------------------------------------
 ; Object 51 - Skyhorse badnik from HPZ (shares Aquis effects and mappings)
 ; ---------------------------------------------------------------------------
+Skyhorse_phase	= objoff_3B	; patrol or dive
 
 Obj51:
 		moveq	#0,d0
@@ -469,7 +472,7 @@ loc_1659C:
 		jsr	(AnimateSprite).l
 		move.w	#$39C,(v_waterpos1).w
 		moveq	#0,d0
-		move.b	ob2ndRout(a0),d0
+		move.b	Skyhorse_phase(a0),d0
 		move.w	off_165BC(pc,d0.w),d1
 		jsr	off_165BC(pc,d1.w)
 		jmp	(MarkObjGone).l
@@ -508,7 +511,7 @@ loc_165EA:
 ; ---------------------------------------------------------------------------
 
 loc_16614:
-		subq.b	#2,ob2ndRout(a0)
+		subq.b	#2,Skyhorse_phase(a0)
 		move.b	#6,obAnim(a0)
 		move.w	#180,objoff_34(a0)
 		rts
@@ -559,7 +562,7 @@ loc_16678:
 		beq.s	.return
 		move.b	#7,obAnim(a0)
 		move.w	#$24,objoff_34(a0)
-		addq.b	#2,ob2ndRout(a0)
+		addq.b	#2,Skyhorse_phase(a0)
 .return:	rts
 ; ---------------------------------------------------------------------------
 

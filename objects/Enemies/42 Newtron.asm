@@ -1,6 +1,7 @@
 ; ---------------------------------------------------------------------------
 ; Object 42 - GHZ Newtron badnik
 ; ---------------------------------------------------------------------------
+newtron_phase	= objoff_2E	; index into the active behavior table
 newtron_shoot	= objoff_30	; flag set after shooting, so we don't shoot indefinitely
 Newtron:
 		moveq	#0,d0
@@ -30,7 +31,7 @@ Newtron_Init:
 
 Newtron_Main:
 		moveq	#0,d0
-		move.b	ob2ndRout(a0),d0
+		move.b	newtron_phase(a0),d0
 		move.w	.secondary_index(pc,d0.w),d1
 		jsr	.secondary_index(pc,d1.w)
 		lea	Ani_Newtron(pc),a1
@@ -55,7 +56,7 @@ Newtron_ChkDistance:
 +
 		cmpi.w	#$80,d0
 		bhs.s	.return
-		addq.b	#2,ob2ndRout(a0)
+		addq.b	#2,newtron_phase(a0)
 		move.b	#1,obAnim(a0)
 		tst.w	obSubtype(a0)
 		beq.s	Newtron_Type00
@@ -65,12 +66,12 @@ Newtron_ChkDistance:
 	;	move.w	#make_art_tile(ArtTile_MZ_Newtron,1,0),obGfx(a0)
 .skip:		cmpi.w	#2,obSubtype(a0)
 		beq.s	.hybrid
-		move.b	#6,ob2ndRout(a0)
+		move.b	#6,newtron_phase(a0)
 		move.b	#3,obAnim(a0)
 		rts
 
 .hybrid:
-		move.b	#8,ob2ndRout(a0)
+		move.b	#8,newtron_phase(a0)
 		move.b	#4,obAnim(a0)
 .return:	rts
 ; ===========================================================================
@@ -96,7 +97,7 @@ Newtron_Fall:
 		bpl.s	.return
 		add.w	d1,obY(a0)
 		clr.w	obVelY(a0)
-		addq.b	#2,ob2ndRout(a0)
+		addq.b	#2,newtron_phase(a0)
 		move.b	#2,obAnim(a0)
 		move.b	#$D,obColType(a0)
 		move.w	#$200,obVelX(a0)
@@ -165,7 +166,7 @@ Newtron_FireMissile2:
 		move.b	#1,newtron_shoot(a0)	; set fired flag
 		bsr.w	FindFreeObj
 		bne.s	.return
-		move.b	#2,ob2ndRout(a0)
+		move.b	#2,newtron_phase(a0)
 		move.l	#Obj23,code(a1)
 		move.w	obX(a0),obX(a1)
 		move.w	obY(a0),obY(a1)
