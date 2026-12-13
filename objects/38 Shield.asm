@@ -558,11 +558,11 @@ Shield_DeflectProjectile:
 		sub.w	obY(a0),d2
 		jsr	(CalcAngle).l
 		jsr	(CalcSine).l
-		muls.w	#$800,d1
-		asr.l	#8,d1
+		; (signed sine * $800) >> 8 is exactly sine * 8.
+		; Only the low word is stored; no multiply or sign-extension needed.
+		lsl.w	#3,d1
 		move.w	d1,obVelX(a1)
-		muls.w	#$800,d0
-		asr.l	#8,d0
+		lsl.w	#3,d0
 		move.w	d0,obVelY(a1)
 		clr.b	obColType(a1)
 		movem.l	(sp)+,d6/a4

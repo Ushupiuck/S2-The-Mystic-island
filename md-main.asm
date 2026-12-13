@@ -9005,62 +9005,71 @@ Player_CheckContactDamage:
 ; header is not a full SST; its caller supplies a zero mask explicitly.
 Player_CheckContactDamageMask:
 		tst.l	code(a0)
-		beq.w	.protected
+		beq.s	.protected
 		cmpi.b	#4,obRoutine(a0)
-		bhs.w	.protected
+		bhs.s	.protected
 		move.b	obStatusSecondary(a0),d0
 		btst	#obStatusSecondary_isInvincible,d0
 		bne.s	.protected
 		btst	#obStatusSecondary_hasShield,d0
-		beq.s	.unshielded
+		bne.s	.shielded
+		; Both active Insta-Shield and Knuckles' glide use aerial state 1.
+		; Ordinary unshielded contact skips character-specific checks.
+	if Knuckles_Gliding<>1
+		fatal "Contact gate expects active glide and Insta-Shield state 1"
+	endif
+		cmpi.b	#1,double_jump_flag(a0)
+		beq.s	.ability
+.damage:
+		cmpi.b	#1,flashtime(a0)	; C set exactly when the timer is zero
+		bcc.s	.protected
+		rts
+.ability:
+		tst.b	character_id(a0)
+		bne.s	.glide
+		; Match Player_InstaShieldActive even for stale elemental bits.
 		andi.b	#PlayerShield_ElementMask,d0
-		and.b	d1,d0
-		bne.s	.protected
-		btst	#3,d1
-		bne.s	.deflect
-		bra.s	.damage
-.unshielded:
-		jsr	(Player_InstaShieldActive).l
-		bcc.s	.glide
+		bne.s	.damage
 		btst	#3,d1
 		bne.s	.deflect
 		bra.s	.protected
 .glide:
 		cmpi.b	#CharacterID_Knuckles,character_id(a0)
 		bne.s	.damage
-		cmpi.b	#Knuckles_Gliding,knuckles_glide_flag(a0)
-		bne.s	.damage
 		btst	#3,d1	; contact only, no extended shield radius
-		bne.s	.deflect
-.damage:
-		tst.b	flashtime(a0)
+		beq.s	.damage
+		bra.s	.deflect
+.shielded:
+		andi.b	#PlayerShield_ElementMask,d0
+		and.b	d1,d0
 		bne.s	.protected
-		ori.b	#1,ccr
-		rts
+		btst	#3,d1
+		beq.s	.damage
 .deflect:
 		jsr	(Shield_DeflectProjectile).l
 .protected:
 		moveq	#-1,d0		; clears carry
 		rts
 
-Touch_Caterkiller:
-		bset	#7,obStatus(a1)
+Touch_ContactRejected:
+		rts
 
-; Checked contact entry. Keep the old name for existing objects and tools.
-Touch_ChkHurt:
-Touch_Hurt:
-		bsr.w	Player_CheckContactDamage
-		bra.s	Touch_ApplyCheckedDamage
 ; Sources that expose only a display header have no shield reaction field.
 Touch_ChkHurtUntyped:
 		moveq	#0,d1
-		bsr.w	Player_CheckContactDamageMask
+		bsr.s	Player_CheckContactDamageMask
+		bra.s	Touch_ApplyCheckedDamage
+
+Touch_Caterkiller:
+		bset	#7,obStatus(a1)
+
+; Normal contact falls straight into confirmed damage; no extra tail jump.
+Touch_ChkHurt:
+Touch_Hurt:
+		bsr.w	Player_CheckContactDamage
 Touch_ApplyCheckedDamage:
-		bcc.s	.return
+		bcc.s	Touch_ContactRejected
 		movea.l	a1,a2
-		bra.s	HurtCharacter
-.return:
-		rts
 
 ; Apply confirmed damage: a0 = actor, a2 = damage source.
 ; Callers that have not checked protection must use Touch_ChkHurt instead.
@@ -9095,12 +9104,13 @@ HurtShield:
 		move.b	#4,obRoutine(a0)
 		jsr	(Sonic_ResetOnFloor).l
 		bset	#1,obStatus(a0)
-		move.w	#-$400,obVelY(a0)
-		move.w	#-$200,obVelX(a0)
+	if obVelY<>obVelX+2
+		fatal "Packed hurt velocity requires adjacent X/Y words"
+	endif
+		move.l	#$FE00FC00,obVelX(a0)	; X=-$200, Y=-$400
 		btst	#6,obStatus(a0)
 		beq.s	Hurt_Reverse
-		move.w	#-$200,obVelY(a0)
-		move.w	#-$100,obVelX(a0)
+		move.l	#$FF00FE00,obVelX(a0)	; underwater: X=-$100, Y=-$200
 
 Hurt_Reverse:
 		move.w	obX(a0),d0
@@ -9116,11 +9126,10 @@ Hurt_ChkSpikes:
 		move.b	#AniIDSonAni_Hurt2,obAnim(a0)	; S&K $1A, not the $19 slide pose
 .pose_ready:
 		move.b	#Player_HurtFlashTime,flashtime(a0)
--		move.w	#SndID_Hurt,d0
+.play_sound:
+		move.w	#SndID_Hurt,d0
 		cmpi.l	#Spikes,code(a2)
 		bne.s	+
-;		cmpi.b	#id_Obj16,code(a2)	; Used to be the LZ Harpoon in Sonic 1
-;		bne.s	+			; It's been replaced by the HTZ lifts
 		move.w	#SndID_HurtBySpikes,d0
 +		jsr	(PlaySound_Special).l
 .exit:
@@ -9140,18 +9149,11 @@ KillSonic:
 		move.b	#6,obRoutine(a0)
 		jsr	(Sonic_ResetOnFloor).l
 		bset	#1,obStatus(a0)
-		move.w	#-$700,obVelY(a0)
-		clr.w	obVelX(a0)
+		move.l	#$0000F900,obVelX(a0)	; X=0, Y=-$700
 		clr.w	obInertia(a0)
 		move.b	#AniIDSonAni_Death,obAnim(a0)
 		bset	#7,obGfx(a0)
-		move.w	#SndID_HurtBySpikes,d0	; Preload the spike sfx
-		cmpi.l	#Spikes,code(a2)	; Is this the spikes object?
-		beq.s	+
-;		cmpi.b	#id_Obj16,code(a2)	; Is this the LZ Harpoon? (Leftover from Sonic 1)
-;		beq.s	+			; It's been replaced by the HTZ lifts
-		move.w	#SndID_Hurt,d0		; Default to the death sfx
-+		jsr	(PlaySound_Special).l
+		bra.s	Hurt_ChkSpikes.play_sound
 .exit:
 		moveq	#-1,d0
 		rts

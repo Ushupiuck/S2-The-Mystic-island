@@ -227,6 +227,39 @@ def native(a):
 			assert m.get(who,'obStatusSecondary')==(0 if expected=='hurt' else status)
 			assert m.get(root,'obColType')==(0 if expected=='deflect' else 0x87)
 			if expected=='deflect':assert m.get(root,'obVelX',2)==0x800
+	# Shared gate: check the ability fast path, including stale element bits,
+	# non-Sonic aerial states and the exact unsigned flash-timer boundary.
+	for char,state,status,reaction,flash,expected in (
+			(0,0,0,8,0,'hurt'),(0,1,0,0,0,'immune'),
+			(0,1,0,8,0,'deflect'),(0,1,0x10,0,0,'hurt'),
+			(1,1,0,8,0,'hurt'),(2,1,0,8,0,'deflect'),
+			(2,2,0,8,0,'hurt'),(2,1,0,0,0,'hurt'),
+			(0,0,0,0,1,'immune'),(0,0,0,0,255,'immune'),
+			(2,1,0,8,255,'deflect')):
+		reset();m.write('v_rings',20,2)
+		m.put('v_player','character_id',char)
+		m.put('v_player','double_jump_flag',state)
+		m.put('v_player','obStatusSecondary',status)
+		m.put('v_player','flashtime',flash)
+		m.put(root,'code',s['MS_Return']);m.put(root,'obColType',0x87)
+		m.put(root,'shield_reaction',reaction)
+		m.put(root,'obX',610,2);m.put(root,'obY',400,2)
+		m.act('Touch_ChkHurt','v_player',{UC_M68K_REG_A1:root&0xFFFFFFFF})
+		assert m.get('v_player','obRoutine')==(4 if expected=='hurt' else 2)
+		assert m.get(root,'obColType')==(0 if expected=='deflect' else 0x87)
+	# Signed deflection in all four quadrants and both axis directions.
+	for x,y in ((610,400),(590,400),(600,410),(600,390),
+			(610,410),(590,410),(590,390),(610,390)):
+		reset()
+		m.put(root,'code',s['MS_Return']);m.put(root,'obColType',0x87)
+		m.put(root,'obX',x,2);m.put(root,'obY',y,2)
+		m.act('Shield_DeflectProjectile','v_player',{UC_M68K_REG_A1:root&0xFFFFFFFF})
+		vx=m.get(root,'obVelX',2);vy=m.get(root,'obVelY',2)
+		vx=vx-65536 if vx&32768 else vx
+		vy=vy-65536 if vy&32768 else vy
+		assert (vx>0)-(vx<0)==(x>600)-(x<600)
+		assert (vy>0)-(vy<0)==(y>400)-(y<400)
+		assert abs(vx)<=0x800 and abs(vy)<=0x800
 	# Eggman monitor damage uses an embedded sprite header, not an SST.
 	# A neighboring object's data must not turn the reward into a projectile
 	# or grant elemental immunity. The icon itself must remain untouched.

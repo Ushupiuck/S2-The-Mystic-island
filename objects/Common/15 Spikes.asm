@@ -160,12 +160,10 @@ Spike_HurtCharacter:
 		exg	a0,a1			; actor in a0, spikes in a1
 		jsr	(Player_CheckContactDamage).l
 		bcc.s	.restore		; no position correction for protected actors
-		move.l	obY(a0),d3
 		move.w	obVelY(a0),d0
 		ext.l	d0
 		asl.l	#8,d0
-		sub.l	d0,d3
-		move.l	d3,obY(a0)
+		sub.l	d0,obY(a0)
 		movea.l	a1,a2
 		jsr	(HurtCharacter).l
 .restore:
