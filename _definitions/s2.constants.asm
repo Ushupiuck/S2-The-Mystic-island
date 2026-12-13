@@ -114,23 +114,23 @@ PLCRaw_Final:		equ $20	; final batch queued; retire after source bit 0 clears
 ; ---------------------------------------------------------------------------
 ; Shared display/dispatch header, $00-$17. All normal object fields use
 ; these offsets; an object may overlay a field it does not use.
-code:			equ $00     ; long; routine address; zero = empty slot
-obID =			code        ; legacy spelling; longword, not a layout ID
-obRender:		equ $04     ; byte; rendering flags
-obFrame:		equ $05     ; byte; displayed mapping frame
-height_pixels:		equ $06     ; byte; display half-height
-obActWid:		equ $07     ; byte; display half-width
-width_pixels =          obActWid
-obPriority:		equ $08     ; word; sprite queue offset, in units of $80
-obGfx:			equ $0A     ; word; base tile and VDP attributes
-obMap:			equ $0C     ; long; mappings address
-obX:			equ $10     ; word, or long including fractional position
-obXSub:			equ $12     ; word; X fractional position
-obY:			equ $14     ; word, or long including fractional position
-obYSub:			equ $16     ; word; Y fractional position
+code:			equ $00	; long; routine address; zero = empty slot
+obID =			code	; legacy spelling; longword, not a layout ID
+obRender:		equ $04	; byte; rendering flags
+obFrame:		equ $05	; byte; displayed mapping frame
+height_pixels:		equ $06	; byte; display half-height
+obActWid:		equ $07	; byte; display half-width
+obPriority:		equ $08	; word; sprite queue offset, in units of $80
+obGfx:			equ $0A	; word; base tile and VDP attributes
+obMap:			equ $0C	; long; mappings address
+obX:			equ $10	; word, or long including fractional position
+obXSub:			equ $12	; word; X fractional position
+obY:			equ $14	; word, or long including fractional position
+obYSub:			equ $16	; word; Y fractional position
 ; S3&K spellings for imported objects.
 render_flags =		obRender
 mapping_frame =		obFrame
+width_pixels =          obActWid
 priority =		obPriority
 art_tile =		obGfx
 mappings =		obMap
@@ -140,23 +140,23 @@ x_sub =			obXSub
 y_sub =			obYSub
 ; ---------------------------------------------------------------------------
 ; Conventions followed by most objects, $18-$2D.
-obVelX:			equ $18     ; word; X velocity
-obVelY:			equ $1A     ; word; Y velocity
-obHeight:		equ $1C     ; byte; collision Y radius
-obWidth:		equ $1D     ; byte; collision X radius
-obTimeFrame:		equ $1E     ; byte; animation frame timer
-obAniFrame:		equ $1F     ; byte; position in animation script
-obAnim:			equ $20     ; byte; current animation
-obPrevAni:		equ $21     ; byte; previous animation
-respawn_addr:		equ $22     ; word; placement index+1 on CD; zero for dynamic/Debug objects
-obRoutine:		equ $24     ; byte; main routine
-ob2ndRout:		equ $25     ; byte; secondary routine
-obAngle:		equ $26     ; byte; angle about the Z axis
-obColType:		equ $28     ; byte; NPC collision response type
-obColProp:		equ $29     ; byte; NPC collision property
-obStatus:		equ $2A     ; byte; meaning depends on object type
-shield_reaction:	equ $2B     ; harmful NPC: bit3 deflect, bits4/5/6 elemental immunity
-obSubtype:		equ $2C     ; word; complete placement subtype
+obVelX:			equ $18	; word; X velocity
+obVelY:			equ $1A	; word; Y velocity
+obHeight:		equ $1C	; byte; collision Y radius
+obWidth:		equ $1D	; byte; collision X radius
+obTimeFrame:		equ $1E	; byte; animation frame timer
+obAniFrame:		equ $1F	; byte; position in animation script
+obAnim:			equ $20	; byte; current animation
+obPrevAni:		equ $21	; byte; previous animation
+respawn_addr:		equ $22	; word; placement index+1 on CD; zero for dynamic/Debug objects
+obRoutine:		equ $24	; byte; main routine
+ob2ndRout:		equ $25	; byte; secondary routine
+obAngle:		equ $26	; byte; angle about the Z axis (some objects treat this as word for extra precision)
+obColType:		equ $28	; byte; NPC collision response type
+obColProp:		equ $29	; byte; NPC collision property
+obStatus:		equ $2A	; byte; meaning depends on object type
+shield_reaction:	equ $2B	; harmful NPC: bit3 deflect, bits4/5/6 elemental immunity
+obSubtype:		equ $2C	; word; complete placement subtype
 ; Shared ordinary/swinging platform interaction nibble, subtype bits 8-11.
 platform_top = 0
 platform_full = 1
