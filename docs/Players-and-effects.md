@@ -41,10 +41,11 @@ radii. A slide retains airborne control and emits skid dust at Y+6 every four
 ticks while full size, dry, with sufficient air and a free dust bank.
 
 While climbing, the first solid wall pixel lies 12 pixels from the center
-(7 when miniature). `Render_Sprites_ClimbOrigin` adjusts only the drawn X
-of frames `$78–$7D`. Full-size adjustments are +1 facing right and 0 facing
-left. Miniature adjustments are −2 right and +3 left. The mirrored edge
-uses `-x-1`. Neither the wall sensor nor the saved wall X moves.
+(7 when miniature). Object 01 selects the [climb mappings](Sprites-and-VRAM.md#knuckles-player-assets-experimental)
+for the wall face on grab and every fourth movement update. `obAniFrame`
+indexes the six poses. Up and Down cycle in opposite directions and idle
+keeps the current grip. The player, camera and wall sensors keep their
+normal coordinates.
 
 Gliding and sliding attack enemies, monitors and the time generator. Only
 active gliding deflects projectiles marked for shield deflection. A curled

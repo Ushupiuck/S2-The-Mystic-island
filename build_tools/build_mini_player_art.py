@@ -7,7 +7,8 @@ import struct
 
 from PIL import Image
 
-from sprite_art import find_tiles, pack_rectangles
+from sprite_art import find_tiles, offset_table, pack_rectangles
+from reorder_knuckles_assets import add_climb_poses
 from reorder_tails_assets import reorder_binary as reorder_tails_frames, TAIL_FRAME_ORDER
 
 
@@ -191,17 +192,6 @@ def tail_rows():
 	return rows
 
 
-def offset_table(rows):
-	result = bytearray(len(rows)*2)
-	offsets = {}
-	for index, row in enumerate(rows):
-		if row not in offsets:
-			offsets[row] = len(result)
-			result.extend(row)
-		struct.pack_into('>H', result, index*2, offsets[row])
-	return bytes(result)
-
-
 def build():
 	sonic = Image.open(ROOT/'art/sources/Mania Mini Sonic.png').convert('RGB')
 	tails = Image.open(ROOT/'art/sources/Mania Mini Tails.png').convert('RGB')
@@ -230,6 +220,8 @@ def build():
 			mappings.append(b'\0\1' + piece)
 			cues.append(struct.pack('>HH', 1, (len(pattern)-1)<<12 | offset))
 		outputs[f'art/uncompressed/{name}.unc'] = b''.join(bank)
+		if name == 'Mini Knuckles':
+			add_climb_poses(mappings, cues, mini=True)
 		mapping_data, cue_data = offset_table(mappings), offset_table(cues)
 		if name == 'Mini Tails':
 			# Match the full-size body frame IDs; leave the packed tile bank intact.

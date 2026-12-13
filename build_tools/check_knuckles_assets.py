@@ -29,12 +29,12 @@ def main():
 	assert KNUCKLES_FROM_SK[5] == 2
 	assert all((b >> 4) in KNUCKLES_FROM_SK and (b & 15) in KNUCKLES_FROM_SK for b in art)
 	poses = frames(mapping)
-	assert len(poses) == 251
-	assert struct.unpack_from('>H', plc)[0] == 251 * 2
+	assert len(poses) == 0xFF
+	assert struct.unpack_from('>H', plc)[0] == len(poses) * 2
 	maximum = 0
 	for i, pieces in enumerate(poses):
 		ptr = struct.unpack_from('>H', plc, i*2)[0]
-		assert 502 <= ptr <= len(plc)-2 and ptr % 2 == 0
+		assert len(poses) * 2 <= ptr <= len(plc)-2 and ptr % 2 == 0
 		count = struct.unpack_from('>H', plc, ptr)[0]
 		assert ptr+2+count*2 <= len(plc)
 		loaded = 0

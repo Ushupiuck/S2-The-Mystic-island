@@ -1120,10 +1120,21 @@ its tiles at source offset zero. Walk `$0D-$2C`, run `$2D-$3C`, roll
 `$3D-$41`, spindash `$42-$47`, push `$48-$4B` and duck `$4C-$4D`
 follow Sonic's corresponding frame groups. The remaining character-specific
 poses follow the explicit source-ID ordering in the importer; `OLD_TO_NEW`
-records the translation used by Object 01. All 251 frames
-and 4,092 source tiles remain; the per-frame VRAM tile sequence, mappings,
-palette and animation timing/control operands are preserved. The maximum
-upload remains 29 tiles in the existing 32-tile primary bank.
+maps all 251 source poses to their display IDs. Identical mapping records
+and DPLC runs share offsets. The art still contains all 4,092 source tiles
+and the maximum upload is 29 tiles in the 32-tile primary bank.
+
+Object 01 uses `$78–$7D` for left-facing climbs and `$89, $A1, $FB–$FE`
+for right-facing climbs. The importer checks that the original `$89` and
+`$A1` match `$88` and `$01` respectively before reusing those two slots.
+The player writes the frame IDs directly. Keep `$FC–$FE` out of animation
+scripts as frame operands and reserve `$FF` for DPLC cache invalidation.
+
+Both directions share each pose's tiles. Full-size mappings shift right
+by one pixel on the right wall. Miniature mappings shift by −2 on the
+right wall and −3 before mirroring on the left wall. The VDP mirrors
+a pixel at X to `-X-1`, so the latter moves the grip three pixels right.
+The miniature overhead grips keep their separate mapping origins.
 
 `LoadSonicDynPLC_Frame` selects the source using `character_id` and the current
 mapping. The level, miniature and maze profiles all use the same pose IDs.

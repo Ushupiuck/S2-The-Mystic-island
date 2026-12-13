@@ -1835,11 +1835,10 @@ Knuckles_TryGrab:
 		clr.b	obAngle(a0)
 		move.w	obX(a0),knuckles_wall_x(a0)
 		move.b	#Knuckles_Climbing,knuckles_glide_flag(a0)
-		move.b	#KnucklesFrame_ClimbFirst,obFrame(a0)
-		move.b	#3,knuckles_glide_turn(a0)
 		move.w	#SndID_TailsGrab,d0
 		jsr	(PlaySound_Special).l
-		bra.w	Knuckles_HoldPose
+		moveq	#0,d0
+		bra.w	Knuckles_Climb.pose
 
 ; Sample at the first pixel inside the wall, just above the hands.
 ; d1.w = distance to its top, negative if no usable lip. d4.w = its X.
@@ -1908,13 +1907,13 @@ Knuckles_Climb:
 		bsr.w	Knuckles_WallAtOffset
 		tst.w	d1
 		bne.w	Knuckles_LetGo
-		bra.w	Knuckles_HoldPose
+		bra.w	Knuckles_LockPose
 .up:
 		move.w	(Camera_Min_Y_pos).w,d0
 		bmi.s	.probe
 		addi.w	#16,d0
 		cmp.w	obY(a0),d0
-		bge.w	Knuckles_HoldPose
+		bge.w	Knuckles_LockPose
 .probe:
 		moveq	#1,d4
 		add.b	obHeight(a0),d4
@@ -1923,29 +1922,43 @@ Knuckles_Climb:
 		cmpi.w	#4,d1
 		bge.w	Knuckles_TryLedge
 		tst.w	d1
-		bne.w	Knuckles_HoldPose
+		bne.w	Knuckles_LockPose
 		move.w	default_y_radius(a0),d0
 		move.w	obY(a0),d2
 		subq.w	#1,d2
 		bsr.w	Player_ProbeHeadroom
-		bmi.w	Knuckles_HoldPose
+		bmi.w	Knuckles_LockPose
 		subq.w	#1,obY(a0)
 		moveq	#1,d1
 .animate:
 		subq.b	#1,knuckles_glide_turn(a0)
-		bpl.w	Knuckles_HoldPose
-		move.b	#3,knuckles_glide_turn(a0)
-		add.b	obFrame(a0),d1
-		cmpi.b	#KnucklesFrame_ClimbFirst,d1
-		bhs.s	.last
-		moveq	#KnucklesFrame_ClimbLast,d1
+		bpl.w	Knuckles_LockPose
+		moveq	#0,d0
+		move.b	obAniFrame(a0),d0
+		add.b	d1,d0
+		bpl.s	.last
+		moveq	#Knuckles_ClimbCount-1,d0
 .last:
-		cmpi.b	#KnucklesFrame_ClimbLast,d1
-		bls.s	.pose
-		moveq	#KnucklesFrame_ClimbFirst,d1
+		cmpi.b	#Knuckles_ClimbCount,d0
+		blo.s	.pose
+		moveq	#0,d0
 .pose:
-		move.b	d1,obFrame(a0)
-		bra.w	Knuckles_HoldPose
+		move.b	#3,knuckles_glide_turn(a0)
+		move.b	d0,obAniFrame(a0)
+		lea	.right(pc),a1
+		btst	#status.player.x_flip,obStatus(a0)
+		beq.s	.select
+		lea	.left(pc),a1
+.select:
+		move.b	(a1,d0.w),obFrame(a0)
+		bra.w	Knuckles_LockPose
+
+; Direct frame IDs, outside the animation command decoder. Both hands
+; meet the wall without shifting the player, camera or terrain probes.
+.right:		dc.b	$89,$A1,$FB,$FC,$FD,$FE
+.left:		dc.b	$78,$79,$7A,$7B,$7C,$7D
+.end:
+Knuckles_ClimbCount =	Knuckles_Climb.end-Knuckles_Climb.left
 
 ; One waist query shifted to the leading hand or foot, on the current path.
 Knuckles_WallAtOffset:
@@ -1991,7 +2004,7 @@ Knuckles_TryLedge:
 		move.w	default_y_radius(a0),d0
 		move.b	#$80,d1
 		bsr.w	Player_ProbeShapeRoom
-		bmi.w	Knuckles_HoldPose
+		bmi.w	Knuckles_LockPose
 		move.w	d5,obY(a0)
 		move.b	#Knuckles_Mantling,knuckles_glide_flag(a0)
 		clr.b	knuckles_glide_turn(a0)
@@ -2032,9 +2045,10 @@ Knuckles_Ledge:
 .mini:	dc.b	$7E,2,-2, $7F,4,-5,  $80,-4,-6,  $02,5,-3
 
 Knuckles_HoldPose:
+		clr.b	obAniFrame(a0)
+Knuckles_LockPose:
 		move.w	#KnucklesAni_Glide<<8|KnucklesAni_Glide,obAnim(a0)
 		move.b	#$20,obTimeFrame(a0)
-		clr.b	obAniFrame(a0)
 Knuckles_RestoreShape:
 		move.w	default_y_radius(a0),obHeight(a0)
 		rts

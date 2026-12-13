@@ -13841,7 +13841,7 @@ LiveObjectIndex := LiveObjectIndex+1
 
 ; Knuckles shares the primary player bank and cached frame with Sonic.
 ; Shared player palette, standard S3K six-byte mappings and packed DPLCs.
-Knuckles_FrameCount = 251
+Knuckles_FrameCount = Map_Knuckles_frames
 Art_Knuckles:	binclude "art/uncompressed/Knuckles.unc"
 Art_Knuckles_End:
 		even

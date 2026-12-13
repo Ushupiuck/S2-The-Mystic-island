@@ -202,7 +202,7 @@ Render_Sprites_World:
 		; All subsequent objects fall
 		; straight through after one unsigned address comparison.
 		cmpa.w	#v_player2,a0
-		bls.w	Render_Sprites_PlayerOrigin
+		bls.w	Render_Sprites_PlayerSlideOrigin
 Render_Sprites_Visible:
 		ori.b	#$80,obRender(a0)
 		tst.w	d7
@@ -248,13 +248,10 @@ Render_Sprites_AdvanceLevel:
 .return:
 		rts
 
-; The slide profiles are specialized at initialization/resize. Climbing
-; shares the player-only origin adjustment and never moves the SST.
-Render_Sprites_PlayerOrigin:
-		move.b	obAnim(a0),d2
-		cmpi.b	#KnucklesAni_Glide,d2
-		beq.s	Render_Sprites_ClimbOrigin
-		cmpi.b	#AniIDSonAni_Slide,d2
+; Character and size are specialized at initialization/resize, outside the
+; render loop. Keep only live state and a frame guard (scripted pose changes).
+Render_Sprites_PlayerSlideOrigin:
+		cmpi.b	#AniIDSonAni_Slide,obAnim(a0)
 		bne.w	Render_Sprites_Visible
 		cmpi.b	#2,obRoutine(a0)
 		bne.w	Render_Sprites_Visible
@@ -288,31 +285,6 @@ Render_Sprites_ApplySlide:
 .y:
 		add.w	d2,d0
 		add.w	d3,d1
-		bra.w	Render_Sprites_Visible
-
-; Full-size contact is 12 pixels out, while the six poses end at X+10.
-; Miniature contact is 7 pixels out and the same poses end at X+8.
-; A flipped pixel lands at -X-1, so the left correction is 1-right.
-Render_Sprites_ClimbOrigin:
-		cmpi.b	#CharacterID_Knuckles,character_id(a0)
-		bne.w	Render_Sprites_Visible
-		cmpi.b	#Knuckles_Climbing,knuckles_glide_flag(a0)
-		bne.w	Render_Sprites_Visible
-		move.b	obFrame(a0),d2
-		subi.b	#KnucklesFrame_ClimbFirst,d2
-		cmpi.b	#KnucklesFrame_ClimbLast-KnucklesFrame_ClimbFirst,d2
-		bhi.w	Render_Sprites_Visible
-		moveq	#1,d2
-		cmpi.b	#Player_MiniHeight,default_y_radius(a0)
-		bne.s	.facing
-		moveq	#-2,d2
-.facing:
-		btst	#obRender.x_flip,d6
-		beq.s	.offset
-		neg.w	d2
-		addq.w	#1,d2
-.offset:
-		add.w	d2,d0
 		bra.w	Render_Sprites_Visible
 
 ; The VDP resolves sprite overlaps before tile priority masks the winner.

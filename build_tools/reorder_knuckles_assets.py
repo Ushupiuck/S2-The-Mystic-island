@@ -9,6 +9,7 @@ from pathlib import Path
 import re
 import struct
 
+from sprite_art import offset_table
 from sprite_palette import KNUCKLES_FROM_SK, remap_pixels
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -48,6 +49,42 @@ COMMON_ORDER = (
 FRAME_ORDER = COMMON_ORDER + tuple(i for i in range(FRAME_COUNT) if i not in COMMON_ORDER)
 OLD_TO_NEW = {old: new for new, old in enumerate(FRAME_ORDER)}
 assert len(OLD_TO_NEW) == FRAME_COUNT and len(FRAME_ORDER) == FRAME_COUNT
+
+
+# Two pairs have identical mappings and tile runs in both sizes. Keep the
+# first occurrence for source animations. The player sets the new IDs directly.
+ALIASES = {0x89: 0x88, 0xA1: 0x01}
+for alias, original in ALIASES.items():
+	OLD_TO_NEW[FRAME_ORDER[alias]] = original
+CLIMB_RIGHT = (0x89, 0xA1, 0xFB, 0xFC, 0xFD, 0xFE)
+CLIMB_LEFT = tuple(range(0x78, 0x7E))
+
+
+def add_climb_poses(mappings, cues, mini=False):
+	"""Index both wall faces without duplicating art or DPLC runs."""
+	for alias, original in ALIASES.items():
+		assert mappings[alias] == mappings[original] and cues[alias] == cues[original]
+	# The last free column is X+11 (mini X+6). Hands reach X+10
+	# (mini X+8) and hardware mirroring maps a pixel to -X-1.
+	def shifted(row, dx):
+		data = bytearray(row)
+		for pos in range(6, len(data), 6):
+			x, = struct.unpack_from('>h', data, pos)
+			struct.pack_into('>h', data, pos, x + dx)
+		return bytes(data)
+
+	for left, right in zip(CLIMB_LEFT, CLIMB_RIGHT):
+		pose = shifted(mappings[left], -2 if mini else 1)
+		if right in ALIASES:
+			mappings[right] = pose
+			cues[right] = cues[left]
+		else:
+			assert right == len(mappings)
+			mappings.append(pose)
+			cues.append(cues[left])
+		if mini:
+			mappings[left] = shifted(mappings[left], -3)
+	assert len(mappings) == len(cues) == 0xFF  # $FF invalidates the DPLC cache
 
 
 def source_table(path, mapping):
@@ -111,20 +148,17 @@ def reorder(art, mapping, plc):
 	tile_order += tuple(i for i in range(len(art) // TILE_SIZE) if i not in used)
 	tile_ids = {old: new for new, old in enumerate(tile_order)}
 	new_art = b''.join(art[tile*TILE_SIZE:(tile+1)*TILE_SIZE] for tile in tile_order)
-	new_map = struct.pack('>' + 'H' * FRAME_COUNT, *(word(mapping, old*2) for old in FRAME_ORDER)) + mapping[FRAME_COUNT*2:]
-	body = bytearray()
-	head = bytearray()
-	offsets = {}
-	for cue in cues:
-		record = pack_cue(tile_ids[tile] for tile in cue)
-		if record not in offsets:
-			offsets[record] = FRAME_COUNT * 2 + len(body)
-			body.extend(record)
-		head.extend(struct.pack('>H', offsets[record]))
-	new_plc = bytes(head + body)
+	mappings = []
+	for old in FRAME_ORDER:
+		ptr = word(mapping, old*2)
+		mappings.append(mapping[ptr:ptr+2+word(mapping, ptr)*6])
+	records = [pack_cue(tile_ids[tile] for tile in cue) for cue in cues]
+	add_climb_poses(mappings, records)
+	new_map, new_plc = offset_table(mappings), offset_table(records)
 	# Check exact loaded pixel data, including tiles not visible in a mapping.
-	for new, old in enumerate(FRAME_ORDER):
-		assert word(new_map, new*2) == word(mapping, old*2)
+	for old, new in OLD_TO_NEW.items():
+		ptr = word(mapping, old*2)
+		assert mappings[new] == mapping[ptr:ptr+2+word(mapping, ptr)*6]
 		before = cue_tiles(plc, old)
 		after = cue_tiles(new_plc, new)
 		assert len(before) == len(after)

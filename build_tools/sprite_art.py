@@ -1,9 +1,24 @@
-"""Offline sprite-rectangle packing shared by the SMZ and MMZ importers.
+"""Offline packing for sprite mappings, DPLCs and tile rectangles.
 
 Rectangles remain contiguous in VDP column-major order. A tile may be bytes
 or a tuple of era-specific bytes; the latter shares one mapping layout while
 retaining independent art overlays. These helpers do not read/write files.
 """
+import struct
+
+
+def offset_table(rows):
+	"""Pack word offsets relative to the table start, sharing identical records."""
+	result = bytearray(len(rows)*2)
+	offsets = {}
+	for index, row in enumerate(rows):
+		if row not in offsets:
+			offsets[row] = len(result)
+			result.extend(row)
+		struct.pack_into('>H', result, index*2, offsets[row])
+	return bytes(result)
+
+
 def find_tiles(sequence, pattern):
 	"""Find an entire column-major sprite rectangle at a tile boundary."""
 	return next((i for i in range(len(sequence)-len(pattern)+1)

@@ -12,7 +12,7 @@ import struct
 from level_layout import encode, kosinski_plus_decode
 from native_test_core import (Native, UC_M68K_REG_A1, UC_M68K_REG_D0,
 								UC_M68K_REG_D1, UC_M68K_REG_D2, UC_M68K_REG_D6)
-from reorder_knuckles_assets import cue_tiles
+from reorder_knuckles_assets import CLIMB_LEFT, CLIMB_RIGHT, cue_tiles
 
 ROOT = Path(__file__).resolve().parents[1]
 PLAYER = 'v_player'
@@ -136,6 +136,8 @@ def walls(n):
 			assert n.step(DOWN) == 4 and n.get(PLAYER, 'obY', 2) == height+1
 			if jump:
 				assert n.step(JUMP, JUMP) == 0
+				reach = 7 if mini else 12
+				assert n.get(PLAYER, 'obX', 2) == (575 + reach if left else 576 - reach)
 				assert n.get(PLAYER, 'obVelX', 2) == (0x400 if left else 0xFC00)
 				assert n.get(PLAYER, 'obVelY', 2) == 0xFC80
 				assert n.get(PLAYER, 'obHeight', 2) == (0x0805 if mini else 0x0E07)
@@ -170,7 +172,7 @@ def walls(n):
 		for _ in range(6):
 			assert n.step(UP) == 4
 		pose = n.get(PLAYER, 'obFrame')
-		assert pose != n.s['KnucklesFrame_ClimbFirst']
+		assert pose != CLIMB_RIGHT[0]
 		for _ in range(12):
 			assert n.step(0) == 4 and n.get(PLAYER, 'obFrame') == pose
 		n.sub.mem_write(n.s['MCD_ChunkTable_SubStart']+128+5*16, struct.pack('>H',(3<<path)|1)*24)
@@ -225,14 +227,20 @@ def climb_pixels(n):
 		n.put(PLAYER, 'obGfx', 0, 2)
 		x = n.get(PLAYER, 'knuckles_wall_x', 2)
 		assert abs(x - (575 if left else 576)) == (7 if mini else 12)
+		poses = CLIMB_LEFT if left else CLIMB_RIGHT
+		assert n.get(PLAYER, 'obFrame') == poses[0]
+		initial_y = n.get(PLAYER, 'obY', 2)
 		seen = set()
-		for _ in range(24):
+		for tick in range(1, 25):
 			assert n.step(UP) == n.s['Knuckles_Climbing']
 			frame = n.get(PLAYER, 'obFrame')
+			phase = tick // 4 % len(poses)
+			assert frame == poses[phase]
 			if frame in seen:
 				continue
 			seen.add(frame)
 			tiles = cue_tiles(cues, frame)
+			assert tiles == cue_tiles(cues, CLIMB_LEFT[phase])
 			n.act('DisplaySprite', PLAYER)
 			n.act('Render_Sprites')
 			assert n.get(PLAYER, 'obX', 2) == x
@@ -250,7 +258,12 @@ def climb_pixels(n):
 							columns.add(sx - 128 + 416 + px)
 			edge = min(columns) if left else max(columns)
 			assert edge == (576 if left else 575), (name, frame, left, path, edge)
-		assert seen == set(range(0x78, 0x7E))
+		assert seen == set(poses)
+		for tick in range(1, 25):
+			assert n.step(DOWN) == n.s['Knuckles_Climbing']
+			assert n.get(PLAYER, 'obFrame') == poses[-(tick // 4)]
+			assert n.get(PLAYER, 'obX', 2) == x
+		assert n.get(PLAYER, 'obY', 2) == initial_y
 
 
 def contacts(n):
@@ -288,7 +301,9 @@ def contacts(n):
 			n.put(target, 'obColProp', 2)
 		if routine != 'enemy' and not (routine == 'projectile' and state == 1):
 			n.put(PLAYER, 'flashtime', 10)
-		n.put(target, 'shield_reaction', 8)
+		# A shield deflects any source with bit 3. Ordinary enemies
+		# must still hurt a shielded player outside glide and slide.
+		n.put(target, 'shield_reaction', 8 if routine == 'projectile' else 0)
 		entry = {'monitor': 'loc_19926', 'projectile': 'Touch_Hurt'}.get(routine, 'Touch_Enemy')
 		n.act(entry, PLAYER, {UC_M68K_REG_A1: target})
 		attack = state in (1, 3)

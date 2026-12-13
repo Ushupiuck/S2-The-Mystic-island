@@ -239,8 +239,6 @@ KnucklesFrame_Carried:		equ $62		; original S&K carry frame $91, remapped
 KnucklesFrame_CarrySideA:	equ $DE		; original $90
 KnucklesFrame_CarrySideB:	equ $DF		; original $92
 KnucklesFrame_MiniCarried:	equ $E8		; miniature sheet's existing overhead grip
-KnucklesFrame_ClimbFirst:	equ $78
-KnucklesFrame_ClimbLast:	equ $7D
 KnucklesFrame_Slide:		equ $81
 KnucklesFrame_TumbleFirst:	equ $8A
 
