@@ -9049,8 +9049,6 @@ Player_CheckContactDamageMask:
 		jsr	(Shield_DeflectProjectile).l
 .protected:
 		moveq	#-1,d0		; clears carry
-		rts
-
 Touch_ContactRejected:
 		rts
 
