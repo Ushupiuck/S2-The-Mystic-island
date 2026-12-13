@@ -227,6 +227,20 @@ def native(a):
 			assert m.get(who,'obStatusSecondary')==(0 if expected=='hurt' else status)
 			assert m.get(root,'obColType')==(0 if expected=='deflect' else 0x87)
 			if expected=='deflect':assert m.get(root,'obVelX',2)==0x800
+	# Eggman monitor damage uses an embedded sprite header, not an SST.
+	# A neighboring object's data must not turn the reward into a projectile
+	# or grant elemental immunity. The icon itself must remain untouched.
+	reset();m.write('v_rings',20,2)
+	m.put('v_player','obStatusSecondary',0x11)
+	m.put(root,'code',s['Monitor_Broken'])
+	alias=root+s['Monitor_Icon']+s['shield_reaction']
+	assert alias>=root+s['object_size']
+	m.cpu.mem_write(alias&0xFFFFFF,b'\x18')
+	before=bytes(m.cpu.mem_read(root&0xFFFFFF,s['object_size']))
+	m.act('Monitor_Eggman',root,{UC_M68K_REG_A1:s['v_player']&0xFFFFFFFF})
+	assert m.get('v_player','obRoutine')==4 and not m.get('v_player','obStatusSecondary')
+	assert bytes(m.cpu.mem_read(root&0xFFFFFF,s['object_size']))==before
+	assert bytes(m.cpu.mem_read(alias&0xFFFFFF,1))==b'\x18'
 	# Insta-Shield protects against solid spikes without rewinding the actor,
 	# and can deflect an opted-in projectile on direct contact.
 	reset();m.put('v_player','character_id',0);m.put('v_player','double_jump_flag',1)

@@ -9000,25 +9000,29 @@ Enemy_Points:
 ; Keep this gate separate from damage application: solid hazards may need to
 ; correct the actor's position, but only AFTER protection has been checked.
 Player_CheckContactDamage:
+		move.b	shield_reaction(a1),d1
+; a0 actor, a1 source position, d1.b reaction mask. An embedded sprite
+; header is not a full SST; its caller supplies a zero mask explicitly.
+Player_CheckContactDamageMask:
 		tst.l	code(a0)
-		beq.s	.protected
+		beq.w	.protected
 		cmpi.b	#4,obRoutine(a0)
-		bhs.s	.protected
+		bhs.w	.protected
 		move.b	obStatusSecondary(a0),d0
 		btst	#obStatusSecondary_isInvincible,d0
 		bne.s	.protected
 		btst	#obStatusSecondary_hasShield,d0
 		beq.s	.unshielded
 		andi.b	#PlayerShield_ElementMask,d0
-		and.b	shield_reaction(a1),d0
+		and.b	d1,d0
 		bne.s	.protected
-		btst	#3,shield_reaction(a1)
+		btst	#3,d1
 		bne.s	.deflect
 		bra.s	.damage
 .unshielded:
 		jsr	(Player_InstaShieldActive).l
 		bcc.s	.glide
-		btst	#3,shield_reaction(a1)
+		btst	#3,d1
 		bne.s	.deflect
 		bra.s	.protected
 .glide:
@@ -9026,7 +9030,7 @@ Player_CheckContactDamage:
 		bne.s	.damage
 		cmpi.b	#Knuckles_Gliding,knuckles_glide_flag(a0)
 		bne.s	.damage
-		btst	#3,shield_reaction(a1)	; contact only, no extended shield radius
+		btst	#3,d1	; contact only, no extended shield radius
 		bne.s	.deflect
 .damage:
 		tst.b	flashtime(a0)
@@ -9046,6 +9050,12 @@ Touch_Caterkiller:
 Touch_ChkHurt:
 Touch_Hurt:
 		bsr.w	Player_CheckContactDamage
+		bra.s	Touch_ApplyCheckedDamage
+; Sources that expose only a display header have no shield reaction field.
+Touch_ChkHurtUntyped:
+		moveq	#0,d1
+		bsr.w	Player_CheckContactDamageMask
+Touch_ApplyCheckedDamage:
 		bcc.s	.return
 		movea.l	a1,a2
 		bra.s	HurtCharacter

@@ -360,7 +360,7 @@ Monitor_Eggman:
 		move.l	a0,-(sp)
 		lea	Monitor_Icon(a0),a0
 		exg	a0,a1			; collector in a0, icon serves as the damage source
-		jsr	(Touch_Hurt).l
+		jsr	(Touch_ChkHurtUntyped).l	; embedded icon has no full-SST reaction byte
 		movea.l	(sp)+,a0		; restore the reward object for DisplaySprite
 .return:	rts
 ; ---------------------------------------------------------------------------
