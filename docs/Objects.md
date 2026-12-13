@@ -1301,7 +1301,11 @@ the placement handle. Members install `SMZ_SpinC_Move` directly, without subtype
 dispatch or per-corner division. Spinning members release both riders before
 moving; upright members use the shared solid-object service. The small `$A3`
 spinner also calls `SpinPlatform_Contact` for its solid pose and rider release;
-its wide trapdoor retains separate closing-edge overlap handling. Private fields are
+its wide trapdoor retains separate closing-edge overlap handling. Both `$A3`
+spinners and `$A9`'s SBZ rectangles use MMZ spin mappings and the same 38-tile
+platform artwork at SBZ's `$41D` bank. The MMZ variants still load that art
+at `ArtTile_MMZ_Atlas`. Original path timing and geometry remain specific
+to each version. Private fields are
 origin X/Y `$30/$32`, target X/Y `$34/$36`, corner byte `$38`, signed corner step
 `$3A`, and corner-motion pointer `$3C`. SonLVL reads the same relative offsets.
 

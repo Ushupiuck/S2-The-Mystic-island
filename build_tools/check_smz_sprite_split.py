@@ -13,7 +13,6 @@ EXCLUSIVE = ('Disc','Door','Elec','Flame','Gird','Jun','Saw','Stomp','Trap','Van
 INDEPENDENT = {
     'Cat': ('Enemy Caterkiller','Caterkiller',0x2000),
     'Hog': ('Enemy Ballhog (Horizontal)','Horizontal Ballhog',0x2000),
-    'Spin': ('Spinning Platform','SMZ Spin',0),
     'Floor': ('Collapsing Floor (Industrial)','SMZ Floor',0),
     'Swing': ('Swinging Spikeball','SMZ Swing',0),
 }
@@ -60,6 +59,15 @@ def check(reference):
                 compare([x],[y],after)
         else:
             compare(a,b,after)
+    # SBZ A3/A9 deliberately share MMZ's 38-tile spinner and mappings.
+    spin=module('MMZ1 Platforms')
+    assert len(spin)==38*32
+    assert spin==new('art/uncompressed/MMZ1 Sprite Atlas.unc')[:38*32]
+    spinframes=mapping('MMZ Spin')
+    assert len(spinframes)==7
+    for frame in spinframes:
+        for y,size,tile,x in frame:
+            assert (tile&0x7FF)+((size>>2)+1)*((size&3)+1)<=38
     for name,(asset,mapname,pal) in INDEPENDENT.items():
         data=module(asset)
         bank=tiles(data)

@@ -2347,7 +2347,7 @@ ArtTile_SMZ_Caterkiller:	equ $3D3 ; 16 tiles
 ; $3E3-$40C: horizontal Ballhog (42 tiles)
 ; $40D-$414: portable button (8 tiles)
 ArtTile_SMZ_Floor:	equ $415 ; 8 tiles
-; $41D-$44C: spinning platform (48 tiles)
+; $41D-$442: shared MMZ spinner (38 tiles); $443-$44C free
 ArtTile_SMZ_Swing:	equ $44D ; 36 tiles
 ArtTile_SMZ_MovingBlock:	equ $471 ; 12 tiles, $47D-$486 free before Bomb
 ArtTile_SMZ_Junction_Gap:	equ $4B0 ; twelve streamed tiles, below the wheel bank
