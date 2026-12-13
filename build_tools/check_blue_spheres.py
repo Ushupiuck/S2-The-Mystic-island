@@ -201,6 +201,52 @@ for stage, color in enumerate(order):
 	assert n.cpu.mem_read((s['v_emldlist']&0xFFFFFF)+stage,1)==bytes([color])
 	call('Award')
 	assert n.read('v_emeralds')==stage+1
+# Both stage families consult the same inventory. Exercise every ownership
+# subset and every rotating-stage cursor, using the real selector but stopping
+# before the unrelated layout decompression/VRAM setup.
+load_data = s['S1SS_LoadData']
+original = bytes(n.cpu.mem_read(load_data,2))
+n.cpu.mem_write(load_data,b'\x4e\x75')  # RTS at the layout-load boundary
+try:
+	for mask in range(1<<7):
+		owned = [color for color in range(7) if mask & (1<<color)]
+		n.write('v_emeralds',len(owned))
+		n.cpu.mem_write(s['v_emldlist']&0xFFFFFF,bytes(owned)+bytes(7-len(owned)))
+		reset(bytearray(1024))
+		call('ChooseStage')
+		expected = next((stage for stage,color in enumerate(order) if color not in owned),7)
+		assert get('Reward',1)==(expected+1 if expected<7 else 0), ('Blue Spheres',mask)
+		if expected<7:
+			assert n.cpu.reg_read(UC_M68K_REG_D0)==expected
+		for cursor in range(7):
+			n.write('v_lastbonus',cursor)
+			n.act('BonusStage_Load')
+			expected = next(((cursor+i)%7 for i in range(7) if (cursor+i)%7 not in owned),cursor)
+			assert n.cpu.reg_read(UC_M68K_REG_D0)==expected, ('Rotating stage',mask,cursor)
+			assert n.read('v_lastbonus')==(expected+1)%7
+	# A green emerald earned in Blue Spheres appears in the rotating
+	# results screen's fourth (green) slot, not its first (blue) slot.
+	n.write('v_emeralds',0)
+	reset(bytearray(1024))
+	call('ChooseStage')
+	put('Cleared',255,1)
+	call('Award')
+	assert n.read('v_emldlist')==3
+	n.act('ChaosEmeralds','v_ssresemeralds')
+	assert n.get('v_ssresemeralds','obFrame',2)==3
+	assert n.get('v_ssresemeralds','obX',2)==0x150
+	assert n.get('v_ssresemeralds','obY',2)==0xE4
+	n.write('v_lastbonus',3)
+	n.act('BonusStage_Load')
+	assert n.cpu.reg_read(UC_M68K_REG_D0)==4
+	# Green acquired via the rotating-stage path has the same persistent ID.
+	call('ChooseStage')
+	assert n.cpu.reg_read(UC_M68K_REG_D0)==1 and get('Reward',1)==2
+finally:
+	n.cpu.mem_write(load_data,original)
+	n.cpu.mem_write(s['v_ssresemeralds']&0xFFFFFF,bytes(s['object_size']))
+	n.write('v_lastbonus',0)
+
 n.write('v_bsph_entry',0)
 n.write('v_bsph_campaign_policy',s['BSph_CampaignRandom'])
 n.write('v_emeralds',2)
