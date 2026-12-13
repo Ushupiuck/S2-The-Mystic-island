@@ -46,6 +46,18 @@ def native(rom, listing):
 		m.act('LevelSelect_PlaySound')
 	assert m.read('f_debugcheat') and m.read('f_slomocheat') and sounds.count(m.s['SndID_Ring']) == 2
 
+	# Hidden party: exact displayed hexadecimal values, not ASCII or decimal 11.
+	code = (7, 0xA, 0x11, 5, 7, 6, 0xE, 0xF0, 8)
+	for sequence, unlocked in ((code, True), ((7,)+code, True), (code[:5]+code[1:], True), (code[:-1], False), (code[:2]+(11,)+code[3:], False), (code[:-1]+(0x18,), False)):
+		m.start(); sounds.clear()
+		for sound in sequence:
+			m.write('v_levselsound', sound, 2)
+			m.act('LevelSelect_PlaySound')
+		assert bool(m.read('f_twintailscheat')) == unlocked, sequence
+		assert m.read('Player_mode', 2) == (m.s['PlayerMode_TailsAndTails'] if unlocked else 0)
+		assert not m.read('f_debugcheat')
+		assert sounds == list(sequence) + ([m.s['SndID_Ring']] if unlocked else []), sequence
+
 	# Every old title C-count variant, in both regional code paths, leaves
 	# Debug locked while retaining level-select and slow-motion unlocks.
 	for region in (0, 0x80):

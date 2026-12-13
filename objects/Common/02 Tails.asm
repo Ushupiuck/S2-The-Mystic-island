@@ -340,9 +340,6 @@ Tails_FlyingSwimming:
 		bsr.w	Tails_DoLevelCollision
 		cmpa.w	#v_player,a0
 		beq.s	.return
-		; The twin passenger needs Tails-specific carried mappings, not Sonic's.
-		cmpi.w	#PlayerMode_TailsAndTails,(Player_mode).w
-		beq.s	.return
 		tst.b	tails_flight_flag(a0)
 		beq.w	Tails_ReleaseCarry
 		lea	(Flying_carrying_Sonic_flag).w,a2
@@ -1322,6 +1319,11 @@ TailS3_loc_144BA:
 		move.b	obAniFrame(a1),d1
 		addq.b	#1,obAniFrame(a1)
 		lea	AniRaw_Tails_Carry(pc),a3
+		cmpi.b	#CharacterID_Tails,character_id(a1)
+		bne.s	.not_fox
+		lea	Tails_CarryFrames(pc),a3
+		bra.s	.frame
+.not_fox:
 		cmpi.b	#CharacterID_Knuckles,character_id(a1)
 		bne.s	.frame
 		lea	Knuckles_CarryFrames(pc),a3
@@ -1350,10 +1352,19 @@ TailS3_loc_144F8:
 		; when the passenger's collision and landing callback return.
 		movem.l	d7/a0,-(sp)
 		lea	(v_player).w,a0
+		cmpi.b	#CharacterID_Tails,character_id(a0)
+		bne.s	.sonic_collision
+		bsr.w	Tails_DoLevelCollision
+		bra.s	.collision_done
+.sonic_collision:
 		bsr.w	Sonic_DoLevelCollision
+.collision_done:
 		movem.l	(sp)+,d7/a0
 		rts
 ; ---------------------------------------------------------------------------
+Tails_CarryFrames:
+		dc.b $50,afEnd	; existing Hang2 body, valid for both sizes
+		even
 Knuckles_CarryFrames:
 		; S&K AniRaw_Tails_Carry ($91,$90,$92), in our reordered mapping IDs.
 		dc.b KnucklesFrame_Carried,KnucklesFrame_Carried
@@ -1429,6 +1440,13 @@ TailS3_sub_1459E:
 		clr.b	double_jump_flag(a1)
 		move.w	#AniIDSonAni_Carried<<8,obAnim(a1)
 		move.w	#SonicFrame_CarriedFirst,obFrame(a1)
+		cmpi.b	#CharacterID_Tails,character_id(a1)
+		bne.s	.not_fox
+		clr.b	tails_flight_flag(a1)
+		move.w	#AniIDSonAni_Hang2<<8,obAnim(a1)
+		move.w	#$50,obFrame(a1)
+		bra.s	.picked_up
+.not_fox:
 		cmpi.b	#CharacterID_Knuckles,character_id(a1)
 		bne.s	.picked_up
 		move.w	#AniIDSonAni_Hang2<<8,obAnim(a1)
@@ -1500,6 +1518,8 @@ TailS3_loc_14860:
 		beq.s	TailS3_loc_1488C
 		btst	#status.player.underwater,obStatus(a0)
 		beq.s	TailS3_loc_14886
+		cmpa.w	#v_player,a0
+		beq.s	TailS3_loc_14886
 		tst.b	(Flying_carrying_Sonic_flag).w
 		bne.s	TailS3_loc_1488C
 
@@ -1532,6 +1552,8 @@ Tails_Set_Flying_Animation:
 		moveq	#$21,d0
 
 TailS3_loc_148C4:
+		cmpa.w	#v_player,a0
+		beq.s	TailS3_loc_148CC
 		tst.b	(Flying_carrying_Sonic_flag).w
 		beq.s	TailS3_loc_148CC
 		addq.b	#2,d0
@@ -1576,6 +1598,8 @@ TailS3_loc_14914:
 		moveq	#$26,d0
 
 TailS3_loc_1491E:
+		cmpa.w	#v_player,a0
+		beq.s	TailS3_loc_14926
 		tst.b	(Flying_carrying_Sonic_flag).w
 		beq.s	TailS3_loc_14926
 		moveq	#$27,d0

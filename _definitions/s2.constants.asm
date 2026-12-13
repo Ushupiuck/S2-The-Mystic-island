@@ -616,7 +616,7 @@ PlayerMode_Sonic:		equ 1
 PlayerMode_Tails:		equ 2
 PlayerMode_Knuckles:		equ 3
 PlayerMode_KnucklesAndTails:	equ 4
-PlayerMode_TailsAndTails:	equ 5	; hidden party, enabled once the dual-fox paths are ready
+PlayerMode_TailsAndTails:	equ 5	; hidden party
 PlayerControl_SkipWallCollision:	equ 6	; bit in f_playerctrl and obControl
 PlayerInputLock_Automatic:	equ 1	; logical input is supplied by the level script
 PlayerInputLock_Over:		equ $81	; also prohibit Debug while the over-screen owns input
@@ -1691,6 +1691,9 @@ Decompressed_Art_End:
 ; Persistent executable main-CPU RAM; populated once after the boot clear.
 Render_Sprites_RAM_Start:	ds.b	$A00
 Render_Sprites_RAM_End:
+; Cold-boot-cleared, persistent through ordinary scene transitions.
+f_twintailscheat:	ds.b 1
+v_twintailscheat_count:	ds.b 1
 Free_RAM_Start:		ds.b	Main_RAM_Start-Free_RAM_Start
 Free_RAM_End:
 	if (MOMPASS>1)&&((Music_BusSignal&$FF8000)<>$FF0000)

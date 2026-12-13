@@ -71,6 +71,7 @@ LevelSelect_Init:
 		bsr.w	MenuScreen_Prepare
 		clr.w	(v_levseldelay).w
 		clr.b	(v_debugcheat_count).w
+		clr.b	(v_twintailscheat_count).l
 		bsr.w	LevelSelect_TextLoad
 		bsr.w	MenuScreen_Show
 LevelSelect_Loop:
@@ -92,6 +93,10 @@ LevelSelect_Loop:
 		moveq	#btnR,d1
 		move.w	(Player_mode).w,d0
 		moveq	#PlayerMode_KnucklesAndTails,d2
+		tst.b	(f_twintailscheat).l
+		beq.s	+
+		moveq	#PlayerMode_TailsAndTails,d2
++
 		bsr.w	MenuScreen_AdjustValue
 		move.w	d0,(Player_mode).w
 		disable_ints
@@ -127,7 +132,14 @@ LevelSelect_Loop:
 .sound:
 		andi.b	#btnB+btnC+btnStart,d1
 		beq.w	LevelSelect_Loop
+		move.w	(Player_mode).w,-(sp)
 		bsr.w	LevelSelect_PlaySound
+		move.w	(sp)+,d0
+		cmp.w	(Player_mode).w,d0
+		beq.w	LevelSelect_Loop
+		disable_ints
+		bsr.w	LevelSelect_TextLoad
+		enable_ints
 		bra.w	LevelSelect_Loop
 .blue:
 		st	(v_bsph_entry).w
@@ -153,6 +165,9 @@ LevelSelect_Loop:
 ; Play requests, rather than cursor changes, advance the Debug unlock code.
 LevelSelect_PlaySound:
 		bsr.w	MenuScreen_PlaySound
+		bsr.w	LevelSelect_DebugCheck
+		bra.w	LevelSelect_TwinTailsCheck
+LevelSelect_DebugCheck:
 		moveq	#0,d0
 		move.b	(v_debugcheat_count).w,d0
 		move.w	(v_levselsound).w,d1
@@ -178,6 +193,44 @@ LevelSelect_PlaySound:
 LevelSelect_DebugCode:
 		dc.w	1,3,5,7
 LevelSelect_DebugCode_End:
+		even
+
+; Sound-test glyphs spell TAILS THE FOX: 7 A 11 5 7 6 E F0 8.
+; Track this code independently from the Debug code, on playback edges only.
+LevelSelect_TwinTailsCheck:
+		moveq	#0,d0
+		move.b	(v_twintailscheat_count).l,d0
+		move.w	(v_levselsound).w,d1
+		lea	LevelSelect_TwinTailsCode(pc),a0
+		add.w	d0,d0
+		cmp.w	(a0,d0.w),d1
+		bne.s	.restart
+		addq.b	#1,(v_twintailscheat_count).l
+		cmpi.b	#(LevelSelect_TwinTailsCode_End-LevelSelect_TwinTailsCode)/2,(v_twintailscheat_count).l
+		bne.s	.return
+		clr.b	(v_twintailscheat_count).l
+		st	(f_twintailscheat).l
+		move.w	#PlayerMode_TailsAndTails,(Player_mode).w
+		move.w	#SndID_Ring,d0
+		jmp	(PlaySound_Special).l
+.restart:
+		; The only nontrivial overlapping prefix is 7,A after the second 7.
+		cmpi.w	#10,d0
+		bne.s	.first
+		cmpi.w	#$A,d1
+		bne.s	.first
+		move.b	#2,(v_twintailscheat_count).l
+		rts
+.first:
+		clr.b	(v_twintailscheat_count).l
+		cmpi.w	#7,d1
+		bne.s	.return
+		addq.b	#1,(v_twintailscheat_count).l
+.return:
+		rts
+LevelSelect_TwinTailsCode:
+		dc.w $7,$A,$11,$5,$7,$6,$E,$F0,$8
+LevelSelect_TwinTailsCode_End:
 		even
 
 LevelSelect_Controls:
@@ -460,7 +513,7 @@ MenuScreen_WriteString:
 		rts
 MenuScreen_WriteCharacter:
 		move.w	(Player_mode).w,d0
-		cmpi.w	#PlayerMode_KnucklesAndTails,d0
+		cmpi.w	#PlayerMode_TailsAndTails,d0
 		bls.s	.valid
 		moveq	#PlayerMode_SonicAndTails,d0
 .valid:
@@ -561,8 +614,9 @@ MenuScreen_Sonic: dc.b "SONIC",$FF
 MenuScreen_Tails: dc.b "TAILS",$FF
 MenuScreen_Knuckles:	dc.b "KNUCKLES",$FF
 MenuScreen_KnucklesTails: dc.b "KNUCKLES AND TAILS",$FF
+MenuScreen_TwinTails: dc.b "TAILS AND TAILS",$FF
 LevelSelect_VRAMOff: dc.b "VRAM CLEAR OFF",$FF
 LevelSelect_VRAMOn: dc.b "VRAM CLEAR ON ",$FF
 	even
 MenuScreen_Characters: dc.l MenuScreen_Both,MenuScreen_Sonic,MenuScreen_Tails
-		dc.l MenuScreen_Knuckles,MenuScreen_KnucklesTails
+		dc.l MenuScreen_Knuckles,MenuScreen_KnucklesTails,MenuScreen_TwinTails
