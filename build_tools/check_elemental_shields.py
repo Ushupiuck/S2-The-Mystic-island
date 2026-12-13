@@ -211,6 +211,41 @@ def native(a):
 		reset();m.put(who,'obStatusSecondary',0x11);m.put(root,'shield_reaction',16)
 		m.act('Touch_Hurt',who,{UC_M68K_REG_A1:root&0xFFFFFFFF})
 		assert m.get(who,'obRoutine')==2 and m.get(who,'obStatusSecondary')==0x11
+	# Checked contact entry, independent of the projectile-area scan.
+	for who in ('v_player','v_player2'):
+		for status,reaction,expected in (
+				(1,8,'deflect'),(0x11,8,'deflect'),(0x21,0x18,'deflect'),
+				(0x11,0x18,'immune'),(0x41,0x40,'immune'),
+				(0x11,0x20,'hurt'),(0,8,'hurt'),(2,8,'immune')):
+			reset();m.write('v_rings',20,2)
+			m.put(who,'obStatusSecondary',status)
+			m.put(root,'code',s['MS_Return']);m.put(root,'obColType',0x87)
+			m.put(root,'shield_reaction',reaction)
+			m.put(root,'obX',610,2);m.put(root,'obY',400,2)
+			m.act('Touch_ChkHurt',who,{UC_M68K_REG_A1:root&0xFFFFFFFF})
+			assert m.get(who,'obRoutine')==(4 if expected=='hurt' else 2)
+			assert m.get(who,'obStatusSecondary')==(0 if expected=='hurt' else status)
+			assert m.get(root,'obColType')==(0 if expected=='deflect' else 0x87)
+			if expected=='deflect':assert m.get(root,'obVelX',2)==0x800
+	# Insta-Shield protects against solid spikes without rewinding the actor,
+	# and can deflect an opted-in projectile on direct contact.
+	reset();m.put('v_player','character_id',0);m.put('v_player','double_jump_flag',1)
+	m.put(root,'code',s['Spikes']);m.put('v_player','obVelY',0x200,2)
+	y=m.get('v_player','obY',4)
+	m.act('Spike_HurtCharacter',root,{UC_M68K_REG_A1:s['v_player']&0xFFFFFFFF})
+	assert m.get('v_player','obRoutine')==2 and m.get('v_player','obY',4)==y
+	m.put(root,'code',s['MS_Return']);m.put(root,'obColType',0x87)
+	m.put(root,'shield_reaction',8);m.put(root,'obX',610,2);m.put(root,'obY',400,2)
+	m.act('Touch_ChkHurt','v_player',{UC_M68K_REG_A1:root&0xFFFFFFFF})
+	assert m.get('v_player','obRoutine')==2 and not m.get(root,'obColType')
+	# No visual SST available: a primary hit still loses the shared rings.
+	for who in ('v_player','v_player2'):
+		reset();m.write('v_rings',20,2)
+		for slot in range(s['v_lvlobjspace'],s['v_lvlobjend'],s['object_size']):
+			m.put(slot,'code',s['MS_Return'])
+		m.act('Touch_ChkHurt',who,{UC_M68K_REG_A1:root&0xFFFFFFFF})
+		assert m.get(who,'obRoutine')==4
+		assert m.read('v_rings',2)==(0 if who=='v_player' else 20)
 	# The existing electrical hazard opts into thunder immunity as well.
 	for who in ('v_player','v_player2'):
 		for status in (1,0x11,0x21,0x41):

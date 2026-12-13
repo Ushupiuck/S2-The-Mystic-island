@@ -43,7 +43,7 @@ SMZ_Invis_Solid:	; Routine 2
 ; The object's coordinates are at the centre of the rectangle.
 ; Object $AC uses the same dimensions but is solid and does not hurt.
 ; Shield status bits follow S3&K (present: 0, fire: 4, lightning: 5, bubble: 6).
-InvisibleHazard_ShieldMask:	equ objoff_30 ; byte, matching element; zero = legacy
+InvisibleHazard_ShieldMask:	equ shield_reaction ; shared elemental immunity byte
 
 InvisibleHazard:
 		bsr.w	InvisibleBlock_Setup
@@ -79,12 +79,6 @@ InvisibleHazard_Touch:
 		bhs.w	.return
 		tst.b	obControl(a1)
 		bmi.w	.return
-		btst	#obStatusSecondary_hasShield,obStatusSecondary(a1)
-		beq.s	.bounds
-		move.b	InvisibleHazard_ShieldMask(a0),d0
-		and.b	obStatusSecondary(a1),d0
-		bne.w	.return
-.bounds:
 		exg	a0,a1
 		bsr.w	Player_TouchBounds
 		exg	a0,a1
@@ -109,7 +103,7 @@ InvisibleHazard_Touch:
 		bhs.s	.return
 		move.l	a0,-(sp)
 		exg	a0,a1			; Touch_Hurt expects actor a0, hazard a1
-		bsr.w	Touch_Hurt		; ordinary invincibility/flashing and ring/shield handling
+		bsr.w	Touch_ChkHurt		; shared immunity, deflection and ring/shield handling
 		movea.l	(sp)+,a0
 .return:	rts
 

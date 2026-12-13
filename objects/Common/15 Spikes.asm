@@ -156,22 +156,19 @@ Spike_Ceiling:
 Spike_HurtCharacter:
 		tst.w	(Debug_placement_mode).w
 		bne.s	.return
-		btst	#obStatusSecondary_isInvincible,obStatusSecondary(a1)
-		bne.s	.return
-		tst.b	flashtime(a1)
-		bne.s	.return
-		cmpi.b	#4,obRoutine(a1)
-		bhs.s	.return
-		move.l	obY(a1),d3
-		move.w	obVelY(a1),d0
+		movem.l	d6/a0,-(sp)		; preserve the other player's hit and the spikes
+		exg	a0,a1			; actor in a0, spikes in a1
+		jsr	(Player_CheckContactDamage).l
+		bcc.s	.restore		; no position correction for protected actors
+		move.l	obY(a0),d3
+		move.w	obVelY(a0),d0
 		ext.l	d0
 		asl.l	#8,d0
 		sub.l	d0,d3
-		move.l	d3,obY(a1)
-		movem.l	d6/a0,-(sp)		; preserve the other player's hit and the spikes
-		movea.l	a0,a2
-		movea.l	a1,a0
-		jsr	(HurtSonic).l
+		move.l	d3,obY(a0)
+		movea.l	a1,a2
+		jsr	(HurtCharacter).l
+.restore:
 		movem.l	(sp)+,d6/a0
 .return:	rts
 ; ---------------------------------------------------------------------------

@@ -8995,54 +8995,90 @@ Enemy_Points:
 		dc.w 10, 20, 50, 100
 ; ---------------------------------------------------------------------------
 
-Touch_Caterkiller:
-		bset	#7,obStatus(a1)
-
-Touch_Hurt:
-		jsr	(Player_InstaShieldActive).l
-		bcs.w	Hurt_ChkSpikes.exit
-		btst	#obStatusSecondary_hasShield,obStatusSecondary(a0)
-		beq.s	.no_element
+; a0 = actor, a1 = source. C set only if contact should inflict damage.
+; Rejected contacts return d0 = -1, including a successfully deflected shot.
+; Keep this gate separate from damage application: solid hazards may need to
+; correct the actor's position, but only AFTER protection has been checked.
+Player_CheckContactDamage:
+		tst.l	code(a0)
+		beq.s	.protected
+		cmpi.b	#4,obRoutine(a0)
+		bhs.s	.protected
 		move.b	obStatusSecondary(a0),d0
+		btst	#obStatusSecondary_isInvincible,d0
+		bne.s	.protected
+		btst	#obStatusSecondary_hasShield,d0
+		beq.s	.unshielded
 		andi.b	#PlayerShield_ElementMask,d0
 		and.b	shield_reaction(a1),d0
-		bne.w	Hurt_ChkSpikes.exit
-.no_element:
-		btst	#obStatusSecondary_isInvincible,obStatusSecondary(a0)
-		bne.w	Hurt_ChkSpikes.exit
+		bne.s	.protected
+		btst	#3,shield_reaction(a1)
+		bne.s	.deflect
+		bra.s	.damage
+.unshielded:
+		jsr	(Player_InstaShieldActive).l
+		bcc.s	.glide
+		btst	#3,shield_reaction(a1)
+		bne.s	.deflect
+		bra.s	.protected
+.glide:
 		cmpi.b	#CharacterID_Knuckles,character_id(a0)
 		bne.s	.damage
 		cmpi.b	#Knuckles_Gliding,knuckles_glide_flag(a0)
 		bne.s	.damage
 		btst	#3,shield_reaction(a1)	; contact only, no extended shield radius
-		jne	(Shield_DeflectProjectile).l
+		bne.s	.deflect
 .damage:
 		tst.b	flashtime(a0)
-		bne.w	Hurt_ChkSpikes.exit
+		bne.s	.protected
+		ori.b	#1,ccr
+		rts
+.deflect:
+		jsr	(Shield_DeflectProjectile).l
+.protected:
+		moveq	#-1,d0		; clears carry
+		rts
+
+Touch_Caterkiller:
+		bset	#7,obStatus(a1)
+
+; Checked contact entry. Keep the old name for existing objects and tools.
+Touch_ChkHurt:
+Touch_Hurt:
+		bsr.w	Player_CheckContactDamage
+		bcc.s	.return
 		movea.l	a1,a2
-; End of function TouchResponse
+		bra.s	HurtCharacter
+.return:
+		rts
 
-; =============== S U B R O U T I N E =======================================
-
-
+; Apply confirmed damage: a0 = actor, a2 = damage source.
+; Callers that have not checked protection must use Touch_ChkHurt instead.
+HurtCharacter:
 HurtSonic:
 		btst	#obStatusSecondary_hasShield,obStatusSecondary(a0)
 		bne.s	HurtShield
 		tst.w	(v_rings).w
-		bne.s	.skip
+		bne.s	.rings
 		tst.b	(Debug_mode_flag).w
 		bne.s	HurtShield
 		bra.w	KillSonic
-.skip:
-		; A shield absorbs the hit first; zero rings still means death.
-		; Only the primary character scatters the shared rings on damage.
+.rings:
+		; The primary actor owns the shared rings; companion damage never
+		; spawns a second spill or takes rings away from the primary.
 		cmpa.w	#v_player2,a0
 		beq.s	HurtShield
 		jsr	(FindFreeObj).l
-		bne.s	HurtShield
+		bne.s	.no_spill_slot
 		move.l	#LostRings,code(a1)
 		move.w	obX(a0),obX(a1)
 		move.w	obY(a0),obY(a1)
+		bra.s	HurtShield
+.no_spill_slot:
+		; A full object pool can suppress the visuals, not the loss of rings.
+		clr.w	(v_rings).w
+		move.b	#$80,(f_ringcount).w
+		clr.b	(v_lifecount).w
 
 HurtShield:
 		andi.b	#~PlayerShield_AllMask&$FF,obStatusSecondary(a0)
@@ -9080,12 +9116,13 @@ Hurt_ChkSpikes:
 .exit:
 		moveq	#-1,d0
 		rts
-; End of function HurtSonic
+; End of function HurtCharacter
 
 
 ; =============== S U B R O U T I N E =======================================
 
 
+Kill_Character:
 KillSonic:
 		tst.w	(Debug_placement_mode).w
 		bne.s	.exit
