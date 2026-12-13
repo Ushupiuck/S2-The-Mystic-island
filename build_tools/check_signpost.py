@@ -102,6 +102,7 @@ def check_layouts(m, act):
 			for i, (x, flags, oid, eras, subtype) in enumerate(rows):
 				if oid != 0x7E:
 					continue
+				assert flags & 0x8000, (name, number, i, 'missing any-Y in layout')
 				y = flags & 0xFFF
 				for era, mask in enumerate((0x40, 0x20, 0x80, 0x80)):
 					if not eras & mask:
@@ -117,7 +118,7 @@ def check_layouts(m, act):
 					sign = live[m.placement_handle(i)]
 					assert m.get(sign, 'code') == m.s['Signpost']
 					address = m.s['MCD_ObjectPlacements_Sub'] + i*m.s['omSize'] + m.s['omY']
-					assert int.from_bytes(m.sub.mem_read(address, 2), 'big') == flags | 0x8000
+					assert int.from_bytes(m.sub.mem_read(address, 2), 'big') == flags
 					visits += 1
 					if subtype & 9:
 						continue  # sky drops and multi-exit selection have dedicated cases
@@ -135,14 +136,17 @@ def check_layouts(m, act):
 
 
 def check_routes(m, act):
-	# Unflagged Y words, a marked sign in another era and an ordinary object
-	# outside the loading strip. Only the three Present exits should load.
+	# Give the writer unflagged Y words. Only the three Present signs
+	# should load outside the strip, even with another era and ID nearby.
 	s = m.s
 	queue = (s['v_spritequeue'] + 0x200) & 0xFFFFFF
 	def approach(heights, wrap=False, stagger=False):
 		rows = [(0x240, 0x400, 0x7E, 0x20, 8), (0x240, 0x480, 0x15, 0xE0, 0)]
 		rows += [(0x240 + (i*64 if stagger else 0), y, 0x7E, 0xE0, 0xA50C) for i, y in enumerate(heights)]
 		base = m.fixture(rows)
+		for i, (_, y, oid, _, _) in enumerate(rows):
+			address = base + i*s['omSize'] + s['omY']
+			assert int.from_bytes(m.cpu.mem_read(address, 2), 'big') == (y | 0x8000 if oid == 0x7E else y)
 		m.write('Camera_Min_Y_pos', 0xFF00 if wrap else 0, 2)
 		m.cam(0x180, 0)
 		m.act('ObjectsManager')

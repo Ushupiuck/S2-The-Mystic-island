@@ -26,9 +26,11 @@ def decode(data):
 
 
 def encode(rows):
-    data = b''.join(RECORD.pack(*row) for row in rows) + TERMINATOR
-    decode(data)
-    return data
+	# Signs must be visible to the loader before their first update.
+	data = b''.join(RECORD.pack(x, y | 0x8000 if oid == 0x7E else y, oid, eras, subtype)
+		for x, y, oid, eras, subtype in rows) + TERMINATOR
+	decode(data)
+	return data
 
 
 def with_timezones(row):

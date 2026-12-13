@@ -459,7 +459,7 @@ def placement_native(args):
 				actual = {(ptr-m.respawn_base) & 65535 for ptr in live}
 				expected = {i for i, (px, py, oid, eras, sub) in enumerate(rows)
 					if eras & mask and max(0, x-128) <= px < x+640
-					and (oid == 0x7E or py & 0x8000 or max(0, y-128) <= py & 0xFFF <= y+512)}
+					and (py & 0x8000 or max(0, y-128) <= py & 0xFFF <= y+512)}
 				assert actual == expected, (act, era, x, y, actual ^ expected)
 				assert all(m.get(obj, 'code') != m.s['ObjNull'] for obj in live.values())
 				loaded += len(live)

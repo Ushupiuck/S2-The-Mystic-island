@@ -37,7 +37,10 @@ namespace MysticIsland.ObjectLayouts
 			foreach (ObjectEntry obj in objects)
 			{
 				if (!(obj is Entry)) throw new ArgumentException("Expected a Mystic Island object entry.");
-				result.AddRange(obj.GetBytes());
+				// Property edits also use GetBytes/FromBytes. Only force any-Y on disk.
+				byte[] record = obj.GetBytes();
+				if (obj.ID == 0x7E) record[2] |= 0x80;
+				result.AddRange(record);
 			}
 			if (terminator) result.AddRange(new byte[] { 0xFF, 0xFF, 0, 0, 0, 0, 0, 0 });
 			return result.ToArray();
@@ -71,8 +74,8 @@ namespace MysticIsland.ObjectLayouts
 			set { fullSubType = value; }
 		}
 
-		// Show the loader's effective setting while preserving the raw placement
-		// bit for byte-exact round trips and changes to other object IDs.
+		// Show the effective setting for signs. Keep the original selection
+		// if the user switches the entry back to a different ID.
 		[DisplayName("Load at any Y position")]
 		[Description("Signposts always load at any height. Other objects use the placement setting.")]
 		[DefaultValue(false)]

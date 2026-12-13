@@ -921,9 +921,10 @@ on failed/partial results; this does not implement transformation gameplay.
 `--case normal --time-seconds 599` checks the five-digit 100,000 secret bonus.
 
 The native signpost check visits every placed sign in each enabled era with
-the camera outside the usual Y band. It verifies the flag in CD RAM and tests
-single exits with a crossing that skips the 32-pixel window. Three-exit
-fixtures cover reversed placement order, exact midpoints, far crossings,
+the camera outside the usual Y band. It checks bit 15 in the saved layout,
+verifies the unchanged Y word in CD RAM and tests single exits with a
+crossing that skips the 32-pixel window. Three-exit fixtures cover
+reversed placement order, exact midpoints, far crossings,
 vertical wrap, staggered X, a single bonus PLC, queued sprites, consumed
 placement handles and a late retry after a fast launch.
 

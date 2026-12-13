@@ -149,7 +149,9 @@ class CheckSonLVLObjects
 			if (!(bool)anyY.GetValue(sign) || !sign.GetBytes().SequenceEqual(original))
 				Fail("Signpost any-Y must stay on without rewriting stored flags.");
 			exits.SetValue(sign, 1);
-			if (ByteConverter.ToUInt16(sign.GetBytes(), 6) != 0xA50C) Fail("Multiple exits changed other settings.");
+			byte[] saved = LevelData.ObjectFormat.WriteLayout(new List<ObjectEntry> { sign });
+			if (ByteConverter.ToUInt16(saved, 2) != 0xE000) Fail("Signpost save lost any-Y or a flip.");
+			if (ByteConverter.ToUInt16(saved, 6) != 0xA50C) Fail("Multiple exits changed other settings.");
 			exits.SetValue(sign, 0);
 			if (!sign.GetBytes().SequenceEqual(original)) Fail("Signpost flags did not round trip.");
 			sign.ID = 0x7D;

@@ -37,7 +37,7 @@ def eligible(rows,x,y,wrap=False):
 	else:
 		top=max(top,0)
 	return {i for i,row in enumerate(map(with_timezones,rows))
-		if row[3]&0x40 and lo<=row[0]<hi and (row[2]==0x7E or row[1]&0x8000 or
+		if row[3]&0x40 and lo<=row[0]<hi and (row[1]&0x8000 or
 		(top<=row[1]&0xFFF<=bottom if top<=bottom else
 		(row[1]&0xFFF>=top or row[1]&0xFFF<=bottom)))}
 
@@ -55,6 +55,8 @@ for z,n in enumerate(names):
 		m.act('ObjectsManager')
 		rows=m.rows(f'{n}_{act+1}.bin')
 		base=m.s[f'ObjPos_{n}{act+1}']
+		size=(len(rows)+1)*m.s['omSize']
+		assert m.sub.mem_read(m.s['MCD_ObjectPlacements_Sub'],size)==m.cpu.mem_read(base,size), (n,act)
 		live=m.verify(rows,base)
 		ids={(p-m.respawn_base)&65535 for p in live}
 		assert ids==eligible(rows,0,0),(n,act,ids,eligible(rows,0,0))

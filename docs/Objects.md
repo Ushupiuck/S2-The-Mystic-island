@@ -849,7 +849,7 @@ The camera is rounded into `$80`-pixel loading bands. The retained X interval
 runs from one band behind to `$280` ahead; the Y range is `$80` above through
 `$200` below. The X right edge is exclusive, Y edges inclusive. Any-Y objects
 bypass the vertical test. Use this for origins far from their visible parts.
-[Signposts](#signpost) always get this flag at layout upload.
+[Signposts](#signpost) always carry this flag in the layout.
 The existing vertical wrap period is `$800`.
 
 Horizontal/vertical movement and large camera jumps advance matching layout
@@ -986,9 +986,9 @@ and both player passes, including dense-scene guard/probe overhead.
 
 ## Signpost
 
-Every `$7E` placement gets the [any-Y flag](#placement-format-and-ownership)
-when the MD copies the act layout to Word RAM. This also covers old layouts
-with bit 15 clear. X range, era masks and placement ownership still apply.
+SonLVL and `object_layout.encode` set the [any-Y flag](#placement-format-and-ownership)
+on every `$7E` placement when saving. When editing the binary directly, set
+bit 15 of Y. X range, era masks and placement ownership still apply.
 Flying or gliding across a single finish starts the spin before a giant
 ring can remove the player. The ring needs no special handling.
 

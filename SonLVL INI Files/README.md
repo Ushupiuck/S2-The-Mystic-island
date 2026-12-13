@@ -174,8 +174,8 @@ all four flips, check property round trips and verify byte-exact placement
 serialization. It also rejects duplicate C# cache names and fallback definitions,
 checks property-grid value conversion, and checks the path switcher's bit
 preservation, sizes and numbered markers. The signpost check confirms that
-the grid shows any-Y loading even on legacy placements, retains the stored
-flag on save and edits **Multiple exits** independently of other settings.
+the grid shows any-Y loading, sets the flag on save even for legacy signs
+and edits **Multiple exits** independently of other settings.
 Running-disc checks cover every width/height pair, elliptical overlays and
 property edits that preserve speed, visibility, reserved bits and placement flags.
 Optional contact sheets show each zone's object picker previews.

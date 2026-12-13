@@ -62,6 +62,7 @@ def placements(path, capacity):
 	for x, y, object_id, timezones, subtype in rows:
 		assert last_x <= x < 0xFFFF, f'{path.name}: unordered X or interior terminator'
 		assert not y & 0x1000 or object_id in (0x17, 0x18, 0xDB, 0xDC, 0xDD, 0xDE), f'{path.name}: mount flag on unsupported object'
+		assert object_id != 0x7E or y & 0x8000, f'{path.name}: sign at X=${x:04X} needs any-Y'
 		assert object_id != 0, f'{path.name}: empty object ID'
 		assert object_id != 0x14 or subtype & 0x70 in (0, 0x10, 0x30), f'{path.name}: unsupported spring orientation subtype'
 		assert object_id != 0x14 or not subtype & 0x80, f'{path.name}: obsolete spring directionality flag'
