@@ -1,6 +1,6 @@
 ; ---------------------------------------------------------------------------
 ; S3&K Render_Sprites and mapping loops, adapted to Mystic Island's SST/queue.
-; d7: remaining SAT entries minus one; a6: SAT output; a3: camera copy.
+; d7: remaining SAT entries minus one; a6: SAT output; a3: camera Y copy.
 ; a5: priority queue; a4: next object; a2: end of this priority's objects.
 ; d0/d1: sprite origin; d4: pieces minus one; d5: art tile; d6: render flags.
 ; HUD and rings fall through here; ordinary mappings return by branch.
@@ -37,7 +37,7 @@ Render_Sprites:
 .links_ready:
 		moveq	#Sprite_Table_Max-1,d7
 		moveq	#0,d6
-		lea	(Camera_X_pos_copy).w,a3
+		movea.w	(Camera_Y_pos_copy).w,a3
 		tst.b	(Level_started_flag).w
 		beq.w	Render_Sprites_Queues
 
@@ -94,12 +94,15 @@ Render_Sprites:
 		cmpa.l	a0,a4
 		beq.w	Render_Sprites_Queues
 		lea	(MapUnc_Rings).l,a2
+		movea.w	(Camera_X_pos_copy).w,a5
+		suba.w	#128,a5
+		move.w	a3,d3
+		subq.w	#8,d3
 .ring:
 		tst.w	(a0)
 		bmi.s	.next_ring
 		move.w	4(a0),d1
-		sub.w	Camera_Y_pos-Camera_RAM(a3),d1
-		addq.w	#8,d1
+		sub.w	d3,d1
 		andi.w	#$7FF,d1
 		cmpi.w	#224+16,d1
 		bhs.s	.next_ring
@@ -122,8 +125,7 @@ Render_Sprites:
 .ring_tile:
 		move.w	d2,(a6)+
 		move.w	2(a0),d0
-		sub.w	(a3),d0
-		addi.w	#128,d0
+		sub.w	a5,d0
 		add.w	(a1)+,d0
 		andi.w	#$1FF,d0
 		bne.s	.ring_x
@@ -144,6 +146,9 @@ Render_Sprites_Queues:
 		beq.s	.queues
 		bsr.w	Render_Sprites_OrderCoveredPlayers
 .queues:
+		; Patch the ordinary camera X operand once per pass. A3 holds Y.
+		; Queue traversal separates this write from the 68000 prefetch.
+		move.w	(Camera_X_pos_copy).w,(Render_Sprites_WorldX+2).l
 		lea	(v_spritequeue).w,a5
 Render_Sprites_NextLevel:
 		move.w	(a5),d3
@@ -157,13 +162,12 @@ Render_Sprites_NextEntry:
 		tst.l	code(a0)
 		beq.w	Render_Sprites_NextObj
 		move.b	obRender(a0),d6
-		andi.w	#$7F,d6
-		move.b	d6,obRender(a0)
+		ori.b	#$80,d6		; commit visibility once, after culling
 		move.w	obX(a0),d0
 		; An unflipped world-space single mapping needs no frame lookup,
 		; mapping loop or composite/clip dispatch. Other static forms retain
 		; the generic path, including screen-space and flipped mappings.
-		cmpi.b	#(1<<obRender.level_fg)|(1<<obRender.static_mappings),d6
+		cmpi.b	#$80|(1<<obRender.level_fg)|(1<<obRender.static_mappings),d6
 		beq.w	Render_Sprites_SingleWorld
 		btst	#obRender.multi_sprite,d6
 		bne.w	Render_Sprites_Composite
@@ -177,17 +181,18 @@ Render_Sprites_CheckBG:
 Render_Sprites_World:
 		moveq	#0,d2
 		move.b	width_pixels(a0),d2
-		sub.w	(a3),d0
-		move.w	d0,d3
-		add.w	d2,d3
-		bmi.w	Render_Sprites_NextObj
-		move.w	d0,d3
-		sub.w	d2,d3
-		cmpi.w	#320,d3
-		bge.w	Render_Sprites_NextObj
+Render_Sprites_WorldX:
+		subi.w	#0,d0			; immediate patched by Render_Sprites_Queues
+		add.w	d2,d0
+		move.w	d2,d3
+		add.w	d3,d3
+		addi.w	#320,d3
+		cmp.w	d3,d0
+		bhs.s	Render_Sprites_Culled
+		sub.w	d2,d0
 		addi.w	#128,d0
 		move.w	obY(a0),d1
-		sub.w	Camera_Y_pos-Camera_RAM(a3),d1
+		sub.w	a3,d1
 		move.b	height_pixels(a0),d2
 		add.w	d2,d1
 		andi.w	#$7FF,d1
@@ -195,33 +200,34 @@ Render_Sprites_World:
 		add.w	d2,d2
 		addi.w	#224,d2
 		cmp.w	d2,d1
-		bhs.w	Render_Sprites_NextObj
+		bhs.s	Render_Sprites_Culled
 		addi.w	#128,d1
 		sub.w	d3,d1
 		; The player slots are the first two reserved object RAM slots.
-		; All subsequent objects fall
-		; straight through after one unsigned address comparison.
+		; All subsequent objects fall through after one address comparison.
 		cmpa.w	#v_player2,a0
 		bls.w	Render_Sprites_PlayerSlideOrigin
 Render_Sprites_Visible:
-		ori.b	#$80,obRender(a0)
+		move.b	d6,obRender(a0)
 		tst.w	d7
 		bmi.s	Render_Sprites_NextObj
 		movea.l	obMap(a0),a1
 		moveq	#0,d4
 		btst	#obRender.static_mappings,d6
 		bne.s	.draw
-		move.b	obFrame(a0),d4
-		add.w	d4,d4
-		adda.w	(a1,d4.w),a1
+		move.w	obFrame(a0),d4
+		add.l	d4,d4
+		adda.w	(a1,d4.l),a1
 		move.w	(a1)+,d4
 		subq.w	#1,d4
 		bmi.s	Render_Sprites_NextObj
 .draw:
 		move.w	obGfx(a0),d5
-		btst	#obRender.explicit_height,d6
-		bne.s	Render_Sprites_ClipMappings
-		bra.w	Render_Mappings	; inline continuation: no BSR/RTS per ordinary object
+		moveq	#(1<<obRender.explicit_height)|3,d2
+		and.w	d6,d2
+		beq.w	Render_Mappings		; common case: no clipping or flips
+		cmpi.b	#1<<obRender.explicit_height,d2
+		blo.w	Render_Mappings_Flipped
 
 ; Tall ordinary objects use the same piece clipping as composite groups.
 ; A zero child count rejoins the ordinary queue after this mapping frame.
@@ -232,6 +238,8 @@ Render_Sprites_ClipMappings:
 		clr.w	d3
 		bra.w	Render_CompositeMappings
 
+Render_Sprites_Culled:
+		andi.b	#$7F,obRender(a0)
 Render_Sprites_NextObj:
 		cmpa.l	a2,a4
 		bne.w	Render_Sprites_NextEntry
@@ -271,9 +279,9 @@ Render_Sprites_Player2Slide:
 Render_Sprites_Player1Slide:
 		jmp	(Render_Sprites_Visible).l
 Render_Sprites_ApplySlide:
-		move.b	obFrame(a0),d5
-		sub.b	d4,d5
-		cmpi.b	#1,d5
+		move.w	obFrame(a0),d5
+		sub.w	d4,d5
+		cmpi.w	#1,d5
 		bhi.w	Render_Sprites_Visible
 		btst	#obRender.x_flip,d6
 		beq.s	.x
@@ -350,17 +358,17 @@ Render_Sprites_OrderCoveredPlayers:
 Render_Sprites_SingleWorld:
 		moveq	#0,d2
 		move.b	width_pixels(a0),d2
-		sub.w	(a3),d0
+		sub.w	(Camera_X_pos_copy).w,d0
 		add.w	d2,d0
 		move.w	d2,d3
 		add.w	d3,d3
 		addi.w	#320,d3
 		cmp.w	d3,d0
-		bhs.w	Render_Sprites_NextObj
+		bhs.w	Render_Sprites_Culled
 		sub.w	d2,d0
 		addi.w	#128,d0
 		move.w	obY(a0),d1
-		sub.w	Camera_Y_pos-Camera_RAM(a3),d1
+		sub.w	a3,d1
 		move.b	height_pixels(a0),d2
 		add.w	d2,d1
 		andi.w	#$7FF,d1
@@ -368,10 +376,10 @@ Render_Sprites_SingleWorld:
 		add.w	d3,d3
 		addi.w	#224,d3
 		cmp.w	d3,d1
-		bhs.w	Render_Sprites_NextObj
+		bhs.w	Render_Sprites_Culled
 		addi.w	#128,d1
 		sub.w	d2,d1
-		ori.b	#$80,obRender(a0)
+		move.b	d6,obRender(a0)
 		tst.w	d7
 		bmi.w	Render_Sprites_NextObj
 		movea.l	obMap(a0),a1
@@ -408,18 +416,17 @@ Render_Sprites_Composite:
 		bne.s	.world
 		btst	#obRender.level_bg,d6
 		beq.w	.screen
-		bset	#obRender.level_fg,d6	; normalize legacy BG-relative children once
 .world:
-		sub.w	(a3),d0
-		move.w	d0,d3
-		add.w	d2,d3
-		bmi.w	.world_culled
-		move.w	d0,d3
-		sub.w	d2,d3
-		cmpi.w	#320,d3
-		bge.w	.world_culled
+		sub.w	(Camera_X_pos_copy).w,d0
+		add.w	d2,d0
+		move.w	d2,d3
+		add.w	d3,d3
+		addi.w	#320,d3
+		cmp.w	d3,d0
+		bhs.w	.world_culled
+		sub.w	d2,d0
 		addi.w	#128,d0
-		sub.w	Camera_Y_pos-Camera_RAM(a3),d1
+		sub.w	a3,d1
 		move.b	height_pixels(a0),d2
 		add.w	d2,d1
 		andi.w	#$7FF,d1
@@ -430,31 +437,9 @@ Render_Sprites_Composite:
 		bhs.w	.world_culled
 		addi.w	#128,d1
 		sub.w	d3,d1
-		ori.b	#$80,obRender(a0)
-		tst.w	d7
-		bmi.w	Render_Sprites_NextObj
-		btst	#obRender.static_mappings,d6 ; bits 5+6: independent attachment
-		bne.w	.attached_setup
-		move.l	a4,-(sp)
-		movea.l	obMap(a0),a4
-		move.w	obGfx(a0),d5
-		moveq	#0,d3
-		move.b	mainspr_childsprites(a0),d3
-		swap	d3
-		move.w	d6,d3
-		swap	d3
-		moveq	#0,d4
-		move.b	mainspr_mapframe(a0),d4
-		lea	subspr_data(a0),a0	; the same continuation handles main and child groups
-		beq.w	.children
-		add.w	d4,d4
-		movea.l	a4,a1
-		adda.w	(a1,d4.w),a1
-		move.w	(a1)+,d4
-		subq.w	#1,d4
-		bmi.w	.children
-		bra.w	Render_CompositeMappings	; main group rejoins .next_piece directly
+		bra.s	.visible
 .world_culled:
+		andi.b	#$7F,obRender(a0)
 		; A stationary puff can remain visible outside the parent's bounds.
 		btst	#obRender.static_mappings,d6
 		beq.w	Render_Sprites_NextObj
@@ -472,45 +457,53 @@ Render_Sprites_Composite:
 		move.w	d0,d3
 		subi.w	#128,d3
 		add.w	d2,d3
-		bmi.w	Render_Sprites_NextObj
+		bmi.w	Render_Sprites_Culled
 		sub.w	d2,d3
 		sub.w	d2,d3
 		cmpi.w	#320,d3
-		bge.w	Render_Sprites_NextObj
+		bge.w	Render_Sprites_Culled
 		moveq	#0,d2
 		move.b	height_pixels(a0),d2
 		move.w	d1,d3
 		subi.w	#128,d3
 		add.w	d2,d3
-		bmi.w	Render_Sprites_NextObj
+		bmi.w	Render_Sprites_Culled
 		sub.w	d2,d3
 		sub.w	d2,d3
 		cmpi.w	#224,d3
-		bge.w	Render_Sprites_NextObj
-		ori.b	#$80,obRender(a0)
+		bge.w	Render_Sprites_Culled
+.visible:
+		move.b	d6,obRender(a0)
 		tst.w	d7
 		bmi.w	Render_Sprites_NextObj
-		btst	#obRender.static_mappings,d6 ; bits 5+6: independent attachment
+		btst	#obRender.static_mappings,d6
 		bne.w	.attached_setup
+
+		; All records in a packed SST share the two flip bits. Patch one BRA
+		; displacement per group, before reading the main or any child.
+		moveq	#3,d2
+		and.w	d6,d2
+		add.w	d2,d2
+		move.w	.flips(pc,d2.w),(.draw+2).l
 		move.l	a4,-(sp)
 		movea.l	obMap(a0),a4
 		move.w	obGfx(a0),d5
-		moveq	#0,d3
-		move.b	mainspr_childsprites(a0),d3
-		swap	d3
 		move.w	d6,d3
+		btst	#obRender.level_bg,d6
+		beq.s	.save_flags
+		bset	#obRender.level_fg,d3	; normalize legacy BG in the saved flags only
+.save_flags:
 		swap	d3
+		clr.w	d3
+		move.b	mainspr_childsprites(a0),d3
 		moveq	#0,d4
 		move.b	mainspr_mapframe(a0),d4
-		lea	subspr_data(a0),a0	; the same continuation handles main and child groups
+		lea	subspr_data(a0),a0
 		beq.w	.children
-		add.w	d4,d4
-		movea.l	a4,a1
-		adda.w	(a1,d4.w),a1
-		move.w	(a1)+,d4
-		subq.w	#1,d4
-		bmi.w	.children
-		bra.w	Render_CompositeMappings	; main group rejoins .next_piece directly
+		bra.w	.lookup
+.flips:
+		dc.w Render_Composite_NoFlip-(.draw+2),Render_Composite_FlipX-(.draw+2)
+		dc.w Render_Composite_FlipY-(.draw+2),Render_Composite_FlipXY-(.draw+2)
 .attached_setup:
 		move.l	a4,-(sp)
 		movea.l	obMap(a0),a4
@@ -528,10 +521,10 @@ Render_Sprites_Composite:
 		move.w	d6,d3
 		swap	d3
 		moveq	#0,d4
-		move.b	obFrame(a0),d4
-		add.w	d4,d4
+		move.w	obFrame(a0),d4
+		add.l	d4,d4
 		movea.l	a4,a1
-		adda.w	(a1,d4.w),a1
+		adda.w	(a1,d4.l),a1
 		move.w	(a1)+,d4
 		subq.w	#1,d4
 		bmi.w	.children
@@ -540,29 +533,34 @@ Render_Sprites_Composite:
 		subq.w	#1,d3
 		bcs.w	.done
 .child:
-		btst	#obRender.static_mappings,d6
-		bne.w	.attached_child
+		btst	#16+obRender.static_mappings,d3
+		bne.s	.attached_child
 		move.w	(a0)+,d0
 		move.w	(a0)+,d1
-		btst	#obRender.level_fg,d6
-		beq.w	.child_screen
-		sub.w	(a3),d0
+		btst	#16+obRender.level_fg,d3
+		beq.s	.child_screen
+		sub.w	(Camera_X_pos_copy).w,d0
 		addi.w	#128,d0
-		sub.w	Camera_Y_pos-Camera_RAM(a3),d1
+		sub.w	a3,d1
 		addi.w	#128,d1
 		andi.w	#$7FF,d1
 .child_screen:
 		addq.w	#1,a0
 		moveq	#0,d4
 		move.b	(a0)+,d4
+.lookup:
 		add.w	d4,d4
 		movea.l	a4,a1
 		adda.w	(a1,d4.w),a1
 		move.w	(a1)+,d4
 		subq.w	#1,d4
 		bmi.w	.next_piece
-		bra.w	Render_CompositeMappings	; child groups use the same branch continuation
+.draw:
+		bra.w	Render_Composite_NoFlip	; patched at .visible, also for a nonzero main
 .attached_child:
+		swap	d3			; attachments and smoke retain independent flips
+		move.w	d3,d6
+		swap	d3
 		moveq	#0,d4
 		move.b	attached_frame(a0),d4
 		bmi.w	Render_Sprites_SmokeChild
@@ -577,9 +575,6 @@ Render_Sprites_Composite:
 		bmi.w	.next_piece
 		bra.w	Render_CompositeMappings
 .next_piece:
-		swap	d3
-		move.w	d3,d6
-		swap	d3
 		tst.w	d7
 		dbmi	d3,.child
 .done:
@@ -600,10 +595,10 @@ Render_Sprites_SmokeChild:
 		beq.w	Render_Sprites_Composite.next_piece
 		move.b	BadnikSmoke_flip(a1),d6
 		move.w	(a1)+,d0
-		sub.w	(a3),d0
+		sub.w	(Camera_X_pos_copy).w,d0
 		addi.w	#128,d0
 		move.w	(a1)+,d1
-		sub.w	Camera_Y_pos-Camera_RAM(a3),d1
+		sub.w	a3,d1
 		addi.w	#128,d1
 		andi.w	#$7FF,d1
 		bra.w	Render_Sprites_Composite.attached_frame_lookup
@@ -613,11 +608,6 @@ Render_Sprites_SmokeChild:
 		even
 
 Render_Mappings:
-		lsr.b	#1,d6
-		bcs.s	Render_Mappings_FlipX_Entry
-		lsr.b	#1,d6
-		bcs.w	Render_Mappings_FlipY
-
 		; Keep the tile base in the high word for the packed tile/X write.
 		; Only X uses word arithmetic, so wrapping X cannot carry into tiles.
 		swap	d5
@@ -642,10 +632,6 @@ Render_Mappings_NoFlip_XReady:
 		dbmi	d4,Render_Mappings_NoFlip
 		bra.w	Render_Sprites_NextObj
 ; ---------------------------------------------------------------------------
-
-Render_Mappings_FlipX_Entry:
-		lsr.b	#1,d6
-		bcs.s	Render_Mappings_FlipXY
 
 Render_Mappings_FlipX:
 		move.b	(a1)+,d2
@@ -679,6 +665,10 @@ Render_Mappings_NegXSize:
 		even
 ; ---------------------------------------------------------------------------
 
+Render_Mappings_Flipped:
+		subq.b	#2,d2			; 1 = X, 2 = Y, 3 = both
+		blo.s	Render_Mappings_FlipX
+		beq.w	Render_Mappings_FlipY
 Render_Mappings_FlipXY:
 		move.b	(a1)+,d2
 		ext.w	d2
@@ -748,10 +738,9 @@ Render_Mappings_FlipY_XReady:
 
 
 Render_CompositeMappings:
-		lsr.b	#1,d6
-		bcs.s	Render_Composite_FlipX_Entry
-		lsr.b	#1,d6
-		bcs.w	Render_Composite_FlipY
+		moveq	#3,d2
+		and.w	d6,d2
+		bne.s	Render_Composite_Flipped
 
 Render_Composite_NoFlip:
 		move.b	(a1)+,d2
@@ -791,9 +780,10 @@ Render_Composite_NoFlip_SkipY:
 		bra.w	Render_Sprites_Composite.next_piece
 ; ---------------------------------------------------------------------------
 
-Render_Composite_FlipX_Entry:
-		lsr.b	#1,d6
-		bcs.s	Render_Composite_FlipXY
+Render_Composite_Flipped:
+		subq.b	#2,d2
+		beq.w	Render_Composite_FlipY
+		bhi.s	Render_Composite_FlipXY
 
 Render_Composite_FlipX:
 		move.b	(a1)+,d2

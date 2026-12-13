@@ -106,7 +106,7 @@ loc_1ECC2:
 		_move.b	#$4A,id(a1)
 		move.b	#4,routine(a1)
 		move.l	#Octus_Mappings,mappings(a1)
-		move.b	#4,mapping_frame(a1)
+		move.w	#4,mapping_frame(a1)
 		move.w	#$24C6,art_tile(a1)
 		move.b	#3,priority(a1)
 		move.b	#$10,width_pixels(a1)

@@ -48,7 +48,7 @@ SMZ_Sto_Main:
 		move.b	(a3)+,obActWid(a0)			; load sprite display width and solidity width
 		move.b	(a3)+,obHeight(a0)			; set solidity width (and display height for SBZ3 platform)
 		lsr.w	#2,d0					; move rest of upper subtype digit exactly into lower digit
-		move.b	d0,obFrame(a0)				; use upper subtype digit for frame ID
+		move.w	d0,obFrame(a0)				; use upper subtype digit for frame ID
 
 		move.l	#Map_SMZ_Stomp,obMap(a0)
 		move.b #Map_SMZ_Stomp_height,height_pixels(a0)			; set mappings
@@ -327,7 +327,7 @@ MMZ_Crusher_Init:
 		cmpi.w	#1,d1
 		bne.s	.small
 		move.b	#1,MMZ_crush_tall(a0)
-		move.b	#1,obFrame(a0)
+		move.w	#1,obFrame(a0)
 		move.b	#95,obHeight(a0)
 		move.b	#60,MMZ_crush_hold(a0)
 		btst	#3,d0

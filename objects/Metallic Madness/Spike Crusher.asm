@@ -60,8 +60,9 @@ MMZ_SpikeCrusher:
 		lea	MMZ_SpikeCrusher_Controller(pc),a4
 		lea	.panel_profile(pc),a5
 		bsr.w	PlatformGroup_InitMember
-		move.b	(a2)+,obFrame(a1)
 		moveq	#0,d0
+		move.b	(a2)+,d0
+		move.w	d0,obFrame(a1)
 		move.b	(a2)+,d0
 		ext.w	d0
 		add.w	platgroup_x(a0),d0

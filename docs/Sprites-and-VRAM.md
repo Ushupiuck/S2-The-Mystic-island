@@ -79,7 +79,12 @@ results reuse these HUD labels. The primary queue budget includes this reload.
 
 Ordinary mappings use a word piece count followed by six-byte pieces:
 signed-byte Y, byte size, tile/attribute word, signed-word X. Frame tables contain
-word-relative offsets. S1 imports need count/piece conversion; S2 imports must
+signed word offsets relative to the table base. Ordinary SSTs and independent
+attachment parents supply an unsigned word index. Zero-extend it before
+doubling in a long register, then use a long index to read the signed offset.
+The offset still limits where a table's pieces can live. Packed composites
+keep their [private byte indices](Objects.md#composites-and-other-records).
+S1 imports need count/piece conversion. S2 imports must
 remove their second tile word. This conversion is not done by the bounds pass.
 The rotating S1 stage deliberately retains [its separate format](Special-stage.md).
 
@@ -105,6 +110,16 @@ using the same four flip paths and queue continuation. Tall waterfalls therefore
 do not spend SAT entries on pieces outside the viewport. SAT links are initialized on clear; the renderer repairs the previous
 terminator and writes a new hidden terminator, retaining the 80-sprite limit.
 The S1 stage appends to the same link chain. There is no star-specific renderer path.
+
+The [RAM renderer](Mega-CD.md#memory-and-ownership) patches two operands
+during a pass. Queue setup writes `Camera_X_pos_copy` into the immediate
+word at `Render_Sprites_WorldX+2` and keeps the Y copy in `a3`. Each visible
+packed composite writes the displacement at `Render_Sprites_Composite.draw+2`
+for its flip combination. Its main and all children share that branch.
+Independent attachments and smoke still select flips per record. Keep the
+displacement relative to the branch extension word and leave enough work
+between each write and its use to clear the 68000 prefetch queue. Both
+operands are refreshed before use, including after a change of scene.
 
 Secondary-path players using low tile priority move to the rear sprite queue
 after all object updates. Tails's separate rotor follows its parent's order.
@@ -168,6 +183,12 @@ Source art is uncompressed. The loader reserves enough DMA queue space for the
 whole frame, including possible 128 KiB source-boundary splits. A full queue
 returns carry and leaves the cached frame unchanged; callers retry and must not
 display partially uploaded art. No decompression runs in VBlank.
+
+`Load_DynamicPLC` takes a word frame in `d0`. Existing byte tags cache
+`$00–$FE`. A successful upload at `$FF` or higher leaves the tag invalid
+(`$FF`), so a later frame with the same low byte cannot hit stale art.
+Such frames reload on each request. Animation scripts and individual art
+banks still determine which poses an object can select.
 
 Sonic/Tails/body/tail/dust use this service. Some dedicated UI loaders, including
 the signpost, retain their own cue encoding; do not assume every DPLC file uses

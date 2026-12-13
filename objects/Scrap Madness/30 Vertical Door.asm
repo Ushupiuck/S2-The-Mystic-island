@@ -195,7 +195,7 @@ ADoor_MovePanels:
 		bsr.w	AnimateSprite
 .draw:
 		movea.w	door_partner(a0),a1
-		move.b	obFrame(a0),obFrame(a1)
+		move.w	obFrame(a0),obFrame(a1)
 		jsr	(DisplaySprite2).l
 		bra.w	DisplaySprite
 
@@ -249,7 +249,7 @@ TubeCover_Init:
 		move.b	#4,obRender(a0)
 		move.b	#Map_MMZ_TubeDoor_width,width_pixels(a0)
 		move.b	#Map_MMZ_TubeDoor_height,height_pixels(a0)
-		move.b	#TubeCover_Closed,obFrame(a0)
+		move.w	#TubeCover_Closed,obFrame(a0)
 
 TubeCover_Update:
 		out_of_range.w	TubeCover_Unload
@@ -265,14 +265,14 @@ TubeCover_Update:
 		lea	(v_player2).w,a1
 		bsr.s	TubeCover_Approach
 		bcs.s	.open
-		cmpi.b	#TubeCover_Closed,obFrame(a0)
+		cmpi.w	#TubeCover_Closed,obFrame(a0)
 		beq.s	.contacts
-		subq.b	#1,obFrame(a0)
+		subq.w	#1,obFrame(a0)
 		bra.s	.contacts
 .open:
-		cmpi.b	#TubeCover_Open,obFrame(a0)
+		cmpi.w	#TubeCover_Open,obFrame(a0)
 		beq.s	.contacts
-		addq.b	#1,obFrame(a0)
+		addq.w	#1,obFrame(a0)
 .contacts:
 		lea	(v_player).w,a1
 		moveq	#3,d6
@@ -296,7 +296,7 @@ TubeCover_Approach:
 		sub.w	obX(a0),d0
 		move.w	obY(a1),d1
 		sub.w	obY(a0),d1
-		cmpi.b	#TubeCover_Closed,obFrame(a0)
+		cmpi.w	#TubeCover_Closed,obFrame(a0)
 		bne.s	.hold
 		tst.w	obVelY(a1)
 		bpl.s	.clear
@@ -321,8 +321,7 @@ TubeCover_Approach:
 TubeCover_Top:
 		tst.l	code(a1)
 		beq.s	.return
-		moveq	#0,d1
-		move.b	obFrame(a0),d1
+		move.w	obFrame(a0),d1
 		subq.w	#TubeCover_Closed,d1
 		lsl.w	#2,d1
 		subq.w	#8,d1			; actor's feet still reach the lips

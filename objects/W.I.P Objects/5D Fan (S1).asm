@@ -94,7 +94,7 @@ Fan_Delay:	; Routine 2
 
 .noflip:
 		add.b	obAniFrame(a0),d0
-		move.b	d0,obFrame(a0)
+		move.w	d0,obFrame(a0)
 
 .chkdel:
 		out_of_range.w	UnloadObject

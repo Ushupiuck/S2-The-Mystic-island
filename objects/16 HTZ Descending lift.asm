@@ -12,7 +12,7 @@ Obj16:
 		move.w	#make_art_tile(ArtTile_HtzZipline,2,0),obGfx(a0)
 		ori.b	#4,obRender(a0)
 		move.b	#sprite_bound($20,Map_Obj16_width),obActWid(a0)
-		clr.b	obFrame(a0)
+		clr.w	obFrame(a0)
 		move.w	#$80,obPriority(a0)
 		move.b	#$40,obHeight(a0)
 		bset	#4,obRender(a0)
@@ -61,7 +61,7 @@ Obj16_Slide:
 		tst.w	obSubtype(a0)
 		bmi.s	.stop		; Nick Arcade: remain attached to the cable
 		move.l	#Obj16_Fall,code(a0)
-		move.b	#2,obFrame(a0)	; detached platform
+		move.w	#2,obFrame(a0)	; detached platform
 		bsr.w	FindNextFreeObj
 		bne.s	Obj16_Main
 		move.l	#Scenery,code(a1) ; load Scenery

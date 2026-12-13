@@ -38,8 +38,7 @@ Points_main:
 .primary:
 		move.w	#v_player,points_parent(a0)	; unowned/debug animals use player 1
 .load:
-		moveq	#0,d0
-		move.b	obFrame(a0),d0
+		move.w	obFrame(a0),d0
 		addq.w	#Points_FrameBias,d0		; keep zero as the empty-bank cache
 		lea	(DPLC_Points).l,a2
 		move.l	#Art_Points,d6
@@ -63,7 +62,7 @@ Points_main:
 		cmp.w	points_parent(a1),d0
 		bne.s	.setup				; a reused SST may belong to the other player
 		clr.w	obVelY(a1)
-		move.b	#Points_HiddenFrame,obFrame(a1)
+		move.w	#Points_HiddenFrame,obFrame(a1)
 .setup:
 		addq.b	#2,obRoutine(a0)
 		move.l	#Map_Points,obMap(a0)

@@ -46,7 +46,7 @@ Flap_OpenClose:	; Routine 2
 		lea	Ani_Flap(pc),a1
 		bsr.w	AnimateSprite
 		clr.b	(f_wtunnelallow).w ; enable wind tunnel
-		tst.b	obFrame(a0)	; is the door open?
+		tst.w	obFrame(a0)	; is the door open?
 		bne.w	MarkObjGone	; if yes, branch
 		move.b	#1,(f_wtunnelallow).w ; disable wind tunnel
 		moveq	#$13,d1

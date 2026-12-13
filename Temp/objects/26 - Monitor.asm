@@ -31,7 +31,7 @@ Mon_Init:	; Routine 0
 		btst	#0,(a2)	; has monitor been broken?
 		beq.s	.notbroken	; if not, branch
 		move.b	#8,obRoutine(a0) ; run "Mon_Display" routine
-		move.b	#$B,obFrame(a0)	; use broken monitor frame
+		move.w	#$B,obFrame(a0)	; use broken monitor frame
 		rts
 ; ===========================================================================
 

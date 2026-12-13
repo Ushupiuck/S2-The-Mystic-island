@@ -23,21 +23,21 @@ TimeGenerator:
 		move.l	#TimeGenerator_Dormant,code(a0)
 		cmpi.b	#1,(Current_Timezone).w
 		beq.s	.past
-		move.b	#2,obFrame(a0)
+		move.w	#2,obFrame(a0)
 		cmpi.b	#2,(Current_Timezone).w
 		beq.s	.restored
 		tst.b	(TimeWarp_GoodFuture).l
 		beq.s	TimeGenerator_Dormant
 .restored:
-		clr.b	obFrame(a0)
+		clr.w	obFrame(a0)
 		bra.s	TimeGenerator_Dormant
 .past:
-		move.b	#1,obFrame(a0)
+		move.w	#1,obFrame(a0)
 		tst.b	(TimeWarp_GoodFuture).l
 		bne.s	TimeGenerator_Dormant
 		move.l	#TimeGenerator_Active,code(a0)
 		move.b	#2,obRoutine(a0)
-		move.b	#3,obFrame(a0)
+		move.w	#3,obFrame(a0)
 		move.b	#$C0|Touch_Size_TimeGenerator_ID,obColType(a0)
 		subi.w	#16,obY(a0)
 		bra.s	TimeGenerator_Active
@@ -82,7 +82,7 @@ TimeGenerator_Break:
 		jsr	(ReleaseObjectRiders).l
 		move.b	#1,(TimeWarp_GoodFuture).l
 		move.l	#TimeGenerator_Explode,code(a0)
-		move.b	#7,obFrame(a0)
+		move.w	#7,obFrame(a0)
 		move.w	(Timer_frames).w,timegen_break_frame(a0)
 		bsr.s	TimeGenerator_Explode
 		moveq	#15,d0
@@ -101,7 +101,7 @@ TimeGenerator_Explode:
 		jmp	(BossExplosion_StartPattern).l
 .finished:
 		move.l	#TimeGenerator_Dormant,code(a0)
-		move.b	#1,obFrame(a0)
+		move.w	#1,obFrame(a0)
 		addi.w	#16,obY(a0)
 		bra.w	TimeGenerator_Dormant
 

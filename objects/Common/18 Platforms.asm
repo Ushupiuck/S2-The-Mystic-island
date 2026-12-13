@@ -63,7 +63,8 @@ Plat_InitBody:
 		lea	Obj18_Conf(pc),a2
 		adda.w	d0,a2
 		move.b	(a2)+,obActWid(a0)
-		move.b	(a2)+,obFrame(a0)
+		move.b	(a2)+,d0
+		move.w	d0,obFrame(a0)
 		move.l	#Map_Obj18_GHZ,obMap(a0)
 		move.b	#Map_Obj18_GHZ_height,height_pixels(a0)
 		cmpi.b	#id_EHZ,(Current_Zone).w
@@ -779,7 +780,7 @@ Platform_SetBodyArt:
 		move.w	#$180,obPriority(a0)
 		move.b	#sprite_bound($18,Map_Obj17_width),obActWid(a0)
 		move.b	#8,obHeight(a0)
-		clr.b	obFrame(a0)
+		clr.w	obFrame(a0)
 		cmpi.b	#id_SLZ,(Current_Zone).w
 		bne.s	.smz
 		move.l	#Map_Obj17_SLZ,obMap(a0)
@@ -822,7 +823,7 @@ Platform_SetBodyArt:
 		move.l	#Map_GBall,obMap(a0)
 		move.b	#Map_GBall_height,height_pixels(a0)
 		move.w	#make_art_tile(ArtTile_GHZ_Giant_Ball,2,0),obGfx(a0)
-		move.b	#1,obFrame(a0)
+		move.w	#1,obFrame(a0)
 .ball_size:
 		move.b	#Plat_BallRadius,obHeight(a0)
 		move.b	#sprite_bound(Plat_BallRadius,Map_GBall_width),obActWid(a0)
@@ -848,8 +849,7 @@ Platform_HangingOffset:
 		moveq	#24,d2
 		bra.s	.height
 .terrain:
-		moveq	#0,d3
-		move.b	obFrame(a0),d3
+		move.w	obFrame(a0),d3
 		add.w	d3,d3
 		lea	Plat_HangingBottoms(pc),a3
 		cmpi.b	#id_EHZ,(Current_Zone).w

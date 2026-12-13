@@ -7675,8 +7675,8 @@ Anim_Run:
 ; loc_CF80:
 Anim_Next:
 		move.b	d0,d1				; move animation number to current frame number
-		andi.b	#$1F,d0
-		move.b	d0,obFrame(a0)			; load sprite number
+		andi.w	#$1F,d0
+		move.w	d0,obFrame(a0)			; load sprite number
 		move.b	obStatus(a0),d0			; match the orientation dictated by the object
 		rol.b	#3,d1				; with the orientation used by the object engine
 		eor.b	d0,d1
@@ -7956,10 +7956,10 @@ Touch_Rings:
 		sub.w	d5,d3
 		cmpi.b	#CharacterID_Tails,character_id(a0)
 		bne.s	.sonic_old_frame
-		cmpi.b	#$6A,obFrame(a0)	; previous Tails frame $39
+		cmpi.w	#$6A,obFrame(a0)	; previous Tails frame $39
 		bra.s	.check_old_frame
 .sonic_old_frame:
-		cmpi.b	#$39,obFrame(a0)
+		cmpi.w	#$39,obFrame(a0)
 .check_old_frame:
 		bne.s	.old_bounds
 		addi.w	#$C,d3

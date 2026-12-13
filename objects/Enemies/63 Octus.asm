@@ -134,7 +134,7 @@ Octus_MoveDown:
 		clr.b	octus_phase(a0)
 		clr.b	obAnim(a0)
 		clr.w	obVelY(a0)
-		move.b	#1,obFrame(a0)
+		move.w	#1,obFrame(a0)
 .move:		jmp	(ObjectMove).l
 ; ---------------------------------------------------------------------------
 

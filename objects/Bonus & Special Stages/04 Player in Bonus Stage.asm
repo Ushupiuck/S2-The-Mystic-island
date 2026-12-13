@@ -1448,15 +1448,15 @@ S1SS_MagneticRing_Move:
 		bsr.w	S1SS_GiveRing
 		move.l	#S1SS_MagneticRing_Sparkle,code(a0)
 		move.l	#Map_S1SSMagneticRing.spark1+2,obMap(a0)
-		move.b	#1,obFrame(a0)
+		move.w	#1,obFrame(a0)
 		move.b	#5,obTimeFrame(a0)
 		jmp	(DisplaySprite).l
 S1SS_MagneticRing_Sparkle:
 		subq.b	#1,obTimeFrame(a0)
 		bpl.s	.draw
 		move.b	#5,obTimeFrame(a0)
-		addq.b	#1,obFrame(a0)
-		cmpi.b	#5,obFrame(a0)
+		addq.w	#1,obFrame(a0)
+		cmpi.w	#5,obFrame(a0)
 		jeq	DeleteObject
 		addq.l	#8,obMap(a0)		; next count word and six-byte piece
 .draw:
@@ -1520,8 +1520,7 @@ LoadSpecialStagePlayerPLC:
 		cmpi.b	#CharacterID_Tails,character_id(a0)
 		jeq	LoadTailsDynPLC
 LoadSpecialStageSonicPLC:
-		moveq	#0,d0
-		move.b	obFrame(a0),d0
+		move.w	obFrame(a0),d0
 		lea	(Sonic_LastLoadedDPLC).w,a3
 		move.w	#ArtTile_Sonic*tile_size,d4
 		lea	(DPLC_SpecialStageSonic).l,a2
@@ -1534,8 +1533,7 @@ LoadSpecialStageSonicPLC:
 		jmp	(Load_DynamicPLC).l
 
 LoadSpecialStageTailsTailPLC:
-		moveq	#0,d0
-		move.b	obFrame(a0),d0
+		move.w	obFrame(a0),d0
 		lea	(DPLC_SpecialStageTailsTail).l,a2
 		lea	(TailsTails_LastLoadedDPLC).w,a3
 		move.w	#ArtTile_TailsTails*tile_size,d4

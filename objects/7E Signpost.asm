@@ -46,8 +46,7 @@ Signpost:
 		cmpi.w	#224+(Map_Signpost_height+16)*2,d0
 		bhs.s	.return
 .stream:
-		moveq	#0,d0
-		move.b	obFrame(a0),d0
+		move.w	obFrame(a0),d0
 		lea	(DPLC_Signpost).l,a2
 		lea	signpost_loaded(a0),a3
 		move.w	#ArtTile_Signpost*tile_size,d4
@@ -310,7 +309,7 @@ Signpost_Sparkle:
 		jsr	(FindFreeObj).l
 		bne.s	.return
 		move.l	#Ring_Sparkle,code(a1)
-		move.b	#1,obFrame(a1)
+		move.w	#1,obFrame(a1)
 		move.b	#5,obTimeFrame(a1)
 		move.b	(a2)+,d0
 		ext.w	d0

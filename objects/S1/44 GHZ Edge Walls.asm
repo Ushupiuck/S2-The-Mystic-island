@@ -21,9 +21,10 @@ Edge_Main:	; Routine 0
 		ori.b	#4,obRender(a0)
 		move.b	#sprite_bound(8,Map_obj44_width),obActWid(a0)
 		move.w	#$300,obPriority(a0)
-		move.w	obSubtype(a0),d0
-		move.b	d0,obFrame(a0)	; copy object type number to frame number
-		bclr	#4,obFrame(a0)		; clear	4th bit	(deduct	$10)
+		moveq	#0,d0
+		move.b	obSubtype+1(a0),d0
+		move.w	d0,obFrame(a0)	; copy object type number to frame number
+		bclr	#4,obFrame+1(a0)		; clear	4th bit	(deduct	$10)
 		beq.s	Edge_Solid		; make object solid if 4th bit = 0
 		addq.b	#2,obRoutine(a0)
 		bra.w	MarkObjGone		; don't make it solid if 4th bit = 1

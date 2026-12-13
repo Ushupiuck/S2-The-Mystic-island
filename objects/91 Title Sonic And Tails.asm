@@ -17,7 +17,7 @@ TitleSonicTails:
 		bne.s	.main
 		bsr.w	TitleIntro_InitSprite
 		move.w	#$200,obPriority(a0)
-		move.b	#$5,obFrame(a0)
+		move.w	#$5,obFrame(a0)
 		move.w	#$110,obScreenX(a0)
 		move.w	#$D0,obScreenY(a0)
 		move.l	#TitleIntro_FlashingStar,(v_titleflashstar).w
@@ -73,7 +73,7 @@ TitleIntro_SonicMove:
 
 TitleIntro_SonicFinish:
 		addq.b	#2,obRoutine(a0)
-		move.b	#$D,obFrame(a0)
+		move.w	#$D,obFrame(a0)
 		move.l	#TitleIntro_SonicHand,(v_titlesonichand).w
 		bra.w	TitleIntro_Display
 
@@ -137,7 +137,7 @@ TitleIntro_SonicHand:
 		tst.b	obRoutine(a0)
 		bne.s	.main
 		bsr.w	TitleIntro_InitSprite
-		move.b	#$8,obFrame(a0)
+		move.w	#$8,obFrame(a0)
 		move.w	#$100,obPriority(a0)
 		move.w	#$145,obScreenX(a0)
 		move.w	#$AF,obScreenY(a0)
@@ -153,7 +153,7 @@ TitleIntro_TailsHand:
 		tst.b	obRoutine(a0)
 		bne.s	.main
 		bsr.w	TitleIntro_InitSprite
-		move.b	#$E,obFrame(a0)
+		move.w	#$E,obFrame(a0)
 		move.w	#$100,obPriority(a0)
 		move.w	#$10F,obScreenX(a0)
 		move.w	#$C5,obScreenY(a0)
@@ -173,7 +173,7 @@ TitleIntro_FlashingStar:
 		move.w	#$80,obPriority(a0)
 		move.w	#$100,obScreenX(a0)
 		move.w	#$98,obScreenY(a0)
-		move.b	#$9,obFrame(a0)
+		move.w	#$9,obFrame(a0)
 		move.b	#2,obAnim(a0)
 		move.w	#4,TitleIntro_Counter(a0)
 		rts
@@ -211,7 +211,7 @@ TitleIntro_FallingStar:
 		tst.b	obRoutine(a0)
 		bne.s	.main
 		bsr.w	TitleIntro_InitSprite
-		move.b	#$F,obFrame(a0)
+		move.w	#$F,obFrame(a0)
 		move.w	#$280,obPriority(a0)
 		move.w	#$170,obScreenX(a0)
 		move.w	#$70,obScreenY(a0)
@@ -282,7 +282,7 @@ TitleIntro_Skip:
 		andi.b	#$7F,(v_jpadpress2).w
 		st	TitleIntro_Complete(a0)
 		move.b	#$10,obRoutine(a0)	; TitleIntro_SpawnFalling
-		move.b	#$D,obFrame(a0)
+		move.w	#$D,obFrame(a0)
 		move.w	#$108,obScreenX(a0)
 		move.w	#$88,obScreenY(a0)
 		clr.w	TitleIntro_Path(a0)
@@ -300,7 +300,7 @@ TitleIntro_Skip:
 		move.l	#TitleIntro_SonicHand,code(a1)
 		bsr.w	TitleIntro_FinalChild
 		move.w	#$100,obPriority(a1)
-		move.b	#$8,obFrame(a1)
+		move.w	#$8,obFrame(a1)
 		move.w	#$141,obScreenX(a1)
 		move.w	#$B1,obScreenY(a1)
 		lea	(v_titletails).w,a1
@@ -308,14 +308,14 @@ TitleIntro_Skip:
 		bsr.w	TitleIntro_FinalChild
 		move.b	#8,obRoutine(a1)	; Tails is already at the display step
 		move.w	#$180,obPriority(a1)
-		move.b	#$4,obFrame(a1)
+		move.w	#$4,obFrame(a1)
 		move.w	#$C8,obScreenX(a1)
 		move.w	#$90,obScreenY(a1)
 		lea	(v_titletailshand).w,a1
 		move.l	#TitleIntro_TailsHand,code(a1)
 		bsr.w	TitleIntro_FinalChild
 		move.w	#$100,obPriority(a1)
-		move.b	#$E,obFrame(a1)
+		move.w	#$E,obFrame(a1)
 		move.w	#$10D,obScreenX(a1)
 		move.w	#$C1,obScreenY(a1)
 		move.l	#TitleIntro_Mask,(v_titlemask).w

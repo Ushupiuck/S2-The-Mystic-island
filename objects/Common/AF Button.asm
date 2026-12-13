@@ -36,11 +36,11 @@ SMZ_Button_Behavior:
 		andi.b	#standing_mask,d0
 		beq.s	.off
 
-		tst.b	obFrame(a0)
+		tst.w	obFrame(a0)
 		bne.s	.on_display
 
 		; Newly pressed button
-		move.b	#1,obFrame(a0)
+		move.w	#1,obFrame(a0)
 		moveq	#$F,d0
 		and.w	obSubtype(a0),d0
 
@@ -74,9 +74,9 @@ SMZ_Button_Behavior:
 ; ===========================================================================
 
 .off:
-		tst.b	obFrame(a0)
+		tst.w	obFrame(a0)
 		beq.s	.off_display
-		clr.b	obFrame(a0)
+		clr.w	obFrame(a0)
 		btst	#0,obSubtype(a0)
 		bne.s	.off_display		; release only rearms the toggle's press edge
 		moveq	#$F,d0

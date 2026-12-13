@@ -92,8 +92,7 @@ MechaSonic:
 	blo.w	MS_Return
 	bsr.w	MS_MaintainJets
 	bsr.w	MS_UpdateHitbox
-	moveq	#0,d0
-	move.b	obFrame(a0),d0
+	move.w	obFrame(a0),d0
 	lea	(DPLC_MechaSonic).l,a2
 	lea	MS_loaded(a0),a3
 	move.w	#ArtTile_MechaSonic*tile_size,d4
@@ -147,7 +146,7 @@ MS_AwaitPortrait:
 	bne.w	MS_Delete
 	cmpi.b	#18,obRoutine(a1)
 	bne.w	MS_Return
-		cmpi.b	#6,obFrame(a1)
+		cmpi.w	#6,obFrame(a1)
 		bne.w	MS_Return
 		cmpi.b	#6,signpost_loaded(a1)
 		bne.w	MS_Return
@@ -173,7 +172,7 @@ MS_AwaitPortrait:
 		cmpi.w	#MS_ArenaX,(Camera_X_pos).w
 		bne.w	MS_Return
 	move.b	#3,MS_phase(a0)
-	move.b	#2,obFrame(a0)
+	move.w	#2,obFrame(a0)
 	; Seed the surface search at the settled sign's elevation. The actual
 	; entrance height is resolved under Mecha after choosing his entry X.
 	; Enter to the sign's right even if it left the arena.
@@ -268,8 +267,7 @@ MS_RunFight:
 	bsr.w	MS_ApplyFirePose
 	btst	#6,obStatus(a0)
 	bne.s	MS_Return
-	moveq	#0,d0
-	move.b	obFrame(a0),d0
+	move.w	obFrame(a0),d0
 	lea	MS_Collision(pc),a1
 	move.b	(a1,d0.w),obColType(a0)
 MS_Return:
@@ -319,7 +317,7 @@ MS_DefeatWait:
 		subq.w	#1,MS_timer(a0)
 		bpl.w	MS_Return
 		move.b	#6,MS_phase(a0)
-		move.b	#$E,obFrame(a0)
+		move.w	#$E,obFrame(a0)
 		move.b	#$1F,obHeight(a0)
 		clr.l	obVelX(a0)
 		rts
@@ -388,8 +386,7 @@ MS_UpdateHitbox:
 		clr.b	obColType(a1)
 		cmpi.b	#MS_Fight,MS_phase(a0)
 		bne.w	MS_Return
-		moveq	#0,d0
-		move.b	obFrame(a0),d0
+		move.w	obFrame(a0),d0
 		lsl.w	#2,d0
 		lea	MS_HeadData(pc),a2
 		adda.w	d0,a2
@@ -453,7 +450,7 @@ MS_MaintainJets:
 		movem.l	(sp)+,d2/a3
 		bne.s	.return
 		move.l	#MS_Jet,code(a1)
-		clr.b	obFrame(a1)	; first update advances to visible frame 1
+		clr.w	obFrame(a1)	; first update advances to visible frame 1
 		move.w	a0,MS_parent(a1)
 		move.w	a1,(a3)
 		move.l	#Map_MechaEffects,obMap(a1)
@@ -500,11 +497,11 @@ MS_Jet:
 		subq.b	#1,obTimeFrame(a0)
 		bpl.s	.draw
 		move.b	#1,obTimeFrame(a0)
-		addq.b	#1,obFrame(a0)
-		cmpi.b	#4,obFrame(a0)
+		addq.w	#1,obFrame(a0)
+		cmpi.w	#4,obFrame(a0)
 		blo.s	.draw
 		; Source byte_7D65F: 1/1, 2/1, 3/1, 0/0 (one blank update).
-		clr.b	obFrame(a0)
+		clr.w	obFrame(a0)
 		clr.b	obTimeFrame(a0)
 .draw:  jmp     (DisplaySprite).l
 MS_JetsFly: dc.w 0
@@ -540,7 +537,7 @@ MS_BreakSign:
 		move.w	#$200,obPriority(a1)
 		move.w	obX(a0),obX(a1)
 		move.w	obY(a0),obY(a1)
-		move.b	d7,obFrame(a1)
+		move.w	d7,obFrame(a1)
 		move.w	d7,d0
 		subi.w	#6,d0
 		asl.w	#6,d0
@@ -621,12 +618,12 @@ MS_Spark:
 		bne.w	MS_Return
 		moveq	#-4,d0
 		moveq	#12,d1
-		move.b	#4,obFrame(a0)
+		move.w	#4,obFrame(a0)
 		bchg	#0,obAniFrame(a0)
 		bne.s	.offset
 		moveq	#0,d0
 		moveq	#8,d1
-		move.b	#5,obFrame(a0)
+		move.w	#5,obFrame(a0)
 .offset:
 		move.b	#4,obRender(a0)
 		btst	#0,obRender(a1)
@@ -679,11 +676,11 @@ MS_RecordHit:
 
 ; The display variant must not feed back into the original animation state.
 MS_RestoreFirePose:
-		cmpi.b	#MS_CoreFrame,obFrame(a0)
+		cmpi.w	#MS_CoreFrame,obFrame(a0)
 		bne.w	MS_Return
 		move.b	MS_pose_state(a0),d0
-		andi.b	#$1F,d0
-		move.b	d0,obFrame(a0)
+		andi.w	#$1F,d0
+		move.w	d0,obFrame(a0)
 		rts
 MS_ApplyFirePose:
 		move.b	MS_pose_state(a0),d0
@@ -692,9 +689,9 @@ MS_ApplyFirePose:
 		btst	#MS_grounded_bit,MS_flags(a0)
 		beq.s	.close
 		subi.b	#$20,d0
-		or.b	obFrame(a0),d0
+		or.b	obFrame+1(a0),d0
 		move.b	d0,MS_pose_state(a0)
-		move.b	#MS_CoreFrame,obFrame(a0)
+		move.w	#MS_CoreFrame,obFrame(a0)
 		rts
 .close:		clr.b	MS_pose_state(a0)
 		rts
@@ -718,7 +715,7 @@ MS_FireCounterShot:
 		move.b	#4,obRender(a1)
 		move.b	#$18,height_pixels(a1)
 		move.b	#$18,obActWid(a1)
-		clr.b	obFrame(a1)
+		clr.w	obFrame(a1)
 		move.b	#$86,obColType(a1)
 		moveq	#MS_CoreX,d0
 		btst	#0,obRender(a0)
@@ -747,7 +744,9 @@ MS_EnergyBall:
 		moveq	#0,d0
 .frame:		move.b	d0,obAniFrame(a0)
 		lea	MS_EnergyFrames(pc),a1
-		move.b	(a1,d0.w),obFrame(a0)
+		moveq	#0,d1
+		move.b	(a1,d0.w),d1
+		move.w	d1,obFrame(a0)
 		jsr	(ObjectMove).l
 		move.w	obY(a0),d0
 		sub.w	(Camera_Y_pos).w,d0
@@ -829,7 +828,7 @@ MS_ReturnSweep:
 		addi.w	#$40,d0
 		move.w	d0,y_pos(a0)
 		move.w	#$400,obVelX(a0)
-		move.b	#3,mapping_frame(a0)
+		move.w	#3,mapping_frame(a0)
 		move.l	#MS_AnimRoll,MS_script(a0)
 MS_NoAI:	rts
 ; ---------------------------------------------------------------------------
@@ -946,7 +945,7 @@ MS_CheckLandingCamper:
 		move.w	#$800,obVelY(a0)
 		move.b	#$F,obHeight(a0)
 		bset	#MS_diving_bit,MS_flags(a0)
-		move.b	#3,obFrame(a0)
+		move.w	#3,obFrame(a0)
 		lea	MS_AnimRoll(pc),a1
 		bsr.w	MS_SetRawAnimation
 		move.l	#MS_CounterLanded,MS_callback(a0)
@@ -958,7 +957,7 @@ MS_CounterLanded:
 		subi.w	#$10,obY(a0)
 		move.b	#$1F,obHeight(a0)
 		clr.l	obVelX(a0)
-		move.b	#8,obFrame(a0)
+		move.w	#8,obFrame(a0)
 		; A dive can land on either side; the original descent only lands right.
 		move.w	MS_left(a0),d0
 		add.w	MS_right(a0),d0
@@ -999,7 +998,7 @@ MS_Landed:
 
 MS_TurnLanding:
 		bchg	#0,render_flags(a0)
-		move.b	#1,mapping_frame(a0)
+		move.w	#1,mapping_frame(a0)
 		move.l	#MS_AnimTurnStand,MS_script(a0)
 		move.l	#MS_PrepareJump,MS_callback(a0)
 		rts
@@ -1407,9 +1406,10 @@ MS_RawAnimate:
 		move.b	obAniFrame(a0),d0
 		addq.w	#2,d0
 		move.b	d0,obAniFrame(a0)
+		moveq	#0,d1
 		move.b	(a1,d0.w),d1
 		bmi.s	.command
-		move.b	d1,obFrame(a0)
+		move.w	d1,obFrame(a0)
 		move.b	1(a1,d0.w),obTimeFrame(a0)
 		rts
 .command:
@@ -1422,7 +1422,9 @@ MS_RawAnimate:
 		lea	(a1,d1.w),a1
 		move.l	a1,MS_script(a0)
 .loop:
-		move.b	(a1),obFrame(a0)
+		moveq	#0,d1
+		move.b	(a1),d1
+		move.w	d1,obFrame(a0)
 		move.b	1(a1),obTimeFrame(a0)
 		clr.b	obAniFrame(a0)
 		rts

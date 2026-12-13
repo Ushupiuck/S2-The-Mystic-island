@@ -536,7 +536,7 @@ def native_checks(args):
         m.act('BossExplosion_Start', body, {UC_M68K_REG_D0: s['BossExplosion_' + profile]})
         control = parts('BossExplosion_Controller')[0]
         assert m.get(control, 'BossBurst_PhaseOffset', 2) == s[field]
-        m.cpu.mem_write((body & 0xFFFFFF) + 0x25, b'\xA5')
+        m.put(body, 'obFrame', 0x1A5, 2)
         for a in pool[1:-1]:
             m.put(a, 'code', 0)
         for _ in range(4):

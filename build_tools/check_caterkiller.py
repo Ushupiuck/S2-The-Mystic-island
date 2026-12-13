@@ -101,7 +101,6 @@ class Fixture:
 		a = spawn(g, 'Caterkiller', x, y, subtype)
 		if not self.args.baseline:
 			for part in self.pool():
-				g.write(part + 0x25, 0xA5)
 				g.write(part + 0x40, int.from_bytes(self.canary, 'big'), len(self.canary))
 		g.put(a, 'obStatus', facing)
 		g.put(a, 'obRender', facing)
@@ -125,7 +124,7 @@ class Fixture:
 				g.put(a, 'obRender', g.get(a, 'obRender') | 128)
 				cost += self.act('Caterkiller', a)
 				if not self.args.baseline and g.get(a, 'code') == g.s['Caterkiller']:
-					assert g.read(a + 0x25) == 0xA5, ('shared-byte overwrite', hex(a))
+					assert g.get(a, 'obFrame') < 0x100, ('bad segment frame', hex(a))
 					assert g.read(a + 0x40, len(self.canary)) == int.from_bytes(self.canary, 'big'), ('SST overflow', hex(a))
 		return cost
 

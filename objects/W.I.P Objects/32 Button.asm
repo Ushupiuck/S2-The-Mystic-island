@@ -44,7 +44,7 @@ But_Pressed:	; Routine 2
 		moveq	#10/2,d3
 		move.w	obX(a0),d4
 		bsr.w	SolidObject
-		clr.b	obFrame(a0)				; use "unpressed" frame
+		clr.w	obFrame(a0)				; use "unpressed" frame
 		move.w	obSubtype(a0),d1			; get subtype of button
 		tst.b	capsule_triggered(a0)			; are external settings empty?
 		beq.s	.skip					; if so, skip
@@ -121,7 +121,7 @@ But_Pressed:	; Routine 2
 		bra.s	.pressed
 ; ---------------------------------------------------------------------------
 .type20_used:
-		move.b	#1,obFrame(a0)		; stay down
+		move.w	#1,obFrame(a0)		; stay down
 		out_of_range.w	UnloadObject
 		bra.w	DisplaySprite
 ; ===========================================================================
@@ -153,7 +153,7 @@ But_Pressed:	; Routine 2
 
 .setPressedState:
 		bset	d3,(a3)					; set stored button pressed state
-		move.b	#1,obFrame(a0)				; use "pressed" frame
+		move.w	#1,obFrame(a0)				; use "pressed" frame
 .display:	out_of_range.w	UnloadObject
 		bra.w	DisplaySprite
 .delete:	bra.w	DeleteObject

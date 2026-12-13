@@ -25,7 +25,7 @@ S1FireballSpawner:
 		bne.s	.frame_ready
 		moveq	#0,d0		; horizontal straight shot
 .frame_ready:
-		move.b	d0,obFrame(a0)
+		move.w	d0,obFrame(a0)
 		move.w	obSubtype(a0),d0
 		lsr.w	#4,d0
 		andi.w	#$F,d0
@@ -56,7 +56,7 @@ S1FireballSpawner_Wait:
 		move.b	obStatus(a0),obStatus(a1)
 		andi.b	#3,obStatus(a1)		; placement direction, not maker state
 		moveq	#16,d0			; muzzle edge plus projectile collision radius
-		tst.b	obFrame(a0)
+		tst.w	obFrame(a0)
 		bne.s	.vertical
 		btst	#0,obStatus(a0)
 		beq.s	.horizontal_offset

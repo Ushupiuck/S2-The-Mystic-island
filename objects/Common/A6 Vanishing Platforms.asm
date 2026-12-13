@@ -80,7 +80,7 @@ Vanish_Cycle:
 		move.w	(a1),platgroup_phase(a0)
 		clr.b	platgroup_dwell(a0)
 .animate:
-		move.b	obFrame(a0),d0
+		move.w	obFrame(a0),d0
 		tst.l	platgroup_script(a0)
 		beq.s	.support
 		bsr.w	PlatformGroup_Animate
@@ -143,7 +143,7 @@ Vanish_DelayedInit:
 		mulu.w	#30,d0			; first delay in half-second NTSC steps
 		move.w	d0,platgroup_timer(a0)
 		move.w	#Vanish_PhaseDelayedAppear-Vanish_Phases,platgroup_phase(a0)
-		move.b	#6,obFrame(a0)
+		move.w	#6,obFrame(a0)
 		bra.w	PlatformGroup_Draw
 
 Vanish_DelayedProfile:

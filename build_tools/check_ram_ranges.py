@@ -67,7 +67,7 @@ def module_queue_game(args):
 	length = n.s['Kos_module_queue_End'] - n.s['Kos_module_queue']
 	requests = []
 	for i in range(16):
-		source = n.s[('Kospm_Bomb', 'Kospm_Motobug', 'Kospm_PP_Anton', 'Kospm_Crabmeat')[i % 4]]
+		source = n.s[('Kospm_Bomb', 'Kospm_Motobug', 'Kospm_Anton', 'Kospm_Crabmeat')[i % 4]]
 		size, = struct.unpack_from('>H', rom, source)
 		raw, _ = kosinski_plus_decode(rom, source + 2)
 		assert len(raw) == size <= 0x900
@@ -135,7 +135,12 @@ def main():
 		assert address('BSph_CompletedCount') == address('HScroll_DMACommand') + 4
 		assert address('BSph_CompletedIDs') == address('BSph_CompletedCount') + 2
 		assert address('BSph_CompletedEnd') == address('BSph_CompletedIDs') + symbols['BSph_CompletedCapacity'] * 4
-		assert address('MCD_MainWorkStart') == address('BSph_CompletedEnd')
+		assert address('Game_difficulty') == address('BSph_CompletedEnd')
+		assert address('BSph_StandaloneLevel') == address('Game_difficulty') + 2
+		assert address('BSph_StandaloneProgress') == address('BSph_StandaloneLevel') + 4
+		assert address('BSph_CodeCursor') == address('BSph_StandaloneProgress') + 1
+		assert address('BSph_CodeDigits') == address('BSph_CodeCursor') + 1
+		assert address('MCD_MainWorkStart') == address('BSph_CodeDigits') + 12
 	else:
 		assert address('MCD_MainWorkStart') == address('TimeWarp_RingFlags_End')
 	assert address('MCD_MainWorkStart') < 0xFF8000
@@ -144,8 +149,8 @@ def main():
 	assert address('Decompressed_Art_Start') == address('Player_Art_Buffer_Start') == address('Art_Shield')
 	assert address('Art_Shield_End') - address('Art_Shield') == 0x360
 	assert address('Art_Invincibility') == address('Art_Shield_End')
-	assert address('Art_Invincibility_End') - address('Art_Invincibility') == 0x440
-	assert address('Art_Ring') == address('Art_Invincibility_End')
+	assert address('Art_Invincibility_End') - address('Art_Invincibility') == 0x400
+	assert address('Art_Ring') == address('Art_Invincibility_End') + 0x40
 	assert address('Art_Ring_End') - address('Art_Ring') == 0x400
 	assert address('Art_StarpostStars') == address('Art_Ring_End')
 	assert address('Player_Art_Buffer_End') == address('BossFace_ArtReady')
@@ -155,15 +160,17 @@ def main():
 	assert address('Art_EggRoboHead_End') - address('Art_EggRoboHead') == 32*32
 	assert address('BossFace_RAM_End') == address('Art_EggRoboHead_End')
 	assert address('Decompressed_Art_End') == address('BossFace_RAM_End')
-	assert address('Free_RAM_Start') == address('Decompressed_Art_End')
-	assert address('Free_RAM_Start') < 0xFF8000
+	assert address('Render_Sprites_RAM_Start') == address('Decompressed_Art_End')
+	assert address('Render_Sprites_RAM_End') == address('Render_Sprites_RAM_Start') + 0xA00
+	assert address('Free_RAM_Start') == address('Render_Sprites_RAM_End')
+	assert address('Render_Sprites_RAM_Start') < 0xFF8000 < address('Render_Sprites_RAM_End')
 	if 'v_sscontact_count' in symbols:
 		assert address('v_sscontact_count') == address('v_ssitembuffer_end')
 		assert address('v_sscontacts') == address('v_sscontact_count') + 2
 		assert address('v_sscontacts_end') - address('v_sscontacts') == symbols['S1SS_ContactCapacity'] * 4
 		assert address('v_sscontacts_end') <= address('v_ssbuffer3')
 	assert address('Free_RAM_End') == address('Main_RAM_Start')
-	assert address('Free_RAM_Start') < 0xFF8000 < address('Free_RAM_End')
+	assert address('Free_RAM_Start') < address('Free_RAM_End')
 	assert address('Main_RAM_Start') >= 0xFF8000
 	assert address('Main_RAM_End') == 0
 	assert (address('f_vramclear')+1)&0xFFFFFF == address('Main_RAM_End')

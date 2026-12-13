@@ -100,8 +100,8 @@ Hel_RotateSpikes:
 		move.b	(v_ani0_frame).w,d0
 		clr.b	obColType(a0)		; make object harmless
 		add.b	objoff_42(a0),d0
-		andi.b	#7,d0
-		move.b	d0,obFrame(a0)		; change current frame
+		andi.w	#7,d0
+		move.w	d0,obFrame(a0)		; change current frame
 		bne.s	.return
 		move.b	#$84,obColType(a0)	; make object harmful
 .return:	rts
@@ -113,8 +113,8 @@ Hel_Display:
 		move.b	(v_ani0_frame).w,d0
 		clr.b	obColType(a0)		; make object harmless
 		add.b	objoff_42(a0),d0
-		andi.b	#7,d0
-		move.b	d0,obFrame(a0)		; change current frame
+		andi.w	#7,d0
+		move.w	d0,obFrame(a0)		; change current frame
 		bne.s	.display
 		move.b	#$84,obColType(a0)	; make object harmful
 .display:	bra.w	DisplaySprite

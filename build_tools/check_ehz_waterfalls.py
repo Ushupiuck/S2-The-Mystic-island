@@ -2,7 +2,7 @@
 """Check baked PP poses, real palette writes and waterfall SAT pressure.
 
 The native scene uses the authored four-column Act-2 group, separated players,
-an approaching snail and 32 rings. Optional before-ROM arguments demonstrate
+a three-piece enemy and 32 rings. Optional before-ROM arguments demonstrate
 the former SAT starvation with the same inputs. --core also checks live DMA.
 """
 from pathlib import Path
@@ -47,20 +47,26 @@ def pressure_scene(rom, listing):
 			n.put(a, field, value, size)
 		n.act('Obj49', a)
 	a = s['v_lvlobjspace'] + 5 * s['object_size']
-	for field, value, size in (('layout_id',0x54,1), ('obX',0x1EF0,2),
+	# Use a three-piece EHZ Buzzer frame. Historical SAT comparisons still
+	# have the earlier Snailbot at this location.
+	if 'Map_Snailbot' in s:
+		enemy, mapping, art, frame = 0x54, 'Map_Snailbot', 'ArtTile_Snail', 0
+	else:
+		enemy, mapping, art, frame = 0x4B, 'Map_Buzzer', 'ArtTile_Buzzer', 1
+	for field, value, size in (('layout_id',enemy,1), ('obX',0x1EF0,2),
 			('obY',0x7B0,2), ('obRender',4,1), ('obPriority',0x200,2),
-			('obMap',s['Map_Snailbot'],4), ('obGfx',s['ArtTile_Snail'],2),
-			('width_pixels',s['Map_Snailbot_width'],1),
-			('height_pixels',s['Map_Snailbot_height'],1)):
+			('obMap',s[mapping],4), ('obGfx',s[art],2), ('obFrame',frame,1),
+			('width_pixels',s[mapping+'_width'],1),
+			('height_pixels',s[mapping+'_height'],1)):
 		n.put(a, field, value, size)
 	n.act('DisplaySprite', a)
 	n.act('Render_Sprites')
 	pieces = sprite_pieces(n)
-	snail = [p for p in pieces if s['ArtTile_Snail'] <= p[2] & 2047 < s['ArtTile_Masher']]
+	enemy_pieces = [p for p in pieces if s[art] <= p[2] & 2047 < s['ArtTile_Masher']]
 	waterfalls = [p for p in pieces if s['ArtTile_Waterfall'] <= p[2] & 2047 < s['ArtTile_EHZ_Bridge']]
 	rings = [p for p in pieces if s['ArtTile_Ring'] <= p[2] & 2047 < s['ArtTile_HUD']]
 	assert len(rings) == 32 and waterfalls, (len(rings), len(waterfalls))
-	return {'sat_entries': len(pieces), 'snail_pieces': len(snail), 'waterfall_pieces':len(waterfalls)}
+	return {'sat_entries': len(pieces), 'enemy_pieces': len(enemy_pieces), 'waterfall_pieces':len(waterfalls)}
 
 
 def native_animation(rom, listing):
@@ -278,11 +284,11 @@ def main():
 			'fixed_reflections':fixed_reflections(args.rom,args.listing),
 			'animation':native_animation(args.rom,args.listing),
 			'pressure':pressure_scene(args.rom,args.listing)}
-	assert report['pressure']['snail_pieces'] == 3, report
+	assert report['pressure']['enemy_pieces'] == 3, report
 	if args.before_rom:
 		assert args.before_listing
 		report['before_pressure'] = pressure_scene(args.before_rom,args.before_listing)
-		assert report['before_pressure']['snail_pieces'] < 3, report
+		assert report['before_pressure']['enemy_pieces'] < 3, report
 		report['unchanged_visible_mapping_cases'] = clipping_comparison(
 				args.rom,args.listing,args.before_rom,args.before_listing)
 	if args.core:

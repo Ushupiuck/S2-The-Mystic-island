@@ -39,7 +39,7 @@ Obj7A_RmvSonic:
 		move.b	(v_player+obStatus).w,obStatus(a0)
 		lea	Ani_obj7A(pc),a1
 		jsr	(AnimateSprite).l
-		cmpi.b	#2,obFrame(a0)
+		cmpi.w	#2,obFrame(a0)
 		bne.s	loc_1253E
 		tst.l	(v_player+code).w		; is the primary player still active?
 		beq.s	loc_1253E			; if not, branch

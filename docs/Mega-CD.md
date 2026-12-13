@@ -92,7 +92,9 @@ listing for exact addresses. Terrain, placement loading and decompression work
 storage live with their CD executors. The persistent sprite renderer now reserves
 `$A00` bytes immediately before `Free_RAM_Start`. `GameProgram` copies its entire
 ROM image into MD work RAM after the RAM clear; `Init_SpriteTable` and
-`Render_Sprites` execute there. The assembler checks the image fits. Player
+`Render_Sprites` execute there. The assembler checks the image fits. The
+[renderer](Sprites-and-VRAM.md#mapping-and-rendering-abi) patches its camera
+operand once per pass and the flip branch once per visible packed group. Player
 initialization and successful size changes install three MOVEQ instructions
 per active player slot with its slide origin and frame base. Disabled profiles
 and scene resets install a six-byte absolute JMP that bypasses the offset path.

@@ -1292,6 +1292,7 @@ TailS3_loc_144BA:
 		bne.s	.frame
 		lea	Knuckles_MiniCarryFrames(pc),a3
 .frame:
+		moveq	#0,d0
 		move.b	(a3,d1.w),d0
 		cmpi.b	#-1,d0
 		bne.s	TailS3_loc_144E4
@@ -1299,12 +1300,11 @@ TailS3_loc_144BA:
 		move.b	(a3),d0
 
 TailS3_loc_144E4:
-		move.b	d0,obFrame(a1)
+		move.w	d0,obFrame(a1)
 
 TailS3_loc_144F8:
 		; Retry a deferred upload every frame; the shared loader skips cached art.
-		moveq	#0,d0
-		move.b	obFrame(a1),d0
+		move.w	obFrame(a1),d0
 		bsr.w	Perform_Player_DPLC
 		move.l	obVelX(a0),d0			; both signed velocities form one pair
 		move.l	d0,(v_player+obVelX).w
@@ -1391,14 +1391,14 @@ TailS3_sub_1459E:
 		add.w	d2,obY(a1)
 		clr.b	double_jump_flag(a1)
 		move.w	#AniIDSonAni_Carried<<8,obAnim(a1)
-		move.b	#SonicFrame_CarriedFirst,obFrame(a1)
+		move.w	#SonicFrame_CarriedFirst,obFrame(a1)
 		cmpi.b	#CharacterID_Knuckles,character_id(a1)
 		bne.s	.picked_up
 		move.w	#AniIDSonAni_Hang2<<8,obAnim(a1)
-		move.b	#KnucklesFrame_Carried,obFrame(a1)
+		move.w	#KnucklesFrame_Carried,obFrame(a1)
 		cmpi.l	#Map_MiniKnuckles,obMap(a1)
 		bne.s	.picked_up
-		move.b	#KnucklesFrame_MiniCarried,obFrame(a1)
+		move.w	#KnucklesFrame_MiniCarried,obFrame(a1)
 .picked_up:
 		move.b	#0,obTimeFrame(a1)
 		move.b	#0,obAniFrame(a1)
@@ -1416,8 +1416,7 @@ TailS3_sub_1459E:
 		move.l	d0,(Tails_Carry_SavedXSpeed).w
 		move.l	d0,obVelX(a1)
 		; The pickup frame must upload the hanging pose before either sprite is drawn.
-		moveq	#0,d0
-		move.b	obFrame(a1),d0
+		move.w	obFrame(a1),d0
 		move.l	a2,-(sp)
 		jsr	(Perform_Player_DPLC).l
 		movea.l	(sp)+,a2
@@ -2430,6 +2429,7 @@ TailS3_loc_15960:
 		move.b	d0,d3
 
 TailS3_loc_1598A:
+		moveq	#0,d0
 		moveq	#0,d1
 		move.b	obAniFrame(a0),d1
 		move.b	1(a1,d1.w),d0
@@ -2439,8 +2439,8 @@ TailS3_loc_1598A:
 		move.b	1(a1),d0
 
 TailS3_loc_159A4:
-		move.b	d0,obFrame(a0)
-		add.b	d3,obFrame(a0)
+		add.b	d3,d0
+		move.w	d0,obFrame(a0)
 		subq.b	#1,obTimeFrame(a0)
 		bpl.s	TailS3_locret_159C6
 		neg.w	d2
@@ -2547,12 +2547,12 @@ TailS3_loc_15A7A:
 		or.b	d2,obRender(a0)
 TailS3_loc_15A92:
 		lsr.b	#3,d0
-		andi.b	#$C,d0		; four consecutive four-frame tail angle groups
-		move.b	d0,d3
+		andi.w	#$C,d0		; four consecutive four-frame tail angle groups
+		move.w	d0,d3
 		lea	(AniTails_Tail03).l,a1
 		move.b	#3,obTimeFrame(a0)
 		bsr.w	PlayerAnim_NextFrame
-		add.b	d3,obFrame(a0)
+		add.w	d3,obFrame(a0)
 		rts
 ; ---------------------------------------------------------------------------
 AniTails:
@@ -2566,11 +2566,13 @@ AniTails:
 ; ---------------------------------------------------------------------------
 
 LoadTailsTailsDynPLC:
-		moveq	#0,d0
-		move.b	obFrame(a0),d0
+		move.w	obFrame(a0),d0
 		lea	(TailsTails_LastLoadedDPLC).w,a3
+		cmpi.w	#$FF,d0
+		bhs.s	.load
 		cmp.b	(a3),d0
 		beq.s	.return
+.load:
 		move.w	#ArtTile_TailsTails*tile_size,d4
 		cmpi.l	#Map_MiniTailsTail,obMap(a0)
 		beq.s	.mini
@@ -2585,12 +2587,14 @@ LoadTailsTailsDynPLC:
 		rts
 
 LoadTailsDynPLC:
-		moveq	#0,d0
-		move.b	obFrame(a0),d0
+		move.w	obFrame(a0),d0
 LoadTailsDynPLC_Frame:
 		lea	(Tails_LastLoadedDPLC).w,a3
+		cmpi.w	#$FF,d0
+		bhs.s	.load
 		cmp.b	(a3),d0
 		beq.s	.return			; unchanged body frames need no source selection
+.load:
 		move.w	#ArtTile_Tails*tile_size,d4
 		cmpi.l	#Map_MiniTails,obMap(a0)
 		beq.s	.mini

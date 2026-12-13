@@ -22,17 +22,23 @@ LoadRingArt:
 
 ; ---------------------------------------------------------------------------
 ; S3&K dynamic pattern loading: word count, then one packed word per run.
-; d0 = frame, a2 = DPLC table, a3 = cached-frame byte, d4 = VRAM destination,
+; d0.w = frame, a2 = DPLC table, a3 = cached-frame byte, d4 = VRAM destination,
 ; d6 = uncompressed art. Preserve a0 and d7 (the object-loop counter).
 ; Carry is set if the queue cannot accept the complete frame; retry next time.
 ; ---------------------------------------------------------------------------
+; $FF invalidates a byte tag. Larger frames must neither hit a matching low
+; byte nor leave a false hit for a later small frame.
 Load_DynamicPLC:
+		cmpi.w	#$FF,d0
+		bhs.s	.uncached
 		cmp.b	(a3),d0
 		beq.s	.return
 .uncached:				; caller may already have checked its frame tag
 		move.w	d0,-(sp)
-		add.w	d0,d0
-		adda.w	(a2,d0.w),a2
+		moveq	#0,d1
+		move.w	d0,d1
+		add.l	d1,d1
+		adda.w	(a2,d1.l),a2
 		move.w	(a2)+,d5
 		beq.s	.ready
 		; Each run can split at a 128 KB source boundary. Reserve both slots
@@ -61,8 +67,12 @@ Load_DynamicPLC:
 		dbf	d5,.run
 .ready:
 		move.w	(sp)+,d0
+		cmpi.w	#$FF,d0
+		blo.s	.cache
+		st	(a3)			; carry already clear
+		rts
+.cache:
 		move.b	d0,(a3)
-		andi.b	#$FE,ccr
 .return:
 		rts
 .full:
@@ -165,9 +175,9 @@ MonitorArt_Draw:
 		moveq	#0,d0
 		cmpi.b	#2,obRoutine(a0)
 		beq.s	.intact
-		move.b	obFrame(a0),d0
+		move.w	obFrame(a0),d0
 		beq.w	DisplaySprite
-		cmpi.b	#Monitor_BrokenFrame,d0
+		cmpi.w	#Monitor_BrokenFrame,d0
 		beq.w	DisplaySprite
 		subq.w	#1,d0
 		bra.s	.select
@@ -179,7 +189,7 @@ MonitorArt_Draw:
 		move.l	a1,obMap(a0)
 		bra.w	DisplaySprite
 .static:
-		clr.b	obFrame(a0)
+		clr.w	obFrame(a0)
 		bra.w	DisplaySprite
 
 ; a0 is the icon's embedded draw header. The frame also records its kind.
@@ -187,7 +197,7 @@ MonitorArt_DrawContents:
 		bsr.w	MonitorArt_InView
 		bcc.w	DisplaySprite
 		moveq	#0,d0
-		move.b	obFrame(a0),d0
+		move.b	Monitor_IconFrame(a0),d0
 		subq.w	#1,d0
 		bsr.w	MonitorArt_Select
 		bcs.s	.return

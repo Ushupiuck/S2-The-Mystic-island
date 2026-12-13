@@ -133,7 +133,7 @@ Dust_Main:
 		bne.w	.idle
 		bsr.w	Dust_CheckAir
 		blo.w	.idle
-		move.b	#Dust_SkidBankFrame,obFrame(a0)
+		move.w	#Dust_SkidBankFrame,obFrame(a0)
 		bsr.w	Dust_LoadArt
 		bcs.s	.return
 		subq.b	#1,dust_emit_timer(a0)
@@ -234,8 +234,7 @@ Dust_CopyPriority:
 		rts
 
 Dust_LoadArt:
-		moveq	#0,d0
-		move.b	obFrame(a0),d0
+		move.w	obFrame(a0),d0
 		lea	(DPLC_SpindashDust).l,a2
 		move.w	dust_vram_address(a0),d4
 		move.l	#Art_SpindashDust,d6

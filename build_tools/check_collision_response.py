@@ -196,7 +196,7 @@ def main():
 						compared+=2
 		# All existing engine globals stay put; only the free allocation's
 		# start changes because this feature consumes its first 50 bytes.
-		fixed=[name for name,v in old.s.items() if name in m.s and 0xFF8000<=(v&0xFFFFFF)<=0xFFFFFF and name not in ('Free_RAM_Start',)]
+		fixed=[name for name in c.upper_ram_fields(old.s) if name in m.s and name != 'Free_RAM_Start']
 		for name in fixed:assert m.s[name]==old.s[name],(name,old.s[name],m.s[name])
 		checks.append(f'{compared} old/new size-edge/duck/actor comparisons; {len(fixed)} existing upper-RAM symbols preserved')
 	# No one-frame walking pose or standing-radius expansion when landing

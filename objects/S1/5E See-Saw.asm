@@ -55,8 +55,8 @@ See_Main:
 .noball:
 		btst	#0,obStatus(a0)	; is seesaw flipped?
 		beq.s	.noflip		; if not, branch
-		move.b	#2,obFrame(a0)	; use different frame
-.noflip:	move.b	obFrame(a0),see_frame(a0)
+		move.w	#2,obFrame(a0)	; use different frame
+.noflip:	move.b	obFrame+1(a0),see_frame(a0)
 
 See_Slope:
 		move.b	see_frame(a0),d1
@@ -123,7 +123,7 @@ See_StoodOn:
 
 
 See_ChgFrame:
-		move.b	obFrame(a0),d0
+		move.w	obFrame(a0),d0
 		cmp.b	d1,d0		; does frame need to change?
 		beq.s	.noflip		; if not, branch
 		bhs.s	.reduce_frame
@@ -131,16 +131,16 @@ See_ChgFrame:
 
 .reduce_frame:
 		subq.b	#1,d0
-		move.b	d0,obFrame(a0)
+		move.w	d0,obFrame(a0)
 		move.b	d1,see_frame(a0)
 		bclr	#0,obRender(a0)
-		btst	#1,obFrame(a0)
+		btst	#1,obFrame+1(a0)
 		beq.s	.noflip
 		bset	#0,obRender(a0)
 
 .noflip:
 		lea	See_DataSlope(pc),a2
-		btst	#0,obFrame(a0)
+		btst	#0,obFrame+1(a0)
 		beq.s	+
 		lea	See_DataFlat(pc),a2
 +
@@ -170,7 +170,7 @@ See_Spikeball:
 		addi.w	#$28,obX(a0)
 		addi.w	#$10,obY(a0)
 		move.w	obY(a0),see_origY(a0)
-		move.b	#1,obFrame(a0)
+		move.w	#1,obFrame(a0)
 		btst	#0,obStatus(a0)
 		beq.s	See_MoveSpike
 		subi.w	#$50,obX(a0)
@@ -221,8 +221,7 @@ See_SpikeFall:
 
 loc_14EF2:
 		lea	See_YPos(pc),a2
-		moveq	#0,d0
-		move.b	obFrame(a1),d0
+		move.w	obFrame(a1),d0
 		move.w	#$28,d2
 		move.w	obX(a0),d1
 		sub.w	see_origX(a0),d1
@@ -246,8 +245,7 @@ loc_14F4E:
 		jsr	(ObjectMoveAndFall).l
 		movea.l	see_parent(a0),a1
 		lea	See_YPos(pc),a2
-		moveq	#0,d0
-		move.b	obFrame(a1),d0
+		move.w	obFrame(a1),d0
 		move.w	obX(a0),d1
 		sub.w	see_origX(a0),d1
 		bhs.s	loc_14F6E
@@ -268,7 +266,7 @@ loc_14F6E:
 See_Spring:
 		move.b	d1,see_frame(a1)
 		move.b	d1,see_frame(a0)
-		cmp.b	obFrame(a1),d1
+		cmp.b	obFrame+1(a1),d1
 		beq.s	.settle
 		move.w	obVelY(a0),d2
 		neg.w	d2

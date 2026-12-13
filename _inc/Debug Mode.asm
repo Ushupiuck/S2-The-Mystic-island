@@ -47,7 +47,7 @@ Debug_Init:
 		movea.l	a0,a2
 		jsr	(Player_UpdateSpeed).l
 		jsr	(Tails_ReleaseCarry).l
-		clr.b	obFrame(a0)
+		clr.w	obFrame(a0)
 		clr.b	obAnim(a0)
 		andi.b	#(1<<render_flags.x_flip)|(1<<render_flags.y_flip),obRender(a0)
 		ori.b	#1<<render_flags.level_fg,obRender(a0)
@@ -87,13 +87,13 @@ Debug_Main:
 		move.w	DebugEntry_subtype(a2,d0.w),d0
 		move.w	d0,d1
 		addq.w	#1,d1
-		move.b	d1,obFrame(a0)
+		move.w	d1,obFrame(a0)
 		jsr	(MonitorArt_Select).l
 		bcs.s	.static
 		move.l	a1,obMap(a0)
 		bra.s	.draw
 .static:
-		clr.b	obFrame(a0)
+		clr.w	obFrame(a0)
 .draw:
 		jmp	(DisplaySprite).l
 .return:	rts
@@ -198,10 +198,11 @@ LoadDebugObjectSprite:
 		mulu.w	#DebugEntry_size,d0
 		move.l	DebugEntry_mappings(a2,d0.w),obMap(a0)
 		move.w	DebugEntry_art_tile(a2,d0.w),obGfx(a0)
-		move.b	DebugEntry_frame(a2,d0.w),obFrame(a0)
+		move.w	DebugEntry_frame(a2,d0.w),d1	; frame byte followed by flags
 		bclr	#render_flags.y_flip,obRender(a0)
-		move.b	DebugEntry_flags(a2,d0.w),d1
 		or.b	d1,obRender(a0)
+		lsr.w	#8,d1
+		move.w	d1,obFrame(a0)
 		bra.w	Set_SpriteBounds	; scan only when the selected preview changes
 
 Debug_SpawnObject:
@@ -258,7 +259,7 @@ Debug_ResetPlayerStats:
 		move.b	d0,obAnim(a1)
 		move.b	#-1,obPrevAni(a1)
 		move.b	d0,obAniFrame(a1)
-		move.b	d0,obFrame(a1)
+		move.w	d0,obFrame(a1)
 		move.w	d0,obXSub(a1)
 		move.w	d0,obYSub(a1)
 		move.b	d0,obControl(a1)
@@ -303,21 +304,21 @@ Debug_FrameCycle:
 		beq.s	.next
 		clr.w	(Debug_placement_mode).w
 .next:
-		addq.b	#1,obFrame(a0)
+		addq.w	#1,obFrame(a0)
 		cmpi.w	#BonusStage,(v_gamemode).w
 		beq.s	.stage
 		cmpi.b	#CharacterID_Tails,character_id(a0)
 		beq.s	.tails
-		cmpi.b	#Map_Sonic_frames,obFrame(a0)
+		cmpi.w	#Map_Sonic_frames,obFrame(a0)
 		blo.s	.sonic_art
-		clr.b	obFrame(a0)
+		clr.w	obFrame(a0)
 .sonic_art:
 		jsr	(LoadSonicDynPLC).l
 		jmp	(DisplaySprite).l
 .tails:
-		cmpi.b	#Map_Tails_frames,obFrame(a0)
+		cmpi.w	#Map_Tails_frames,obFrame(a0)
 		blo.s	.tails_art
-		clr.b	obFrame(a0)
+		clr.w	obFrame(a0)
 .tails_art:
 		jsr	(LoadTailsDynPLC).l
 		jmp	(DisplaySprite).l
@@ -329,12 +330,12 @@ Debug_FrameCycle:
 		moveq	#TailsFrame_RollFirst,d0
 		moveq	#TailsFrame_RollEnd,d1
 .stage_range:
-		cmp.b	obFrame(a0),d0
+		cmp.w	obFrame(a0),d0
 		bhi.s	.stage_wrap
-		cmp.b	obFrame(a0),d1
+		cmp.w	obFrame(a0),d1
 		bhi.s	.stage_art
 .stage_wrap:
-		move.b	d0,obFrame(a0)
+		move.w	d0,obFrame(a0)
 .stage_art:
 		jsr	(LoadSpecialStagePlayerPLC).l
 		jmp	(DisplaySprite).l
@@ -490,9 +491,9 @@ Set_SpriteBounds:
 		movem.l	d0-d4/a1,-(sp)
 		movea.l	obMap(a0),a1
 		moveq	#0,d0
-		move.b	obFrame(a0),d0
-		add.w	d0,d0
-		adda.w	(a1,d0.w),a1
+		move.w	obFrame(a0),d0
+		add.l	d0,d0
+		adda.w	(a1,d0.l),a1
 		move.w	(a1)+,d4
 		moveq	#0,d2
 		moveq	#0,d3

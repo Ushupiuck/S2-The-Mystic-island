@@ -55,7 +55,7 @@ Obj13_Main:
 
 .actor:
 		lea	Obj13_SlopeData_Extended(pc),a2
-		tst.b	obFrame(a0)
+		tst.w	obFrame(a0)
 		beq.s	.checkContact
 		lea	Obj13_SlopeData_Compressed(pc),a2
 .checkContact:	jsr	(SlopedPlatform_SingleCharacter).l
@@ -79,7 +79,7 @@ Obj13_Main:
 ; ---------------------------------------------------------------------------
 
 .checkRelease:
-		tst.b	obFrame(a0)
+		tst.w	obFrame(a0)
 		bne.s	.return
 		; Calculate the position-dependent launch bonus.
 		moveq	#$1C,d1

@@ -32,7 +32,7 @@ SMZ_Junction:
 		move.w	obGfx(a0),obGfx(a1)
 		move.b	#4,obRender(a1)
 		move.w	#$180,obPriority(a1)
-		move.b	#16,obFrame(a1)
+		move.w	#16,obFrame(a1)
 .ready:
 		cmpi.b	#4,obRoutine(a0)
 		beq.w	.display
@@ -54,9 +54,9 @@ SMZ_Junction:
 		bpl.s	.solid
 		move.b	#7,obTimeFrame(a0)
 		move.b	smz_jun_direction(a0),d0
-		add.b	obFrame(a0),d0
-		andi.b	#15,d0
-		move.b	d0,obFrame(a0)
+		add.w	obFrame(a0),d0
+		andi.w	#15,d0
+		move.w	d0,obFrame(a0)
 .solid:
 		moveq	#48,d1
 		moveq	#48,d2
@@ -80,8 +80,7 @@ SMZ_Junction:
 .draw:
 		jmp	(DisplaySprite).l
 .load_art:
-		moveq	#0,d0
-		move.b	obFrame(a0),d0
+		move.w	obFrame(a0),d0
 		addq.w	#1,d0            ; zero cache means no frame has been loaded
 		lea	(DPLC_SMZ_Junction).l,a2
 		lea	smz_jun_loaded(a0),a3
@@ -103,7 +102,7 @@ SMZ_Junction:
 		blo.s	.entry
 		moveq	#7,d0
 .entry:
-		cmp.b	obFrame(a0),d0
+		cmp.b	obFrame+1(a0),d0
 		bne.w	.return
 		move.b	d0,(a3)
 		bclr	d6,obStatus(a0)
@@ -121,7 +120,7 @@ SMZ_Junction:
 .captured:
 		cmpi.b	#6,obRoutine(a1)
 		bhs.s	.release
-		move.b	obFrame(a0),d0
+		move.w	obFrame(a0),d0
 		cmpi.b	#4,d0
 		beq.s	.exit_frame
 		cmpi.b	#7,d0
@@ -130,7 +129,7 @@ SMZ_Junction:
 		cmp.b	(a3),d0
 		beq.s	.position
 		bsr.s	.position         ; align to the exit before restoring physics
-		move.b	obFrame(a0),d0
+		move.w	obFrame(a0),d0
 		clr.w	obVelX(a1)
 		move.w	#$800,obVelY(a1)
 		cmpi.b	#7,d0
@@ -141,8 +140,7 @@ SMZ_Junction:
 		clr.b	obControl(a1)
 		rts
 .position:
-		moveq	#0,d0
-		move.b	obFrame(a0),d0
+		move.w	obFrame(a0),d0
 		add.w	d0,d0
 		lea	.offsets(pc,d0.w),a2
 		move.b	(a2)+,d0

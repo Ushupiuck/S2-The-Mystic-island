@@ -84,7 +84,7 @@ GBall_Main:	; Routine 0
 		move.b	#Map_Obj17_height,height_pixels(a1)
 		move.b	#sprite_bound(8,Map_Obj17_width),width_pixels(a1)
 		move.w	#make_art_tile(ArtTile_GHZ_MZ_Swing,0,0),obGfx(a1)
-		move.b	#1,obFrame(a1)
+		move.w	#1,obFrame(a1)
 		move.b	#4,obRender(a1)
 		move.w	#$300,obPriority(a1)
 		move.w	a0,GBall_Root(a1)
@@ -235,7 +235,7 @@ GBall_CheckChild:
 GBall_FollowShip:
 		addi.b	#$20,obAniFrame(a0)
 		bcc.s	.position
-		bchg	#0,obFrame(a0)
+		bchg	#0,obFrame+1(a0)
 .position:
 		movea.l	GBall_Parent(a0),a1
 		move.w	obX(a1),obX(a0)
@@ -249,7 +249,7 @@ GBall_Link:	; Routine 6
 		jmp	(DisplaySprite).l
 
 GBall_Ball:	; Routine 8
-		bchg	#0,obFrame(a0)
+		bchg	#0,obFrame+1(a0)
 		jmp	(DisplaySprite).l
 ; ===========================================================================
 

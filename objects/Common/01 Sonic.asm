@@ -1645,7 +1645,9 @@ Knuckles_AirMove:
 		bne.s	.pose
 		bset	#status.player.x_flip,obStatus(a0)
 .pose:
-		move.b	.frames(pc,d0.w),obFrame(a0)
+		moveq	#0,d1
+		move.b	.frames(pc,d0.w),d1
+		move.w	d1,obFrame(a0)
 		bra.w	Knuckles_HoldPose
 .frames:
 		dc.b	KnucklesFrame_Glide,KnucklesFrame_Glide+1,KnucklesFrame_Glide+2,KnucklesFrame_Glide+3
@@ -1756,7 +1758,7 @@ Knuckles_GlideLand:
 		andi.b	#$C0,d0
 		bne.w	Knuckles_Land
 		move.b	#Knuckles_Sliding,knuckles_glide_flag(a0)
-		move.b	#KnucklesFrame_Slide,obFrame(a0)
+		move.w	#KnucklesFrame_Slide,obFrame(a0)
 		clr.w	obVelY(a0)
 		move.w	#SndID_Skidding,d0
 		jsr	(PlaySound_Special).l
@@ -1950,7 +1952,9 @@ Knuckles_Climb:
 		beq.s	.select
 		lea	.left(pc),a1
 .select:
-		move.b	(a1,d0.w),obFrame(a0)
+		moveq	#0,d1
+		move.b	(a1,d0.w),d1
+		move.w	d1,obFrame(a0)
 		bra.w	Knuckles_LockPose
 
 ; Direct frame IDs, outside the animation command decoder. Both hands
@@ -2021,7 +2025,9 @@ Knuckles_Ledge:
 		lea	.mini(pc),a1
 .pose:
 		adda.w	d0,a1
-		move.b	(a1)+,obFrame(a0)
+		moveq	#0,d0
+		move.b	(a1)+,d0
+		move.w	d0,obFrame(a0)
 		move.b	(a1)+,d1
 		ext.w	d1
 		btst	#status.player.x_flip,obStatus(a0)
@@ -2551,7 +2557,7 @@ Sonic_GameOver:
 		clr.w	restart_countdown(a0)
 		move.l	#GameOver,(v_gameovertext1).w
 		move.l	#GameOver,(v_gameovertext2).w
-		move.b	#1,(v_gameovertext2+obFrame).w
+		move.w	#1,(v_gameovertext2+obFrame).w
 		clr.b	(f_timeover).w
 		bra.s	Sonic_LoadOverScreen
 ; ---------------------------------------------------------------------------
@@ -2562,8 +2568,8 @@ Sonic_GameOver:
 		clr.w	restart_countdown(a0)
 		move.l	#GameOver,(v_gameovertext1).w
 		move.l	#GameOver,(v_gameovertext2).w
-		move.b	#2,(v_gameovertext1+obFrame).w
-		move.b	#3,(v_gameovertext2+obFrame).w
+		move.w	#2,(v_gameovertext1+obFrame).w
+		move.w	#3,(v_gameovertext2+obFrame).w
 Sonic_LoadOverScreen:
 		move.b	#PlayerInputLock_Over,(f_lockctrl).w
 		clr.w	(v_jpadholdlogical).w
@@ -2620,13 +2626,14 @@ PlayerAnim_Timed:
 		; fall through
 ; -------------------------------------------------------------------------
 PlayerAnim_NextFrame:
+		moveq	#0,d0
 		moveq	#0,d1
 		move.b	obAniFrame(a0),d1
 		move.b	1(a1,d1.w),d0
 		cmpi.b	#$FC,d0			; high-numbered poses below $FC are still frames
 		bhs.s	SAnim_End_FF
 SAnim_Next:
-		move.b	d0,obFrame(a0)		; load sprite number
+		move.w	d0,obFrame(a0)		; load sprite number
 		addq.b	#1,obAniFrame(a0)	; next frame number
 SAnim_Delay:	rts
 ; ---------------------------------------------------------------------------
@@ -2702,8 +2709,8 @@ SAnim_WalkRun:
 		clr.b	obAniFrame(a0)
 		move.b	1(a1),d0
 +
-		move.b	d0,obFrame(a0)
-		add.b	d3,obFrame(a0)
+		add.b	d3,d0
+		move.w	d0,obFrame(a0)
 		subq.b	#1,obTimeFrame(a0)
 		bpl.s	.return
 		neg.w	d2
@@ -2732,7 +2739,7 @@ PlayerAnim_Tumble:
 		addi.b	#$B,d0
 		divu.w	#$16,d0
 		add.b	d3,d0
-		move.b	d0,obFrame(a0)
+		move.w	d0,obFrame(a0)
 		clr.b	obTimeFrame(a0)
 		rts
 ; ---------------------------------------------------------------------------
@@ -2754,7 +2761,7 @@ SAnim_Tumble_Left:
 +
 		divu.w	#$16,d0
 		add.b	d3,d0
-		move.b	d0,obFrame(a0)
+		move.w	d0,obFrame(a0)
 		clr.b	obTimeFrame(a0)
 		rts
 ; ---------------------------------------------------------------------------
@@ -3005,12 +3012,14 @@ SupSonAni_Transform:	dc.b   2,$6D,$6D,$6E,$6E,$6F,$70,$71,$70,$71,$70,$71,$70,$7
 
 
 LoadSonicDynPLC:
-		moveq	#0,d0
-		move.b	obFrame(a0),d0
+		move.w	obFrame(a0),d0
 LoadSonicDynPLC_Frame:
 		lea	(Sonic_LastLoadedDPLC).w,a3
+		cmpi.w	#$FF,d0
+		bhs.s	.load
 		cmp.b	(a3),d0
 		beq.s	.return			; stable pose needs no art or mapping setup
+.load:
 		move.w	#ArtTile_Sonic*tile_size,d4
 		tst.b	character_id(a0)
 		bne.s	.knuckles

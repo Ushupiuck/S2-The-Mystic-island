@@ -30,8 +30,8 @@ Springs:	pea	Springs_Draw(pc)
 		bsr.w	Springs_GetConfig
 		move.l	(a2)+,code(a0)
 		move.b	(a2)+,obAnim(a0)
-		move.b	(a2)+,obFrame(a0)
-		move.b	(a2),obRoutine(a0)
+		move.b	(a2)+,obRoutine(a0)
+		move.w	(a2),obFrame(a0)
 Spring_baseVelocity = objoff_34	; signed word (straight), signed X/Y long (diagonal)
 Spring_tangentLimit = objoff_3A	; diagonal projection saturation magnitude
 Spring_sfxTimer = objoff_38	; per-spring sound cooldown (frames)
@@ -114,17 +114,22 @@ Springs_GetConfig:
 		lea	Springs_Config(pc,d0.w),a2
 		rts
 ; ===========================================================================
-; Manager entry, animation, mapping frame, orientation state, alignment.
+; Manager entry, animation byte, orientation byte, mapping frame word.
 Springs_Config:	dc.l Springs_Up
-		dc.b 0,0,2,0
+		dc.b 0,2
+		dc.w 0
 		dc.l Springs_Horizontal
-		dc.b 2,3,4,0
+		dc.b 2,4
+		dc.w 3
 		dc.l Springs_Down
-		dc.b 0,0,6,0
+		dc.b 0,6
+		dc.w 0
 		dc.l Springs_DiagonallyUp
-		dc.b 4,6,8,0
+		dc.b 4,8
+		dc.w 6
 		dc.l Springs_DiagonallyDown
-		dc.b 4,6,$A,0
+		dc.b 4,$A
+		dc.w 6
 ; ===========================================================================
 ; loc_E302:
 Springs_Up:

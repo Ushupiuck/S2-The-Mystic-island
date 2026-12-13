@@ -19,7 +19,7 @@ AutoSpin:
 		move.w	#-1,autospin_sides(a0)
 		move.w	obSubtype(a0),d0
 		andi.w	#7,d0
-		move.b	d0,obFrame(a0)
+		move.w	d0,obFrame(a0)
 		andi.w	#3,d0
 		moveq	#$20,d1
 		lsl.w	d0,d1
@@ -41,7 +41,7 @@ AutoSpin_Actor:
 		sub.w	obX(a0),d0
 		move.w	obY(a1),d1
 		sub.w	obY(a0),d1
-		btst	#2,obFrame(a0)
+		btst	#2,obFrame+1(a0)
 		beq.s	.side
 		exg	d0,d1
 .side:
@@ -54,7 +54,7 @@ AutoSpin_Actor:
 		andi.b	#1,d3
 		add.b	obAngle(a1),d3
 		addi.b	#$1F,d3
-		btst	#2,obFrame(a0)
+		btst	#2,obFrame+1(a0)
 		beq.s	.radius
 		eori.b	#$40,d3
 .radius:

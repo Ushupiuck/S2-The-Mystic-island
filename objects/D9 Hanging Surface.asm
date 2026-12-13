@@ -396,7 +396,7 @@ Hanging_Jump:
 		move.w	d0,obHeight(a1)		; release from the grip, no floor offset
 		move.b	#AniIDSonAni_Roll,obAnim(a1)
 		moveq	#$3D,d0		; shared first rolling frame
-		move.b	d0,obFrame(a1)
+		move.w	d0,obFrame(a1)
 		bra.w	Hanging_NormalArt
 
 Hanging_LostControl:
@@ -409,7 +409,7 @@ Hanging_LostControl:
 		move.b	#$FF,(Sonic_LastLoadedDPLC).w
 		cmpi.b	#4,obRoutine(a1)
 		bhs.w	Hanging_NormalArt
-		move.b	#1,obFrame(a1)
+		move.w	#1,obFrame(a1)
 		bra.w	Hanging_NormalArt
 .return:
 		rts
@@ -439,7 +439,7 @@ Hanging_ClearPlayer:
 		bhs.s	.return
 		move.b	#AniIDSonAni_Walk,obAnim(a1)
 		move.b	#$FF,obPrevAni(a1)
-		move.b	#1,obFrame(a1)
+		move.w	#1,obFrame(a1)
 .return:
 		rts
 
@@ -483,7 +483,7 @@ Hanging_DrawPlayer:
 		bcs.s	.return		; keep previous mapping/pose if no complete DMA fits
 		move.l	#Map_HangingSonic,obMap(a0)
 		move.b	#sprite_bound(Map_Sonic_height,Map_HangingSonic_height),height_pixels(a0)
-		move.b	d0,obFrame(a0)
+		move.w	d0,obFrame(a0)
 		bra.s	.return
 .knuckles:
 		move.b	Hanging_KnucklesFrames(pc,d0.w),d0
@@ -498,7 +498,7 @@ Hanging_DrawPlayer:
 .loaded:
 		movem.w	(sp)+,d0
 		bcs.s	.return
-		move.b	d0,obFrame(a0)
+		move.w	d0,obFrame(a0)
 .return:
 		movem.l	(sp)+,d0-d7/a0-a6
 		rts
@@ -507,8 +507,7 @@ Hanging_TailsFrames:	dc.b $B9,$BA,$08,$BB,$BC,$BD,$50,0
 
 Hanging_NormalArt:
 		movem.l	d0-d7/a0-a6,-(sp)
-		moveq	#0,d0
-		move.b	obFrame(a1),d0
+		move.w	obFrame(a1),d0
 		jsr	(Perform_Player_DPLC).l
 		movem.l	(sp)+,d0-d7/a0-a6
 		rts
@@ -653,7 +652,7 @@ Hanging_Display:
 .draw:
 		move.w	d2,d0
 		subq.w	#1,d0
-		move.b	d0,obFrame(a1)
+		move.w	d0,obFrame(a1)
 		lsl.w	#4,d0
 		add.w	d4,d0
 		move.w	d0,obX(a1)

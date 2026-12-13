@@ -103,7 +103,7 @@ Ballhog_Main:
 Ballhog_Action:
 		lea	Ani_HogHoriz(pc),a1
 		bsr.w	AnimateSprite
-		cmpi.b	#1,obFrame(a0)	; is final frame (01) displayed?
+		cmpi.w	#1,obFrame(a0)	; is final frame (01) displayed?
 		bne.s	Ballhog_SetBall	; if not, branch
 		tst.b	hog_wait(a0)		; is it	set to launch cannonball?
 		beq.s	Ballhog_MakeBall	; if yes, branch
@@ -121,7 +121,7 @@ Ballhog_MakeBall:
 		bne.w	.no_free_ram
 		move.l	#Ballhog,code(a1)	; load bomb
 		move.b	#6,obRoutine(a1)	; set normal bomb
-		move.b	#4,obFrame(a1)		; set bomb frame
+		move.w	#4,obFrame(a1)		; set bomb frame
 		move.l	#Map_BallHogH,obMap(a1)
 		move.w	#make_art_tile(ArtTile_Ball_HogH,1,0),obGfx(a1)
 		cmpi.b	#id_SMZ,(Current_Zone).w
@@ -374,7 +374,7 @@ Hog_Idle3:
 ; ---------------------------------------------------------------------------
 
 .fire:
-		cmpi.b	#2,obFrame(a0)
+		cmpi.w	#2,obFrame(a0)
 		bne.s	.abort
 		tst.b	hog_launchflag(a0)
 		bne.s	.abort
@@ -385,7 +385,7 @@ Hog_Idle3:
 		bne.s	.abort			; if ObjectRam is full, we bail!
 		move.l	#Ballhog,code(a1)	; load bomb
 		move.b	#8,obRoutine(a1)	; set proto bomb
-		move.b	#4,obFrame(a1)		; set bomb frame
+		move.w	#4,obFrame(a1)		; set bomb frame
 		move.l	#Map_BallHogH,obMap(a1)
 		move.w	#make_art_tile(ArtTile_Ball_HogH,1,0),obGfx(a1)
 		cmpi.b	#id_SMZ,(Current_Zone).w
@@ -500,7 +500,7 @@ Ballhog_NormalBomb:
 		subq.b	#1,obTimeFrame(a0)
 		bpl.s	.wait_frames
 		move.b	#5,obTimeFrame(a0)
-		bchg	#0,obFrame(a0)
+		bchg	#0,obFrame+1(a0)
 
 .wait_frames:
 		move.w	(Camera_Max_Y_pos).w,d0

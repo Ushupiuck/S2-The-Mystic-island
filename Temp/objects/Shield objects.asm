@@ -71,7 +71,7 @@ off_187DE:	dc.l byte_189ED
 
 PLCLoad_Shields:
 		moveq	#0,d0
-		move.b	mapping_frame(a0),d0
+		move.w	mapping_frame(a0),d0
 		cmp.b	shield_prev_frame(a0),d0
 		beq.s	locret_199E8
 		move.b	d0,shield_prev_frame(a0)

@@ -20,13 +20,13 @@ Credits_Init:
 		move.b	#Map_Credits_height,height_pixels(a0)
 		move.w	#make_art_tile(ArtTile_Credits_Font,0,0),obGfx(a0)
 		move.w	(v_creditsnum).w,d0		; load credits index number
-		move.b	d0,obFrame(a0)			; display appropriate credits
+		move.w	d0,obFrame(a0)			; display appropriate credits
 		sf	obRender(a0)
 
 		cmpi.w	#TitleScreen,(v_gamemode).w	; but if this is the title screen...
 		bne.s	Credits_Display
 		move.w	#make_art_tile(ArtTile_SonicTeamPresents,0,0),obGfx(a0)	; we change the VRAM adress
-		move.b	#$A,obFrame(a0)			; & manually display "SONIC TEAM PRESENTS"
+		move.w	#$A,obFrame(a0)			; & manually display "SONIC TEAM PRESENTS"
 ; ===========================================================================
 ; loc_18660:
 Credits_Display:

@@ -51,7 +51,7 @@ SMZ_Elec_Shock:	; Routine 2
 		jsr	(AnimateSprite).l			; animate zapper
 
 		move.b	#0,obColType(a0)			; make zapper harmless by default
-		cmpi.b	#4,obFrame(a0)				; is 4th frame displayed?
+		cmpi.w	#4,obFrame(a0)				; is 4th frame displayed?
 		bne.s	.display				; if not, branch
 		move.b	#$24|$80,obColType(a0)	; if yes, make object hurt Sonic this frame
 

@@ -9,7 +9,7 @@ TitlePrompt_Row		equ 23
 PressStartButton:
 		lea	Ani_PSB(pc),a1
 		jsr	(AnimateSprite).l
-		move.b	obFrame(a0),d0
+		move.w	obFrame(a0),d0
 		cmp.b	TitlePrompt_LastFrame(a0),d0
 		beq.s	.return
 		move.b	d0,TitlePrompt_LastFrame(a0)

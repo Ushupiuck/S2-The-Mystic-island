@@ -162,14 +162,15 @@ PlatformGroup_Animate:
 		move.l	platgroup_script(a0),d0
 		beq.s	.frame
 		movea.l	d0,a1
-		move.w	(a1)+,d0
-		move.b	d0,obFrame(a0)
-		lsr.w	#8,d0
-		move.b	d0,platgroup_dwell(a0)
+		moveq	#0,d0
+		move.b	1(a1),d0
+		move.w	d0,obFrame(a0)
+		move.b	(a1),platgroup_dwell(a0)
 		bmi.s	.hold
+		addq.w	#2,a1
 		move.l	a1,platgroup_script(a0)
 .frame:
-		move.b	obFrame(a0),d0
+		move.w	obFrame(a0),d0
 		rts
 .hold:
 		clr.l	platgroup_script(a0)

@@ -77,7 +77,7 @@ Newtron_ChkDistance:
 ; ===========================================================================
 ; Blue Newtron that appears before chasing Sonic/Tails
 Newtron_Type00:
-		cmpi.b	#4,obFrame(a0)
+		cmpi.w	#4,obFrame(a0)
 		bhs.s	Newtron_Fall
 		bset	#0,obStatus(a0)
 		move.w	(v_player+obX).w,d0
@@ -88,7 +88,7 @@ Newtron_Type00:
 ; ---------------------------------------------------------------------------
 
 Newtron_Fall:
-		cmpi.b	#1,obFrame(a0)
+		cmpi.w	#1,obFrame(a0)
 		bne.s	+
 		move.b	#$C,obColType(a0)
 +
@@ -119,12 +119,12 @@ Newtron_ChkFloor:
 ; ===========================================================================
 ; Green Newtron that fires a missile
 Newtron_Type02:
-		cmpi.b	#1,obFrame(a0)
+		cmpi.w	#1,obFrame(a0)
 		bne.s	Newtron_FireMissile
 		move.b	#$C,obColType(a0)
 ; loc_ED14:
 Newtron_FireMissile:
-		cmpi.b	#2,obFrame(a0)		; is animation on firing frame?
+		cmpi.w	#2,obFrame(a0)		; is animation on firing frame?
 		bne.s	.return			; if so, quit
 		tst.b	newtron_shoot(a0)	; has newtron already fired?
 		bne.s	.return			; if so, quit
@@ -154,12 +154,12 @@ Newtron_Vanish:
 ; ===========================================================================
 ; Green Newtron that fires a missile, then gives chase
 Newtron_Type03:
-		cmpi.b	#1,obFrame(a0)
+		cmpi.w	#1,obFrame(a0)
 		bne.s	Newtron_FireMissile2
 		move.b	#$C,obColType(a0)
 ; loc_ED14:
 Newtron_FireMissile2:
-		cmpi.b	#2,obFrame(a0)		; is animation on firing frame?
+		cmpi.w	#2,obFrame(a0)		; is animation on firing frame?
 		bne.s	.return			; if so, quit
 		tst.b	newtron_shoot(a0)	; has newtron already fired?
 		bne.s	.return			; if so, quit

@@ -34,7 +34,7 @@ ExItem_Setup:
 		move.w	#$80,obPriority(a0)
 		clr.b	obColType(a0)
 		move.b	#sprite_bound($C,Map_Explosion_width),obActWid(a0)
-		clr.b	obFrame(a0)
+		clr.w	obFrame(a0)
 		move.w	#SndID_Explosion,d0
 		jsr	(PlaySound_Special).l	; play breaking enemy sound
 
@@ -42,8 +42,8 @@ ExItem_Animate:	; Routine 4 (2 for ExplosionBomb)
 		subq.b	#1,obTimeFrame(a0) ; subtract 1 from frame duration
 		bpl.s	.display
 		move.b	#7,obTimeFrame(a0) ; set frame duration to 7 frames
-		addq.b	#1,obFrame(a0)	; next frame
-		cmpi.b	#5,obFrame(a0)	; is the final frame (05) displayed?
+		addq.w	#1,obFrame(a0)	; next frame
+		cmpi.w	#5,obFrame(a0)	; is the final frame (05) displayed?
 		beq.w	DeleteObject	; if yes, branch
 .display:	bra.w	DisplaySprite
 ; ===========================================================================
@@ -71,7 +71,7 @@ ExBom_Main:	; Routine 0
 		clr.b	obColType(a0)
 		move.b	#sprite_bound($C,Map_FExplosion_width),obActWid(a0)
 		move.b	#7,obTimeFrame(a0)
-		clr.b	obFrame(a0)
+		clr.w	obFrame(a0)
 		move.w	#SndID_BossExplosion,d0
 		jmp	(PlaySound_Special).l	; play exploding bomb sound
 ; ===========================================================================
@@ -99,7 +99,7 @@ MDis_Main:	; Routine 0
 		clr.b	obColType(a0)
 		move.b	#sprite_bound($C,Map_GExplosion_width),obActWid(a0)
 		move.b	#7,obTimeFrame(a0)
-		clr.b	obFrame(a0)
+		clr.w	obFrame(a0)
 		move.w	#SndID_BossExplosion,d0
 		jsr	(PlaySound_Special).l		 ; play sound
 
@@ -107,8 +107,8 @@ MDis_Animate:	; Routine 2
 		subq.b	#1,obTimeFrame(a0) ; subtract 1 from frame duration
 		bpl.s	.display
 		move.b	#7,obTimeFrame(a0) ; set frame duration to 9 frames
-		addq.b	#1,obFrame(a0)	; next frame
-		cmpi.b	#4,obFrame(a0)	; has animation completed?
+		addq.w	#1,obFrame(a0)	; next frame
+		cmpi.w	#4,obFrame(a0)	; has animation completed?
 		beq.w	DeleteObject	; if yes, branch
 .display:	bra.w	DisplaySprite
 ; ===========================================================================
@@ -447,16 +447,15 @@ BossExplosion:
 		move.b	#4,obRender(a0)
 		clr.b	obColType(a0)
 		move.b	BossExplosion_Delays(pc),obTimeFrame(a0)
-		clr.b	obFrame(a0)
+		clr.w	obFrame(a0)
 		move.w	#SndID_BossExplosion,d0
 		jsr	(PlaySound).l
 		jmp	(DisplaySprite).l
 .animate:
 		subq.b	#1,obTimeFrame(a0)
 		bpl.s	.display
-		addq.b	#1,obFrame(a0)
-		moveq	#0,d0
-		move.b	obFrame(a0),d0
+		addq.w	#1,obFrame(a0)
+		move.w	obFrame(a0),d0
 		cmpi.w	#BossExplosion_Delays_End-BossExplosion_Delays,d0
 		bhs.s	BossExplosion_Delete
 		lea	BossExplosion_Delays(pc),a1

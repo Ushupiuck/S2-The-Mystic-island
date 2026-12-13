@@ -85,7 +85,7 @@ Cat_Loop:
 		move.w	obY(a0),obY(a1)
 		move.b	obStatus(a0),obStatus(a1)
 		move.b	obStatus(a0),obRender(a1)
-		move.b	#8,obFrame(a1)
+		move.w	#8,obFrame(a1)
 		move.l	a2,cat_parent(a1)
 		move.b	d4,cat_segment_pos(a1)
 		; load values for the segments
@@ -132,7 +132,7 @@ Cat_Head:	; Routine 2
 .animate:
 		andi.b	#$10,d1
 		add.b	d1,d0
-		move.b	d0,obFrame(a0)
+		move.w	d0,obFrame(a0)
 
 .display:
 		out_of_range.w	Cat_ChkGone
@@ -258,7 +258,7 @@ Cat_BodySeg2:	; Routine 6
 Cat_AniBody:
 		move.b	(a1,d0.w),d0
 		addq.b	#8,d0
-		move.b	d0,obFrame(a0)
+		move.w	d0,obFrame(a0)
 
 Cat_BodySeg1:	; Routine 4, 8
 		movea.l	cat_parent(a0),a1
@@ -371,7 +371,7 @@ loc_16CAA:
 		move.w	d0,obVelX(a0)
 		move.w	#-$400,obVelY(a0)
 		move.b	#$C,obRoutine(a0)
-		andi.b	#$F8,obFrame(a0)
+		andi.w	#$F8,obFrame(a0)
 
 loc_16CC0:	; Routine $C
 		jsr	(ObjectFall).l

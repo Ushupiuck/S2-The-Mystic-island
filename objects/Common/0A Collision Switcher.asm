@@ -23,7 +23,7 @@ CollisionSwitcher:
 		move.w	obSubtype(a0),d0
 		move.w	d0,d1
 		andi.w	#7,d1
-		move.b	d1,obFrame(a0)
+		move.w	d1,obFrame(a0)
 		andi.w	#3,d1
 		moveq	#$20,d2
 		lsl.w	d1,d2
@@ -154,7 +154,7 @@ CollisionSwitcher_RevolveInit:
 		move.b	#$14,obRender(a0)
 		move.b	#Map_MMZ_RevolveDoor_width,width_pixels(a0)
 		move.b	#Map_MMZ_RevolveDoor_height,height_pixels(a0)
-		move.b	#3,obFrame(a0)
+		move.w	#3,obFrame(a0)
 		clr.b	switch_phase(a0)
 		move.b	#32,switch_radius(a0)
 		clr.w	switch_direction(a0)
@@ -169,7 +169,7 @@ CollisionSwitcher_RevolveInit:
 		move.b	#$14,obRender(a1)
 		move.b	#8,width_pixels(a1)
 		move.b	#PathSwitch_DoorRailH,height_pixels(a1)
-		move.b	#2,obFrame(a1)
+		move.w	#2,obFrame(a1)
 		move.b	(a2)+,switch_rail_phase(a1)
 		bsr.w	CollisionSwitcher_PositionRail
 		dbf	d5,.make
@@ -255,7 +255,7 @@ CollisionSwitcher_Revolve:
 		blo.s	.frame
 		moveq	#4,d0
 .frame:
-		move.b	d0,obFrame(a0)
+		move.w	d0,obFrame(a0)
 		jmp	(DisplaySprite).l
 .release:
 		bsr.w	CollisionSwitcher_ReleaseTurn
@@ -353,7 +353,7 @@ CollisionSwitcher_TurnPlayer:
 .loaded:
 		movem.w	(sp)+,d0
 		bcs.s	.defer
-		move.b	d0,obFrame(a0)
+		move.w	d0,obFrame(a0)
 		move.b	obStatus(a0),d0
 		andi.b	#1,d0
 		cmpi.w	#7,d7

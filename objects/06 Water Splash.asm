@@ -60,8 +60,7 @@ Spla_Display:	; Routine 2
 		bsr.w	AnimateSprite
 		cmpi.b	#4,obRoutine(a0)
 		beq.s	Spla_Delete
-		moveq	#0,d0
-		move.b	obFrame(a0),d0
+		move.w	obFrame(a0),d0
 		lea	(DPLC_Splash).l,a2
 		move.w	objoff_40(a0),d4
 		moveq	#WaterArt_Splash,d5

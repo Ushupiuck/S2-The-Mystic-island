@@ -15,6 +15,7 @@ Monitor_TopOffset	equ $10
 ; hitbox or riders. Collector and mount data begin after the icon velocity.
 Monitor_Icon		equ obColType		; $28-$3F, ordinary sprite header
 Monitor_IconLive	equ Monitor_Icon+code+3
+Monitor_IconFrame	equ obRoutine		; byte relative to the static icon header, content kind + 1
 Monitor_IconStamp	equ Monitor_Icon+obXSub	; last update (icon X has no fraction)
 Monitor_IconVelY	equ objoff_40
 Monitor_Falling		equ objoff_48		; after collector and both mount links
@@ -38,7 +39,7 @@ Monitor_Carried:
 ; ---------------------------------------------------------------------------
 Monitor_RestoreBroken:
 		move.b	#8,obRoutine(a0)
-		move.b	#Monitor_BrokenFrame,obFrame(a0)
+		move.w	#Monitor_BrokenFrame,obFrame(a0)
 		cmpi.l	#Monitor_Active,code(a0)
 		bne.s	.return
 		move.l	#Monitor_DrawShell,code(a0)
@@ -148,6 +149,7 @@ Monitor_SolidCharacter:
 ; All intact kinds blink at the same cadence, using their own icon frame.
 ; ---------------------------------------------------------------------------
 Monitor_Animate:
+		moveq	#0,d0
 		move.b	obAnim(a0),d0
 		cmp.b	obPrevAni(a0),d0
 		beq.s	.tick
@@ -166,7 +168,7 @@ Monitor_Animate:
 .blink:
 		addq.b	#1,d0			; type + 1 is the icon's frame
 		and.b	Monitor_BlinkFrames(pc,d1.w),d0
-		move.b	d0,obFrame(a0)
+		move.w	d0,obFrame(a0)
 		addq.b	#1,obAniFrame(a0)
 
 Monitor_Draw:
@@ -215,7 +217,7 @@ Monitor_Break:
 		moveq	#0,d0
 		move.b	obAnim(a0),d0
 		addq.b	#1,d0
-		move.b	d0,Monitor_Icon+obFrame(a0)
+		move.b	d0,Monitor_Icon+Monitor_IconFrame(a0)
 		lea	(Map_Obj26).l,a1
 		add.w	d0,d0
 		adda.w	(a1,d0.w),a1
@@ -246,10 +248,10 @@ Monitor_Broken:
 		bmi.s	Monitor_ShellAndIcon	; a carried shell has already settled
 		subq.b	#1,obTimeFrame(a0)
 		bmi.s	.settle
-		clr.b	obFrame(a0)
+		clr.w	obFrame(a0)
 		bra.s	Monitor_ShellAndIcon
 .settle:
-		move.b	#Monitor_BrokenFrame,obFrame(a0)
+		move.w	#Monitor_BrokenFrame,obFrame(a0)
 		cmpi.l	#Monitor_Broken,code(a0)
 		bne.s	Monitor_ShellAndIcon
 		move.l	#Monitor_ShellAndIcon,code(a0)
@@ -300,7 +302,7 @@ Monitor_UpdateIcon:
 		move.b	#30,Monitor_IconHold(a0)
 		movea.w	obParent(a0),a1
 		moveq	#0,d0
-		move.b	Monitor_Icon+obFrame(a0),d0
+		move.b	Monitor_Icon+Monitor_IconFrame(a0),d0
 		add.w	d0,d0
 		move.w	Monitor_Rewards-2(pc,d0.w),d0
 		jsr	Monitor_Rewards(pc,d0.w)
@@ -318,7 +320,7 @@ Monitor_Retire:
 		jeq	(DeleteQueuedObject).l
 		clr.w	Mount_parent(a0)
 		clr.w	respawn_addr(a0)	; the carrier releases the placement
-		clr.b	obFrame(a0)
+		clr.w	obFrame(a0)
 		move.l	#Map_MonitorRetired,obMap(a0)
 		move.l	#Monitor_Retired,code(a0)
 		rts

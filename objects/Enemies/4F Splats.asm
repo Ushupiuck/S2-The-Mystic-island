@@ -58,10 +58,10 @@ Splats_Bounce:
 		add.l	d0,obX(a0)			; add to x-axis position ; note this affects the subpixel position x_sub(a0) = 2+x_pos(a0)
 		add.l	d2,obY(a0)			; add to y-axis position ; note this affects the subpixel position y_sub(a0) = 2+y_pos(a0)
 		addi.w	#$38,obVelY(a0)			; increase vertical speed (apply gravity)
-		move.b	#1,obFrame(a0)			; set frame to 1 (bouncy, flappy ears)
+		move.w	#1,obFrame(a0)			; set frame to 1 (bouncy, flappy ears)
 		tst.w	obVelY(a0)			; is object moving upwards?
 		bmi.s	.chkwall			; if yes, branch
-		clr.b	obFrame(a0)			; set frame to 0 (standard, long ears)
+		clr.w	obFrame(a0)			; set frame to 0 (standard, long ears)
 		bsr.w	ObjHitFloor			; get object distance to floor
 		bpl.s	.chkwall			; if yes, branch
 		; The following codeis for the Special interaction in Marble zone

@@ -50,7 +50,7 @@ Bub_Main:
 Bub_Animate:	; Routine 2
 		lea	Ani_Obj64(pc),a1
 		bsr.w	AnimateSprite
-		cmpi.b	#6,obFrame(a0)	; is bubble full-size?
+		cmpi.w	#6,obFrame(a0)	; is bubble full-size?
 		bne.s	Bub_ChkWater	; if not, branch
 		move.b	#1,bub_inhalable(a0) ; set "inhalable" flag
 

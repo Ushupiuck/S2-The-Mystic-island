@@ -100,7 +100,7 @@ MM_Propeller:
 		move.l	#MM_PropellerBlade,code(a1)
 		move.w	a0,prop_parent(a1)
 		move.b	d0,prop_phase(a1)
-		move.b	#6,obFrame(a1)
+		move.w	#6,obFrame(a1)
 		move.w	#5,prop_timer(a1)
 		; An earlier SST first runs next frame. Account for the birth
 		; frame here so both blades retain CD's phase relationship even
@@ -147,7 +147,9 @@ MM_PropellerBlade:
 		moveq	#0,d0
 		move.b	prop_phase(a0),d0
 		lea	.phases(pc,d0.w),a1
-		move.b	(a1)+,obFrame(a0)
+		moveq	#0,d0
+		move.b	(a1)+,d0
+		move.w	d0,obFrame(a0)
 		move.b	(a1)+,obColType(a0)
 		move.w	(a1),prop_timer(a0)
 		cmpi.b	#12,d0

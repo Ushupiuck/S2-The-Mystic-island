@@ -37,12 +37,13 @@ BossFace_Assets:
 
 BossFace_Display:
 		bsr.w	BossChild_Follow
-		move.b	BossFace_DesiredFrame(a0),obFrame(a0)
+		moveq	#0,d0
+		move.b	BossFace_DesiredFrame(a0),d0
+		move.w	d0,obFrame(a0)
 		movea.l	BossFace_Animation(a0),a1
 		jsr	(AnimateSprite).l
 BossFace_Draw:
-		moveq	#0,d0
-		move.b	obFrame(a0),d0
+		move.w	obFrame(a0),d0
 		move.b	d0,BossFace_DesiredFrame(a0)
 		lea	(DPLC_BossHeads).l,a2
 		lea	BossFace_LoadedFrame(a0),a3
@@ -53,9 +54,10 @@ BossFace_Draw:
 		; Keep the complete previous pose when the queue cannot accept all
 		; runs. DisplaySprite queues an SST pointer, so the displayed frame
 		; must remain valid until Render_Sprites consumes that pointer.
+		moveq	#0,d0
 		move.b	BossFace_LoadedFrame(a0),d0
 		bmi.s	BossChild_Follow.return
-		move.b	d0,obFrame(a0)
+		move.w	d0,obFrame(a0)
 BossChild_Draw:
 		move.b	obStatus(a0),d0
 		andi.b	#3,d0

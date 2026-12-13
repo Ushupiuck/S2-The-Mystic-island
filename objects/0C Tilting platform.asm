@@ -61,7 +61,7 @@ TiltingPlatform_TiltLoop:
 		jsr	(AnimateSprite).l
 
 .solid:
-		tst.b	obFrame(a0)
+		tst.w	obFrame(a0)
 		bne.s	+
 		moveq	#0,d1
 		move.b	obActWid(a0),d1

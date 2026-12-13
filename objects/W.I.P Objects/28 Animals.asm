@@ -220,7 +220,7 @@ ObjAnimalRandom:
 		move.w	#$300,obPriority(a0)
 		move.b	#8,obActWid(a0)
 		move.b	#7,obTimeFrame(a0)
-		move.b	#2,obFrame(a0)
+		move.w	#2,obFrame(a0)
 		move.w	#-$400,obVelY(a0)
 	;	tst.b	objoff_3C(a0)	; From Sonic 3 & knuckles
 		tst.b	(Boss_defeated_flag).w
@@ -232,7 +232,7 @@ ObjAnimalRandom:
 		move.w	obY(a0),obY(a1)
 		move.w	objoff_42(a0),d0
 		lsr.w	#1,d0
-		move.b	d0,obFrame(a1)
+		move.w	d0,obFrame(a1)
 +		bra.w	DisplaySprite
 ; ---------------------------------------------------------------------------
 +
@@ -257,7 +257,7 @@ ObjAnimal_Main:
 		add.w	d1,obY(a0)
 		move.w	animal_ground_x_vel(a0),obVelX(a0)
 		move.w	animal_ground_y_vel(a0),obVelY(a0)
-		move.b	#1,obFrame(a0)
+		move.w	#1,obFrame(a0)
 		move.b	animal_ground_routine_base(a0),d0
 		add.b	d0,d0
 		addq.b	#4,d0
@@ -273,10 +273,10 @@ ObjAnimal_Main:
 
 ObjAnimal_Walk:
 		bsr.w	ObjectMoveAndFall
-		move.b	#1,obFrame(a0)
+		move.w	#1,obFrame(a0)
 		tst.w	obVelY(a0)
 		bmi.s	+
-		clr.b	obFrame(a0)
+		clr.w	obFrame(a0)
 		jsr	(ObjHitFloor).l
 		tst.w	d1
 		bpl.s	+
@@ -310,8 +310,8 @@ ObjAnimal_Fly:
 		subq.b	#1,obTimeFrame(a0)
 		bpl.s	+
 		move.b	#1,obTimeFrame(a0)
-		addq.b	#1,obFrame(a0)
-		andi.b	#1,obFrame(a0)
+		addq.w	#1,obFrame(a0)
+		andi.w	#1,obFrame(a0)
 +
 		tst.w	obSubtype(a0)
 		bne.s	ObjAnimal_ChkDel
@@ -362,8 +362,8 @@ ObjAnimal_FlickyJump:
 		subq.b	#1,obTimeFrame(a0)
 		bpl.w	ObjAnimal_ChkDel
 		move.b	#1,obTimeFrame(a0)
-		addq.b	#1,obFrame(a0)
-		andi.b	#1,obFrame(a0)
+		addq.w	#1,obFrame(a0)
+		andi.w	#1,obFrame(a0)
 		bra.w	ObjAnimal_ChkDel
 ; ---------------------------------------------------------------------------
 
@@ -378,10 +378,10 @@ ObjAnimal_RabbitWait:
 
 ObjAnimal_DoubleBounce:
 		bsr.w	ObjectMoveAndFall
-		move.b	#1,obFrame(a0)
+		move.w	#1,obFrame(a0)
 		tst.w	obVelY(a0)
 		bmi.w	ObjAnimal_ChkDel
-		clr.b	obFrame(a0)
+		clr.w	obFrame(a0)
 		jsr	(ObjHitFloor).l
 		tst.w	d1
 		bpl.w	ObjAnimal_ChkDel
@@ -410,10 +410,10 @@ ObjAnimal_SingleBounce:
 		bsr.w	ChkAnimalInRange
 		bpl.w	ObjAnimal_ChkDel
 		bsr.w	ObjectMoveAndFall
-		move.b	#1,obFrame(a0)
+		move.w	#1,obFrame(a0)
 		tst.w	obVelY(a0)
 		bmi.w	ObjAnimal_ChkDel
-		clr.b	obFrame(a0)
+		clr.w	obFrame(a0)
 		jsr	(ObjHitFloor).l
 		tst.w	d1
 		bpl.w	ObjAnimal_ChkDel
@@ -445,18 +445,18 @@ ObjAnimal_FlyBounce:
 		subq.b	#1,obTimeFrame(a0)
 		bpl.w	ObjAnimal_ChkDel
 		move.b	#1,obTimeFrame(a0)
-		addq.b	#1,obFrame(a0)
-		andi.b	#1,obFrame(a0)
+		addq.w	#1,obFrame(a0)
+		andi.w	#1,obFrame(a0)
 		bra.w	ObjAnimal_ChkDel
 
 ; =============== S U B R O U T I N E =======================================
 
 
 AnimalJump:
-		move.b	#1,obFrame(a0)
+		move.w	#1,obFrame(a0)
 		tst.w	obVelY(a0)
 		bmi.s	+
-		clr.b	obFrame(a0)
+		clr.w	obFrame(a0)
 		jsr	(ObjHitFloor).l
 		tst.w	d1
 		bpl.s	+

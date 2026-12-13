@@ -127,7 +127,7 @@ SMZ_SpinC_Move:
 		move.w	obX(a0),-(sp)
 		bsr.s	SMZ_SpinC_Platform_Update
 		move.w	(sp)+,d4
-		move.b	obFrame(a0),d0
+		move.w	obFrame(a0),d0
 		bra.w	SpinPlatform_Contact
 
 ; ---------------------------------------------------------------------------
@@ -355,10 +355,10 @@ MMZ_SpinC_MoveSpin:
 .frame:
 		move.w	d0,platgroup_spin(a0)
 		lsr.w	#8,d0
-		move.b	d0,obFrame(a0)
+		move.w	d0,obFrame(a0)
 		rts
 .done:
-		clr.b	obFrame(a0)
+		clr.w	obFrame(a0)
 		move.l	#MMZ_SpinC_MoveSolid,platgroup_state(a0)
 		rts
 

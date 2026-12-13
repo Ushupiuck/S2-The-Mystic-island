@@ -28,7 +28,7 @@ Obj1B:
 		cmpi.b	#id_SLZ,(Current_Zone).w
 		bne.s	loc_8D8E
 		move.w	#make_art_tile($4E0,2,0),obGfx(a0)	; unless we're in Star light
-		addq.b	#2,obFrame(a0)
+		addq.w	#2,obFrame(a0)
 
 loc_8D8E:
 		move.b	#8,obHeight(a0)
@@ -55,7 +55,7 @@ Floor_InitColumns:
 		bls.s	.size
 		moveq	#0,d0	; malformed lengths safely use one column
 .size:
-		move.b	d0,obFrame(a0)
+		move.w	d0,obFrame(a0)
 		addq.w	#1,d0
 		move.w	d0,floor_columns(a0)
 		lsl.w	#3,d0
@@ -142,7 +142,7 @@ Floor_BreakSlab:
 		lea	(FloorPieceDelaysReverse).l,a4
 
 loc_8E52:
-		addq.b	#1,obFrame(a0)
+		addq.w	#1,obFrame(a0)
 		jmp	(CollapseToPieces).l
 
 Floor_BreakColumn:
@@ -174,7 +174,7 @@ Floor_BreakColumn:
 .shrink:
 		subq.w	#1,floor_columns(a0)
 		beq.s	.finished
-		subq.b	#1,obFrame(a0)
+		subq.w	#1,obFrame(a0)
 		subq.b	#8,obWidth(a0)
 		subq.b	#8,width_pixels(a0)
 		move.w	floor_step(a0),d0

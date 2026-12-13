@@ -77,11 +77,11 @@ SMZ_Spin_Trapdoor:	; Routine 2
 		jsr	(PlaySound_Special).w				; play it
 
 	.animate:
-		move.b	obFrame(a0),SMZ_trap_prevframe(a0)
+		move.b	obFrame+1(a0),SMZ_trap_prevframe(a0)
 		lea	(SMZ_Ani_Spin).l,a1				; load animation scripts
 		jsr	(AnimateSprite).l			; (animations stay on last trapdoor frame indefinitely)
 
-		tst.b	obFrame(a0)				; is frame number 0 displayed? (trapdoor fully closed)
+		tst.w	obFrame(a0)				; is frame number 0 displayed? (trapdoor fully closed)
 		bne.s	.notSolid				; if not, branch
 		move.w	#128/2+sonic_solid_width,d1		; collision width
 		move.w	#24/2,d2				; collision height (initial)
@@ -170,7 +170,7 @@ SMZ_Spin_Spinner:	; Routine 4
 
 		; MMZ's shared spinner contact handles both the closed/solid pose
 		; and the rotating/non-solid pose, including release for both riders.
-		move.b	obFrame(a0),d0
+		move.w	obFrame(a0),d0
 		move.w	obX(a0),d4
 		jsr	(SpinPlatform_Contact).l
 		jmp	(RememberState).l

@@ -45,7 +45,9 @@ MorphingPlatform_Main:
 		add.b	d0,d0
 		add.b	d0,d0
 		lea	HVPlat_StateTable(pc,d0.w),a2
-		move.b	(a2)+,obFrame(a0)
+		moveq	#0,d1
+		move.b	(a2)+,d1
+		move.w	d1,obFrame(a0)
 		move.b	(a2)+,mplat_timer(a0)
 		move.b	(a2)+,obWidth(a0)
 		move.b	(a2)+,obHeight(a0)

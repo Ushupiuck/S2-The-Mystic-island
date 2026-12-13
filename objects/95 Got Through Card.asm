@@ -48,7 +48,7 @@ Got_Loop:
 		add.b	(Current_Act).w,d0	; add act number to frame number
 
 loc_BB94:
-		move.b	d0,obFrame(a1)
+		move.w	d0,obFrame(a1)
 		lea	object_size(a1),a1
 		dbf	d1,Got_Loop	; repeat 6 times
 
@@ -73,7 +73,7 @@ loc_BBE0:
 loc_BBEA:
 		cmpi.b	#$E,(v_endcardring+obRoutine).w
 		beq.s	loc_BBE0
-		cmpi.b	#4,obFrame(a0)
+		cmpi.w	#4,obFrame(a0)
 		bne.s	loc_BBCC
 		addq.b	#2,obRoutine(a0)
 		move.b	#180,obTimeFrame(a0) ; set time delay to 3 seconds
@@ -276,7 +276,7 @@ Got_Move2:	; Routine $E
 ; ---------------------------------------------------------------------------
 
 Got_SBZ2:
-		cmpi.b	#4,obFrame(a0)
+		cmpi.w	#4,obFrame(a0)
 		bne.w	DeleteObject
 		addq.b	#2,obRoutine(a0)
 		clr.b	(f_lockctrl).w	; unlock controls
@@ -318,7 +318,7 @@ Got_Config_End:
 
 ; Shared results-element constructor, adapted from S3&K sub_2E802.
 ; a2 = eight-byte position/state/frame record; a3 = scene mappings.
-; d3.b = mapping height; d6.l = object code. Returns the frame in d0.b.
+; d3.b = mapping height; d6.l = object code. Returns the frame in d0.w.
 Card_InitResultSprite:
 		move.l	d6,code(a1)
 		move.w	(a2),obX(a1)
@@ -326,8 +326,9 @@ Card_InitResultSprite:
 		move.w	(a2)+,got_mainX(a1)
 		move.w	(a2)+,obScreenY(a1)
 		move.b	(a2)+,obRoutine(a1)
+		moveq	#0,d0
 		move.b	(a2)+,d0
-		move.b	d0,obFrame(a1)
+		move.w	d0,obFrame(a1)
 		move.l	a3,obMap(a1)
 		move.b	d3,height_pixels(a1)
 		move.w	#make_art_tile(ArtTile_Results_Card,0,1),obGfx(a1)

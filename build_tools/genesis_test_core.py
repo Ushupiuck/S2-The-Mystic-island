@@ -295,7 +295,7 @@ class Genesis:
 	def get(self,actor,field,size=1):
 		projected=field=='layout_id'
 		if projected: field,size='code',4
-		elif field=='obSubtype': size=2
+		elif field=='obSubtype' or (field in ('obFrame','mapping_frame') and self.s['obFrame']==0x24): size=2
 		elif field in ('code','obID'): size=4
 		value=self.read((self.s[actor] if isinstance(actor,str) else actor)+self.s[field],size)
 		# Mounted springs and monitors share the ownership-only manager entry.
@@ -313,7 +313,7 @@ class Genesis:
 		if field=='layout_id':
 			# Legacy fixture ID 0 means clear the SST, not spawn placement $00.
 			field,value,size='code',self.object_codes[value] if value else 0,4
-		elif field=='obSubtype': size=2
+		elif field=='obSubtype' or (field in ('obFrame','mapping_frame') and self.s['obFrame']==0x24): size=2
 		elif field in ('code','obID'): size=4
 		if field == 'flashtime':
 			self._flash_fixtures.pop((self.s[actor] if isinstance(actor,str) else actor) & 0xFFFFFF, None)

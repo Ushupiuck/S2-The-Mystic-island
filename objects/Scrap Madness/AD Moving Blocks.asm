@@ -45,8 +45,9 @@ SMZ_MBlock_Main:	; Routine 0
 		andi.w	#$1E,d0					; mask out upper subtype digit
 		lea	SMZ_MBlock_Var(pc,d0.w),a2			; load setup array
 		move.b	(a2)+,obActWid(a0)			; set sprite display width and solidity width
-		move.b	(a2)+,obFrame(a0)			; set frame ID
-		cmpi.b	#3,obFrame(a0)			; red sliding floor is level-exclusive
+		move.b	(a2)+,d0
+		move.w	d0,obFrame(a0)			; set frame ID
+		cmpi.w	#3,d0			; red sliding floor is level-exclusive
 		bne.s	.artReady
 		move.l	#Map_SMZ_MBlock,obMap(a0)
 		move.w	#ArtTile_SMZ_Atlas,obGfx(a0)

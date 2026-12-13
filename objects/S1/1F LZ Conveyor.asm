@@ -44,16 +44,16 @@ LCon_Init:
 		cmpi.b	#$7F,d0
 		bne.s	.platform
 		move.b	#4,obRoutine(a0)
-		clr.b	obFrame(a0)
+		clr.w	obFrame(a0)
 		move.w	#make_art_tile(ArtTile_LZ_Conveyor_Belt,0,0),obGfx(a0)
 		move.w	#$80,obPriority(a0)
 		bra.w	LCon_Wheel
 .platform:
 		move.b	#2,obRoutine(a0)
-		move.b	#4,obFrame(a0)
+		move.w	#4,obFrame(a0)
 		btst	#0,LCon_settings(a0)
 		beq.s	.normal
-		move.b	#5,obFrame(a0)
+		move.w	#5,obFrame(a0)
 .normal:
 		move.w	d0,d1
 		lsr.w	#3,d0

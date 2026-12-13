@@ -16,8 +16,9 @@ ChaosEmeralds:
 SSRC_Loop:
 		move.l	#SSRC_Flash,code(a1)
 		lea	(v_emldlist).w,a3 ; check which emeralds you have
+		moveq	#0,d3
 		move.b	(a3,d2.w),d3
-		move.b	d3,obFrame(a1)
+		move.w	d3,obFrame(a1)
 		moveq	#0,d4
 		move.b	d3,d4
 		lsl.w	#2,d4

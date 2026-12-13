@@ -117,7 +117,7 @@ PLCRaw_Final:		equ $20	; final batch queued; retire after source bit 0 clears
 code:			equ $00	; long; routine address; zero = empty slot
 obID =			code	; legacy spelling; longword, not a layout ID
 obRender:		equ $04	; byte; rendering flags
-obFrame:		equ $05	; byte; displayed mapping frame
+obRoutine:		equ $05	; byte; main routine
 height_pixels:		equ $06	; byte; display half-height
 obActWid:		equ $07	; byte; display half-width
 obPriority:		equ $08	; word; sprite queue offset, in units of $80
@@ -129,7 +129,6 @@ obY:			equ $14	; word, or long including fractional position
 obYSub:			equ $16	; word; Y fractional position
 ; S3&K spellings for imported objects.
 render_flags =		obRender
-mapping_frame =		obFrame
 width_pixels =          obActWid
 priority =		obPriority
 art_tile =		obGfx
@@ -149,8 +148,8 @@ obAniFrame:		equ $1F	; byte; position in animation script
 obAnim:			equ $20	; byte; current animation
 obPrevAni:		equ $21	; byte; previous animation
 respawn_addr:		equ $22	; word; placement index+1 on CD; zero for dynamic/Debug objects
-obRoutine:		equ $24	; byte; main routine
-				; $25 is free in the shared layout
+obFrame:		equ $24	; word; displayed mapping frame
+mapping_frame =		obFrame
 obAngle:		equ $26	; byte; angle about the Z axis (some objects treat this as word for extra precision)
 obColType:		equ $28	; byte; NPC collision response type
 obColProp:		equ $29	; byte; NPC collision property
@@ -386,7 +385,7 @@ boss_hurt_sonic =           objoff_3C
 ; Composite overlay. Y's fractional byte holds the child count;
 ; $18-$47 holds eight six-byte records.
 next_subspr =           6
-mainspr_mapframe =      obFrame
+mainspr_mapframe =      obRoutine	; byte at $05; sub4_x_pos occupies the normal frame word
 mainspr_width =         width_pixels
 mainspr_childsprites =  obYSub
 mainspr_height =        height_pixels

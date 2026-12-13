@@ -35,7 +35,7 @@ Bomb:
 		move.w	#ArtTile_MMZ_Atlas|$8000,obGfx(a0)
 		move.b	#26,obHeight(a0)
 		move.b	#20,obWidth(a0)
-		move.b	#3,obFrame(a0)
+		move.w	#3,obFrame(a0)
 		move.b	#$86,obColType(a0)
 		cmpi.b	#2,obSubtype(a0)
 		bne.s	.bigSpeed
@@ -177,7 +177,7 @@ Bomb_BigWalk:
 		move.w	d0,Bomb_timer(a0)
 .gait:
 		bsr.w	Bomb_BigGait
-		tst.b	obFrame(a0)
+		tst.w	obFrame(a0)
 		bne.w	Bomb_Draw
 		bsr.w	Bomb_BigRange
 		tst.w	d0
@@ -219,7 +219,7 @@ Bomb_BigArm:
 Bomb_BigPreFuse:
 		subq.w	#1,Bomb_timer(a0)
 		bne.w	Bomb_Draw
-		move.b	#4,obFrame(a0)
+		move.w	#4,obFrame(a0)
 		move.w	#138,Bomb_timer(a0)
 		move.l	#Bomb_BigBurn,code(a0)
 		bsr.w	Bomb_SpawnFuse
@@ -267,15 +267,14 @@ Bomb_BigFlash:
 		blo.s	.frame
 		subq.w	#5,d0
 .frame:
-		move.b	d0,obFrame(a0)
+		move.w	d0,obFrame(a0)
 		jmp	(DisplaySprite).l
 Bomb_BigGait:
 		subq.w	#1,Bomb_gait(a0)
 		bpl.s	.return
-		addq.b	#1,obFrame(a0)
-		andi.b	#3,obFrame(a0)
-		moveq	#0,d0
-		move.b	obFrame(a0),d0
+		addq.w	#1,obFrame(a0)
+		andi.w	#3,obFrame(a0)
+		move.w	obFrame(a0),d0
 		add.w	d0,d0
 		move.w	.holds(pc,d0.w),Bomb_gait(a0)
 .return:	rts
@@ -394,7 +393,7 @@ Bomb_SpawnFragments:
 		move.l	#Map_SMZ_Bomb,obMap(a1)
 		move.b	#Map_SMZ_Bomb_height,height_pixels(a1)
 		move.b	#Map_SMZ_Bomb_width,width_pixels(a1)
-		move.b	#$A,obFrame(a1)
+		move.w	#$A,obFrame(a1)
 		move.b	#$98,obColType(a1)
 		move.w	#$18,Bomb_speed(a1)
 		cmpi.l	#Map_Bigbom,obMap(a0)
@@ -402,7 +401,7 @@ Bomb_SpawnFragments:
 		move.l	#Map_BigbomDebris,obMap(a1)
 		move.b	#Map_BigbomDebris_height,height_pixels(a1)
 		move.b	#Map_BigbomDebris_width,width_pixels(a1)
-		clr.b	obFrame(a1)
+		clr.w	obFrame(a1)
 		move.b	#1,obAnim(a1)
 		move.w	#$20,Bomb_speed(a1)
 		move.b	#$87,obColType(a1)

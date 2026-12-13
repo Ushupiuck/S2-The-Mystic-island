@@ -7,14 +7,14 @@ Ledge_Fragment:
 		cmpi.b	#id_HPZ,(Current_Zone).w
 		bne.s	+
 		lea	byte_8F0B(pc),a4
-+		addq.b	#2,obFrame(a0)
++		addq.w	#2,obFrame(a0)
 
 CollapseToPieces:
 		moveq	#0,d0
-		move.b	obFrame(a0),d0
-		add.w	d0,d0
+		move.w	obFrame(a0),d0
+		add.l	d0,d0
 		movea.l	obMap(a0),a3
-		adda.w	(a3,d0.w),a3
+		adda.w	(a3,d0.l),a3
 		move.w	(a3)+,d1
 		subq.w	#1,d1
 		bset	#5,obRender(a0)

@@ -100,7 +100,7 @@ locret_BE42:
 ; ===========================================================================
 
 loc_BE44:
-		cmpi.b	#2,obFrame(a0)
+		cmpi.w	#2,obFrame(a0)
 		bne.s	loc_BE32
 		addq.b	#2,obRoutine(a0)
 		move.w	#180,objoff_38(a0) ; set time delay to 3 seconds
@@ -134,8 +134,8 @@ SSR_AnnouncementOut:	; Routine $18
 		bra.s	SSR_HeadingPosition
 .replace:
 		; Both old groups are now wholly offscreen. Begin the new pair together.
-		move.b	#SSR_AnnouncementFrame,obFrame(a0)
-		move.b	#SSR_AnnouncementRightFrame,(v_bsresright+obFrame).w
+		move.w	#SSR_AnnouncementFrame,obFrame(a0)
+		move.w	#SSR_AnnouncementRightFrame,(v_bsresright+obFrame).w
 		move.w	#SSR_HeadingEntryOffset,ssr_splitoffset(a0)
 		move.b	#$1A,obRoutine(a0)
 		bra.s	SSR_HeadingPosition
@@ -151,7 +151,7 @@ SSR_AnnouncementIn:	; Routine $1A; initial GOT/THEM ALL and subsequent Super pai
 		bne.s	SSR_HeadingPosition
 .arrived:
 		move.b	#$1C,obRoutine(a0)
-		tst.b	obFrame(a0)
+		tst.w	obFrame(a0)
 		bne.s	SSR_HeadingPosition
 		move.b	#$16,obRoutine(a0)	; the ring-bonus controller starts the transition
 
@@ -206,7 +206,7 @@ SSR_Exit:	; Routine $A, $12: ordinary exit, or start the all-seven announcement
 		bra.w	DisplaySprite
 
 SSR_WaitAnnouncement:	; Routine $1E; old groups must leave before the new hold starts
-		cmpi.b	#SSR_AnnouncementFrame,(v_bsrestext+obFrame).w
+		cmpi.w	#SSR_AnnouncementFrame,(v_bsrestext+obFrame).w
 		bne.w	SSR_Display
 		move.w	#SSR_AnnouncementHold,objoff_38(a0)
 		move.b	#$20,obRoutine(a0)
@@ -218,7 +218,7 @@ SSR_ExitLevel:	; Routine $22, or an ordinary result without the split heading
 ; ===========================================================================
 
 SSR_Continue:	; Routine $E
-		move.b	#4,(v_ssrescontinue+obFrame).w
+		move.w	#4,(v_ssrescontinue+obFrame).w
 		move.b	#$14,(v_ssrescontinue+obRoutine).w
 		move.w	#SndID_ContinueJingle,d0
 		jsr	(PlaySound_Special).l	; play continues jingle
@@ -234,7 +234,7 @@ loc_BEF2:	; Routine $14
 		move.b	(Vint_runcount+3).w,d0
 		andi.b	#$F,d0
 		bne.s	SSR_Display2
-		bchg	#0,obFrame(a0)
+		bchg	#0,obFrame+1(a0)
 
 SSR_Display2:
 		bra.w	DisplaySprite

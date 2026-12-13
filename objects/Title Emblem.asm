@@ -16,9 +16,9 @@ TitleEmblem:
 		move.w	#ArtTile_Title_Foreground,obGfx(a0)
 		move.b	#8,height_pixels(a0)
 		move.w	#$100,obPriority(a0)	; Final priority 2
-		move.b	#0,obFrame(a0)
+		move.w	#0,obFrame(a0)
 		tst.b	(v_megadrive).w
 		bpl.s	.display	; Japanese consoles omit TM
-		move.b	#1,obFrame(a0)
+		move.w	#1,obFrame(a0)
 .display:
 		jmp	(DisplaySprite).l

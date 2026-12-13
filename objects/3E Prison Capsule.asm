@@ -47,7 +47,9 @@ Pri_Init:	; Routine 0
 		lsr.w	#1,d1
 		andi.w	#$380,d1
 		move.w	d1,obPriority(a0)
-		move.b	(a1)+,obFrame(a0)
+		moveq	#0,d0
+		move.b	(a1)+,d0
+		move.w	d0,obFrame(a0)
 		bra.w	Pri_Draw
 ; ===========================================================================
 
@@ -63,10 +65,10 @@ Pri_BodyMain:	; Routine 2
 ; ---------------------------------------------------------------------------
 
 .opened:
-		cmpi.b	#2,obFrame(a0)	; frame 2 already?
+		cmpi.w	#2,obFrame(a0)	; frame 2 already?
 		beq.s	.done		; then don't bother with all of this
 		bsr.s	Pri_DropCharacters
-		move.b	#2,obFrame(a0)	; use frame number 2 (destroyed prison)
+		move.w	#2,obFrame(a0)	; use frame number 2 (destroyed prison)
 .done:		bra.w	Pri_Draw
 ; ---------------------------------------------------------------------------
 ; Drop characters only when standing on the capsule. Object rider bits are
@@ -121,7 +123,7 @@ Pri_Explosion:	; Routine 6
 		bne.s	.fail
 		move.b	#2,(Boss_defeated_flag).w
 		move.b	#8,obRoutine(a0)	; replace explosions with animals
-		clr.b	obFrame(a0)		; use frame 0 (empty)
+		clr.w	obFrame(a0)		; use frame 0 (empty)
 		move.b	#150,obTimeFrame(a0)
 		addi.w	#Pri_ReleaseDrop,obY(a0)
 		moveq	#7,d6

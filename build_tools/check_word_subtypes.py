@@ -7,7 +7,7 @@ import re
 import struct
 import subprocess
 
-from native_test_core import Manager, UC_M68K_REG_A2
+from native_test_core import Manager, UC_M68K_REG_A2, upper_ram_fields
 from object_layout import decode, convert_s3k
 from check_object_layouts import ZONES
 
@@ -23,17 +23,22 @@ fixed = []
 if args.before_listing:
 	before = {n: int(v, 16) for n, v in re.findall(
 		r'\*?([A-Za-z_][\w.]*)\s*:\s*([0-9A-F]+)\s+[C-]', args.before_listing.read_text())}
-	# Every preexisting MD RAM symbol keeps its address. CD-owned storage may grow.
-	fixed = [n for n, v in before.items() if 0xFF8000 <= (v & 0xFFFFFF) <= 0xFFFFFF and n in m.s]
+	# Compare data allocations and both boundaries of the executable RAM image.
+	fixed = [n for n in upper_ram_fields(before) if n in m.s]
+	if 'Render_Sprites_RAM_Start' in before:
+		fixed.append('Render_Sprites_RAM_Start')
 	assert len(fixed) > 100, len(fixed)
-	for name in fixed + ['object_size', 'code', 'obRender', 'obFrame', 'height_pixels',
+	assert (before['obRoutine'], before['obFrame']) in ((0x24, 5), (5, 0x24))
+	for name in fixed + ['object_size', 'code', 'obRender', 'height_pixels',
 							'width_pixels', 'obPriority', 'obGfx', 'obMap', 'obX', 'obY',
 							'obVelX', 'obVelY', 'obHeight', 'obWidth', 'obTimeFrame',
 							'obAniFrame', 'obAnim', 'obPrevAni', 'respawn_addr',
-							'obRoutine', 'obAngle', 'obColType', 'obColProp',
+							'obAngle', 'obColType', 'obColProp',
 							'obStatus', 'obSubtype', 'obControl', 'obStatusSecondary']:
 		assert m.s[name] == before[name], (name, hex(before[name]), hex(m.s[name]))
 assert m.s['object_size'] == 0x50 and m.s['obSubtype'] == 0x2C
+assert m.s['obRoutine'] == m.s['mainspr_mapframe'] == 5
+assert m.s['obFrame'] == m.s['mapping_frame'] == m.s['sub4_x_pos'] == 0x24
 assert m.s['MCD_ObjectSpawnSize'] == 12
 rom = args.rom.read_bytes()
 for label, filename in [('Art_WaterSplash', 'art/uncompressed/Water splash.unc'),

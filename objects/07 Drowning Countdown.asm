@@ -364,8 +364,7 @@ MouthBubbles_GetAir:
 
 ; Six streamed tiles per countdown frame, in the owner's dust/splash bank.
 MouthBubbles_LoadArt:
-		moveq	#0,d0
-		move.b	obFrame(a0),d0
+		move.w	obFrame(a0),d0
 		cmpi.w	#9,d0
 		blo.s	.return
 		cmpi.w	#$13,d0

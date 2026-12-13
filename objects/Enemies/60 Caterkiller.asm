@@ -88,7 +88,7 @@ Cat_Main:	; Routine 0
 		move.b	#sprite_bound(8,Map_Kemusi_width),obActWid(a0)
 		move.w	#make_art_tile(ArtTile_SMZ_Kemusi,1,0),obGfx(a0)
 		move.b	#12,obHeight(a0)
-		move.b	#1,obFrame(a0)
+		move.w	#1,obFrame(a0)
 .artready:
 
 		; airborne / dormant start
@@ -142,14 +142,14 @@ Cat_Loop:
 		move.w	obY(a0),obY(a1)
 		move.b	obStatus(a0),obStatus(a1)
 		move.b	obStatus(a0),obRender(a1)
-		move.b	#8,obFrame(a1)
+		move.w	#8,obFrame(a1)
 		move.w	obSubtype(a0),obSubtype(a1)
 		beq.s	.bodyready
-		move.b	#3,obFrame(a1)
+		move.w	#3,obFrame(a1)
 		move.b	#$B,obColType(a1)	; the damaged, unarmored body can be attacked
 		cmpi.w	#2,obSubtype(a1)
 		beq.s	.bodyready
-		move.b	#2,obFrame(a1)
+		move.w	#2,obFrame(a1)
 		move.b	#11,obHeight(a1)
 		move.b	#cat_kemusi_body_col,obColType(a1)	; intact spikes hurt without S1 fragmentation
 .bodyready:
@@ -205,7 +205,7 @@ Cat_Head:	; Routine 2
 .animate:
 		andi.b	#$10,d1
 		add.b	d1,d0
-		move.b	d0,obFrame(a0)
+		move.w	d0,obFrame(a0)
 
 .display:
 		out_of_range.w	Cat_ChkGone
@@ -219,9 +219,9 @@ Cat_Head:	; Routine 2
 .kemusianim:
 		move.b	cat_mode(a0),d0
 		lsr.b	#4,d0
-		andi.b	#1,d0
+		andi.w	#1,d0
 		eori.b	#1,d0
-		move.b	d0,obFrame(a0)
+		move.w	d0,obFrame(a0)
 		bra.s	.display
 
 Cat_ChkGone:
@@ -416,7 +416,7 @@ Cat_BodySeg2:
 Cat_AniBody:
 		move.b	(a2,d0.w),d0
 		addq.b	#8,d0
-		move.b	d0,obFrame(a0)
+		move.w	d0,obFrame(a0)
 
 Cat_BodySeg1:
 		cmpi.b	#2,cat_phase(a0)
@@ -697,7 +697,7 @@ loc_16CAA:
 		move.w	d0,obVelX(a0)
 		move.w	#-$400,obVelY(a0)
 		move.b	#$C,obRoutine(a0)
-		andi.b	#$F8,obFrame(a0)
+		andi.w	#$F8,obFrame(a0)
 
 Cat_Scatter:	; Routine $C
 		bsr.w	ObjectFall

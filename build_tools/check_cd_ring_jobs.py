@@ -218,8 +218,10 @@ def main():
             initial_rings = g.read('v_rings', 2)
             observed = []
             active_frame = None
+            # One CD job advances the animation once. VBlank can also arrive
+            # while that job is pending, before the next position is published.
             for frame in range(28):
-                g.run()
+                g.run_level_updates()
                 assert not g.read('v_errortype')
                 assert g.read('MCD_status') == 1
                 intact()

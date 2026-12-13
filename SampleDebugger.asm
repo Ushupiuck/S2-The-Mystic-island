@@ -2,7 +2,7 @@ SampleDebugger:
 	Console.WriteLine "%<pal1>Camera (FG): %<pal0>%<.w Camera_X_pos>-%<.w Camera_Y_pos>"
 	Console.WriteLine "%<pal1>Camera (BG): %<pal0>%<.w Camera_BG_X_pos>-%<.w Camera_BG_Y_pos>"
 	Console.WriteLine	"%<pal1>Sonic Pos: %<pal0>%<.w v_player+obX>-%<.w v_player+obY>"
-	Console.WriteLine	"%<pal1>Sonic Frame: %<pal0>%<.b v_player+obFrame>"
+	Console.WriteLine	"%<pal1>Sonic Frame: %<pal0>%<.w v_player+obFrame>"
 	Console.WriteLine "%<pal1>Object code pointers (24-bit):%<pal0>"
 	Console.Write "%<setw>%<35>"       ; five seven-character cells per row
 

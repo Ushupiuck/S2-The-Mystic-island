@@ -321,9 +321,9 @@ PlatformMount_DeleteChild:
 		bne.s	.release
 		cmpi.l	#SMZ_Button,code(a0)
 		bne.s	.release
-		tst.b	obFrame(a0)
+		tst.w	obFrame(a0)
 		beq.s	.release
-		clr.b	obFrame(a0)
+		clr.w	obFrame(a0)
 		btst	#0,obSubtype(a0)
 		bne.s	.release		; toggle buttons never increment the hold count
 		moveq	#$F,d0

@@ -53,6 +53,7 @@ Card_Loop:
 		move.w	(a3)+,card_mainX(a1) ; load main x-position
 		move.w	(a2)+,obScreenY(a1)
 		move.b	(a2)+,obRoutine(a1)
+		moveq	#0,d0
 		move.b	(a2)+,d0
 		bne.s	Card_ActNumber
 		move.b	d2,d0
@@ -66,7 +67,7 @@ Card_ActNumber:
 	;	subq.b	#1,d0
 
 Card_MakeSprite:
-		move.b	d0,obFrame(a1)
+		move.w	d0,obFrame(a1)
 		move.l	#Map_Card,obMap(a1)
 		move.b	#Map_Card_height,height_pixels(a1)
 		move.w	#make_art_tile(ArtTile_Zone_Title,0,1),obGfx(a1)

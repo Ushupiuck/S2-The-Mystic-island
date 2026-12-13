@@ -96,7 +96,9 @@ Saw_InitBlade:
 		move.b	(a2)+,obColType(a0)
 		move.b	obColType(a0),saw_hitbox(a0)
 		move.b	(a2)+,saw_spin_delay(a0)
-		move.b	(a2),obFrame(a0)
+		moveq	#0,d0
+		move.b	(a2),d0
+		move.w	d0,obFrame(a0)
 		move.b	(a2),saw_bare_frame(a0)
 		move.w	obX(a0),saw_origin_x(a0)
 		move.b	obStatus(a0),obRender(a0)
@@ -124,7 +126,7 @@ Saw_InitStationary:
 Saw_StockDisplay:
 		cmpi.l	#Map_SMZ_Saw,obMap(a0)
 		bne.s	.return
-		clr.b	obFrame(a0)
+		clr.w	obFrame(a0)
 		move.b	#4,obRender(a0)
 		move.b	#2,obRoutine(a0)
 		move.b	#Map_SMZ_Saw_height,height_pixels(a0)
@@ -218,7 +220,9 @@ Saw_Trigger:
 		move.l	#Saw_Projectile,code(a0)
 		move.w	d1,obVelX(a0)
 		move.b	saw_hitbox(a0),obColType(a0)
-		move.b	saw_bare_frame(a0),obFrame(a0)
+		moveq	#0,d0
+		move.b	saw_bare_frame(a0),d0
+		move.w	d0,obFrame(a0)
 		move.w	#SndID_LaserBeam,d0
 		jsr	(PlaySound_Special).w
 		bra.w	Saw_Cull			; first visible on the next moving update
@@ -401,6 +405,7 @@ Saw_SignedVector:
 Saw_BoundedAnimate:
 		tst.w	saw_handle(a0)
 		beq.s	.pair
+		moveq	#0,d0
 		move.b	obAnim(a0),d0
 		cmp.b	obPrevAni(a0),d0
 		beq.s	.pair
@@ -410,7 +415,7 @@ Saw_BoundedAnimate:
 		moveq	#Saw_RailStages-1,d0
 .frame:
 		add.b	d0,d0
-		move.b	d0,obFrame(a0)
+		move.w	d0,obFrame(a0)
 		move.b	saw_spin_delay(a0),obTimeFrame(a0)
 		bra.s	.sound
 .pair:
@@ -441,7 +446,7 @@ Saw_AnimatePair:
 		subq.b	#1,obTimeFrame(a0)
 		bpl.s	.return
 		move.b	d0,obTimeFrame(a0)
-		bchg	#0,obFrame(a0)
+		bchg	#0,obFrame+1(a0)
 .return:
 		rts
 

@@ -714,7 +714,7 @@ Use `object_size` for pointer arithmetic;
 | --- | ---: | --- |
 | `$00` | 4 | `code` / `obID`: routine pointer, zero for an empty slot |
 | `$04` | 1 | `obRender` / `render_flags` |
-| `$05` | 1 | `obFrame` / `mapping_frame` |
+| `$05` | 1 | `obRoutine` |
 | `$06` | 1 | `height_pixels`: display half-height |
 | `$07` | 1 | `width_pixels` / `obActWid`: display half-width |
 | `$08` | 2 | `obPriority`: queue tier in multiples of `$80` |
@@ -727,13 +727,21 @@ Use `object_size` for pointer arithmetic;
 | `$1E`, `$1F` | 1 each | `obTimeFrame`, `obAniFrame` |
 | `$20`, `$21` | 1 each | `obAnim`, `obPrevAni` |
 | `$22` | 2 | `respawn_addr`: placement-state handle (index + 1), zero for dynamic objects |
-| `$24` | 1 | `obRoutine` |
-| `$25` | 1 | Free in the ordinary layout |
+| `$24–$25` | 2 | `obFrame` / `mapping_frame`, unsigned mapping index |
 | `$26–$27` | 2 | `obAngle` uses the high byte or the full word for 8.8 precision |
 | `$28`, `$29` | 1 each | `obColType`, `obColProp` for NPCs |
 | `$2A` | 1 | `obStatus` |
 | `$2B` | 1 | `shield_reaction` for harmful NPCs |
 | `$2C` | 2 | `obSubtype`: complete word; no universal secondary-subtype byte |
+
+Read and replace `obFrame` as a word. The 68000 stores the high byte at
+`$24` and the low byte at `$25`. Zero-extend byte-sized script entries
+before writing the word. Memory bit operations on the low eight bits use
+`obFrame+1`. A word write at `obRoutine` would be unaligned.
+
+Scenery stores the frame in the last word of each 12-byte `Scen_Conf` row.
+The eight-byte `Springs_Config` row holds a code pointer, animation byte,
+routine byte and frame word. The wheel carrier reads only the code pointer.
 
 Screen-space Y uses `obScreenY` at `$12`. Display bounds are independent of
 collision radii. Objects may overlay fields for services they do not use.
@@ -815,8 +823,8 @@ words. The word occupies the former `$2C-$2D` pair without moving other fields
 or changing the slot size. A handler may define primary/secondary settings
 inside that word; its masks and shifts belong to that object. Existing packed
 bit-7 flags are tested explicitly after a word load, rather than relying on
-the word sign bit. Animation/frame bytes remain byte fields: load the subtype
-word into a register before selecting such a field. The W.I.P. button's external
+the word sign bit. An object that uses just the low subtype byte as a frame
+must keep the high settings out of the mapping index. The W.I.P. button's external
 override is also a word, at its private `$3C`; its `$38` validity and `$3A` used
 flags retain their positions.
 
@@ -1176,8 +1184,12 @@ physical ranges and their finish-phase lifetime.
 
 ## Composites and other records
 
-A composite has main frame `$05`, group bounds `$06/$07`, child count `$16`,
-and eight six-byte records at `$18-$47`: X word, Y word, padding byte, frame byte.
+A packed composite uses `mainspr_mapframe` in the routine byte at `$05`.
+It dispatches through `code`. The fourth child's X occupies the ordinary
+frame word. Group bounds are at `$06/$07` and child count at `$16`. Each
+of the eight records at `$18–$47` has X and Y words, a pad and a frame byte.
+An independent attachment (render bits 5 and 6 together) retains the
+parent's ordinary frame word and its own `attached_frame` byte.
 Bounds must cover moving children. `DisplaySprite3` takes explicit priority when
 an object overlays `obPriority`. Child writers must preserve the padding byte.
 
@@ -1195,6 +1207,7 @@ Other packed layouts require their own audit when changing fields:
 
 | Owner | Private layout |
 | --- | --- |
+| Broken monitor | Static icon header `$28–$3F`. `Monitor_IconFrame` at header offset `$05` (box `$2D`) stores kind + 1. The icon points directly at a piece and has no full SST frame word. |
 | Separate tail | Art cache `$38`, parent word `$42-$43`; remembered code/approach fields above |
 | Shield | Kind `$30`, flash timer `$31`, descriptor/source longs `$38-$3F`, parent word `$42-$43`, disjoint from bank/popup caches |
 | Caterkiller and Kemusi | Phase `$2E`, packed trail `$30–$37`, head's three child words `$38–$3D`, trail index `$3E`, landed count `$3F` |
@@ -1286,7 +1299,8 @@ speed-shoe monitors (subtypes `$01/$02/$07/$06`, icon frame subtype+1).
 Rotating special-stage Debug continues to place its own grid items.
 
 A Debug entry is 14 bytes: routine long, mappings long, subtype word, frame byte,
-padding byte, art word. Lists have four pointers per zone; acts may share a list. Placement
+flags byte and art word. The preview separates the frame and flags before writing
+the frame word. Lists have four pointers per zone. Acts may share a list. Placement
 writes a routine pointer, saves/restores mappings/art/bounds, restores standing
 radii, and clears stale motion/ride/carry/flight state while preserving powerups.
 Frame cycling resumes the paused state. The stage-specific ring preview and
@@ -1553,16 +1567,16 @@ separate movement, body-preset, sound, detachment, relay and orientation fields.
 ### Suspension SST
 
 Only the body and chain draw. The root can therefore reuse its frame, velocity
-and animation fields. `$25` is unused. Routine 4 and the original motion callback
+and animation fields. Routine 4 and the original motion callback
 distinguish a continuing chain from an ICZ release. A released root cannot send
 a relay impulse when its position returns to the pivot.
 
 | Root offset | Use |
 | --- | --- |
-| `$05` | Angular transform. Bit 7 reverses the angle, bits 6–5 encode the phase after mirroring. |
 | `$18/$1A` | Previous world X and signed angular velocity, both words. |
 | `$1C–$1F` | Height, mount settings, body shape and activation state, one byte each. |
 | `$20–$21` | Static uses the timer byte. Lifts and traps use timer and direction. ICZ and relay-driven pendulums use the word for the pre-step angle on a wall hit. |
+| `$24` | `swing_transform` uses the high byte of the unused frame word. Bit 7 reverses the angle and bits 6–5 encode the phase after mirroring. |
 | `$26/$2C` | 8.8 motion angle and the original placement word. |
 | `$2E/$30` | Pivot Y and X, consecutive words. |
 | `$32/$34` | Callback displacement and raw pose cache. |
@@ -1668,9 +1682,9 @@ The body keeps the same `$50`-byte slot through launch, bounce and drift.
 
 | SST offset | Ordinary `$18` | Suspended or released body |
 | --- | --- | --- |
+| `$05` | Phase or corner | Attached, falling or floating routine |
 | `$18/$1A` | Movement C uses 8.8 speed and position. Starting a fall clears Y velocity before gravity takes over. | Physical X/Y velocities |
 | `$1E` | Fall endpoint selector | Previous rider flags for the ICZ rail |
-| `$24` | Phase or corner | Attached, falling or floating routine |
 | `$2E–$35` | Unsagged Y long, grip address at `$32`, sag and flags | Same |
 | `$36/$38/$3A` | Retention width, culling X and origin Y | Suspension address, previous X for carrying and previous Y for water entry |
 | `$3C/$3E` | Origin X and movement displacement | Free |

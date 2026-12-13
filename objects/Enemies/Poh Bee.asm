@@ -62,7 +62,7 @@ MMZ_PohBee:
 		move.w	#$100,obPriority(a1)
 		move.b	#12,width_pixels(a1)
 		move.b	#12,height_pixels(a1)
-		move.b	#3,obFrame(a1)
+		move.w	#3,obFrame(a1)
 		move.b	#$8B,obColType(a1)	; $08 x $08 harmful half-size
 		move.w	#8,poh_tip_accel(a1)
 		jmp	(Touch_RegisterEarlierObject).l

@@ -86,7 +86,7 @@ Spike_Init:
 		move.b	(a1),obHeight(a0)
 		move.b	(a1),height_pixels(a0)
 		lsr.w	#1,d0
-		move.b	d0,obFrame(a0)
+		move.w	d0,obFrame(a0)
 		move.b	Spikes_Routines(pc,d0.w),obRoutine(a0)
 		btst	#render_flags.y_flip,obStatus(a0)
 		beq.s	.position

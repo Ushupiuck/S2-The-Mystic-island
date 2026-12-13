@@ -105,6 +105,6 @@ Bumper_bump:
 		move.w	a2,points_parent(a1)
 		move.w	obX(a0),obX(a1)
 		move.w	obY(a0),obY(a1)
-		move.b	#4,obFrame(a1)
+		move.w	#4,obFrame(a1)
 .return:	rts
 ; End of function Obj47_Bump

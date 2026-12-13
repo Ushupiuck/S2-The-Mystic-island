@@ -22,7 +22,7 @@ loc_1446C:
 		move.b	#4,obRender(a0)
 		move.b	#sprite_bound($10,Map_Waterfall2_width),obActWid(a0)
 		move.w	#$80,obPriority(a0)
-		move.b	#$12,obFrame(a0)
+		move.w	#$12,obFrame(a0)
 
 		jsr	(FindNextFreeObj).l
 		bne.w	HPZ_Waterfall_Retry
@@ -75,7 +75,7 @@ loc_14518:
 
 loc_14532:
 		movea.l	objoff_3C(a0),a1
-		move.b	#$12,obFrame(a0)
+		move.w	#$12,obFrame(a0)
 		move.w	objoff_38(a0),d0
 		move.w	(v_waterpos1).w,d1
 		cmp.w	d0,d1
@@ -94,7 +94,7 @@ loc_1454A:
 		moveq	#$F,d0
 
 loc_14564:
-		move.b	d0,obFrame(a1)
+		move.w	d0,obFrame(a1)
 		cmpi.w	#$10,obSubtype(a0)
 		blo.s	loc_14584
 		movea.l	objoff_40(a0),a1
@@ -103,7 +103,7 @@ loc_14564:
 		moveq	#0,d1
 +
 		addi.w	#$13,d1
-		move.b	d1,obFrame(a1)
+		move.w	d1,obFrame(a1)
 
 loc_14584:
 		out_of_range.w	UnloadObject
@@ -112,8 +112,8 @@ loc_14584:
 
 loc_1459C:
 		moveq	#$13,d0
-		move.b	d0,obFrame(a0)
-		move.b	d0,obFrame(a1)
+		move.w	d0,obFrame(a0)
+		move.w	d0,obFrame(a1)
 		out_of_range.w	UnloadObject
 .return:	rts
 ; Retry a partially allocated tall waterfall as one unit.

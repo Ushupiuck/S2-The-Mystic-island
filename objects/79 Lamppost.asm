@@ -59,14 +59,14 @@ Checkpoint_Main:
 		move.w	#SndID_Checkpoint,d0
 		jsr	(PlaySound_Special).l
 		move.b	#4,obRoutine(a0)
-		move.b	#1,obFrame(a0)		; a touched checkpoint defaults to red
+		move.w	#1,obFrame(a0)		; a touched checkpoint defaults to red
 		bsr.w	Checkpoint_SpawnStars
 		bsr.w	Checkpoint_SpawnBall
 		bra.w	Pole_Draw
 .already:
 		bsr.s	Pole_Consume
 Checkpoint_SetActive:
-		move.b	#1,obFrame(a0)
+		move.w	#1,obFrame(a0)
 		bsr.s	Checkpoint_SeatOrb
 		bra.s	Pole_Draw
 Checkpoint_SeatOrb:
@@ -94,14 +94,14 @@ Checkpoint_SpawnBall:
 		move.w	#$200,obPriority(a1)	; the moving ball passes over the cap
 		move.b	#8,width_pixels(a1)
 		move.b	#8,height_pixels(a1)
-		move.b	obFrame(a0),d0
-		addq.b	#3,d0			; red/yellow standalone frames 4/5
-		move.b	d0,obFrame(a1)
+		move.w	obFrame(a0),d0
+		addq.w	#3,d0			; red/yellow standalone frames 4/5
+		move.w	d0,obFrame(a1)
 		move.b	#64,Pole_timer(a1)
 		move.w	obX(a0),obX(a1)
 		move.w	obY(a0),obY(a1)
 		subi.w	#32,obY(a1)
-		move.b	#3,obFrame(a0)
+		move.w	#3,obFrame(a0)
 		move.l	#Checkpoint_WaitBall,code(a0)
 		rts
 
@@ -139,9 +139,9 @@ Checkpoint_Ball:
 		move.w	d0,obY(a0)
 		jmp	(DisplaySprite).l
 .finish:
-		move.b	obFrame(a0),d0
-		subq.b	#3,d0			; seat the same color the child was drawing
-		move.b	d0,obFrame(a1)
+		move.w	obFrame(a0),d0
+		subq.w	#3,d0			; seat the same color the child was drawing
+		move.w	d0,obFrame(a1)
 		exg	a0,a1
 		bsr.w	Checkpoint_SeatOrb
 		exg	a0,a1
@@ -170,7 +170,9 @@ TimePole_Init:
 		beq.s	.frame
 		addq.b	#2,Pole_baseframe(a0)
 .frame:
-		move.b	Pole_baseframe(a0),obFrame(a0)
+		moveq	#0,d1
+		move.b	Pole_baseframe(a0),d1
+		move.w	d1,obFrame(a0)
 		move.l	#TimePole_Main,code(a0)
 		bsr.w	Pole_ReadState
 		btst	#0,d0
@@ -210,11 +212,15 @@ TimePole_Spin:
 		beq.s	.past
 		addq.w	#8,d0
 .past:
-		move.b	TimePole_Frames(pc,d0.w),obFrame(a0)
+		moveq	#0,d1
+		move.b	TimePole_Frames(pc,d0.w),d1
+		move.w	d1,obFrame(a0)
 		bra.w	Pole_Draw
 TimePole_Done:
-		move.b	Pole_baseframe(a0),obFrame(a0)
-		addq.b	#1,obFrame(a0)
+		moveq	#0,d1
+		move.b	Pole_baseframe(a0),d1
+		move.w	d1,obFrame(a0)
+		addq.w	#1,obFrame(a0)
 		move.b	#4,obRoutine(a0)
 		move.l	#Pole_Active,code(a0)
 		bra.w	Pole_Draw
@@ -256,7 +262,7 @@ Checkpoint_SpawnStars:
 		move.w	a1,Checkpoint_StarGroup(a0)
 		btst	#2,obSubtype(a0)	; bit 10 selects the portal's first color
 		beq.s	.return
-		move.b	#2,obFrame(a0)
+		move.w	#2,obFrame(a0)
 .return:	rts
 
 Checkpoint_Stars:
@@ -374,7 +380,7 @@ StarpostStars_UpdateOrb:
 		move.b	obSubtype(a1),d1
 		eor.b	d1,d0			; subtype bit 10 inverts the initial phase
 		lsr.b	#2,d0
-		andi.b	#1,d0			; red and yellow each last four updates
+		andi.w	#1,d0			; red and yellow each last four updates
 		bra.s	.color
 .close:
 		clr.w	Checkpoint_StarGroup(a1)
@@ -382,8 +388,8 @@ StarpostStars_UpdateOrb:
 .color:
 		cmpi.l	#Checkpoint_WaitBall,d2
 		beq.s	.orbit
-		addq.b	#1,d0
-		move.b	d0,obFrame(a1)
+		addq.w	#1,d0
+		move.w	d0,obFrame(a1)
 .return:	rts
 .orbit:
 		movea.w	Pole_child(a1),a2
@@ -392,8 +398,8 @@ StarpostStars_UpdateOrb:
 		move.w	a1,d1
 		cmp.w	Pole_child(a2),d1
 		bne.s	.return
-		addq.b	#4,d0
-		move.b	d0,obFrame(a2)
+		addq.w	#4,d0
+		move.w	d0,obFrame(a2)
 		rts
 
 ; Like S3&K, only the main actor enters (including solo Tails). Touching the

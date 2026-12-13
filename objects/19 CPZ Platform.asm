@@ -30,7 +30,8 @@ Obj19_Init:
 		andi.w	#$1E,d0
 		lea	Obj19_WidthArray(pc,d0.w),a2
 		move.b	(a2)+,obActWid(a0)
-		move.b	(a2)+,obFrame(a0)
+		move.b	(a2)+,d0
+		move.w	d0,obFrame(a0)
 		move.w	#$200,obPriority(a0)
 		move.w	obX(a0),objoff_34(a0)
 		move.w	obY(a0),objoff_36(a0)

@@ -14,12 +14,12 @@ MMZ_Seesaw:
 		lea	MMZ_Seesaw_BallWait(pc),a4
 		lea	12(a5),a5
 		bsr.s	.member
-		move.b	#5,obFrame(a1)
+		move.w	#5,obFrame(a1)
 		bsr.w	PlatformGroup_Allocate
 		lea	MMZ_Seesaw_Cap(pc),a4
 		lea	12(a5),a5
 		bsr.s	.member
-		move.b	#8,obFrame(a1)
+		move.w	#8,obFrame(a1)
 		move.w	obY(a0),d0
 		subi.w	#44,d0
 		move.w	d0,obY(a1)
@@ -50,8 +50,8 @@ MMZ_Seesaw_Base:
 		subq.b	#1,platgroup_dwell(a0)
 		bcc.s	.return
 		move.b	#5,platgroup_dwell(a0)
-		addq.b	#1,obFrame(a0)
-		cmpi.b	#4,obFrame(a0)
+		addq.w	#1,obFrame(a0)
+		cmpi.w	#4,obFrame(a0)
 		blo.s	.return
 		move.b	#10,platgroup_dwell(a0)
 		move.l	#MMZ_Seesaw_Cycle,platgroup_state(a0)
@@ -68,21 +68,22 @@ MMZ_Seesaw_Cycle:
 		move.b	platgroup_sequence(a0),d0
 		addq.b	#1,platgroup_sequence(a0)
 		andi.b	#3,platgroup_sequence(a0)
-		move.b	.poses(pc,d0.w),obFrame(a0)
+		moveq	#0,d1
+		move.b	.poses(pc,d0.w),d1
+		move.w	d1,obFrame(a0)
 		move.b	#10,platgroup_dwell(a0)
 .return:	rts
 .loaded:
-		cmpi.b	#4,obFrame(a0)
+		cmpi.w	#4,obFrame(a0)
 		beq.s	.return
-		addq.b	#1,obFrame(a0)
+		addq.w	#1,obFrame(a0)
 		move.b	#10,platgroup_dwell(a0)
 		rts
 .poses:		dc.b	2,1,2,3
 
 MMZ_Seesaw_Cap:
 		movea.w	platgroup_owner(a0),a2
-		moveq	#0,d0
-		move.b	obFrame(a2),d0
+		move.w	obFrame(a2),d0
 		add.w	d0,d0
 		move.w	.offsets(pc,d0.w),d0
 		add.w	obY(a2),d0
@@ -121,7 +122,7 @@ MMZ_Seesaw_BallFlight:
 		addi.w	#$40,obVelY(a0)
 		bmi.s	.rise
 		bne.s	.land_check
-		move.b	#7,obFrame(a0)
+		move.w	#7,obFrame(a0)
 		move.w	#$200,obPriority(a0)
 		move.b	#$80|Touch_Size_MMZSaw_ID,obColType(a0)	; 28px half-size
 .land_check:
@@ -132,14 +133,14 @@ MMZ_Seesaw_BallFlight:
 		addq.w	#4,d0
 		move.w	d0,obY(a0)
 		clr.w	obVelY(a0)
-		move.b	#4,obFrame(a1)
+		move.w	#4,obFrame(a1)
 		move.l	#MMZ_Seesaw_Idle,platgroup_state(a1)
 		move.l	#MMZ_Seesaw_Idle,platgroup_state(a0)
 		rts
 .rise:
 		cmpi.w	#-$800,obVelY(a0)
 		bne.s	.move
-		move.b	#6,obFrame(a0)
+		move.w	#6,obFrame(a0)
 .move:
 		jmp	(ObjectMove).l
 

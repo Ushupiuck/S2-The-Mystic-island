@@ -22,7 +22,7 @@ Over_ChkPLC:	; Routine 0
 Over_Main:
 		addq.b	#2,obRoutine(a0)
 		move.w	#$50,obX(a0)	; set x-position
-		btst	#0,obFrame(a0)	; is the object	"OVER"?
+		btst	#0,obFrame+1(a0)	; is the object	"OVER"?
 		beq.s	Over_1stWord	; if not, branch
 		move.w	#$1F0,obX(a0)	; set x-position for "OVER"
 
@@ -52,7 +52,7 @@ Over_SetWait:
 ; ---------------------------------------------------------------------------
 
 Over_Wait:	; Routine 4
-		btst	#0,obFrame(a0)
+		btst	#0,obFrame+1(a0)
 		bne.w	DisplaySprite
 		move.b	(v_jpadpress1).w,d0
 		or.b	(v_jpadpress2).w,d0

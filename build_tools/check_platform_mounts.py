@@ -191,7 +191,6 @@ def check_carrier_words(m):
 	body_end = s['Plat_state'] + 1
 	guard = bytes([0xA5]) * (size - body_end)
 	slot = bytearray(4 * size)	# platform + spring pair + grip
-	slot[0x25] = 0xA5	# spare in both layouts
 	slot[body_end:size] = guard
 	struct.pack_into('>H', slot, s['obX'], 0x1800)
 	struct.pack_into('>H', slot, s['obY'], 0x400)
@@ -202,7 +201,7 @@ def check_carrier_words(m):
 		m.cpu.mem_write(queue, empty_queue)
 		m.act(entry, root)
 		data = m.cpu.mem_read(root, len(slot))
-		assert data[0x25] == 0xA5 and data[body_end:size] == guard, (entry, word)
+		assert data[s['obFrame']] == 0 and data[body_end:size] == guard, (entry, word)
 		assert struct.unpack_from('>H', data, s['obSubtype'])[0] == word
 		return data
 

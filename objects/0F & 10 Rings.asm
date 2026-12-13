@@ -36,7 +36,7 @@ Ring_Collect:
 		move.l	#Ring_Sparkle,code(a0)
 		clr.b	obColType(a0)
 		move.w	#$80,obPriority(a0)
-		move.b	#1,obFrame(a0)
+		move.w	#1,obFrame(a0)
 		move.b	#5,obTimeFrame(a0)
 		bsr.s	CollectRing
 		jmp	(DisplaySprite).l
@@ -46,9 +46,9 @@ Ring_Sparkle:
 		subq.b	#1,obTimeFrame(a0)
 		jpl	(DisplaySprite).l
 		move.b	#5,obTimeFrame(a0)
-		cmpi.b	#4,obFrame(a0)
+		cmpi.w	#4,obFrame(a0)
 		beq.s	.finish
-		addq.b	#1,obFrame(a0)
+		addq.w	#1,obFrame(a0)
 		jmp	(DisplaySprite).l
 .finish:
 		move.l	#DeleteObject,code(a0)

@@ -46,8 +46,7 @@ Harp_Main:	; Routine 0
 Harp_Move:	; Routine 2
 		lea	Ani_Harp(pc),a1		; load animation scripts
 		bsr.w	AnimateSprite		; advances obRoutine to Harp_Wait on animation finish
-		moveq	#0,d0
-		move.b	obFrame(a0),d0		; get current frame number after animation
+		move.w	obFrame(a0),d0		; get current frame number after animation
 		move.b	Harp_ColTypes(pc,d0.w),obColType(a0)		; get collision type for the current harpoon frame
 		bra.w	MarkObjGone			; display harpoon or delete if out of range
 

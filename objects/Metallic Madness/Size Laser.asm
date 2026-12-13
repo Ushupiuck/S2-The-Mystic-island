@@ -15,11 +15,11 @@ MMZ_Laser:
 		bne.s	.fire
 		move.b	#2,obRoutine(a0)
 		move.l	#Map_MMZ_Laser1,obMap(a0)
-		move.b	#1,obFrame(a0)
+		move.w	#1,obFrame(a0)
 		btst	#0,obSubtype+1(a0)
 		beq.s	.init
 		move.l	#Map_MMZ_Laser2,obMap(a0)
-		move.b	#2,obFrame(a0)
+		move.w	#2,obFrame(a0)
 .init:
 		move.w	#ArtTile_MMZ_Atlas,obGfx(a0)
 		move.w	#$200,obPriority(a0)

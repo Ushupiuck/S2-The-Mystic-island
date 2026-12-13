@@ -56,7 +56,7 @@ Wanderer:
 		beq.s	.direction
 		asr.l	#1,d0			; damaged Anton: half speed
 		move.b	#1,obAnim(a0)
-		move.b	#2,obFrame(a0)
+		move.w	#2,obFrame(a0)
 .direction:
 		btst	#0,obStatus(a0)		; respect the placement's X flip
 		beq.s	.velocity

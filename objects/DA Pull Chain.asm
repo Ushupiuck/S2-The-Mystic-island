@@ -125,7 +125,7 @@ PullChain_Draw:
 		bls.s	.grip
 		move.w	d1,d2
 .grip:
-		move.b	d2,obFrame(a0)	; frames 0..14 include the handhold
+		move.w	d2,obFrame(a0)	; frames 0..14 include the handhold
 		move.w	d2,d0
 		lsl.w	#4,d0
 		sub.w	d0,d4
@@ -165,7 +165,7 @@ PullChain_Draw:
 .links:
 		move.w	d2,d0
 		addi.w	#14,d0
-		move.b	d0,obFrame(a0)	; frames 15..29 contain only the visible links
+		move.w	d0,obFrame(a0)	; frames 15..29 contain only the visible links
 		lsl.w	#3,d2
 .centre:
 		add.w	d2,d4

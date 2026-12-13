@@ -201,7 +201,7 @@ def native(args):
 			assert not m.get(box, 'obColType')
 			assert m.get(icon, 'obX', 2) == x and m.get(icon, 'obY', 4) == y
 			assert m.get(box, 'Monitor_IconVelY', 2) == velocity & 65535
-			assert m.get(icon, 'obRender') & 3 == flip and m.get(icon, 'obFrame') == kind + 1
+			assert m.get(icon, 'obRender') & 3 == flip and m.get(icon, 'Monitor_IconFrame') == kind + 1
 			assert m.get(box, 'Monitor_IconHold') == (30 - (tick-rise) if awarded else 0)
 		content_checks += 1
 

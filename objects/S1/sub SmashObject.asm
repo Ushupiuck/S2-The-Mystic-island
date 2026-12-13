@@ -3,10 +3,10 @@
 
 SmashObject:
 		moveq	#0,d0
-		move.b	obFrame(a0),d0
-		add.w	d0,d0
+		move.w	obFrame(a0),d0
+		add.l	d0,d0
 		movea.l	obMap(a0),a3
-		adda.w	(a3,d0.w),a3	; put address of appropriate frame to a3
+		adda.w	(a3,d0.l),a3	; put address of appropriate frame to a3
 		move.w	(a3)+,d1	; amount of pieces the frame consists of
 		subq.w	#1,d1
 		bset	#5,obRender(a0)

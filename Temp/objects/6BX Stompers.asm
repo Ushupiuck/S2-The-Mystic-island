@@ -31,7 +31,7 @@ Obj64_Init:
 	move.b	(a3)+,width_pixels(a0)
 	move.b	(a3)+,objoff_2E(a0)
 	lsr.w	#2,d0
-	move.b	d0,mapping_frame(a0)
+	move.w	d0,mapping_frame(a0)
 	bne.s	+
 	move.b	#$6C,y_radius(a0)
 	bset	#4,render_flags(a0)

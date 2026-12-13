@@ -896,27 +896,30 @@ def floor_wheel_game(args):
 	for era in range(4):
 		g.restore(initial);boot_level(g,zone=15,timezone=era);clear();stage=g.save()
 		for trigger in ('v_player','v_player2'):
-			g.restore(stage);a=spawn(g,'Obj1B',600,600,4);g.run(2)
+			g.restore(stage);a=spawn(g,'Obj1B',600,600,4);g.run_level_updates(2)
 			place(g,trigger,620,600-16-g.get(trigger,'default_y_radius'))
-			g.put(trigger,'obControl',1);g.run(3)
+			g.put(trigger,'obControl',1);g.run_level_updates(3)
 			assert g.get(a,'obStatus')&(8 if trigger=='v_player' else 16),(era,trigger,'floor-landing')
 			assert g.get(a,'code')==g.s['Floor_Delay']
 			place(g,'v_player',580,600-16-g.get('v_player','default_y_radius'));g.put('v_player','obControl',1)
 			place(g,'v_player2',620,600-16-g.get('v_player2','default_y_radius'));g.put('v_player2','obControl',1)
-			g.run(2);before=(g.get('v_player2','obX',2),g.get('v_player2','obY',2))
+			# Sample both riders after support has run, even across a CD wait.
+			g.run_level_updates(2)
+			assert all(g.get(actor,'obStatus')&8 for actor in ('v_player','v_player2')), (era,trigger,'floor-support')
+			before=(g.get('v_player2','obX',2),g.get('v_player2','obY',2))
 			for _ in range(20):
-				g.run()
+				g.run_level_updates()
 				if g.get(a,'floor_columns',2)==3:break
 			else:raise AssertionError((era,'floor-did-not-crumble'))
 			assert not g.get('v_player','obStatus')&8 and g.get('v_player2','obStatus')&8
 			assert (g.get('v_player2','obX',2),g.get('v_player2','obY',2))==before,(era,trigger,'floor-hop')
 			g.video.save(args.output/'floors-wheels'/f'era{era}-{trigger}-crumbling.png')
-			g.run(35);assert not g.get(a,'code') and not g.get('v_player2','obStatus')&8
+			g.run_level_updates(35);assert not g.get(a,'code') and not g.get('v_player2','obStatus')&8
 			report.append(dict(era=era,trigger=trigger,stationary_rider=True,removed_edge_released=True))
-		g.restore(stage);a=spawn(g,'Obj1B',600,600,0x184);g.run(2)
+		g.restore(stage);a=spawn(g,'Obj1B',600,600,0x184);g.run_level_updates(2)
 		for actor in ('v_player','v_player2'):
 			place(g,actor,600,600-16-g.get(actor,'default_y_radius'));g.put(actor,'obControl',1)
-		g.run(30);assert g.get(a,'code')==g.s['Floor_Static'] and g.get(a,'obStatus')&0x18==0x18
+		g.run_level_updates(30);assert g.get(a,'code')==g.s['Floor_Static'] and g.get(a,'obStatus')&0x18==0x18
 		g.video.save(args.output/'floors-wheels'/f'era{era}-static.png')
 		# Build only a RAM terrain fixture using this era's own full-solid profile.
 		g.restore(stage);rom=bytes(g.rom);indices=g.read('v_colladdr1',4)
@@ -927,7 +930,7 @@ def floor_wheel_game(args):
 		for col in range(3,7):g.layout_cell(4,col,1023)
 		course=g.save()
 		for short in range(2):
-			g.restore(course);a=spawn(g,'WheelCarrier',600,566,0x100|(short<<7)|short);g.run(20)
+			g.restore(course);a=spawn(g,'WheelCarrier',600,566,0x100|(short<<7)|short);g.run_level_updates(20)
 			assert g.get(a,'code')==g.s['WheelCarrier'] and g.get(a,'obRoutine')==4,(era,short,'wheel-did-not-land')
 			center=g.get(a,'wheel_home',2)
 			child=g.get(a,'wheel_child',2);assert g.get(child,'code')==g.s['Springs_Up']
@@ -942,7 +945,7 @@ def floor_wheel_game(args):
 			rest=g.save()
 			for actor in ('v_player','v_player2'):
 				g.restore(rest);place(g,actor,g.get(child,'obX',2),g.get(child,'obY',2)-8-g.get(actor,'default_y_radius'))
-				g.put(actor,'obControl',1);g.run(2)
+				g.put(actor,'obControl',1);g.run_level_updates(2)
 				assert g.get(actor,'obVelY',2)&0x8000,(era,short,actor,'no-spring-launch')
 				g.video.save(args.output/'floors-wheels'/f'era{era}-spring{short}-{actor}.png')
 			report.append(dict(era=era,short_patrol=bool(short),x_range=[min(xs),max(xs)],both_spring_contacts=True))

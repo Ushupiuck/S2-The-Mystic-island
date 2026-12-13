@@ -31,7 +31,8 @@ Plat_Main:
 		andi.w	#$1E,d0
 		lea	Obj18_Conf(pc,d0.w),a2
 		move.b	(a2)+,obActWid(a0)
-		move.b	(a2)+,obFrame(a0)
+		move.b	(a2)+,d0
+		move.w	d0,obFrame(a0)
 		move.w	#$4000,obGfx(a0)
 		move.l	#Map_Obj18,obMap(a0)
 		cmpi.b	#3,(v_zone).w

@@ -39,7 +39,7 @@ Shield_CreateEffect:
 		clr.b	obAnim(a3)
 		move.b	#-1,obPrevAni(a3)
 		clr.w	obTimeFrame(a3)
-		clr.b	obFrame(a3)
+		clr.w	obFrame(a3)
 		move.w	a2,obParent(a3)
 		rts
 
@@ -159,13 +159,13 @@ Shield_Update:
 		move.w	#$80,obPriority(a0)
 		cmpi.b	#1,shield_kind(a0)
 		bne.s	.lightning
-		cmpi.b	#$F,obFrame(a0)
+		cmpi.w	#$F,obFrame(a0)
 		blo.s	.draw
 		bra.s	.behind
 .lightning:
 		cmpi.b	#2,shield_kind(a0)
 		bne.s	.draw
-		cmpi.b	#$E,obFrame(a0)
+		cmpi.w	#$E,obFrame(a0)
 		blo.s	.draw
 .behind:
 		move.w	#$200,obPriority(a0)
@@ -192,7 +192,7 @@ Shield_Insta:
 		bsr.s	Shield_Follow
 		lea	(Ani_InstaShield).l,a1
 		jsr	(AnimateSprite).l
-		cmpi.b	#7,obFrame(a0)
+		cmpi.w	#7,obFrame(a0)
 		blo.s	.draw
 		move.b	#2,double_jump_flag(a2)	; one use until the next landing
 		bra.s	Obj38_Delete
@@ -253,8 +253,7 @@ Shield_SelectBank:
 ; ---------------------------------------------------------------------------
 Shield_LoadArt:
 		movea.l	shield_data(a0),a1
-		moveq	#0,d0
-		move.b	obFrame(a0),d0
+		move.w	obFrame(a0),d0
 		move.w	d0,d2
 		add.w	20(a1),d2
 		move.w	obGfx(a0),d4
@@ -333,7 +332,7 @@ Shield_Dissolve:
 		move.l	#Map_Explosion,obMap(a0)
 		move.w	#make_art_tile(ArtTile_Explosion,0,0),obGfx(a0)
 		move.w	#$280,obPriority(a0)
-		move.b	#1,obFrame(a0)
+		move.w	#1,obFrame(a0)
 		move.b	#3,obTimeFrame(a0)
 		move.l	#Shield_FireDissipate,code(a0)
 		rts
@@ -374,8 +373,8 @@ Shield_FireDissipate:
 		subq.b	#1,obTimeFrame(a0)
 		bpl.s	.draw
 		move.b	#3,obTimeFrame(a0)
-		addq.b	#1,obFrame(a0)
-		cmpi.b	#5,obFrame(a0)
+		addq.w	#1,obFrame(a0)
+		cmpi.w	#5,obFrame(a0)
 		beq.w	Obj38_Delete
 .draw:
 		jmp	(DisplaySprite).l

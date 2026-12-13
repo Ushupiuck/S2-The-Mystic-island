@@ -210,7 +210,7 @@ FlickyRandom:
 		move.w	#$300,obPriority(a0)
 		move.b	#Flicky_DisplayWidth,obActWid(a0)
 		move.b	#7,obTimeFrame(a0)
-		move.b	#2,obFrame(a0)
+		move.w	#2,obFrame(a0)
 		move.w	#-$400,obVelY(a0)
 	;	tst.b	objoff_3C(a0)	; From Sonic 3 & knuckles
 		tst.b	(Boss_defeated_flag).w
@@ -223,7 +223,7 @@ FlickyRandom:
 		move.w	obY(a0),obY(a1)
 		move.w	enemy_combo(a0),d0	; Shared with Touch_KillEnemy & Explosion for the chain hit bonus
 		lsr.w	#1,d0
-		move.b	d0,obFrame(a1)
+		move.w	d0,obFrame(a1)
 +		jmp	(DisplaySprite).l
 ; ---------------------------------------------------------------------------
 +
@@ -249,7 +249,7 @@ Flicky_ChkFloor:
 		add.w	d1,obY(a0)
 		move.w	animal_x_vel(a0),obVelX(a0)
 		move.w	animal_y_vel(a0),obVelY(a0)
-		move.b	#1,obFrame(a0)
+		move.w	#1,obFrame(a0)
 		move.b	animal_type(a0),d0
 		add.b	d0,d0
 		addq.b	#4,d0
@@ -266,10 +266,10 @@ Flicky_ChkFloor:
 
 Flicky_Walk:
 		jsr	(ObjectMoveAndFall).l
-		move.b	#1,obFrame(a0)
+		move.w	#1,obFrame(a0)
 		tst.w	obVelY(a0)
 		bmi.s	+
-		clr.b	obFrame(a0)
+		clr.w	obFrame(a0)
 		jsr	(ObjHitFloor).l
 		bpl.s	+
 		add.w	d1,obY(a0)
@@ -301,8 +301,8 @@ Flicky_Fly:
 		subq.b	#1,obTimeFrame(a0)
 		bpl.s	+
 		move.b	#1,obTimeFrame(a0)
-		addq.b	#1,obFrame(a0)
-		andi.b	#1,obFrame(a0)
+		addq.w	#1,obFrame(a0)
+		andi.w	#1,obFrame(a0)
 +
 		tst.w	obSubtype(a0)
 		bne.s	Flicky_ChkDel
@@ -353,8 +353,8 @@ Flicky_FlickyJump:
 		subq.b	#1,obTimeFrame(a0)
 		bpl.w	Flicky_ChkDel
 		move.b	#1,obTimeFrame(a0)
-		addq.b	#1,obFrame(a0)
-		andi.b	#1,obFrame(a0)
+		addq.w	#1,obFrame(a0)
+		andi.w	#1,obFrame(a0)
 		bra.w	Flicky_ChkDel
 ; ---------------------------------------------------------------------------
 
@@ -369,10 +369,10 @@ Flicky_RabbitWait:
 
 Flicky_DoubleBounce:
 		jsr	(ObjectMoveAndFall).l
-		move.b	#1,obFrame(a0)
+		move.w	#1,obFrame(a0)
 		tst.w	obVelY(a0)
 		bmi.w	Flicky_ChkDel
-		clr.b	obFrame(a0)
+		clr.w	obFrame(a0)
 		jsr	(ObjHitFloor).l
 		bpl.w	Flicky_ChkDel
 		not.b	animal_direction(a0) ; used to be objoff_2D in Sonic 1/2; in sonic 3, 29 is a "convention followed by many objects", so it was changed
@@ -400,10 +400,10 @@ Flicky_SingleBounce:
 		bsr.w	ChkAnimalInRange
 		bpl.w	Flicky_ChkDel
 		jsr	(ObjectMoveAndFall).l
-		move.b	#1,obFrame(a0)
+		move.w	#1,obFrame(a0)
 		tst.w	obVelY(a0)
 		bmi.w	Flicky_ChkDel
-		clr.b	obFrame(a0)
+		clr.w	obFrame(a0)
 		jsr	(ObjHitFloor).l
 		bpl.w	Flicky_ChkDel
 		neg.w	obVelX(a0)
@@ -433,18 +433,18 @@ Flicky_FlyBounce:
 		subq.b	#1,obTimeFrame(a0)
 		bpl.w	Flicky_ChkDel
 		move.b	#1,obTimeFrame(a0)
-		addq.b	#1,obFrame(a0)
-		andi.b	#1,obFrame(a0)
+		addq.w	#1,obFrame(a0)
+		andi.w	#1,obFrame(a0)
 		bra.w	Flicky_ChkDel
 
 ; =============== S U B R O U T I N E =======================================
 
 
 AnimalJump:
-		move.b	#1,obFrame(a0)
+		move.w	#1,obFrame(a0)
 		tst.w	obVelY(a0)
 		bmi.s	+
-		clr.b	obFrame(a0)
+		clr.w	obFrame(a0)
 		jsr	(ObjHitFloor).l
 		bpl.s	+
 		add.w	d1,obY(a0)

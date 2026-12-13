@@ -144,6 +144,7 @@ After a normal build, the common checks are:
 python build_tools/check_ram_ranges.py
 python build_tools/check_object_layouts.py
 python build_tools/check_word_subtypes.py
+python build_tools/check_render_flips.py
 python build_tools/check_sprite_bounds.py
 python build_tools/check_sprite_assets.py
 python build_tools/check_ghz_vram.py
@@ -157,6 +158,7 @@ python build_tools/check_object_manager.py
 | `check_object_layouts.py`, `check_word_subtypes.py` | Eight-byte records, word settings, era masks, MD/CD loaders and Debug; rejects duplicate bridge placements; optional `--before-ref`/`--before-listing` audit a specific migration |
 | `check_object_manager.py` | Loading/dispatch/deletion, all 768 placements per era, indices above 255, Debug, collision and effect-bank behavior |
 | `check_scattered_rings.py` | Original sine reference versus 216 allocation/count/water cases, both-player single rewards and exact sparkle timing, goddess proximity/fifty-emission/full-pool behavior, both-character cage phases, single-piece SAT parity and batched-floor/update parity |
+| `check_render_flips.py` | Assembled SAT output for ordinary and attached word frames through `$FFFF`, packed fourth-child X, byte scripts, scenery rows, art cache misses and retries, mixed flips, changing cameras, RAM patch operands, scene resets and slide profiles |
 | `check_sprite_bounds.py`, `check_sprite_assets.py` | Compiled mapping geometry, initialization bounds, SST operands and art/DPLC ranges; static scans cannot prove register aliases/runtime indices |
 | `check_ghz_vram.py` | All 64 act PLC selections, sprite-bank overlap, spring/support/spike order, seesaws, boss banks and optional mounted-button art |
 | `check_sprite_palettes.py` | Shared slots, spring attributes, underwater regeneration, private stage/results art and emeralds; `--reference REV` is a migration-specific RGB comparison |
@@ -654,7 +656,7 @@ its subtype/VRAM tables here.
 | GHZ flowers | `check_ghz_flowers.py` | Native exact DMA cadence; `--core` adds live uploads, neighboring-bank guards and pause; `--act 1` through `4`, optional pre-flower `--reference` |
 | Metallic Madness Act 1 terrain/scenery | `check_metallic_madness.py` | Four era headers/collision bindings, 445 chunks, 1,160 native parallax/provider cases; `--source` adds 1,200 palette/tile updates per era against CD data. `--core --system-directory` visits 24 real scenes and checks visible VDP tiles/animated VRAM; `--pal` repeats PAL. Camera/timezone writes are fixtures, not a complete controller playthrough. |
 | EHZ terrain | `check_ehz_terrain.py` | All three characters in both acts' S-tunnels on both paths, five platform landings/all flips, actual Debug wall placement and breaks, return loading, S1 seesaw tilts/landings/launches in EHZ/HTZ |
-| EHZ waterfalls | `check_ehz_waterfalls.py` | Baked PP/reflection pixels, queue deferral, independent palette clocks and SAT pressure; `--core`, `--act 0`/`1`, optional `--before-rom`/`--before-listing` |
+| EHZ waterfalls | `check_ehz_waterfalls.py` | Baked PP/reflection pixels, queue deferral, independent palette clocks and SAT pressure with a three-piece Buzzer frame; `--core`, `--act 0`/`1`, optional `--before-rom`/`--before-listing` |
 | S1 fireballs | `check_s1_fireballs.py` | Mirrored fixed-point arcs, independent settings/flips, eight housing lens/emission variants read from live VRAM, maker offsets/intervals, offscreen/full/end-of-pool behavior, placement release, real CD impacts, both-player damage and all six controller-selected maker/projectile Debug presets |
 | Flame rendering | `check_fire_art.py --core CORE` | Eight EHZ/HTZ loads, six poses/four flips, both launcher orientations/four flips with exact SAT pieces, springs/spikes/monitors intact; both emitters through all 22 SMZ frames in both acts and original harmful-frame gating |
 
@@ -771,6 +773,9 @@ It covers Sonic, controller-2 Tails and solo Tails, both paths and spring
 colors, mirrored approaches, upright cap landings, rejection on the other
 path, and inverted backing-plate landings followed by walking onto terrain.
 The test stages actors and springs while retaining the authored terrain.
+The `$880` step is 32 pixels high. At `$860` the runner crosses the top
+of a horizontal spring without launching. At `$840` the runner has room
+to drop and hit the side. Both cases must pass.
 Repeat with `--pal`. `--smoke` selects Sonic, red springs and the primary
 path on the bump.
 

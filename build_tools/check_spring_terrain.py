@@ -16,7 +16,7 @@ from check_terrain_momentum import floor_surface, signed
 from genesis_test_core import Genesis
 
 ROOT = Path(__file__).resolve().parents[1]
-SCENES = (('bump', 0x150), ('downhill', 0x6A0), ('ledge', 0x860))
+SCENES = (('bump', 0x150), ('downhill', 0x6A0), ('ledge', 0x840))
 FIELDS = (('obX', 2), ('obY', 2), ('obVelX', 2), ('obVelY', 2),
 	('obStatus', 1), ('obAngle', 1), ('obRoutine', 1))
 
@@ -86,7 +86,7 @@ def check_launch(row, orientation, color, flags):
 		assert row['obStatus'] & 2 and not row['obStatus'] & 8, row
 
 
-def walk(g, stage, actor, x, ground, color, flip, path):
+def walk(g, stage, actor, x, ground, color, flip, path, cross_top=False):
 	spring, y = setup(g, stage, actor, x, ground, 0x10 | color, flip, path)
 	direction = -1 if flip else 1
 	start = x + direction * 80
@@ -101,11 +101,16 @@ def walk(g, stage, actor, x, ground, color, flip, path):
 	trace = []
 	for _ in range(64):
 		row = advance(g, actor, spring, trace)
-		if row['sound_timer']:
+		if cross_top:
+			assert not row['sound_timer'], ('Walking across the top launched the actor', row)
+			if row['obX'] < x - 32:
+				assert any(r['obStatus'] & 8 for r in trace), 'Missed the horizontal spring top'
+				break
+		elif row['sound_timer']:
 			check_launch(row, 0x10, color, flip)
 			break
 	else:
-		raise AssertionError(('No horizontal contact from the terrain', trace[-1]))
+		raise AssertionError(('Unfinished horizontal approach', cross_top, trace[-1]))
 	return trace
 
 
@@ -195,6 +200,13 @@ def main():
 				colors = (0,) if args.smoke else (0, 2)
 				for actor, path, color, flip in product(actors, paths, colors, (0, 1)):
 					case = dict(scene=scene, player=player, actor=actor, path=path, color=color, flip=flip)
+					# The step at $880 is 32 pixels high. A spring flush with it
+					# catches feet on top. Leave a runway for a separate side hit.
+					if scene == 'ledge' and not flip:
+						top_x = 0x860
+						top_floor, _ = floor_surface(g, top_x, 0x300, 0x700)
+						trace = walk(g, stage, actor, top_x, top_floor, color, flip, path, cross_top=True)
+						report.append(dict(case, kind='cross-top', frames=len(trace)))
 					trace = walk(g, stage, actor, x, ground, color, flip, path)
 					report.append(dict(case, kind='walk', frames=len(trace)))
 					for orientation in (0, 0x30):
