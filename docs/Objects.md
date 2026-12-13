@@ -1299,7 +1299,9 @@ The constructor preflights seven helpers, then allocates them in one forward
 scan. A full pool retries without partial groups. Only the original SST retains
 the placement handle. Members install `SMZ_SpinC_Move` directly, without subtype
 dispatch or per-corner division. Spinning members release both riders before
-moving; upright members use the shared solid-object service. Private fields are
+moving; upright members use the shared solid-object service. The small `$A3`
+spinner also calls `SpinPlatform_Contact` for its solid pose and rider release;
+its wide trapdoor retains separate closing-edge overlap handling. Private fields are
 origin X/Y `$30/$32`, target X/Y `$34/$36`, corner byte `$38`, signed corner step
 `$3A`, and corner-motion pointer `$3C`. SonLVL reads the same relative offsets.
 
