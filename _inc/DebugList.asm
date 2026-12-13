@@ -399,7 +399,7 @@ Debug_SMZ:	dc.w (Debug_SMZ_End-Debug_SMZ-2)/DebugEntry_size
 	dbug_yflip	Map_obj41,		Springs,		$30,				6,			make_art_tile(ArtTile_Springs,0,0)
 	dbug_yflip	Map_obj41a,		Springs,		$32,				6,			make_art_tile(ArtTile_Springs,0,0)
 	dbug		Map_SMZ_Bomb,		Bomb,			0,				0,			make_art_tile(ArtTile_Bomb,0,0)
-	dbug		Map_SMZ_Spin,		SMZ_SpinPlatform,	$80,				0,			make_art_tile(ArtTile_SMZ_Spin,0,0)
+	dbug		Map_MMZ_Spin,		SMZ_SpinPlatform,	$80,				0,			make_art_tile(ArtTile_SMZ_Spin,0,0)
 	dbug		Map_SMZ_Saw,		SMZ_Saws,		0,				0,			make_art_tile(ArtTile_SMZ_Saw,2,0)
 	dbug		Map_SMZ_Saw,		SMZ_Saws,		$016,				2,			make_art_tile(ArtTile_SMZ_Saw,2,0)
 	dbug		Map_SMZ_Saw,		SMZ_Saws,		$116,				2,			make_art_tile(ArtTile_SMZ_Saw,2,0)

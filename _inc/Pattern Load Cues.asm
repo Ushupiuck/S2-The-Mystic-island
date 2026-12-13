@@ -1905,7 +1905,7 @@ PLCKosM_SMZ1:	plrKosMlistheader
 		plreqKosM ArtTile_SMZ_Caterkiller,Kospm_Cater
 		plreqKosM ArtTile_SMZ_BallHog,Kospm_BallhogH
 		plreqKosM ArtTile_SMZ_Floor,Kospm_IndustrialFloor
-		plreqKosM ArtTile_SMZ_Spin,Kospm_SpinPlatform
+		plreqKosM ArtTile_SMZ_Spin,Kospm_MMZ1_Platforms
 		plreqKosM ArtTile_SMZ_Swing,Kospm_SwingSpikeball
 		plreqKosM ArtTile_SMZ_MovingBlock,Kospm_IndustrialBlock
 PLCKosM_SMZ1_End:
@@ -1918,7 +1918,7 @@ PLCKosM_SMZ2:	plrKosMlistheader
 		plreqKosM ArtTile_SMZ_Caterkiller,Kospm_Cater
 		plreqKosM ArtTile_SMZ_BallHog,Kospm_BallhogH
 		plreqKosM ArtTile_SMZ_Floor,Kospm_IndustrialFloor
-		plreqKosM ArtTile_SMZ_Spin,Kospm_SpinPlatform
+		plreqKosM ArtTile_SMZ_Spin,Kospm_MMZ1_Platforms
 		plreqKosM ArtTile_SMZ_Swing,Kospm_SwingSpikeball
 		plreqKosM ArtTile_SMZ_MovingBlock,Kospm_IndustrialBlock
 PLCKosM_SMZ2_End:
@@ -1931,7 +1931,7 @@ PLCKosM_SMZ3:	plrKosMlistheader
 		plreqKosM ArtTile_SMZ_Caterkiller,Kospm_Cater
 		plreqKosM ArtTile_SMZ_BallHog,Kospm_BallhogH
 		plreqKosM ArtTile_SMZ_Floor,Kospm_IndustrialFloor
-		plreqKosM ArtTile_SMZ_Spin,Kospm_SpinPlatform
+		plreqKosM ArtTile_SMZ_Spin,Kospm_MMZ1_Platforms
 		plreqKosM ArtTile_SMZ_Swing,Kospm_SwingSpikeball
 		plreqKosM ArtTile_SMZ_MovingBlock,Kospm_IndustrialBlock
 PLCKosM_SMZ3_End:
@@ -1944,7 +1944,7 @@ PLCKosM_SMZ4:	plrKosMlistheader
 		plreqKosM ArtTile_SMZ_Caterkiller,Kospm_Cater
 		plreqKosM ArtTile_SMZ_BallHog,Kospm_BallhogH
 		plreqKosM ArtTile_SMZ_Floor,Kospm_IndustrialFloor
-		plreqKosM ArtTile_SMZ_Spin,Kospm_SpinPlatform
+		plreqKosM ArtTile_SMZ_Spin,Kospm_MMZ1_Platforms
 		plreqKosM ArtTile_SMZ_Swing,Kospm_SwingSpikeball
 		plreqKosM ArtTile_SMZ_MovingBlock,Kospm_IndustrialBlock
 PLCKosM_SMZ4_End:

@@ -114,9 +114,9 @@ SMZ_SpinConvey:
 ; SBZ - common platform profile (mapping / art / bounds)
 ; ---------------------------------------------------------------------------
 Spin_RectangleProfile:
-		dc.l Map_SMZ_Spin
+		dc.l Map_MMZ_Spin
 		dc.w ArtTile_SMZ_Spin,$200
-		dc.b Map_SMZ_Spin_height,16,8,16
+		dc.b Map_MMZ_Spin_height,16,6,16
 
 ; ---------------------------------------------------------------------------
 ; SBZ - per-frame animation, movement and rider contact

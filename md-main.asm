@@ -12913,8 +12913,6 @@ Art_S1SS_InstaShield = Art_S1SS_BubbleShield+(Art_BubbleShield_End-Art_BubbleShi
 
 Kospm_SMZAtlas:	binclude	"art/moduled kosinski/SMZ Sprite Atlas.kospm"
 		even
-Kospm_SpinPlatform:	binclude "art/moduled kosinski/Spinning Platform.kospm"
-		even
 Kospm_IndustrialFloor:	binclude "art/moduled kosinski/Collapsing Floor (Industrial).kospm"
 		even
 Kospm_SwingSpikeball:	binclude "art/moduled kosinski/Swinging Spikeball.kospm"
@@ -13589,10 +13587,8 @@ DPLC_SMZ_Junction: include "mappings/spriteDPLC/SMZ Junction.asm"
 Map_SMZ_Disc: binclude "mappings/sprite/SMZ Disc.bin"
 		even
 
-; $A3 Spinning platforms
+; $A3 Trapdoors; small spinners share the $A9/MMZ mapping
 Map_SMZ_Trap: binclude "mappings/sprite/SMZ Trap.bin"
-		even
-Map_SMZ_Spin: binclude "mappings/sprite/SMZ Spin.bin"
 		even
 
 ; $A4 Saws

@@ -41,8 +41,8 @@ SMZ_Spin_Main:	; Routine 0
 		btst	#7,d0
 		beq.s	SMZ_Spin_Trapdoor				; if not, branch (object is a trapdoor)
 		addq.b	#2,obRoutine(a0)			; advance to SMZ_Spin_Spinner
-		move.l	#Map_SMZ_Spin,obMap(a0)
-		move.b #Map_SMZ_Spin_height,height_pixels(a0)			; set alternate mappings
+		move.l	#Map_MMZ_Spin,obMap(a0)
+		move.b #Map_MMZ_Spin_height,height_pixels(a0)			; set alternate mappings
 		move.w #ArtTile_SMZ_Spin,obGfx(a0) ; independent spinner art
 		move.b	#32/2,obActWid(a0)			; set alternate sprite display width
 		move.b	#2,obAnim(a0)				; use spinning platforms animations
