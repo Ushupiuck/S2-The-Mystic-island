@@ -502,6 +502,7 @@ PLC_LZ1_Main_End:	plccheck PLC_LZ1_Main,ActPLC_Main_Reserve
 PLC_LZ1_Extra:		dc.w (PLC_LZ1_Extra_End-PLC_LZ1_Extra-2)/6-1
 		plcm	Nem_Springs,	ArtTile_Springs
 		plcm	Nem_HangingSurface,	ArtTile_HangingSurface
+		plreqRaw	ArtTile_LZ_Harpoon,Art_Harpoon,ArtTile_LZ_Harpoon_Count
 PLC_LZ1_Extra_End:	plccheck PLC_LZ1_Extra,0
 
 ; ---------------------------------------------------------------------------
@@ -516,6 +517,7 @@ PLC_LZ2_Main_End:	plccheck PLC_LZ2_Main,ActPLC_Main_Reserve
 PLC_LZ2_Extra:		dc.w (PLC_LZ2_Extra_End-PLC_LZ2_Extra-2)/6-1
 		plcm	Nem_Springs,	ArtTile_Springs
 		plcm	Nem_HangingSurface,	ArtTile_HangingSurface
+		plreqRaw	ArtTile_LZ_Harpoon,Art_Harpoon,ArtTile_LZ_Harpoon_Count
 PLC_LZ2_Extra_End:	plccheck PLC_LZ2_Extra,0
 
 ; ---------------------------------------------------------------------------
@@ -530,6 +532,7 @@ PLC_LZ3_Main_End:	plccheck PLC_LZ3_Main,ActPLC_Main_Reserve
 PLC_LZ3_Extra:		dc.w (PLC_LZ3_Extra_End-PLC_LZ3_Extra-2)/6-1
 		plcm	Nem_Springs,	ArtTile_Springs
 		plcm	Nem_HangingSurface,	ArtTile_HangingSurface
+		plreqRaw	ArtTile_LZ_Harpoon,Art_Harpoon,ArtTile_LZ_Harpoon_Count
 PLC_LZ3_Extra_End:	plccheck PLC_LZ3_Extra,0
 
 ; ---------------------------------------------------------------------------
@@ -544,6 +547,7 @@ PLC_LZ4_Main_End:	plccheck PLC_LZ4_Main,ActPLC_Main_Reserve
 PLC_LZ4_Extra:		dc.w (PLC_LZ4_Extra_End-PLC_LZ4_Extra-2)/6-1
 		plcm	Nem_Springs,	ArtTile_Springs
 		plcm	Nem_HangingSurface,	ArtTile_HangingSurface
+		plreqRaw	ArtTile_LZ_Harpoon,Art_Harpoon,ArtTile_LZ_Harpoon_Count
 PLC_LZ4_Extra_End:	plccheck PLC_LZ4_Extra,0
 
 ; ---------------------------------------------------------------------------

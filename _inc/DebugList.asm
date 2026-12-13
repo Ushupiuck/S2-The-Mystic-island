@@ -200,6 +200,9 @@ Debug_LZ:	dc.w (Debug_LZ_End-Debug_LZ-2)/DebugEntry_size
 	dbug_yflip	Map_obj41a,		Springs,		$32,				6,			make_art_tile(ArtTile_Springs,0,0)
 	dbug		Map_Mplat,		MorphingPlatform,	0,				0,			make_art_tile(ArtTile_MorphingOrbs,0,0)
 	dbug		Map_Mplat,		MorphingPlatform,	0,				3,			make_art_tile(ArtTile_MorphingOrbs,0,0)
+	dbug		Map_Harp,		Harpoon,		0,				0,			make_art_tile(ArtTile_LZ_Harpoon,0,0)
+	dbug		Map_Harp,		Harpoon,		2,				3,			make_art_tile(ArtTile_LZ_Harpoon,0,0)
+	dbug_yflip	Map_Harp,		Harpoon,		2,				3,			make_art_tile(ArtTile_LZ_Harpoon,0,0)
 Debug_LZ_End:
 
 Debug_CPZ:	dc.w (Debug_CPZ_End-Debug_CPZ-2)/DebugEntry_size

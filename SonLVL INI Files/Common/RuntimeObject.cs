@@ -230,6 +230,7 @@ namespace MysticIsland.ObjectDefinitions
 				case "Lift": Bits("Travel duration", 0, 65535, "Subtype * 8 frames: moves 16 * subtype pixels horizontally and 8 * subtype pixels down before falling. X flip reverses horizontal travel."); break;
 				case "HPZWaterfall": Bits("Height", 0, 255, "Waterfall top = origin Y - 120 + subtype * 16 pixels, clamped to water. Values $10 and above add a second stream."); break;
 				case "EHZWaterfall": Bits("Configuration", 0, 255, "Waterfall configuration from object 49."); break;
+				case "Harpoon": Bits("Orientation", 1, 1, "X/Y flip changes the extension direction.", "Horizontal", "Vertical"); Bits("Initial motion", 0, 1, "Start extending or retracting.", "Extend", "Retract"); break;
 				case "FlapDoor": Bits("Interval (seconds)", 0, 65535, "The entire subtype is multiplied by 60 frames between opening and closing."); break;
 				case "Tilt": Bits("Duration", 4, 15, "Tilt duration = (value + 1) * 16 frames."); Bits("Phase", 0, 15, "Initial phase = (value + 1) * 16 frames."); break;
 				case "Bubbles": Bits("Generator", 7, 1, "Set for a bubble generator; clear for an individual bubble.", "Individual bubble", "Generator"); Bits("Frequency / size", 0, 127, "Generator frequency, or animation ID for an individual bubble."); break;
@@ -674,6 +675,7 @@ namespace MysticIsland.ObjectDefinitions
 					Sprite fire = new Sprite(At(frames, fireHorizontal ? 3 : 0));
 					fire.Flip(xflip, fireHorizontal ? yflip : !yflip);
 					return fire;
+				case "Harpoon": return At(frames, (subtype & 2) != 0 ? 3 : 0);
 				case "Staircase":
 					pieces = new List<Sprite>();
 					bool stairUp = (subtype & 4) != 0;
@@ -1018,6 +1020,7 @@ namespace MysticIsland.ObjectDefinitions
 	public sealed class BubbleGenerator : RuntimeObject { }
 	public sealed class TiltingPlatform : RuntimeObject { }
 	public sealed class FlappingDoor : RuntimeObject { }
+	public sealed class Harpoon : RuntimeObject { }
 	public sealed class DiagonalLift : RuntimeObject { }
 	public sealed class SwingingPlatform : RuntimeObject { }
 	public sealed class SwingTerrain0 : RuntimeObject { }

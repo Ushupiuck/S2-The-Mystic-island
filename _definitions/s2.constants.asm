@@ -1970,6 +1970,7 @@ ArtTile_Bubbles:		equ $45C	; S3&K resident bubbles, 56 tiles at $8B80
 ArtTile_LZ_Moving_Block:	equ $3BC
 ArtTile_LZ_Door:		equ $3C4
 ArtTile_LZ_Harpoon:		equ $3CC
+ArtTile_LZ_Harpoon_Count:	equ $12 ; 18 resident tiles, through $3DD
 ArtTile_LZ_Pole:		equ $3DE
 ArtTile_LZ_Push_Block:		equ $3DE
 ArtTile_LZ_Blocks:		equ $3E6

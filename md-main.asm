@@ -7272,7 +7272,7 @@ ptr_Obj_Signpost:
 		dc.l MMZ_Laser		; $BF
 		dc.l S1Fireball		; $C0 - standalone Sonic 1 fireball
 		dc.l S1FireballSpawner		; $C1 - Sonic 1 fireball spawner
-		dc.l ObjNull		; $C2
+		dc.l Harpoon		; $C2 - Sonic 1 Labyrinth harpoon
 		dc.l ObjNull		; $C3
 		dc.l ObjNull		; $C4
 		dc.l ObjNull		; $C5
@@ -8241,6 +8241,7 @@ FindNextFreeObj:
 		include	"objects/Common/14 Springs.asm"
 		include	"objects/0C Tilting platform.asm"
 		include	"objects/0D Labyrinth Flapdoor.asm"
+		include	"objects/S1/C2 LZ Harpoon.asm"
 		include	"objects/DA Pull Chain.asm"
 		include	"objects/S1/44 GHZ Edge Walls.asm"
 		include	"_inc/Object Collision.asm"
@@ -9127,7 +9128,10 @@ Hurt_ChkSpikes:
 .play_sound:
 		move.w	#SndID_Hurt,d0
 		cmpi.l	#Spikes,code(a2)
+		beq.s	.spike_sound
+		cmpi.l	#Harpoon,code(a2)
 		bne.s	+
+.spike_sound:
 		move.w	#SndID_HurtBySpikes,d0
 +		jsr	(PlaySound_Special).l
 .exit:
@@ -10975,6 +10979,12 @@ Nem_GHZ_SWall:	binclude	"art/nemesis/GHZ Edge Wall.nem"
 Kospm_FlapDoor:	binclude	"art/moduled kosinski/Flapping Door.kospm"
 		even
 Kospm_LzWheel:	binclude	"art/moduled kosinski/LZ conveyor.kospm"
+		even
+Art_Harpoon:	binclude	"art/uncompressed/LZ Harpoon.unc"
+Art_Harpoon_End:
+		if Art_Harpoon_End-Art_Harpoon<>ArtTile_LZ_Harpoon_Count*32
+		fatal "Harpoon art size mismatch"
+		endif
 		even
 ; ---------------------------------------------------------------------------
 ; Ancient Workbench Zone stage assets
@@ -13167,6 +13177,8 @@ Map_Obj0B:	binclude	"mappings/sprite/Tilting Platform.bin"
 
 ; $0D Labyrinth flapdoor
 Map_Flap:	binclude	"mappings/sprite/Flapping Door.bin"
+		even
+		include "mappings/sprite/Harpoon.asm"
 		even
 
 ; $0E Animals
