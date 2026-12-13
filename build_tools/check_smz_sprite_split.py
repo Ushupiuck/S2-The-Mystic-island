@@ -90,7 +90,7 @@ def check(reference):
         compare([a[f]],[(red if f==3 else ordinary)[f]],after if f==3 else tiles(block))
     for name in ('Cat','Hog','But'):
         assert not (ROOT/('mappings/sprite/SMZ '+name+'.bin')).exists()
-    print(f'{count} SMZ frames preserve indexed pixels, palette, priority and placement; 282 atlas tiles, 452 total before Bomb.')
+    print(f'{count} SMZ frames preserve indexed pixels, palette, priority and placement; 282 atlas tiles, 442 resident tiles total before Bomb.')
 
 
 if __name__=='__main__':
