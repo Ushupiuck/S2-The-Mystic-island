@@ -106,6 +106,10 @@ BSph_TallyPhase:	ds.w 1
 BSph_TallyMap:		ds.l 1
 BSph_TallyBlink:	ds.b 1
 			ds.b 1
+; Mode 5: independent lead-tail animation and cache. Preserve old offsets.
+BSph_PrimaryTail:	ds.b $48
+BSph_PrimaryTailFrame:	ds.b 1
+			ds.b 1
 BSph_StateSize:
 	dephase
 	!org 0			; record offsets must not advance the cartridge origin
@@ -133,6 +137,12 @@ ArtTile_BSph_Arrow		equ ArtTile_BSph_Intro+$199
 ArtTile_BSph_Digits		equ $781
 ArtTile_BSph_Shadow		equ $7A0
 ArtTile_BSph_TailsTail		equ $7B0
+; Plane A is fixed at Y=0 and writes rows 0..27 only. This bank is retired
+; before ClearScreen or a results scene reuses the foreground namespace.
+ArtTile_BSph_PrimaryTail		equ (vram_fg+28*64*2)/tile_size ; $670
+	if ArtTile_BSph_PrimaryTail+9>(vram_fg+plane_size_64x32)/tile_size
+		fatal "Blue Spheres primary tail exceeds unused foreground rows."
+	endif
 ArtTile_BSph_Sonic		equ $7D4
 ArtTile_BSph_Knuckles		equ ArtTile_BSph_Sonic ; mutually exclusive primary actors
 ArtTile_BSph_Tails		equ $7EC ; 24 primary tiles, 20 remaining tiles for Tails

@@ -37,8 +37,11 @@ BonusPlayer_Main:	; Routine 0
 		clr.b	(Sonic_LastLoadedDPLC).w
 		clr.b	(Tails_LastLoadedDPLC).w
 		clr.b	(TailsTails_LastLoadedDPLC).w
+		cmpi.w	#PlayerMode_TailsAndTails,(Player_mode).w
+		beq.s	.tails
 		cmpi.w	#PlayerMode_Tails,(Player_mode).w
 		bne.s	.player_ready
+.tails:
 		move.b	#CharacterID_Tails,character_id(a0)
 		move.l	#Map_Tails,obMap(a0)
 		move.b	#Map_Tails_height,height_pixels(a0)

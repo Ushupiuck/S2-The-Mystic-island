@@ -55,8 +55,11 @@ Obj7A_LoadSonic:
 		subq.w	#1,obj7A_vanishtime(a0)		; subtract 1 from vanishing time
 		bne.s	Obj7A_Init.return		; if there's any time left, branch
 		move.l	#Obj01,d0
+		cmpi.w	#PlayerMode_TailsAndTails,(Player_mode).w
+		beq.s	.tails
 		cmpi.w	#PlayerMode_Tails,(Player_mode).w
 		bne.s	.restore
+.tails:
 		move.l	#Obj02,d0
 .restore:
 		move.l	d0,(v_player+code).w	; restore the selected primary character

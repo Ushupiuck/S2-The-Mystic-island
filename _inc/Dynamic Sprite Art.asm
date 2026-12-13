@@ -262,15 +262,21 @@ Load_CardDPLC:
 		rts
 
 Get_NormalCardScene:
+		cmpi.w	#PlayerMode_TailsAndTails,(Player_mode).w
+		beq.s	.normal
 		cmpi.w	#PlayerMode_Knuckles,(Player_mode).w
 		bhs.s	.knuckles
+.normal:
 		lea	(Map_Obj3A).l,a3
 		moveq	#0,d0
 		move.b	(Current_Act).w,d0
 		add.w	d0,d0
 		addi.w	#64,d0
+		cmpi.w	#PlayerMode_TailsAndTails,(Player_mode).w
+		beq.s	.tails
 		cmpi.w	#PlayerMode_Tails,(Player_mode).w
 		bne.s	.return
+.tails:
 		addq.w	#1,d0
 		lea	(Map_Got_Tails).l,a3
 .return:
@@ -293,10 +299,13 @@ Get_SpecialCardScene:
 		bne.s	.character
 		moveq	#4,d0
 .character:
+		cmpi.w	#PlayerMode_TailsAndTails,(Player_mode).w
+		beq.s	.tails
 		cmpi.w	#PlayerMode_Knuckles,(Player_mode).w
 		bhs.s	.knuckles
 		cmpi.w	#PlayerMode_Tails,(Player_mode).w
 		bne.s	.map
+.tails:
 		addq.w	#1,d0
 .map:
 		move.w	d0,d1
@@ -320,9 +329,12 @@ Get_SpecialCardScene:
 Load_ResultsContinueArt:
 		lea	(PLCKosM_SSResult).l,a6
 		jsr	(QuickKosPLC).l
+		cmpi.w	#PlayerMode_TailsAndTails,(Player_mode).w
+		beq.s	.tails
 		cmpi.w	#PlayerMode_Tails,(Player_mode).w
 		blo.s	.return
 		bhi.s	.knuckles
+.tails:
 		lea	(Kospm_ResultsContinueTails).l,a1
 		move.w	#tiles_to_bytes(ArtTile_Mini_Tails),d2
 		jmp	(Queue_Kos_Module).l
@@ -350,6 +362,8 @@ Load_ResultsContinueArt:
 Load_LifeArtPLC:
 		move.b	#MonitorType_DoubleLife,(HUD_LifeType).w
 		moveq	#plcid_LivesSonic,d0
+		cmpi.w	#PlayerMode_TailsAndTails,(Player_mode).w
+		beq.s	.tails
 		cmpi.w	#PlayerMode_Tails,(Player_mode).w
 		beq.s	.tails
 		cmpi.w	#PlayerMode_Knuckles,(Player_mode).w

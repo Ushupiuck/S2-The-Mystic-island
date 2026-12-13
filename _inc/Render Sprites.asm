@@ -54,8 +54,11 @@ Render_Sprites:
 		addq.w	#1,d0
 .hud_frame:
 		lea	(Map_obj21).l,a1
+		cmpi.w	#PlayerMode_TailsAndTails,(Player_mode).w
+		beq.s	.hud_tails
 		cmpi.w	#PlayerMode_Tails,(Player_mode).w
 		bne.s	.hud_character
+.hud_tails:
 		addq.w	#4,d0
 .hud_character:
 		add.w	d0,d0

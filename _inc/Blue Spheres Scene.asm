@@ -79,6 +79,7 @@ BlueSpheres_Run:
 		st	(BSph_State+BSph_SonicFrame).l
 		st	(BSph_State+BSph_TailsFrame).l
 		st	(BSph_State+BSph_TailFrame).l
+		st	(BSph_State+BSph_PrimaryTailFrame).l
 		move.w	(BSph_State+BSph_X).l,(BSph_State+BSph_PrevX).l
 		move.w	(BSph_State+BSph_Y).l,(BSph_State+BSph_PrevY).l
 		lea	(BlueSpheres_SpriteTypes).l,a0
@@ -356,6 +357,8 @@ BlueSpheres_LoadPalette:
 .copy:
 		move.l	(a0)+,(a1)+
 		dbf	d0,.copy
+		cmpi.w	#PlayerMode_TailsAndTails,(Player_mode).w
+		beq.s	.characterPaletteReady
 		cmpi.w	#PlayerMode_Knuckles,(Player_mode).w
 		blo.s	.characterPaletteReady
 		; Original S&K line-0 color patch; both Knuckles modes use it.
@@ -1120,6 +1123,10 @@ BlueSpheres_Render:
 		bne.w	.drawPrimary
 .drawTails:
 		bsr.w	BlueSpheres_DrawTail
+		cmpi.w	#PlayerMode_TailsAndTails,(Player_mode).w
+		bne.s	+
+		bsr.w	BlueSpheres_DrawPrimaryTail
++
 		bsr.w	BlueSpheres_DrawTails
 		cmpi.w	#PlayerMode_Tails,(Player_mode).w
 		beq.w	.charactersDone
@@ -1314,9 +1321,9 @@ BlueSpheres_InitActors:
 		move.w	#-$20,$38(a0)
 		move.b	#1,$22(a0)
 		move.b	#1,(BSph_State+BSph_Tail+$22).l
+		move.b	#1,(BSph_State+BSph_PrimaryTail+$22).l
 		bsr.w	BlueSpheres_ProjectActors
-		lea	(BSph_State+BSph_Tail).l,a0
-		bra.w	BlueSpheres_TailTick
+		bra.w	BlueSpheres_TickTails
 
 ; The primary player's movement and jump are performed in BlueSpheres_Step.
 ; Companion input/auto-jump and tail animation are the upstream routines.
@@ -1324,6 +1331,8 @@ BlueSpheres_HasCompanion:
 		tst.w	(Player_mode).w
 		beq.s	.return
 		cmpi.w	#PlayerMode_KnucklesAndTails,(Player_mode).w
+		beq.s	.return
+		cmpi.w	#PlayerMode_TailsAndTails,(Player_mode).w
 .return:	rts
 
 BlueSpheres_UpdateActors:
@@ -1337,8 +1346,16 @@ BlueSpheres_UpdateActors:
 		cmpi.w	#PlayerMode_Tails,(Player_mode).w
 		bne.s	.return
 .tail:
+		bra.s	BlueSpheres_TickTails
+.return:
+		rts
+BlueSpheres_TickTails:
 		lea	(BSph_State+BSph_Tail).l,a0
 		bsr.w	BlueSpheres_TailTick
+		cmpi.w	#PlayerMode_TailsAndTails,(Player_mode).w
+		bne.s	.return
+		lea	(BSph_State+BSph_PrimaryTail).l,a0
+		bra.w	BlueSpheres_TailTick
 .return:
 		rts
 
@@ -1522,6 +1539,8 @@ BSphPlayer_sub_9402:
 		rts
 BlueSpheres_TailTick:
 		lea	(BSph_State+BSph_Primary).l,a1
+		cmpa.l	#BSph_State+BSph_PrimaryTail,a0
+		beq.w	.parent
 		cmpi.w	#PlayerMode_Tails,(Player_mode).w
 		beq.w	.parent
 		lea	(BSph_State+BSph_Companion).l,a1
@@ -1725,6 +1744,8 @@ BSphPlayer_byte_9204:
 		dc.b    9,  $A,  $B,   9,  $A,  $B,   9,  $A,  $B,   9,  $A,  $B,  $B,   0
 		even
 BlueSpheres_DrawPrimary:
+		cmpi.w	#PlayerMode_TailsAndTails,(Player_mode).w
+		beq.w	BlueSpheres_DrawPrimaryTails
 		cmpi.w	#PlayerMode_Knuckles,(Player_mode).w
 		bhs.w	BlueSpheres_DrawKnuckles
 BlueSpheres_DrawSonic:
@@ -1759,44 +1780,51 @@ BlueSpheres_DrawKnuckles:
 		move.w	#make_art_tile(ArtTile_BSph_Knuckles,0,1),d6
 		bra.w	BlueSpheres_DrawActorMapping
 
+BlueSpheres_DrawPrimaryTails:
+		lea	(BSph_State+BSph_Primary).l,a4
+		lea	(BSph_State+BSph_SonicFrame).l,a0
+		move.w	#ArtTile_BSph_Sonic*tile_size,d4
+		bra.s	BlueSpheres_DrawTailsBody
 BlueSpheres_DrawTails:
 		lea	(BSph_State+BSph_Primary).l,a4
 		cmpi.w	#PlayerMode_Tails,(Player_mode).w
-		beq.w	.primary
+		beq.s	.primary
 		lea	(BSph_State+BSph_Companion).l,a4
 .primary:
-		moveq	#0,d0
-		move.b	$22(a4),d0
 		lea	(BSph_State+BSph_TailsFrame).l,a0
+		move.w	#ArtTile_BSph_Tails*tile_size,d4
+BlueSpheres_DrawTailsBody:
 		lea	(PLC_SStageTails).l,a2
 		move.l	#BlueSpheres_TailsArt,d6
-		move.w	#ArtTile_BSph_Tails*tile_size,d4
-		bsr.w	BlueSpheres_DPLC
-		lea	(BSph_State+BSph_Primary).l,a4
-		cmpi.w	#PlayerMode_Tails,(Player_mode).w
-		beq.w	.body
-		lea	(BSph_State+BSph_Companion).l,a4
-.body:
-		moveq	#0,d0
-		move.b	$22(a4),d0
 		lea	(Map_SStageTails_).l,a3
-		move.w	#make_art_tile(ArtTile_BSph_Tails,1,1),d6
-		bra.w	BlueSpheres_DrawActorMapping
+		bra.s	BlueSpheres_DrawFoxPart
 
+BlueSpheres_DrawPrimaryTail:
+		lea	(BSph_State+BSph_PrimaryTail).l,a4
+		lea	(BSph_State+BSph_PrimaryTailFrame).l,a0
+		move.w	#ArtTile_BSph_PrimaryTail*tile_size,d4
+		bra.s	BlueSpheres_DrawTailPart
 BlueSpheres_DrawTail:
 		lea	(BSph_State+BSph_Tail).l,a4
-		moveq	#0,d0
-		move.b	$22(a4),d0
 		lea	(BSph_State+BSph_TailFrame).l,a0
+		move.w	#ArtTile_BSph_TailsTail*tile_size,d4
+BlueSpheres_DrawTailPart:
 		lea	(PLC_SStageTailstails).l,a2
 		move.l	#BlueSpheres_TailArt,d6
-		move.w	#ArtTile_BSph_TailsTail*tile_size,d4
-		bsr.w	BlueSpheres_DPLC
-		lea	(BSph_State+BSph_Tail).l,a4
+		lea	(Map_SStageTailstails_).l,a3
+BlueSpheres_DrawFoxPart:
+		; Preserve the selected record, mapping and base while the DPLC
+		; advances its destination. Both tails use independent cache bytes.
+		movem.l	d4/a3-a4,-(sp)
 		moveq	#0,d0
 		move.b	$22(a4),d0
-		lea	(Map_SStageTailstails_).l,a3
-		move.w	#make_art_tile(ArtTile_BSph_TailsTail,1,1),d6
+		bsr.w	BlueSpheres_DPLC
+		movem.l	(sp)+,d4/a3-a4
+		moveq	#0,d0
+		move.b	$22(a4),d0
+		move.w	d4,d6
+		lsr.w	#5,d6
+		ori.w	#$A000,d6
 BlueSpheres_DrawActorMapping:
 		move.w	$24(a4),d2
 		addi.w	#$80,d2

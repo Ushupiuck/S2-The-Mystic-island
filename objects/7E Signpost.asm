@@ -176,8 +176,11 @@ Signpost_Activate:
 Signpost_StartFall:
 		move.b	#10,obRoutine(a0)
 		move.b	#1,obAnim(a0)
+		cmpi.w	#PlayerMode_TailsAndTails,(Player_mode).w
+		beq.s	+
 		cmpi.w	#PlayerMode_Tails,(Player_mode).w
 		bne.s	.return
++
 		move.b	#Signpost_Ani_TailsSpin1,obAnim(a0)
 .return:
 		rts
@@ -276,8 +279,11 @@ Signpost_Spin:
 		subq.w	#1,objoff_34(a0)
 		bpl.s	Signpost_Sparkle
 		move.w	#60,objoff_34(a0)
+		cmpi.w	#PlayerMode_TailsAndTails,(Player_mode).w
+		beq.s	+
 		cmpi.w	#PlayerMode_Tails,(Player_mode).w
 		bne.s	.sonic
++
 		cmpi.b	#Signpost_Ani_TailsSpin1,obAnim(a0)
 		blo.s	.tails_first
 		beq.s	.tails_second
@@ -472,8 +478,11 @@ Signpost_Landed:
 		bpl.s	.return
 		move.b	#14,obRoutine(a0)
 		move.b	#3,obAnim(a0)
+		cmpi.w	#PlayerMode_TailsAndTails,(Player_mode).w
+		beq.s	+
 		cmpi.w	#PlayerMode_Tails,(Player_mode).w
 		bne.s	.return
++
 		addq.b	#1,obAnim(a0)
 .return:
 		rts

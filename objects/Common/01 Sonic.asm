@@ -41,8 +41,11 @@ Obj01_Index:
 ; ===========================================================================
 ; The rotating stage shares these mappings and bounds but owns its art.
 Obj01_SetCharacter:
+		cmpi.w	#PlayerMode_TailsAndTails,(Player_mode).w
+		beq.s	.sonic
 		cmpi.w	#PlayerMode_Knuckles,(Player_mode).w
 		bhs.s	.knuckles
+.sonic:
 		clr.b	character_id(a0)
 		move.l	#Map_Sonic,obMap(a0)
 		move.b	#Map_Sonic_height,height_pixels(a0)
