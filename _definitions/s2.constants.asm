@@ -350,8 +350,8 @@ child_dx =		objoff_46  ; byte; alternative to obParent3
 child_dy =		objoff_47  ; byte
 object_size_bits:	equ 6      ; allocator lookup buckets, not SST stride
 object_size:		equ $50    ; 80 bytes, 20 longwords; player fields end at $49
-reserved_object_slots:	equ 23
-dynamic_object_slots:	equ 90
+reserved_object_slots:	equ 24
+dynamic_object_slots:	equ 89
 MCD_ObjectSlotCount:	equ	dynamic_object_slots
 MCD_ObjectSlotBytes:	equ	(MCD_ObjectSlotCount+7)/8
 object_slot_count:	equ reserved_object_slots+dynamic_object_slots
@@ -616,6 +616,7 @@ PlayerMode_Sonic:		equ 1
 PlayerMode_Tails:		equ 2
 PlayerMode_Knuckles:		equ 3
 PlayerMode_KnucklesAndTails:	equ 4
+PlayerMode_TailsAndTails:	equ 5	; hidden party, enabled once the dual-fox paths are ready
 PlayerControl_SkipWallCollision:	equ 6	; bit in f_playerctrl and obControl
 PlayerInputLock_Automatic:	equ 1	; logical input is supplied by the level script
 PlayerInputLock_Over:		equ $81	; also prohibit Debug while the over-screen owns input
@@ -1069,8 +1070,14 @@ v_endcardoval	= v_endcard+object_size*6		; object variable space for the level r
 		fatal "The level results card overlaps the dynamic object pool."
 	endif
 ; ---------------------------------------------------------------------------
+; Last reserved slot: primary Tails's tail in the dual-fox party.
+; Leave the original tail at slot 6 (companion AI state lives in that SST).
+v_player1tails	= v_objspace+object_size*23
+	if v_player1tails+object_size<>v_objspace+object_size*reserved_object_slots
+		fatal "The second tail must be the last reserved SST."
+	endif
 ; Dynamic slots -- for all other objects
-v_lvlobjspace	= v_objspace+object_size*reserved_object_slots	; 90 dynamic slots
+v_lvlobjspace	= v_objspace+object_size*reserved_object_slots	; 89 dynamic slots
 v_lvlobjend	= v_objspace_end
 v_objend	= v_lvlobjend
 

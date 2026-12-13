@@ -6990,8 +6990,9 @@ ExecuteObjects:
 .reserved:
 		; The tail and shields follow after transports move their owners.
 		lea	(v_shieldobj2+object_size).w,a0
-		moveq	#(v_lvlobjspace-v_shieldobj2)/object_size-2,d7
+		moveq	#(v_player1tails-v_shieldobj2)/object_size-2,d7
 		bsr.s	RunObject
+		lea	(v_lvlobjspace).w,a0	; slot 23 is the second deferred tail
 		moveq	#dynamic_object_slots-1,d7
 		tst.w	(Collision_response_list).l
 		bmi.s	RunTouchObject_RunDense
@@ -7039,6 +7040,9 @@ RunTouchObject:
 		; Carriers move the body after its normal update. Animate and queue
 		; the separate tail last, using the body's final position and state.
 		lea	(v_player2tails).w,a0
+		moveq	#0,d7
+		bsr.s	RunObject
+		lea	(v_player1tails).w,a0
 		moveq	#0,d7
 		; Objects deliberately continue running after the primary player dies.
 

@@ -18,7 +18,7 @@ def main():
 	p.add_argument('--previous-rom',type=Path);p.add_argument('--previous-listing',type=Path)
 	args=p.parse_args();m=c.Manager(args.rom,args.listing);checks=[];guard=0x13579BDF
 	nop=0x3E0000;m.cpu.mem_write(nop,bytes.fromhex('4E75'))
-	slots=list(m.pool());capacity=m.s['Collision_response_capacity'];assert capacity==len(slots)==90
+	slots=list(m.pool());capacity=m.s['Collision_response_capacity'];assert capacity==len(slots)==m.s['dynamic_object_slots']==89
 	def act(name,obj=None,regs=None):
 		m.act(name,obj,{c.UC_M68K_REG_D7:guard,**(regs or {})})
 		if name!='ExecuteObjects':assert m.cpu.reg_read(c.UC_M68K_REG_D7)==guard,(name,'d7')
@@ -44,8 +44,8 @@ def main():
 	assert m.read('Collision_response_list',2)==65535
 	assert queue()==[a&65535 for a in slots]
 	for a in order:act('Add_SpriteToCollisionResponseList',a)
-	assert len(queue())==90 and m.read('Free_RAM_Start',4)==0x1357ACE0
-	checks.append('all 90 slots: bounded pointer queue, complete dense fallback and canary preserved')
+	assert len(queue())==capacity and m.read('Free_RAM_Start',4)==0x1357ACE0
+	checks.append(f'all {capacity} slots: bounded pointer queue, complete dense fallback and canary preserved')
 	reset()
 	for a,flag,render,code in ((slots[0],0,4,nop),(slots[1],9,0,nop),(slots[2],9,0x44,nop),(slots[3],9,4,0)):
 		target(a,flag,render);m.put(a,'code',code);act('Add_SpriteToCollisionResponseList',a)

@@ -703,7 +703,7 @@ owns the resident banks; neither size uses DPLCs.
 ## SST and dispatch
 
 Each object status table (SST) is `$50` bytes. The pool contains 23 reserved and
-90 dynamic slots, bounded by `v_objspace`/`v_objspace_end`; dynamic slots start
+89 dynamic slots, bounded by `v_objspace`/`v_objspace_end`; dynamic slots start
 at `v_lvlobjspace`. `TempArray_LayerDef` follows the pool in Mode 1; terrain blocks live
 in CD PRG RAM, with Word-RAM load staging named `v_16x16`. Absolute addresses
 depend on the packed RAM map; see [Mega-CD](Mega-CD.md#memory-and-ownership).
@@ -983,7 +983,7 @@ first-eligible-frame contact independently of child/parent slot order.
 The queue occupies **50 bytes**: signed pointer-byte count plus 24 word
 addresses. Source S3&K's 63-entry cap is not carried over as a collision limit.
 A 25th unique candidate sets the count to `-1`, selecting a complete scan of all
-90 dynamic slots. The rest of that object's dispatch pass uses the ordinary
+89 dynamic slots. The rest of that object's dispatch pass uses the ordinary
 loop without registration. Dense scenes sample four pool records per update
 instead of periodically rebuilding an overflowing list in one burst. The
 rolling count is advisory: a low count starts a complete live registration

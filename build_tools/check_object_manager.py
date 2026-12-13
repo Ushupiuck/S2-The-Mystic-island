@@ -111,7 +111,11 @@ for wrap in (False,True):
 		assert eligible(rows,256,y,wrap)<=loaded,(wrap,y,eligible(rows,256,y,wrap)-loaded)
 report['vertical_bands_jumps_and_wrap']=True
 # Exhausted pool: no flag may be set without a real SST. Retry even if the
-# camera remains still, preserve cursor pairing, and use all 90 slots exactly.
+# camera remains still, preserve cursor pairing, and use every dynamic slot exactly.
+capacity = m.s['dynamic_object_slots']
+assert m.s['reserved_object_slots']==24 and capacity==89
+assert m.s['v_player1tails']+m.s['object_size']==m.s['v_lvlobjspace']
+assert m.s['v_player2tails']==m.s['v_objspace']+6*m.s['object_size']
 rows=[(256,128,0x15,i) for i in range(95)]
 base=m.fixture(rows)
 for a in m.pool():
@@ -123,17 +127,17 @@ assert m.placement_data(95)==bytes(95)
 for a in list(m.pool())[::2]:
 	m.act('DeleteObject',a)
 m.act('ObjectsManager')
-assert len(m.verify(rows,base))==45 and m.read('Object_load_retry')
+assert len(m.verify(rows,base))==(capacity+1)//2 and m.read('Object_load_retry')
 for a in m.pool():
 	if m.get(a,'layout_id')==0x35:
 		m.act('DeleteObject',a)
 m.act('ObjectsManager')
-assert len(m.verify(rows,base))==90 and m.read('Object_load_retry')
-# Destroyed placements are consumed, freeing five slots for the remainder.
-for a in list(m.live().values())[:5]:
+assert len(m.verify(rows,base))==capacity and m.read('Object_load_retry')
+# Destroyed placements are consumed, freeing slots for the remainder.
+for a in list(m.live().values())[:len(rows)-capacity]:
 	m.act('DeleteObject',a)
 m.act('ObjectsManager')
-assert len(m.verify(rows,base))==90 and not m.read('Object_load_retry')
+assert len(m.verify(rows,base))==capacity and not m.read('Object_load_retry')
 report['pool_exhaustion_stationary_retry']=True
 # No byte-index wrap at placement 255. Exercise the complete variant capacity.
 capacity = m.s['MCD_ObjectPlacementCount']
