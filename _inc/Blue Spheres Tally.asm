@@ -15,7 +15,10 @@ BSphTally_ValueColumn	equ 25
 BSphTally_ScoreRow	equ 16
 BSphTally_RingRow	equ 19
 BSphTally_PerfectRow	equ 21
+BSphTally_ContinueRow	equ 24
 BSphTally_ValueDigits	equ 7
+; A 16-pixel-wide icon centered on the last 8-pixel digit, in SAT coordinates.
+BSphTally_ContinueIconX	equ $80+(BSphTally_ValueColumn+BSphTally_ValueDigits-1)*8+4-8
 BSphTally_Ink		equ make_art_tile(ArtTile_BSTally_Font,1,0)
 
 BlueSpheres_CampaignTally:
@@ -52,7 +55,7 @@ BlueSpheres_CampaignTally:
 		tst.w	(Kos_modules_left).w
 		bne.s	.load
 		jsr	(MCD_RequireProgramRAM).l
-		; Use the scene's heading and Continue frames from the shared card bank.
+		; Use the shared card heading and character Continue poses.
 		clr.l	(v_bsrescard+card_dplc_ptr).w
 .headingArt:
 		jsr	(Get_SpecialCardScene).l
@@ -120,10 +123,17 @@ BlueSpheres_TallyInit:
 		lea	.perfect(pc),a1
 		move.l	#vdpComm(vram_fg+planeLocH40(BSphTally_LabelColumn,BSphTally_PerfectRow),VRAM,WRITE),d0
 		bsr.s	BlueSpheres_TallyWriteLabel
+		cmpi.w	#50,(v_rings).w
+		blo.s	.noContinueLabel
+		lea	.continueLabel(pc),a1
+		move.l	#vdpComm(vram_fg+planeLocH40(BSphTally_LabelColumn,BSphTally_ContinueRow),VRAM,WRITE),d0
+		bsr.s	BlueSpheres_TallyWriteLabel
+.noContinueLabel:
 		bra.s	BlueSpheres_TallyValues
 .score:		dc.b "SCORE",0
 .rings:		dc.b "RING BONUS",0
 .perfect:	dc.b "PERFECT BONUS",0
+.continueLabel:	dc.b "CONTINUE",0
 		even
 
 BlueSpheres_TallyWriteLabel:
@@ -258,7 +268,7 @@ BlueSpheres_TallyRender:
 		sub.w	d0,d4
 		move.w	d4,(BSph_State+BSph_TallySlide).l
 		lea	(v_hscrolltablebuffer+BSphTally_ScoreRow*8*4).w,a1
-		moveq	#(BSphTally_PerfectRow-BSphTally_ScoreRow+1)*8-1,d0
+		moveq	#(BSphTally_ContinueRow-BSphTally_ScoreRow+1)*8-1,d0
 .scroll:
 		move.w	d4,(a1)
 		addq.w	#4,a1
@@ -297,19 +307,33 @@ BlueSpheres_TallyRender:
 .continue:
 		cmpi.w	#50,(v_rings).w
 		blo.s	.gems
-		moveq	#6,d0			; Continue label before the celebration
 		cmpi.w	#BSphTally_Continue,(BSph_State+BSph_TallyPhase).l
-		blo.s	.pose
-		moveq	#4,d0
+		blo.s	.gems
+		tst.w	d7
+		bmi.s	.gems
+		moveq	#4*2,d0
 		btst	#3,(Vint_runcount+3).w
 		beq.s	.pose
-		addq.w	#1,d0
+		addq.w	#2,d0
 .pose:
-		move.w	#$110,d2
-		add.w	d4,d2
-		move.w	#$140,d3
+		; Frames 4/5 contain three legacy text pieces and one player pose.
+		; Only copy the pose's tile attributes; the label is now a plane row.
 		movea.l	(BSph_State+BSph_TallyMap).l,a3
-		bsr.w	BlueSpheres_DrawMapping
+		adda.w	(a3,d0.w),a3
+		move.w	2+3*6+2(a3),d0
+		add.w	d6,d0
+		move.w	#$80+BSphTally_ContinueRow*8-8,(a6)+
+		move.b	#6,(a6)+		; 2x3 tiles, as in the shared pose mapping
+		addq.w	#1,a6
+		move.w	d0,(a6)+
+		move.w	#BSphTally_ContinueIconX,d0
+		add.w	d4,d0
+		andi.w	#$1FF,d0
+		bne.s	.iconX
+		moveq	#1,d0
+.iconX:
+		move.w	d0,(a6)+
+		subq.w	#1,d7
 .gems:
 		subq.b	#1,(BSph_State+BSph_TallyBlink).l
 		bne.s	.drawGems

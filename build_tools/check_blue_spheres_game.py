@@ -480,6 +480,12 @@ def check_campaign_tally(g, rom):
 				row = s['BSphTally_'+name]
 				assert text(row,label_column,len(caption)) == caption
 				assert text(row,value_column,s['BSphTally_ValueDigits']).strip() == str(value)
+			continue_row = s['BSphTally_ContinueRow']
+			assert text(continue_row, label_column, 8) == ('CONTINUE' if rings >= 50 else ' '*8)
+			if rings >= 50:
+				for i, char in enumerate('CONTINUE'):
+					address = s['vram_fg'] + continue_row*128 + (label_column+i)*2
+					assert vram_word(address) == s['BSphTally_Ink'] + ord(char)-0x20
 			check_archive(g, rom, 'Kospm_ResultEm', 'ArtTile_SS_Results_Emeralds', 896)
 			if clear:
 				# The owned emeralds use the shared mapping frames and staggered
@@ -520,7 +526,11 @@ def check_campaign_tally(g, rom):
 						assert bytes(g.vram[(base*32+i)^1] for i in range(len(expected))) == expected
 					seen = set()
 					for _ in range(20):
-						seen.update(tile for _, _, tile in sprites() if tile in (base, base+6))
+						for x, y, tile in sprites():
+							if tile in (base, base+6):
+								assert x+8 == 0x80+(value_column+s['BSphTally_ValueDigits']-1)*8+4
+								assert y == 0x80+continue_row*8-8
+								seen.add(tile)
 						if len(seen) == 2:
 							break
 						g.run()
