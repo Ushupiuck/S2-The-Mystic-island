@@ -32,6 +32,8 @@ def instrument_entries(root):
 	before = '\t\tmovea.l\td0,a1\n\t\tjsr\t(a1)'
 	assert text.count(before)==2, 'Review ordinary and touch dispatch hooks'
 	text = text.replace(before, '\t\tjsr\t(ObjectTest_RecordExecution).l\n'+before)
+	# The extra call pushes the dense fallback out of short-branch range.
+	text = replace_once(text, 'bmi.s\tRunTouchObject_RunDense', 'bmi.w\tRunTouchObject_RunDense')
 	p.write_text(text, newline='\r\n')
 
 

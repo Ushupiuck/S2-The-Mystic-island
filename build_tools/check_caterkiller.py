@@ -338,9 +338,12 @@ def lifecycle(f):
 		f.frame(head)
 		assert all(g.get(a, 'code') != g.s['Caterkiller'] for a in pool)
 		f.finish(f'partial-allocation-{free}')
+	# Start over the solid floor used by the allocation tests. The head
+	# checks lost children on landing, so all four must still be airborne.
 	for lost in (0, 1, 2, 3):
-		head = f.group(0x190, 600)
+		head = f.group(0x190, 900)
 		f.frame(head)
+		assert [g.get(a, 'ob2ndRout') for a in f.parts(head)] == [0, 0x80, 0x80, 0x80]
 		g.put(f.parts(head)[lost], 'obY', 0x810, 2)
 		for _ in range(100):
 			f.frame(head)
@@ -372,13 +375,13 @@ def complete_frames(f):
 		g.restore(f.stage)
 		isolate(g)
 		for actor, x in zip(actors, (0x310, 0x300)):
-			place(g, actor, x, 0x3A0)
+			place(g, actor, x, 0x5A0)
 			g.put(actor, 'obControl', 0x81)
 		g.write('Camera_X_pos', 0x260, 2)
 		g.write('Camera_X_pos_coarse_back', 0x180, 2)
-		g.write('Camera_Y_pos', 0x320, 2)
+		g.write('Camera_Y_pos', 0x520, 2)
 		g.buttons2 = {4}
-		return spawn(g, 'Caterkiller', 0x360, 920)
+		return spawn(g, 'Caterkiller', 0x360, 0x5A0)
 
 	head = scene()
 	frames = set()
@@ -399,7 +402,7 @@ def complete_frames(f):
 			g.write('v_rings', 99, 2)
 			for other in actors:
 				if other != actor:
-					place(g, other, 0x300, 0x3A0)
+					place(g, other, 0x300, 0x5A0)
 			place(g, actor, g.get(part, 'obX', 2), g.get(part, 'obY', 2)-8)
 			for field, value, size in (
 				('obControl', 0, 1), ('obAnim', 2, 1), ('obStatus', 6, 1),

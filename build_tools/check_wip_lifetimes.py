@@ -18,7 +18,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def assemble(n, out):
-	files = sorted((ROOT/'objects/W.I.P Objects').glob('*.asm'))
+	# Numbered object drafts only. The player prototypes use a separate source tree.
+	files = sorted((ROOT/'objects/W.I.P Objects').glob('[0-9A-F][0-9A-F] *.asm'))
 	files.append(ROOT/'objects/Unused Objects/XX Spiked Pole Helix.asm')
 	body = '\n'.join(p.read_text() for p in files)
 	body = '\n'.join(line.split(';', 1)[0] for line in body.splitlines())

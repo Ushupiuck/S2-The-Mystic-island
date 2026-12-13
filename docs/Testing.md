@@ -603,9 +603,10 @@ python build_tools/check_object_lifetimes.py --rom s2built.bin --listing md-main
 python build_tools/check_wip_lifetimes.py --rom s2built.bin --listing md-main.lst --output test-results/wip-lifetimes
 ```
 
-`check_wip_lifetimes.py` separately assembles the four remaining ASM drafts in
+`check_wip_lifetimes.py` separately assembles the numbered object drafts in
 `objects/W.I.P Objects` and the retained unused spike helix against the current
-listing. It exercises culling/display order, priority bounds, every button
+listing. Player prototypes have separate dependencies. The fixture exercises
+culling and display order, priority bounds, every button
 subtype and both players, the pressure spring's low subtype byte, plus animal
 initialization and terminal states. Nearby JMP bridges preserve real ROM
 services for old short-range calls. Missing draft assets use empty fixture

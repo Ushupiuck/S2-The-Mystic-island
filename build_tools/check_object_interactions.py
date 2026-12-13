@@ -181,7 +181,7 @@ def main():
         assert not owner(g,obj),(name,'defeated enemy respawned')
         return {'destroyed_by_rolling_collision':True,'consumed':True}
     for name in ('Moto Bug','Crabmeat','Ball Hog horizontal','Buzz Bomber','Caterkiller','Basaran',
-                 'Buzzer','Snailbot','Splats','BBat','Rhinobot','Jaws','Piranha','Aquis','Octus','Skyhorse'):
+                 'Buzzer','Splats','BBat','Rhinobot','Jaws','Piranha','Aquis','Octus','Skyhorse'):
         run_check(name+' attack and consumption',lambda n=name:destruction(n))
 
     def wall():

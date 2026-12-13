@@ -48,8 +48,8 @@ base = g.save()
 portrait = vram(g.s['ArtTile_Lives_Counter']*32, 4*32)
 colors = {n for b in portrait for n in (b>>4, b&15)}
 assert 15 not in colors and {10,13,14} <= colors, colors
-assert g.read(g.s['v_palette']+26, 2) == 0xE
-assert g.read(g.s['v_palette']+28, 2) == 8
+player_palette = struct.unpack_from('>16H', (ROOT/'palette/SonicAndTails.bin').read_bytes())
+assert tuple(g.read(g.s['v_palette']+i*2, 2) for i in (13,14)) == player_palette[13:15]
 sat = bytes(g.read(g.s['Sprite_Table']+i) for i in range(80*8))
 icons = [struct.unpack_from('>H', sat, i+4)[0] for i in range(0,len(sat),8)
          if struct.unpack_from('>H', sat, i+4)[0]&2047 == g.s['ArtTile_Lives_Counter']]
@@ -122,7 +122,7 @@ for tick in range(260):
                     and g.get(obj,'obFrame') in (10,21) and tick>60 and not visible):
                 g.video.save(a.output/'sbz1-flame.png');visible = True
 assert visible and {2,3,4,5,6,13,14,15} <= flame_colors, flame_colors
-assert g.read(g.s['v_palette']+4*2, 2) == 0x0AE
+assert g.read(g.s['v_palette']+4*2, 2) == player_palette[4]
 passed('Visible SBZ flames use the full warm ramp and white core without changing global colors')
 
 restart(8,1)

@@ -94,52 +94,56 @@ def main():
 				f.finish(f'act-{act}-placement-{index}', subtype=subtype)
 			assert variants == ({0} if act == 1 else {1, 2})
 
-		# Read the actual Debug records, then use controller inputs to select
-		# and place all three in the indoor act. Both art banks stay resident.
+		# The outdoor list offers Caterkiller. Both Kemusi variants share
+		# the indoor list. Select and place each through the real controls.
 		rom = args.rom.read_bytes()
-		base = g.s['Debug_SMZIndoor']
-		count = struct.unpack_from('>H', rom, base)[0]
 		entry_size = g.s['DebugEntry_size']
 		record = struct.Struct('>IIHBxH')
 		assert entry_size == record.size
-		records = list(record.iter_unpack(rom[base+2:base+2+count*entry_size]))
-		entries = {row[2]: (i, row) for i, row in enumerate(records) if row[0] == g.s['Caterkiller']}
-		assert set(entries) == {0, 1, 2}
-		g.restore(stages[2])
-		isolate(g)
-		g.put('v_player2', 'code', 0)
-		place(g, 'v_player', 0x580, 0x680)
-		g.write('Camera_X_pos', 0x4E0, 2)
-		g.write('Camera_X_pos_coarse_back', 0x460, 2)
-		g.write('Camera_Y_pos', 0x600, 2)
-		g.write('Debug_mode_flag', 1)
-		press_debug(g, 1)
-		g.run(3)
-		assert g.read('Debug_placement_type') == 1
-		heads = []
-		for subtype, x in ((0, 0x520), (1, 0x580), (2, 0x5E0)):
-			index, entry = entries[subtype]
-			g.put('v_player', 'obX', x, 2)
-			g.put('v_player', 'obY', 0x680, 2)
-			g.write('Debug_object', (index-1) % count)
-			g.buttons = {1}; g.run(2); g.buttons = set(); g.run(2)
-			assert g.read('Debug_object') == index, (subtype, index, g.read('Debug_object'))
-			assert g.get('v_player', 'obMap', 4) == entry[1]
-			before = {a for a in f.pool() if g.get(a, 'code')}
-			g.buttons = {8}; g.run(2); g.buttons = set(); g.run(3)
-			new = [a for a in f.pool() if a not in before and g.get(a, 'code') == g.s['Caterkiller'] and g.get(a, 'obRoutine') == 2]
-			assert len(new) == 1 and g.get(new[0], 'obSubtype') == subtype, (subtype, new)
-			heads.append(new[0])
-		g.put('v_player', 'obX', 0x580, 2)
-		g.run(180)
-		for subtype, head in enumerate(heads):
-			parts = group(g, head)
-			assert all(g.get(a, 'code') == g.s['Caterkiller'] for a in parts), ('Debug coexistence', subtype)
-			assert g.get(head, 'ob2ndRout') in (2, 4)
-		assert vram(g, g.s['ArtTile_SMZ_Kemusi'], len(raw)) == raw
-		assert vram(g, g.s['ArtTile_SMZ_Atlas'], len(atlas)) == atlas
-		g.video.save(args.output/'debug-cousins.png')
-		f.finish('real-debug-spawns-and-coexistence', subtypes=[0, 1, 2])
+		for act, menu, cx, y, placements in (
+				(1, 'Debug_SMZ', 0x480, 0x460, {0: 0x480}),
+				(2, 'Debug_SMZIndoor', 0x580, 0x680, {1: 0x580, 2: 0x5E0})):
+			base = g.s[menu]
+			count = struct.unpack_from('>H', rom, base)[0]
+			records = list(record.iter_unpack(rom[base+2:base+2+count*entry_size]))
+			entries = {row[2]: (i, row) for i, row in enumerate(records) if row[0] == g.s['Caterkiller']}
+			assert entries.keys() == placements.keys(), (act, entries)
+			g.restore(stages[act])
+			isolate(g)
+			g.put('v_player2', 'code', 0)
+			place(g, 'v_player', cx, y)
+			g.write('Camera_X_pos', cx-0xA0, 2)
+			g.write('Camera_X_pos_coarse_back', cx-0x120, 2)
+			g.write('Camera_Y_pos', y-0x80, 2)
+			g.write('Debug_mode_flag', 1)
+			press_debug(g, 1)
+			g.run(3)
+			assert g.read('Debug_placement_type') == 1
+			heads = {}
+			for subtype, x in placements.items():
+				index, entry = entries[subtype]
+				g.put('v_player', 'obX', x, 2)
+				g.put('v_player', 'obY', y, 2)
+				g.write('Debug_object', (index-1) % count)
+				g.buttons = {1}; g.run(2); g.buttons = set(); g.run(2)
+				assert g.read('Debug_object') == index, (subtype, index, g.read('Debug_object'))
+				assert g.get('v_player', 'obMap', 4) == entry[1]
+				before = {a for a in f.pool() if g.get(a, 'code')}
+				g.buttons = {8}; g.run(2); g.buttons = set(); g.run(3)
+				new = [a for a in f.pool() if a not in before and g.get(a, 'code') == g.s['Caterkiller'] and g.get(a, 'obRoutine') == 2]
+				assert len(new) == 1 and g.get(new[0], 'obSubtype') == subtype, (subtype, new)
+				heads[subtype] = new[0]
+			g.put('v_player', 'obX', cx, 2)
+			g.run(180)
+			for subtype, head in heads.items():
+				parts = group(g, head)
+				assert all(g.get(a, 'code') == g.s['Caterkiller'] for a in parts), ('Debug coexistence', subtype)
+				assert g.get(head, 'ob2ndRout') in (2, 4)
+			if act == 2:
+				assert vram(g, g.s['ArtTile_SMZ_Kemusi'], len(raw)) == raw
+			assert vram(g, g.s['ArtTile_SMZ_Atlas'], len(atlas)) == atlas
+			g.video.save(args.output/f'debug-act-{act}.png')
+			f.finish(f'act-{act}-real-debug-spawns', subtypes=list(heads))
 
 		# Attack every weak point with either player. Real touch response
 		# must consume all four pieces, including when a damaged tail dies.

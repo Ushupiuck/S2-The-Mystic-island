@@ -228,6 +228,8 @@ def native(args):
 			('v_player',0,0,('code',0,4),False),
 			('v_player',0,0,('obVelX',0x100,2),False)):
 		m.start();body=pool[0];m.write('Player_mode',mode,2)
+		if mode:
+			m.put('v_player2','code',0,4)	# solo games leave the partner slot empty
 		for f,v,z in [('code',m.s['MechaSonic'],4),('MS_phase',4,1),('obRoutine',12,1),
 						('obX',0x1F00,2),('obY',0x520,2),('obHeight',31,1),
 						('obColType',9,1),('obColProp',16,1),('MS_script',m.s['MS_AnimLandingRoll'],4),

@@ -153,6 +153,8 @@ def main():
 	compared=0
 	if args.previous_rom:
 		old=c.Manager(args.previous_rom,args.previous_listing)
+		old_flash_size=old.s['invtime']-old.s['flashtime']
+		assert old_flash_size in (1,2)
 		for size in range(1,39):
 			width,height=old.cpu.mem_read(old.s['Touch_Sizes']+(size-1)*2,2)
 			for who in ('v_player','v_player2'):
@@ -166,11 +168,11 @@ def main():
 							machine.write('v_scorelife',5000,4)
 							for f,v,n in [('obX',600,2),('obY',116,2),('obHeight',19,1),('obAnim',machine.s['AniIDSonAni_Duck'] if duck else machine.s['AniIDSonAni_Roll'],1),('obVelY',0x100,2)]:machine.put(who,f,v,n)
 							for f,v,n in [('code',machine.s['Ring'],4),('obX',600+dx,2),('obY',116+dy,2),('obRender',4,1),('obColType',0x40|size,1)]:machine.put(a,f,v,n)
-							if machine is m:
+							if 'Add_SpriteToCollisionResponseList' in machine.s:
 								machine.act('Add_SpriteToCollisionResponseList',a)
 								if dense:machine.write('Collision_response_list',65535,2)
 							machine.act('TouchResponse',who)
-							snapshots.append(([machine.get(a,f,n) for f,n in [('obRoutine',1),('ob2ndRout',1),('obParent',2),('obColType',1)]],[machine.get(who,f,n) for f,n in [('obVelY',2),('obRoutine',1),('flashtime',2 if machine is old else 1)]]))
+							snapshots.append(([machine.get(a,f,n) for f,n in [('obRoutine',1),('ob2ndRout',1),('obParent',2),('obColType',1)]],[machine.get(who,f,n) for f,n in [('obVelY',2),('obRoutine',1),('flashtime',old_flash_size if machine is old else 1)]]))
 						assert snapshots[0]==snapshots[1]==snapshots[2],(size,who,duck,dx,dy,snapshots)
 						compared+=2
 		for flag in (9,0x46,0x47,0x81,0x87,0x98,0xD7):
@@ -183,11 +185,11 @@ def main():
 							machine.write('v_scorelife',5000,4);machine.write('v_rings',30,2)
 							for f,v,n in [('obX',600,2),('obY',116,2),('obHeight',19,1),('obAnim',anim,1),('obVelY',0x100,2),('obStatusSecondary',protection,1)]:machine.put(who,f,v,n)
 							for f,v,n in [('code',machine.s['Monitor'] if flag==0x46 else machine.s['Crabmeat'],4),('obX',600,2),('obY',116,2),('obRender',4,1),('obColType',flag,1)]:machine.put(a,f,v,n)
-							if machine is m:
+							if 'Add_SpriteToCollisionResponseList' in machine.s:
 								machine.act('Add_SpriteToCollisionResponseList',a)
 								if dense:machine.write('Collision_response_list',65535,2)
 							machine.act('TouchResponse',who)
-							snapshots.append(([machine.get(who,f,n) for f,n in [('obRoutine',1),('obAnim',1),('obVelX',2),('obVelY',2),('flashtime',2 if machine is old else 1),('obStatusSecondary',1)]],[machine.get(a,f,n) for f,n in [('obRoutine',1),('obColType',1),('obColProp',1),('obParent',2)]],machine.get(a,'code')==machine.s['Explosion'],machine.read('v_score',4),machine.read('v_rings',2)))
+							snapshots.append(([machine.get(who,f,n) for f,n in [('obRoutine',1),('obAnim',1),('obVelX',2),('obVelY',2),('flashtime',old_flash_size if machine is old else 1),('obStatusSecondary',1)]],[machine.get(a,f,n) for f,n in [('obRoutine',1),('obColType',1),('obColProp',1),('obParent',2)]],machine.get(a,'code')==machine.s['Explosion'],machine.read('v_score',4),machine.read('v_rings',2)))
 						assert snapshots[0]==snapshots[1]==snapshots[2],('response',hex(flag),who,anim,protection,snapshots)
 						compared+=2
 		# All existing engine globals stay put; only the free allocation's
