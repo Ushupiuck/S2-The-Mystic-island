@@ -21,7 +21,7 @@ SMZ_spinc_nextX:		equ objoff_38
 SMZ_spinc_nextY:		equ objoff_3A
 SMZ_spinc_posindex:	equ obAngle		; target corner offset: 0,4,8,12
 SMZ_spinc_increment:	equ obAngle+1	; +4 or -4, wrapped modulo 16
-spin_top_only:		equ objoff_2B	; full support on the rectangle, top support on the curve
+spin_top_only:		equ objoff_2B	; zero: full solidity (A3/SBZ); set: MMZ curve top-only
 
 ; ===========================================================================
 ; Entry point - choose SBZ rectangular loop or MMZ variant
@@ -311,7 +311,7 @@ Spin_TimedProfile:
 		dc.b Map_MMZ_Spin_height,16,6,16
 
 ; ---------------------------------------------------------------------------
-; Shared contact handler - nonzero frame releases riders.
+; Shared A3/A9 contact handler - nonzero frame releases riders.
 ; d0.b is zero for the solid pose; d4 contains the previous X.
 ; Rectangular platforms are fully solid; MMZ curves use top-only support.
 SpinPlatform_Contact:
