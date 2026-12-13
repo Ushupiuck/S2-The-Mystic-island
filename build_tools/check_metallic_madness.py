@@ -849,7 +849,9 @@ def floor_wheel_native(args):
 				n.cpu.mem_write(n.s['ObjHitFloor'],bytes.fromhex('72004E75'))
 				n.cpu.ctl_remove_cache(n.s['ObjHitFloor'],n.s['ObjHitFloor']+4)
 				center=n.get(a,'obX',2);limit=64 if short else 80
-				child=n.get(a,'wheel_child',4)
+				guard=bytes([0xA5])*(n.s['object_size']-0x40)
+				n.cpu.mem_write(a+0x40,guard)
+				child=n.get(a,'wheel_child',2)|0xFF0000
 				assert n.get(child,'obSubtype')==(2 if yellow else 0)
 				n.act('Springs', child)
 				assert n.get(child,'code')==n.s['Springs_Up']
@@ -864,6 +866,7 @@ def floor_wheel_native(args):
 					assert n.get(child,'obY',4)==(n.get(a,'obY',4)-(16<<16))&0xffffffff
 					assert n.get(child,'obVelX',4)==0
 					assert n.get(a,'wheel_type',4)==n.s['Springs_Up']
+					assert n.cpu.mem_read(a+0x40,len(guard))==guard
 					if x in ((center-limit)<<16,(center+limit)<<16):
 						reached.add(x)
 						assert 0<dx<=0x18000
@@ -927,7 +930,7 @@ def floor_wheel_game(args):
 			g.restore(course);a=spawn(g,'WheelCarrier',600,566,0x100|(short<<7)|short);g.run(20)
 			assert g.get(a,'code')==g.s['WheelCarrier'] and g.get(a,'obRoutine')==4,(era,short,'wheel-did-not-land')
 			center=g.get(a,'wheel_home',2)
-			child=g.get(a,'wheel_child',4);assert g.get(child,'code')==g.s['Springs_Up']
+			child=g.get(a,'wheel_child',2);assert g.get(child,'code')==g.s['Springs_Up']
 			assert g.get(a,'wheel_type',4)==g.s['Springs_Up']
 			assert g.get(child,'obSubtype')==(2 if short else 0)
 			xs=[]
@@ -1598,7 +1601,7 @@ def main():
 		report['animations']=animation_checks(args)
 		report['platforms']=platform_native(args)
 		report['hazards']=hazard_native(args)
-		report['floors_and_wheels']=floor_wheel_native(args)
+	report['floors_and_wheels']=floor_wheel_native(args)
 	if args.core:
 		report['game']=game(args)
 		report['authored_game']=authored_game(args)

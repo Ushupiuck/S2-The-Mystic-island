@@ -11,66 +11,59 @@ PlatformMount_head =		obAngle		; word: unused angle on Obj18 only
 PlatformMount_count =		obAniFrame	; byte: number of mounted children
 PlatformMount_standing =	obAnim		; byte: riders supported by payloads
 PlatformMount_flags =		obPrevAni	; byte: bit 0 state loaded, bit 1 monitor used
+; Separate child SST. The four handlers leave obAngle unused. Keep the
+; two links beyond the monitor's icon/collector and the spikes' push state.
+Mount_kind =			obAngle		; word: 0 spring, 1 spikes, 2 monitor, 3 button
 Mount_parent =			objoff_44	; word: owning Obj18
-Mount_next =			objoff_46	; word: next child, at most two total
-Mount_x =			objoff_48	; word: local X
-Mount_y =			objoff_4A	; word: local Y, from physical platform top
-Mount_kind =			objoff_4C	; word: 0 spring, 1 spikes, 2 monitor, 3 button
-PlatformMount_Count = 22+MonitorType_Count
+Mount_next =			objoff_46	; word: only a right spring has a sibling
+PlatformMount_FirstMonitor =	22
+PlatformMount_Count =		PlatformMount_FirstMonitor+MonitorType_Count
 
-; MD placement loader: a0 placement, a1 SST. Preserve its free-slot counter d0.
-PlatformMount_LoadSettings:
-		cmpi.l	#SwingingPtfm,code(a1)
-		beq.s	.platform
-		cmpi.l	#Obj18,code(a1)
-		beq.s	.platform
-		move.l	code(a1),d2
-		cmpi.l	#SwingingPtfm_ArtTerrain0,d2
-		blo.s	.return
-		cmpi.l	#SwingingPtfm_ArtEnd,d2
-		bhs.s	.return
-.platform:
-		move.w	omY(a0),d2
-		andi.w	#ObjectLayout_MountHighMask,d2
-		lsr.w	#7,d2
-		move.b	omTimeZones(a0),d1
-		andi.w	#ObjectLayout_MountLowMask,d1
-		or.b	d1,d2
-		move.b	d2,PlatformMount_settings(a1)
-.return:	rts
-; Mode 1 reply carries six mount bits above the two ordinary flip bits.
+; Mode 1 has already removed the flip bits. Only platform constructors
+; interpret nonzero metadata as a mount. Preserve the reply cursor in a2.
 PlatformMount_ApplyReply:
-		cmpi.l	#SwingingPtfm,code(a1)
-		beq.s	.platform
-		cmpi.l	#Obj18,code(a1)
-		beq.s	.platform
 		move.l	code(a1),d2
+		cmpi.l	#SwingingPtfm,d2
+		beq.s	.platform
+		cmpi.l	#Obj18,d2
+		beq.s	.platform
 		cmpi.l	#SwingingPtfm_ArtTerrain0,d2
 		blo.s	.return
 		cmpi.l	#SwingingPtfm_ArtEnd,d2
 		bhs.s	.return
 .platform:
-		lsr.b	#2,d1
 		move.b	d1,PlatformMount_settings(a1)
 .return:	rts
 
-; Mounted monitors use the membership check directly for their manager turn.
-PlatformMount_Codes:
-		dc.l PlatformMount_Child,Spikes,PlatformMount_Child,SMZ_Button
+; Manager entry, local X and Y relative to the physical top. Allocate the
+; left spring first. The right one links back to it and mirrors the X offset.
+PlatformMount_Types:
+		dc.l	PlatformMount_Child
+		dc.w	-16,-8			; spring
+		dc.l	Spikes
+		dc.w	0,-16			; spikes
+		dc.l	PlatformMount_Child
+		dc.w	0,-15			; monitor
+		dc.l	SMZ_Button
+		dc.w	0,-5			; button
+PlatformMount_TypeCount = (*-PlatformMount_Types)/8
 PlatformMount_Behaviors:
-		dc.l Springs_MountedBehavior,Spikes_Behavior,Monitor_Carried,SMZ_Button_Behavior
+		dc.l	Springs_MountedBehavior,Spikes_Behavior,Monitor_Carried,SMZ_Button_Behavior
+	if (*-PlatformMount_Behaviors)<>PlatformMount_TypeCount*4
+		fatal "Mount handlers and geometry must have the same number of entries"
+	endif
 
-; a0 body, a1 child -> Z iff this still is one of our ordinary payload objects.
+; a0 body, a1 child -> Z if owned, a2 points to the validated X/Y pair.
 PlatformMount_CheckChild:
 		move.w	a0,d0
 		cmp.w	Mount_parent(a1),d0
 		bne.s	.return
 		move.w	Mount_kind(a1),d0
-		cmpi.w	#3,d0
-		bhi.s	.invalid
-		lsl.w	#2,d0
-		lea	PlatformMount_Codes(pc),a2
-		move.l	(a2,d0.w),d0
+		cmpi.w	#PlatformMount_TypeCount,d0
+		bhs.s	.invalid
+		lsl.w	#3,d0
+		lea	PlatformMount_Types(pc,d0.w),a2
+		move.l	(a2)+,d0
 		cmp.l	code(a1),d0
 		rts
 .invalid:
@@ -112,6 +105,8 @@ PlatformMount_CullChild:
 PlatformMount_Handle:
 		move.w	respawn_addr(a0),d0
 		bne.s	.return
+		cmpi.l	#Platform_SuspendedBody,code(a0)	; ordinary SSTs store the cull width here
+		bne.s	.return
 		tst.w	Plat_parent(a0)
 		beq.s	.return
 		movea.w	Plat_parent(a0),a1
@@ -123,10 +118,9 @@ PlatformMount_Handle:
 		rts
 
 PlatformMount_Update:
-		moveq	#0,d0
 		move.b	PlatformMount_settings(a0),d0
 		beq.s	.inactive
-		cmpi.w	#PlatformMount_Count,d0
+		cmpi.b	#PlatformMount_Count,d0
 		blo.s	.active
 .inactive:
 		rts
@@ -138,17 +132,20 @@ PlatformMount_Update:
 		clr.b	PlatformMount_settings(a0)
 		bra.w	.return
 .live:
-		btst	#0,PlatformMount_flags(a0)
-		bne.s	.spawn
+		moveq	#1,d6
+		cmpi.b	#PlatformMount_FirstMonitor,d0
+		blo.s	.reusable
+		; Only monitors have persistent mount state on the sub-CPU.
+		tst.b	PlatformMount_flags(a0)
+		bne.s	.count
 		bset	#0,PlatformMount_flags(a0)
 		bsr.s	PlatformMount_Handle
-		beq.s	.spawn
+		beq.s	.count
 		jsr	(Object_RespawnRead).l
 		andi.b	#2,d0
 		or.b	d0,PlatformMount_flags(a0)
-.spawn:
-		moveq	#1,d6
-		move.b	PlatformMount_settings(a0),d0
+		bra.s	.count
+.reusable:
 		subi.b	#17,d0
 		cmpi.b	#3,d0
 		bhi.s	.count
@@ -167,33 +164,33 @@ PlatformMount_Update:
 		beq.w	.return
 		bsr.w	PlatformMount_CheckChild
 		bne.w	.lost
+		move.w	(a2)+,d0
+		move.w	(a2),d1
 		move.w	Mount_next(a1),-(sp)
+		beq.s	.position
+		neg.w	d0			; right spring
+.position:
 		movem.l	d7/a0,-(sp)
 		movea.l	a0,a2
 		movea.l	a1,a0
 		move.w	obX(a0),d4
 		move.w	obY(a0),d5
 		move.l	obX(a2),obX(a0)
-		move.w	Mount_x(a0),d0
 		add.w	d0,obX(a0)
 		move.l	obY(a2),obY(a0)
 		moveq	#0,d0
 		move.b	obHeight(a2),d0
-		sub.w	d0,obY(a0)
-		move.w	Mount_y(a0),d0
-		add.w	d0,obY(a0)
-		sub.w	obX(a0),d4
-		neg.w	d4
+		sub.w	d0,d1
+		add.w	d1,obY(a0)
+		sub.w	obX(a0),d4		; shared carry takes old minus new
 		sub.w	obY(a0),d5
-		neg.w	d5
 		lea	(v_player).w,a1
 		moveq	#3,d6
 		bsr.w	PlatformMount_Rider
 		lea	(v_player2).w,a1
 		moveq	#4,d6
 		bsr.w	PlatformMount_Rider
-		clr.w	obVelX(a0)
-		clr.w	obVelY(a0)
+		clr.l	obVelX(a0)		; both velocities
 		move.w	Mount_kind(a0),d0
 		cmpi.w	#1,d0
 		bne.s	.run
@@ -241,11 +238,10 @@ PlatformMount_Rider:
 		beq.s	.return
 		jsr	(ObjectOwnsRider).l
 		bne.s	.return
-		add.w	d4,obX(a1)
+		sub.w	d4,obX(a1)
 		move.w	d4,d2
-		neg.w	d2			; shared carry uses old X minus new X
 		move.w	obY(a1),d0
-		add.w	d5,d0
+		sub.w	d5,d0
 		jmp	(Object_MoveRiderXY).l
 .return:
 		rts
@@ -256,8 +252,6 @@ PlatformMount_Spawn:
 		moveq	#0,d0
 		move.b	PlatformMount_settings(a0),d0
 		moveq	#3,d2			; button
-		moveq	#0,d3			; local X
-		moveq	#-5,d4			; local Y above the platform collision top
 		subq.w	#1,d0
 		cmpi.w	#16,d0
 		blo.s	.recipe
@@ -265,14 +259,9 @@ PlatformMount_Spawn:
 		cmpi.w	#4,d0
 		bhs.s	.spikes
 		moveq	#0,d2
-		moveq	#-16,d3
-		moveq	#-8,d4
 		tst.b	PlatformMount_count(a0)
-		bne.s	.right
+		bne.s	.colour
 		lsr.w	#1,d0
-		bra.s	.colour
-.right:
-		neg.w	d3
 .colour:
 		andi.w	#1,d0
 		add.w	d0,d0
@@ -282,20 +271,16 @@ PlatformMount_Spawn:
 		bne.s	.monitor
 		moveq	#1,d2
 		move.w	#$80,d0
-		moveq	#-16,d4
 		bra.s	.recipe
 .monitor:
 		subq.w	#1,d0
 		moveq	#2,d2
-		moveq	#-15,d4
 .recipe:
 		move.w	d0,obSubtype(a1)
 		move.w	d2,Mount_kind(a1)
-		lsl.w	#2,d2
-		lea	PlatformMount_Codes(pc),a2
+		lsl.w	#3,d2
+		lea	PlatformMount_Types(pc),a2
 		move.l	(a2,d2.w),code(a1)
-		move.w	d3,Mount_x(a1)
-		move.w	d4,Mount_y(a1)
 		move.w	a0,Mount_parent(a1)
 		move.w	PlatformMount_head(a0),Mount_next(a1)
 		move.w	a1,PlatformMount_head(a0)
@@ -353,6 +338,6 @@ PlatformMount_DeleteChild:
 
 .release:
 		jsr	(ReleaseObjectRiders).l
-		cmpi.l	#PlatformMount_Child,code(a0)
+		cmpi.w	#2,Mount_kind(a0)	; springs share the monitor's manager entry
 		beq.w	Monitor_Retire
 		jmp	(DeleteQueuedObject).l

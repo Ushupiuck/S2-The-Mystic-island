@@ -68,9 +68,12 @@ def main():
         p.add_argument('--' + name, type=Path, required=True)
     p.add_argument('--pal', action='store_true')
     p.add_argument('--probe', action='store_true')
+    p.add_argument('--system-directory', type=Path)
     args = p.parse_args()
-    g = Genesis(args.core, args.rom, args.listing, args.output, args.pal)
+    g = Genesis(args.core, args.rom, args.listing, args.output, args.pal, system_directory=args.system_directory)
     boot_level(g, item=0)
+    # Fixture coordinates refer to GHZ1 before the foreground moved down $200.
+    shift = 0x200
     level = g.save()  # retain GHZ1's actual paired ledges and surrounding terrain
     isolate(g)
     baseline = g.save()
@@ -90,8 +93,8 @@ def main():
             ('ledge-moving', 48, 184, 168, 136, 5),
             ('ledge-unreachable', 132, 184, 168, 136, 0)):
         g.restore(baseline)
-        platform = spawn(g, 'Obj18', px, 960 - height, subtype & 0xF0)
-        place(g, 'v_player', sx, 760)
+        platform = spawn(g, 'Obj18', px, shift + 960 - height, subtype & 0xF0)
+        place(g, 'v_player', sx, shift + 760)
         g.put('v_player2', 'obControl', 1)
         g.run(90)
         assert g.get('v_player', 'obStatus') & 8, ('Lead did not land on fixture', label,
@@ -101,10 +104,10 @@ def main():
             g.put(platform, 'obSubtype', 0x302)
             g.put(platform, 'Plat_originX', px - 64, 2)
             g.put(platform, 'Plat_phase', 1)
-            g.put(platform, 'Plat_movement', g.s['Plat_Horizontal128'], 4)
+            g.put(platform, 'Plat_movement', g.s['Plat_Horizontal128'] - g.s['Plat_Movements'], 2)
             g.run(1)  # start cached horizontal motion after establishing its rider
             tx = g.get('v_player', 'obX', 2) - 32
-        place(g, 'v_player2', tx, 948)
+        place(g, 'v_player2', tx, shift + 948)
         reset_cpu(g)
         trace, flew, landed = [], False, False
         jumps, was_jumping = 0, False
@@ -128,11 +131,11 @@ def main():
                jumps=jumps, frames=tick + 1, final=state(g))
 
     g.restore(baseline)
-    spawn(g, 'Obj18', 184, 828)
-    place(g, 'v_player', 168, 760)
+    spawn(g, 'Obj18', 184, shift + 828)
+    place(g, 'v_player', 168, shift + 760)
     g.put('v_player2', 'obControl', 1)
     g.run(90)
-    place(g, 'v_player2', 136, 948)
+    place(g, 'v_player2', 136, shift + 948)
     reset_cpu(g)
     g.buttons2 = {6}
     g.run(120)
@@ -140,8 +143,8 @@ def main():
            g.read('Tails_CPU_idle_timer', 2) > 0, final=state(g))
 
     g.restore(baseline)
-    place(g, 'v_player', 168, 800)
-    place(g, 'v_player2', 136, 800)
+    place(g, 'v_player', 168, shift + 800)
+    place(g, 'v_player2', 136, shift + 800)
     reset_cpu(g)
     flew = False
     for tick in range(240):
@@ -151,8 +154,8 @@ def main():
 
     for action in ('run', 'jump', 'fall'):
         g.restore(baseline)
-        ledge = spawn(g, 'Obj1A', 184, 900)
-        place(g, 'v_player', 168, 760)
+        ledge = spawn(g, 'Obj1A', 184, shift + 900)
+        place(g, 'v_player', 168, shift + 760)
         g.put('v_player2', 'obControl', 1)
         for tick in range(90):
             g.run()
@@ -160,7 +163,7 @@ def main():
                 break
         else:
             raise AssertionError('Lead did not trigger the real collapsing ledge')
-        place(g, 'v_player2', 136, 944, airborne=False)
+        place(g, 'v_player2', 136, shift + 944, airborne=False)
         reset_cpu(g)
         if action != 'fall':
             g.buttons = {7, 8} if action == 'jump' else {7}
@@ -214,12 +217,12 @@ def main():
 
     for initial_y in (780, 948):
         g.restore(baseline)
-        bridge = spawn(g, 'Bridge', 176, 900, 12)
-        place(g, 'v_player', 176, 760)
+        bridge = spawn(g, 'Bridge', 176, shift + 900, 12)
+        place(g, 'v_player', 176, shift + 760)
         g.put('v_player2', 'obControl', 1)
         g.run(100)
         assert g.get('v_player', 'obStatus') & 8, 'Lead did not land on bridge'
-        place(g, 'v_player2', 144, initial_y)
+        place(g, 'v_player2', 144, shift + initial_y)
         reset_cpu(g)
         g.write('Tails_CPU_routine', 4, 2)
         g.put('v_player2', 'obControl', 0x81)
@@ -236,9 +239,9 @@ def main():
                final=state(g))
 
     g.restore(baseline)
-    bonus = spawn(g, 'Obj7D', 160, 900, 3)
-    place(g, 'v_player', 48, 820)
-    place(g, 'v_player2', 160, 900)
+    bonus = spawn(g, 'Obj7D', 160, shift + 900, 3)
+    place(g, 'v_player', 48, shift + 820)
+    place(g, 'v_player2', 160, shift + 900)
     reset_cpu(g)
     before = g.read('v_score', 4)
     # A video frame can precede the next object pass when the level is lagging.
@@ -254,9 +257,9 @@ def main():
            score_added=awarded, routine=g.get(bonus, 'obRoutine'))
 
     g.restore(baseline)
-    sign = spawn(g, 'Signpost', 100, 940)
-    place(g, 'v_player', 110, 800)
-    place(g, 'v_player2', 80, 800)
+    sign = spawn(g, 'Signpost', 100, shift + 940)
+    place(g, 'v_player', 110, shift + 800)
+    place(g, 'v_player2', 80, shift + 800)
     reset_cpu(g)
     g.write('Camera_Max_X_pos', 0, 2)  # keep this near-start arena in the loaded window
     for tick in range(300):
@@ -279,10 +282,10 @@ def main():
             ('riding', 0x1040, 0x1020, 632, 2),
             ('approach', 0xFC0, 0xFA0, 560, 90)):
         g.restore(level)
-        place(g, 'v_player', sx, y)
-        place(g, 'v_player2', tx, y)
+        place(g, 'v_player', sx, shift + y)
+        place(g, 'v_player2', tx, shift + y)
         g.write('Camera_X_pos', 0xF20, 2)
-        g.write('Camera_Y_pos', 480, 2)
+        g.write('Camera_Y_pos', shift + 480, 2)
         for actor in ('v_player', 'v_player2'):
             g.put(actor, 'obStatusSecondary', 2)
             g.put(actor, 'invtime', 150, 1)

@@ -77,7 +77,7 @@ def main():
 				advance()
 				assert not g.read('v_errortype'), 'ROM exception'
 				assert g.get(a, 'code') == g.s['WheelCarrier']
-				child = g.get(a, 'wheel_child', 4) & 65535
+				child = g.get(a, 'wheel_child', 2)
 				assert g.get(child, 'code') == g.get(a, 'wheel_type', 4)
 				assert g.get(child, 'obX', 4) == g.get(a, 'obX', 4)
 				offset = g.get(a, 'wheel_offset', 2)
@@ -95,7 +95,7 @@ def main():
 			# Independent oracle: read the child's actual resting mapping,
 			# rather than duplicating the carrier's configured collision box.
 			rom = bytes(g.rom)
-			child = g.get(a, 'wheel_child', 4) & 65535
+			child = g.get(a, 'wheel_child', 2)
 			base = g.get(child, 'obMap', 4)
 			ptr = base+struct.unpack_from('>h', rom, base+g.get(child, 'obFrame')*2)[0]
 			count = struct.unpack_from('>H', rom, ptr)[0]
@@ -155,7 +155,7 @@ def main():
 			g.put(a, 'obY', 824 << 16, 4)
 			g.put(a, 'obVelY', 0, 2)
 			g.put(a, 'obRoutine', 4)
-			child = g.get(a, 'wheel_child', 4) & 65535
+			child = g.get(a, 'wheel_child', 2)
 			for actor in ('v_player', 'v_player2'):
 				radius = g.get(actor, 'default_y_radius')
 				place(g, actor, g.get(child, 'obX', 2), 803-15-radius-3)
@@ -176,14 +176,14 @@ def main():
 		g.put(a, 'obY', 824 << 16, 4)
 		g.put(a, 'obVelY', 0, 2)
 		g.put(a, 'obRoutine', 4)
-		child = g.get(a, 'wheel_child', 4) & 65535
+		child = g.get(a, 'wheel_child', 2)
 		g.put(child, 'code', g.s['Explosion'], 4)
 		xs = []
 		for _ in range(150):
 			g.run()
 			assert g.get(a, 'code') == g.s['WheelCarrier']
 			xs.append(g.get(a, 'obX', 2))
-		finish('replaced-payload-restores-wheel-clearance', not g.get(a, 'wheel_child', 4) and 608 < max(xs) <= 616 and 536 <= min(xs) < 544)
+		finish('replaced-payload-restores-wheel-clearance', not g.get(a, 'wheel_child', 2) and 608 < max(xs) <= 616 and 536 <= min(xs) < 544)
 
 		# A broken box keeps the carrier's expected code while animating the
 		# shell. Attack it through the normal player/touch response, then
@@ -192,7 +192,7 @@ def main():
 		g.put(a, 'obY', 824 << 16, 4)
 		g.put(a, 'obVelY', 0, 2)
 		g.put(a, 'obRoutine', 4)
-		child = g.get(a, 'wheel_child', 4) & 65535
+		child = g.get(a, 'wheel_child', 2)
 		place(g, 'v_player', g.get(child, 'obX', 2), g.get(child, 'obY', 2)-20)
 		for field, value, size in (('obAnim', 2, 1), ('obStatus', 6, 1),
 			('obHeight', 9, 1), ('obWidth', 7, 1), ('jumping', 1, 1), ('obVelY', 0x100, 2)):

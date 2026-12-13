@@ -783,6 +783,8 @@ entries after it. Also inspect spring colors, flips and diagonal support motion.
 
 ```sh
 python build_tools/check_floating_platforms.py --rom s2built.bin --listing md-main.lst --output test-results/platforms/native
+python build_tools/check_platform_mounts.py --rom s2built.bin --listing md-main.lst --output test-results/mounts/native --all-words
+python build_tools/check_wheel_carriers.py --rom s2built.bin --listing md-main.lst --core /path/to/core.so --system-directory /path/to/mode1-fixture --output test-results/wheels/game
 python build_tools/check_floating_platforms_game.py --rom s2built.bin --listing md-main.lst --core /path/to/core.so --system-directory /path/to/mode1-fixture --output test-results/platforms/game
 python build_tools/check_swing_motion.py --output test-results/swings/native --all-words --s3-source /path/to/skdisasm/sonic3k.asm
 python build_tools/check_swing_motion.py --output test-results/swings/game --core /path/to/core.so --system-directory /path/to/mode1-fixture
@@ -805,6 +807,20 @@ python build_tools/check_hanging_game.py --rom s2built.bin --listing md-main.lst
 | `check_lz_wheel_dplc.py` | One/70 wheels, exact DMA records and registers, reversal, queue pressure/retry, timestamp wrap and level-entry invalidation |
 | `check_ghz4_loops.py` | Act-3 loop recipe/pathswappers, controller traversal through all quadrants and both paths to grounded exit |
 | `check_ghz4_playtest.py` | Authored entrance route, carried button into water; positioned visits to placed springs, monitor, spikes and both-player detach; water palettes/cycle |
+
+Run `check_platform_mounts.py --all-words` to construct all 65,536 subtype
+words once each on `$18` and `$B0`. The sweep varies flips and mount codes and
+guards unused SST space. The regular run follows a sagging long path through
+turnaround, gravity and grip release with all four payload families. It checks
+the CD state read count, child storage, wheel retry and spent-child behavior.
+The swing sweep guards both the root and its physical body. The chain helper
+has its own eight-link test.
+
+The ordinary platform game fixtures sample completed passes using
+`v_vbla_counter=1` like the wheel checks. `check_companion_followup.py`
+accepts `--system-directory` and applies GHZ1's `$200` foreground translation
+to the platform, actors and camera. Its moving ledge installs the cached
+movement displacement after the lead player boards.
 
 Hanging gameplay fixtures retain the real GHZ4 terrain while consuming placement
 flags to keep unrelated hazards out of the controlled scene. Camera bounds keep
@@ -1344,11 +1360,9 @@ fails; helper IDs infer no certification and W.I.P. remains inventoried only.
 
 Known limits:
 
-- Two older companion fixtures need refresh: the first GHZ ledge scene in
-  `check_companion_followup.py` predates the `$200` foreground shift;
-  `check_companion_sbz.py` can miss all platforms at its three-frame conveyor
-  assertion. Both fail on the unchanged baseline. The latter's `--scene flight`
-  remains useful; it offers `--probe` but no PAL flag.
+- `check_companion_sbz.py` can miss all platforms at its three-frame conveyor
+  assertion on the unchanged baseline. Its `--scene flight` remains useful.
+  It offers `--probe` and lacks a PAL flag.
 - Full revised-AI low/normal/high routes and the rare solo-Tails/backtracking
   monitor route remain incomplete. Focused tests do not establish those outcomes.
 - Gator lifecycle/rendering does not certify its broken gameplay. The title

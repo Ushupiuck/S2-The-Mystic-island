@@ -33,9 +33,16 @@ checks = []
 
 
 def run(frames):
-    for i in range(frames):
-        g.run()
-        assert not g.read('v_errortype'), ('CPU exception', g.frame)
+	for _ in range(frames):
+		# A Mode 1 terrain query can straddle video frames. Sample the
+		# completed game pass, including both actors and their support.
+		for _ in range(12):
+			g.run()
+			assert not g.read('v_errortype'), ('CPU exception', g.frame)
+			if g.read('v_vbla_counter') == 1:
+				break
+		else:
+			raise AssertionError(('unfinished game pass', g.frame))
 
 
 def position(x, y):
@@ -124,7 +131,7 @@ else:
             assert not g.get(platform, 'obStatus') & 0x18
         if mode >= 14 and not falling:
             assert g.get(platform, 'Plat_rawY', 2) == 0xC0
-            assert g.get(platform, 'Plat_movement', 4) == g.s['Plat_Stationary']
+            assert g.get(platform, 'Plat_movement', 2) == g.s['Plat_Stationary'] - g.s['Plat_Movements']
         if mode == 7:
             assert not g.get(platform, 'Plat_flags') & 1
             assert g.get(platform, 'Plat_rawY', 2) < 0x2C0

@@ -2,14 +2,16 @@
 """Execute platform payload placement, ownership, riding and persistence tests."""
 import argparse
 import json
+import struct
 from pathlib import Path
 
-import native_test_core as c
 from object_layout import decode, encode, with_mount, mount_settings
 
 
-def signed16(value):
-    return value - 65536 if value & 0x8000 else value
+def expected_offsets(setting, index):
+	if 17 <= setting <= 20:
+		return (16 if index == 0 else -16), -8
+	return 0, -5 if setting <= 16 else -16 if setting == 21 else -15
 
 
 def check_button_channels(m, act, fixture, children):
@@ -56,7 +58,7 @@ def check_unload_display_queues(m, act, fixture, children):
 			if label == 'SwingingPtfm':
 				m.put(body, 'Plat_flags', m.get(body, 'Plat_flags') & ~16)
 				m.put(body, 'obRoutine', 10)
-				m.put(body, 'Plat_position', m.get(body, 'obX', 2), 2)
+				m.put(body, 'Plat_previousX', m.get(body, 'obX', 2), 2)
 			# Model the beginning of a fresh frame, not the constructor's draws.
 			m.cpu.mem_write(queue, bytes(0x400))
 			m.write('Camera_X_pos_coarse_back', 0x1800, 2)
@@ -107,11 +109,154 @@ def check_swing_queue_retirement(m, act, fixture, children):
 			assert all(m.cpu.mem_read(queue + i * 0x80, 2) == b'\0\0' for i in range(8))
 
 
+def check_live_storage(m, act, children):
+	from unicorn import UC_HOOK_CODE
+	s = m.s
+	size = s['object_size']
+	queue = s['v_spritequeue'] & 0xFFFFFF
+	empty = bytes(0x400)
+	guard = bytes([0xA5]) * (size - 0x40)
+	reads = []
+	entry = s['Object_RespawnRead']
+	hook = m.cpu.hook_add(UC_HOOK_CODE, lambda *args: reads.append(1), begin=entry, end=entry)
+	try:
+		for setting in (1, 18, 21, 23):
+			# Movement C with sag, a hanging grip and a fall at the turnaround.
+			m.fixture([with_mount((0x800, 0x400, 0x18, 0xE0, 0x168C), setting)])
+			m.cam(0x700, 0x300)
+			m.write('Camera_Max_Y_pos', 0x1000, 2)
+			m.act('ObjectsManager')
+			body = next(iter(m.live().values())) & 0xFFFFFF
+			m.cpu.mem_write(body + 0x40, guard)
+			reads.clear()
+			act('Obj18', body)
+			group = children(body)
+			assert len(group) == (2 if setting == 18 else 1)
+			for child in group:
+				m.cpu.mem_write(child + 0x48, guard[8:])
+			grip = m.get(body, 'Plat_hanger', 2)
+			assert grip
+			m.put(body, 'PlatformMount_standing', 8)
+			for tick in range(400):
+				m.cpu.mem_write(queue, empty)
+				act('Plat_Top', body)
+				assert m.cpu.mem_read(body + 0x40, len(guard)) == guard
+				if m.get(body, 'code') == s['Plat_FallingIntangible']:
+					break
+				assert children(body) == group and m.get(body, 'Plat_hanger', 2) == grip
+				assert all(m.cpu.mem_read(child + 0x48, len(guard) - 8) == guard[8:] for child in group)
+			else:
+				raise AssertionError(('long path failed to drop', setting))
+			assert not children(body) and not m.get(body, 'Plat_hanger', 2)
+			assert all(not m.get(child, 'code') for child in group)
+			assert len(reads) == int(setting == 23), (setting, len(reads))
+	finally:
+		m.cpu.hook_del(hook)
+
+	# Zero type allows retry. Keep the full routine when losing a link so
+	# another allocation cannot resurrect a spent payload or claim a reused SST.
+	m.start()
+	pool = list(m.pool())
+	wheel, child = pool[0], pool[-1]
+	for obj in pool:
+		m.put(obj, 'code', s['ObjNull'])
+	m.put(wheel, 'code', s['WheelCarrier'])
+	m.put(wheel, 'obSubtype', 5)
+	m.put(wheel, 'respawn_addr', 1, 2)
+	act('WheelCarrier', wheel)
+	assert not m.get(wheel, 'wheel_child', 2) and not m.get(wheel, 'wheel_type', 4)
+	m.put(child, 'code', 0)
+	act('WheelCarrier.mount', wheel)
+	assert m.get(wheel, 'wheel_child', 2) == child & 65535
+	assert m.get(child, 'code') == s['Monitor_Carried'] and m.get(child, 'respawn_addr', 2) == 1
+	m.put(child, 'respawn_addr', 2, 2)
+	m.put(pool[1], 'code', 0)
+	for _ in range(2):
+		act('WheelCarrier.mount', wheel)
+		assert not m.get(wheel, 'wheel_child', 2) and not m.get(wheel, 'respawn_addr', 2)
+		assert m.get(wheel, 'wheel_type', 4) == s['Monitor_Carried']
+		assert m.get(child, 'respawn_addr', 2) == 2 and not m.get(pool[1], 'code')
+
+
+def check_carrier_words(m):
+	"""Construct each 16-bit word once per carrier. Vary flips and mounts independently."""
+	s = m.s
+	size = s['object_size']
+	root = s['v_lvlobjspace'] & 0xFFFFFF
+	queue = s['v_spritequeue'] & 0xFFFFFF
+	empty_queue = bytes(0x400)
+	guard = bytes([0xA5]) * (size - 0x40)
+	slot = bytearray(4 * size)	# platform + spring pair + grip
+	slot[0x40:size] = guard
+	struct.pack_into('>H', slot, s['obX'], 0x1800)
+	struct.pack_into('>H', slot, s['obY'], 0x400)
+
+	def construct(entry, word):
+		struct.pack_into('>H', slot, s['obSubtype'], word)
+		m.cpu.mem_write(root, bytes(slot))
+		m.cpu.mem_write(queue, empty_queue)
+		m.act(entry, root)
+		data = m.cpu.mem_read(root, len(slot))
+		assert data[0x40:size] == guard, (entry, word)
+		assert struct.unpack_from('>H', data, s['obSubtype'])[0] == word
+		return data
+
+	m.start()
+	m.write('Camera_X_pos_coarse_back', 0x1700, 2)
+	struct.pack_into('>I', slot, 0, s['Obj18'])
+	modes = ('Stationary', 'Horizontal64', 'Horizontal128', 'Vertical64', 'Vertical128',
+			'DiagonalUp', 'DiagonalDown', 'RisingTrap', 'Square32', 'Square96', 'Square160',
+			'Square224', 'Horizontal256', 'Vertical96', 'SwitchWait', 'SwitchWait')
+	for edge in range(4):
+		rate = (s['v_oscillate'] + 0x2C + edge * 4) & 0xFFFFFF
+		m.cpu.mem_write(rate, struct.pack('>h', -1 if edge & 1 else 1))
+	for word in range(0x10000):
+		mode = word & 15
+		profile = word >> 8 & 15
+		flip = (word ^ word >> 4 ^ word >> 8) & 3
+		setting = (word >> 2 ^ word >> 10) & 63
+		slot[s['obStatus']] = flip
+		slot[s['PlatformMount_settings']] = setting
+		data = construct('Obj18', word)
+		phase = (word >> 13 & 3) ^ flip ^ int(mode in (9, 11))
+		flags = int(bool(word & 0x80) and mode != 7) | ((word >> 10) & 4)
+		assert data[s['Plat_phase']] == phase and data[s['Plat_flags']] == flags, word
+		offset = struct.unpack_from('>h', data, s['Plat_movement'])[0]
+		assert s['Plat_Movements'] + offset == s['Plat_' + modes[mode]], word
+		assert bool(struct.unpack_from('>H', data, s['Plat_hanger'])[0]) == (6 <= profile <= 9), word
+		count = 2 if 17 <= setting <= 20 else int(0 < setting < 32)
+		assert data[s['PlatformMount_count']] == count, (word, setting)
+		for child in range(1, count + 1):
+			assert struct.unpack_from('>H', data, child * size + s['Mount_parent'])[0] == root & 0xFFFF
+
+	m.start()
+	m.write('Camera_X_pos_coarse_back', 0x1700, 2)
+	struct.pack_into('>I', slot, 0, s['WheelCarrier'])
+	slot[s['PlatformMount_settings']] = 0
+	for word in range(0x10000):
+		recipe = word & 15
+		if recipe >= 8:
+			recipe = 0
+		slot[s['obStatus']] = word >> 4 & 3
+		data = construct('WheelCarrier', word)
+		code = s['Springs' if recipe < 5 else 'Monitor_Carried' if recipe < 7 else 'Spikes']
+		subtype = (0, 2, 0x10, 0x12, 0x30, s['MonitorType_Rings'], s['MonitorType_Shield'], 0xA0)[recipe]
+		limit = (64 if word & 0x80 else 80) if word & 0x100 else 0
+		assert data[s['wheel_limit']] == limit, word
+		assert struct.unpack_from('>H', data, s['wheel_child'])[0] == (root + size) & 0xFFFF
+		assert struct.unpack_from('>I', data, s['wheel_type'])[0] == code
+		assert struct.unpack_from('>I', data, size)[0] == code
+		assert struct.unpack_from('>H', data, size + s['obSubtype'])[0] == subtype, word
+		assert data[size + s['obStatus']] == int(recipe == 3), word
+
+
 def main():
+    import native_test_core as c
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--rom', type=Path, required=True)
     p.add_argument('--listing', type=Path, required=True)
     p.add_argument('--output', type=Path, required=True)
+    p.add_argument('--all-words', action='store_true', help='Exercise every ordinary platform and wheel subtype')
     args = p.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     m = c.Manager(args.rom, args.listing)
@@ -179,9 +324,11 @@ def main():
                 assert m.get(body, 'PlatformMount_settings') == setting
                 group = children(body)
                 assert len(group) == (0 if setting == 0 else 2 if 17 <= setting <= 20 else 1), (label, profile, setting)
-                for child in group:
+                for index, child in enumerate(group):
                     assert not m.get(child, 'respawn_addr', 2)
-                    assert m.get(child, 'obX', 2) == m.get(body, 'obX', 2) + signed16(m.get(child, 'Mount_x', 2))
+                    dx, dy = expected_offsets(setting, index)
+                    assert m.get(child, 'obX', 2) == m.get(body, 'obX', 2) + dx
+                    assert m.get(child, 'obY', 2) == m.get(body, 'obY', 2) - m.get(body, 'obHeight') + dy
                     before = (m.get(child, 'obX', 4), m.get(child, 'obY', 4), m.get(child, 'obRoutine'))
                     act(m.get(child, 'code') if 17 <= setting <= 20 else 'PlatformMount_Child', child)
                     assert before == (m.get(child, 'obX', 4), m.get(child, 'obY', 4), m.get(child, 'obRoutine'))
@@ -250,8 +397,12 @@ def main():
         for a in m.pool():
             if not m.get(a, 'code'):m.put(a, 'code', m.s['ObjNull'])
         m.put(obj, 'obStatus', 8);m.put(obj, 'swing_mode_timer', 29)
+        spare = bytes([0xA5]) * (m.s['object_size'] - 0x3C)
+        m.cpu.mem_write(body + 0x3C, spare)
         act('SwingingPtfm_DetachCheck', obj)
         assert m.get(body, 'obRoutine') == 10 and children(body) == group
+        act('Platform_SuspendedBody', body)
+        assert m.cpu.mem_read(body + 0x3C, len(spare)) == spare and children(body) == group
         act('SwingingPtfm_DelAll', obj)
         assert all(not m.get(a, 'code') for a in [obj, body] + group)
     checks.append('full-pool detachment retains all four payload families without new allocations')
@@ -314,6 +465,11 @@ def main():
         assert m.get(child,'obRoutine')==8 and m.get(child,'obFrame')==11 and not m.get(child,'obColType'), (oid,m.placement_read(),m.get(body,'PlatformMount_flags'))
     checks.append('all six placement owners retain consumed-monitor state on backtracking, restoring their body with a broken box')
     assert m.s['object_size'] == 0x50
+    check_live_storage(m, act, children)
+    checks.append('long-path grip and mounts through falling, monitor-only state read, full-pool wheel retry and spent payload')
+    if args.all_words:
+        check_carrier_words(m)
+        checks.append('131072 platform and wheel constructors, including reserved values, mount selection and SST guards')
     (args.output / 'native.json').write_text(json.dumps(checks, indent=2) + '\n')
     print('\n'.join('PASS ' + check for check in checks))
 

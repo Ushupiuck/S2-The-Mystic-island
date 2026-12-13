@@ -200,7 +200,10 @@ MCD_ApplyObjectReply:
 		lsl.w	#2,d0
 		move.l	(a3,d0.w),code(a1)
 		move.w	(a2)+,respawn_addr(a1)
+		lsr.b	#2,d1			; free SSTs already have zero mount settings
+		beq.s	.next
 		jsr	(PlatformMount_ApplyReply).l
+.next:
 		dbf	d7,.spawn
 .return:
 		rts

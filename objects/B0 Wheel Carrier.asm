@@ -2,17 +2,18 @@
 ; The mount table names any ordinary object routine and its subtype/flip.
 ; The carrier owns position and lifetime. Spring constructors may make one
 ; validated transition to their direct orientation handler.
-wheel_child = objoff_30           ; long, child SST
-wheel_type = objoff_34            ; long, expected child routine
-wheel_old_x = objoff_38           ; word
-wheel_old_y = objoff_3A           ; word
-wheel_offset = objoff_3C          ; signed word, mount Y relative to axle
-wheel_spawned = objoff_3E         ; byte; retries allocation until a child exists
-wheel_payload_x = objoff_2E		; signed bytes: left/right bounds, right exclusive
-wheel_payload_y = obAngle		; signed bytes: top/bottom bounds, bottom exclusive
-wheel_home = objoff_40			; X at landing for bounded patrols
-wheel_limit = objoff_42			; patrol half-range (0: follow terrain)
-wheel_turn = objoff_43			; reached a patrol endpoint this update
+; A zero child and zero type mean allocation can retry. On consumption only
+; the child is cleared, keeping the full expected code as the spent marker.
+wheel_child =		objoff_2E	; word: signed link into the dynamic SST pool
+wheel_type =		objoff_30	; long: expected child routine
+wheel_old_x =		objoff_34	; word: pre-step X for rollback and riders
+wheel_old_y =		objoff_36	; word: pre-step Y for rollback and riders
+wheel_offset =		objoff_38	; signed word: mount Y relative to axle
+wheel_payload_x =	objoff_3A	; signed bytes: left/right bounds, right exclusive
+wheel_payload_y =	obAngle		; signed bytes: top/bottom bounds, bottom exclusive
+wheel_home =		objoff_3C	; word: landing X for bounded patrols
+wheel_limit =		objoff_3E	; byte: patrol half-range, zero follows terrain
+wheel_turn =		objoff_3F	; byte: reached a patrol endpoint this update
 
 ; =============== S U B R O U T I N E =======================================
 
@@ -87,15 +88,17 @@ WheelCarrier:
 		neg.w	obVelX(a0)
 		bchg	#0,obStatus(a0)
 .mount:
-		tst.b	wheel_spawned(a0)
+		move.w	wheel_child(a0),d0
 		bne.s	.carry
+		tst.l	wheel_type(a0)
+		bne.s	.draw
 		jsr	(FindFreeObj).l
 		bne.w	.draw
 		bsr.w	WheelCarrier_GetRecipe
 		move.l	(a2)+,d0
 		move.l	d0,code(a1)
 		move.l	d0,wheel_type(a0)
-		move.l	a1,wheel_child(a0)
+		move.w	a1,wheel_child(a0)
 		move.w	(a2)+,wheel_offset(a0)
 		move.w	(a2)+,obSubtype(a1)
 		move.b	(a2),obStatus(a1)
@@ -104,12 +107,9 @@ WheelCarrier:
 		move.w	(a2)+,wheel_payload_x(a0)
 		move.w	(a2),wheel_payload_y(a0)
 		move.w	respawn_addr(a0),respawn_addr(a1)
-		move.b	#1,wheel_spawned(a0)
 		bra.s	.position
 .carry:
-		move.l	wheel_child(a0),d0
-		beq.s	.draw
-		movea.l	d0,a1
+		movea.w	d0,a1
 		bsr.w	WheelCarrier_CheckChild
 		bne.s	.consumed
 		movea.l	a1,a2
@@ -128,7 +128,7 @@ WheelCarrier:
 		clr.l	obVelX(a1)
 		bra.s	.draw
 .consumed:
-		clr.l	wheel_child(a0)
+		clr.w	wheel_child(a0)
 		; A destroyed monitor must not become a new monitor on backtracking.
 		clr.w	respawn_addr(a0)
 .draw:
@@ -161,9 +161,9 @@ WheelCarrier:
 .return:
 		rts
 .unload:
-		move.l	wheel_child(a0),d0
+		move.w	wheel_child(a0),d0
 		beq.s	.delete
-		movea.l	d0,a1
+		movea.w	d0,a1
 		bsr.w	WheelCarrier_CheckChild
 		bne.s	.delete
 		move.l	a0,-(sp)
@@ -196,9 +196,9 @@ WheelCarrier:
 		addq.w	#8,obY(a0)
 		tst.w	d1
 		bmi.w	.wallreturn
-		move.l	wheel_child(a0),d0
+		move.w	wheel_child(a0),d0
 		beq.w	.wallreturn
-		movea.l	d0,a1
+		movea.w	d0,a1
 		bsr.w	WheelCarrier_CheckChild
 		bne.w	.wallreturn
 		cmpi.l	#Monitor_Carried,d0

@@ -264,7 +264,7 @@ if args.game_zone is None:
 				[('prop_upper', 'child', 2)], [('prop_parent', 'root', 2)]),
 			('SMZ_Saws', 'Saw_Handle', 'Saw_Unload', [('saw_handle', 'child', 2)], [('saw_parent', 'root', 2)]),
 			('WheelCarrier', 'Springs', 'WheelCarrier.unload',
-				[('wheel_child', 'child', 4), ('wheel_type', 'Springs', 4)], []),
+				[('wheel_child', 'child', 2), ('wheel_type', 'Springs', 4)], []),
 			('PlatformGroup_Run', 'PlatformGroup_Run', 'PlatformGroup_Unload',
 				[('platgroup_count', 1, 1), ('platgroup_members', 'child', 2)],
 				[('platgroup_owner', 'root', 2), ('platgroup_link', 'platgroup_members', 2)])):

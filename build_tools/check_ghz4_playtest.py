@@ -107,7 +107,7 @@ def main():
     for who in actors:
         for local_x,strength in ((-16,0xF000),(16,0xF600)):
             root,b,group=visit(0x400,0x480)
-            child=next(a for a in group if g.get(a,'Mount_x',2)==local_x&65535)
+            child=next(a for a in group if g.get(a,'obX',2)==g.get(b,'obX',2)+local_x)
             place(g,who,g.get(child,'obX',2),g.get(child,'obY',2)-g.get(who,'default_y_radius')-10)
             g.put(who,'obVelY',0x100,2)
             launched=False

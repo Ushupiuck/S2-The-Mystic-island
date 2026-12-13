@@ -217,7 +217,7 @@ def native(args):
 		m.put(box, 'obX', 160, 2)
 		m.put(box, 'obY', 100, 2)
 		if wheel:
-			m.put(owner, 'wheel_child', box | 0xFF000000, 4)
+			m.put(owner, 'wheel_child', box, 2)
 			m.put(owner, 'wheel_type', m.s[callback], 4)
 		else:
 			m.put(box, 'Mount_parent', owner, 2)

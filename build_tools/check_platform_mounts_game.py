@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 from genesis_test_core import Genesis
 from check_object_course import boot_level
+from check_platform_mounts import expected_offsets
 from check_companion_followup import place, isolate
 
 
@@ -65,9 +66,8 @@ def main():
                 for _ in range(100):
                     run();positions.add((g.get(body,'obX',2),g.get(body,'obY',2)))
                     assert group(body) == children
-                    for child in children:
-                        dx=g.get(child,'Mount_x',2);dx=dx-65536 if dx&32768 else dx
-                        dy=g.get(child,'Mount_y',2);dy=dy-65536 if dy&32768 else dy
+                    for index, child in enumerate(children):
+                        dx, dy = expected_offsets(setting, index)
                         assert g.get(child,'obX',2) == g.get(body,'obX',2)+dx
                         assert g.get(child,'obY',2) == g.get(body,'obY',2)-g.get(body,'obHeight')+dy
                 assert len(positions)>10, ('movement stopped',swing,earlier,setting)

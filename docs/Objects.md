@@ -506,6 +506,18 @@ the eight ordinary payload presets. A bounded patrol centers on its landing
 point, checks clearance before reversing and limits travel to 80px on each
 side, or 64px with bit 7 set. The mount table owns payload subtype and facing.
 
+The wheel keeps its child as a signed SST link at `$2E`. Its full expected
+routine at `$30` doubles as the allocation history. Two zero fields allow a
+retry. Losing the child clears the link and placement handle while retaining
+the routine, so the payload stays spent. A spring may change its routine
+once, to the orientation selected by the recipe. The placement handle and
+live routine must still match before a wall probe, carry or deletion.
+
+The wheel keeps the previous X/Y words at `$34/$36`, mount Y offset at `$38`,
+and signed horizontal and vertical bounds at `$3A` and `$26` respectively.
+Landing X, patrol range and the pending turn occupy `$3C–$3F`. The range
+and rollback position must coexist on a blocked endpoint. `$40–$4F` are free.
+
 ### Shared saws
 
 Scrap Madness and Metallic Madness Act 1 use the same `$A4` movement code.
@@ -1539,9 +1551,11 @@ a relay impulse when its position returns to the pivot.
 | `$3F` | Unsigned radius byte, `$08–$88`. |
 | `$40–$4F` | Free in the suspension. |
 
-The body still keeps its grip at `$48` and parent at `$4C`. The helper owns
-eight six-byte records at `$18–$47`. Its reciprocal owner word at `$48` gives
-way to a lifetime byte on breakup, with signed debris speed at `$4A`.
+The [physical body](#ordinary-platforms-and-flying-batterys-hovering-platform)
+and chain helper each use a separate SST. The helper stores eight six-byte
+links at `$18–$47`. Link seven occupies `$3C–$41` and link eight occupies
+`$42–$47`. The first free word, `$48`, holds the reciprocal owner until
+breakup, then a lifetime byte. The signed debris speed uses `$4A`.
 
 ### Choosing combinations
 
@@ -1584,9 +1598,10 @@ full-frame tests cover both riders and real land/water responses. See
 `objects/Common/18 Platforms.asm` combines S3&K's ordinary floating-platform movement
 core with S1's centred vertical distances and switch rise, the shared S3&K LBZ
 fall, and the shared platform interaction menu above. Existing GHZ/EHZ art and mappings
-stay in use. `ExecuteObjects` calls its update pointer directly;
-the constructor also caches its movement routine pointer. Internal falling and
-switch-rise transitions replace that cached pointer without changing settings.
+stay in use. `ExecuteObjects` calls the update pointer directly. Ordinary
+platforms cache a signed word displacement from `Plat_Movements`. Falling
+and switch-rise transitions change this displacement and preserve the word
+from the layout.
 
 | Movement nibble | Behavior | Origin / profile |
 | --- | --- | --- |
@@ -1627,10 +1642,24 @@ For example, `$419E` is switch-A rising, shape 1, full solidity and sag; `$519E`
 adds falling after the rise. `$1981` is a sagging 64px horizontal conveyor with
 full solidity and an underside grip, falling after its current trip. `$1880`
 is its top-only stationary counterpart, with a 30-update delay.
-The authored word remains intact throughout runtime state transitions. Private
-state uses `$2E-$4D`, including the hanging-child word at `$48`, endpoint
-selector byte at `$4A` and suspension-parent word at `$4C`; all universal
-fields and `$50` SST stride remain fixed.
+Ordinary and suspended bodies share art, collision, sag and the final draw
+path. The suspension supplies its own motion and lifetime, even after release.
+The body keeps the same `$50`-byte slot through launch, bounce and drift.
+
+| SST offset | Ordinary `$18` | Suspended or released body |
+| --- | --- | --- |
+| `$18/$1A` | Movement C uses 8.8 speed and position. Starting a fall clears Y velocity before gravity takes over. | Physical X/Y velocities |
+| `$1E` | Fall endpoint selector | Previous rider flags for the ICZ rail |
+| `$24` | Phase or corner | Attached, falling or floating routine |
+| `$25` | Trap or braking state, then a delay or countdown of up to 60 updates | Sliding state |
+| `$2E–$35` | Unsagged Y long, grip address at `$32`, sag and flags | Same |
+| `$36/$38/$3A` | Retention width, culling X and origin Y | Suspension address, previous X for carrying and previous Y for water entry |
+| `$3C/$3E` | Origin X and movement displacement | Free |
+| `$40–$4F` | Free | Free |
+
+The grip, [mount list](#mounted-platform-objects) and suspension address
+remain independent. A body can carry a pair of springs while somebody hangs
+underneath it.
 
 Falling is bit 12, matching swinging-platform detachment, rather than a movement
 subtype. Either standing rider permanently arms the request. Oscillating linear
@@ -1737,9 +1766,9 @@ Neither the subtype word, placement stride, SST size nor universal offsets grow.
 
 Six placement metadata bits select the mount: TT bits 0–4, plus Y-word bit 12
 as mount bit 5. Presence still uses TT's upper three bits; coordinates, flips
-and any-Y loading retain their masks. Both loaders apply metadata only to
-platform IDs. Mode 1 packs these six bits above the reply's two flip bits;
-its twelve-byte spawn reply remains unchanged.
+and any-Y loading retain their masks. The CD packs the six bits above the
+two flips in its twelve-byte spawn reply. The MD skips the mount decoder for
+zero metadata and accepts nonzero settings only on platform constructors.
 
 | Mount code | Carried object | Additional editor control |
 | --- | --- | --- |
@@ -1752,10 +1781,10 @@ its twelve-byte spawn reply remains unchanged.
 
 The body positions children relative to its physical top, carries either child
 rider by its actual displacement, then invokes ordinary child behavior once.
-Children have stable code pointers for reciprocal ownership checks. Mounted
-monitors use the membership check as their manager entry. The other payloads
-enter that check through their own code. The body alone runs the child's
-behavior, so allocation order cannot add lag or double updates. Payload riders also activate body sag,
+Children have stable code pointers for reciprocal ownership checks. Springs
+and monitors share the membership entry. Spikes and buttons reach it through
+their own code. The body alone runs the child's behavior, so allocation
+order cannot add lag or double updates. Payload riders also activate body sag,
 falling, traps and suspension rider triggers. A full pool retries; a spring pair
 can safely finish allocating on a later update. Reciprocal ownership and code
 checks reject reused slots. Explicit cleanup and orphan cleanup release riders
@@ -1767,20 +1796,29 @@ may already have queued its body or helper before teardown; its deletion path
 compacts the affected display queues, preserving other entries and live retired
 monitor rewards.
 
-Monitors have no independent placement handle. Consuming one sets local state
-bit 1 on the actual placement owner (the suspension for a swinging body), using
-`Object_RespawnMountConsume`. Bit 0 remains the platform's consumed flag and
+Only mounted monitors need a persistent-state read from the CD. A dynamic
+ordinary platform has no placement handle. Check for a suspended body before
+following its owner, since ordinary platforms keep their retention width at
+that offset. Monitors have no independent placement handle. Breaking one
+sets bit 1 on the actual placement owner (the suspension for a swinging
+body) through `Object_RespawnMountConsume`. Bit 0 remains the platform's consumed flag and
 bit 7 its loaded flag. Backtracking restores the platform with a broken box;
 normal level entry resets that state. If the carrier unloads mid-reward, the
 same SST finishes the floating icon and retires. Other payloads are recreated
 on reload.
 Mounts use the [shared momentary switch](#vertical-doors).
 
-Body overlays: `$1D` mount code, `$26-$27` child head, `$1F` child count,
-`$20` child-standing bits, `$21` state flags. A suspension uses only `$1D`;
-its independent body artwork byte occupies `$1E`. Payload-private fields are
-parent `$44`, next `$46`, relative X/Y `$48/$4A`, kind `$4C`; supported handlers
-do not otherwise use these fields. Art/PLC requirements are in
+The body stores its mount code at `$1D`, list head at `$26–$27`, child count at
+`$1F`, rider bits at `$20` and state flags at `$21`. A suspension uses only `$1D`.
+Its independent body artwork byte occupies `$1E`.
+
+In a child SST, the unused angle word at `$26` holds the kind. Parent and
+sibling links at `$44/$46` follow the monitor's icon velocity and collector
+and the spikes' push fields. `$48–$4F` are free. `PlatformMount_Types` pairs
+each manager entry with its local X and Y from the platform top. A lone
+spring always starts on the left. Only the right spring links back to a
+sibling, so it mirrors X even if its allocation succeeds on a later update.
+Art/PLC requirements are in
 [Sprites and VRAM](Sprites-and-VRAM.md#platform-mounted-button-art).
 
 ## Hanging surfaces

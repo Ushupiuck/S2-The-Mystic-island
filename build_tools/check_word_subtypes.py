@@ -106,6 +106,7 @@ assert not m.get(spawned[0], 'respawn_addr', 2)
 # declare a high-byte mode/filter; do not mistake their deliberate slices for
 # a truncated numeric parameter.
 high_byte_fields = {
+	'objects/Common/18 Platforms.asm': r'\band\.b\s+obSubtype\(a0\),d0',  # interaction in bits 8-11
 	'objects/79 Lamppost.asm': r'\bmove\.b\s+obSubtype\(a1\),d1',  # portal color phase, bit 10
 	# Loose rings write the attracting owner's plane and the loose-ring flag here.
 	'objects/0F & 10 Rings.asm': r'\bmove\.b\s+d0,obSubtype\(a0\)',

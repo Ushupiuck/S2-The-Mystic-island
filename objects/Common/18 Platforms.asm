@@ -12,27 +12,42 @@
 ; horizontal/diagonal paths use S3&K's endpoint origin. Squares use the centre.
 ; ---------------------------------------------------------------------------
 
-Plat_movement:	equ objoff_2E	; long: cached movement routine
-Plat_originX:	equ objoff_32	; word: horizontal origin
-Plat_rawY:	equ objoff_34	; long: unsagged position, including fraction
-Plat_originY:	equ objoff_38	; word: vertical origin
-Plat_phase:	equ objoff_3A	; byte: phase/corner, combined with placement flips
-Plat_sag:	equ objoff_3B	; byte: sine angle, 0-$40
-Plat_timer:	equ objoff_3C	; word: fall/switch delay
-Plat_state:	equ objoff_3E	; byte: rising/long-horizontal state
-Plat_flags:	equ objoff_3F	; byte: bit 0 sag, 1 intangible, 2 fall enabled, 3 armed
-Plat_position:	equ objoff_40	; word: long-horizontal 8.8 position
-Plat_speed:	equ objoff_42	; word: long-horizontal 8.8 speed
-Plat_loadwidth:	equ objoff_44	; word: horizontal retention interval
-Plat_cullX:	equ objoff_46	; word: rightmost retained origin
-Plat_hanger:	equ objoff_48	; word: spawned D9 child; 0 = retry allocation
-Plat_fall_check:	equ objoff_4A	; byte: oscillator rate offset, or endpoint selector
-Plat_parent:	equ objoff_4C	; word: suspension owner; zero on ordinary placements
-Plat_oldstatus:	equ obTimeFrame	; byte: previous riders for the ICZ physical rail
-Plat_attached_bit = 4              ; private Plat_flags bit; parent drives one update
+; Shared body state. Mount settings, list and rider flags have their own
+; header fields (Platform Mounts.asm). Never borrow the grip for a payload.
+Plat_rawY:	equ objoff_2E	; long: unsagged position, including fraction
+Plat_hanger:	equ objoff_32	; word: D9 grip, zero to retry
+Plat_sag:	equ objoff_34	; byte: sine angle, 0-$40
+Plat_flags:	equ objoff_35	; byte: bit 0 sag, 1 intangible, 2 fall enabled, 3 armed
+Plat_state:	equ ob2ndRout	; byte: rising trap, long-path braking or released slide
+Plat_attached_bit = 4		; private Plat_flags bit, parent drives one update
 Plat_BallRadius:	equ 24
 
-Plat_Init:
+; Ordinary platforms dispatch through code, leaving obRoutine for the phase.
+; Switch/delay/fall timers never run alongside the trap or braking state.
+Plat_phase:	equ obRoutine	; byte: phase/corner after placement flips
+Plat_timer:	equ Plat_state	; byte: 30, 32 or 60 updates
+Plat_fall_check:	equ obTimeFrame	; byte: oscillator offset or special endpoint
+Plat_loadwidth:	equ objoff_36	; word: horizontal retention interval
+Plat_cullX:	equ objoff_38	; word: rightmost retained origin
+Plat_originY:	equ objoff_3A	; word: vertical origin
+Plat_originX:	equ objoff_3C	; word: horizontal origin
+Plat_movement:	equ objoff_3E	; word: signed displacement from Plat_Movements
+
+; Only movement C integrates its own horizontal 8.8 pair. It never calls
+; ObjectMove. Starting a fall clears obVelY before gravity takes over.
+Plat_speed:	equ obVelX	; word: signed 8.8 speed
+Plat_position:	equ obVelY	; word: unsigned 8.8 position
+
+; Suspended bodies use their own lifetime checks even after release.
+; Keep both real velocities available for launch, floor bounce and drift.
+Plat_parent:	equ Plat_loadwidth	; word: owner, only on Platform_SuspendedBody
+Plat_previousX:	equ Plat_cullX	; word: pre-step rider position reference
+Plat_previousY:	equ Plat_originY	; word: pre-step height for water crossing
+Plat_oldstatus:	equ Plat_fall_check	; byte: previous riders on the ICZ rail
+
+; Set up only the shared shape, solidity and unsagged Y. A suspension
+; supplies its own motion and lifetime, including after a detachment.
+Plat_InitBody:
 		move.b	#4,obRender(a0)
 		move.w	#$200,obPriority(a0)
 		move.w	obSubtype(a0),d0
@@ -62,8 +77,32 @@ Plat_Init:
 .body_art:
 		bsr.w	Platform_SetBodyArt
 .art_ready:
-		move.w	obX(a0),Plat_originX(a0)
 		move.l	obY(a0),Plat_rawY(a0)
+		bsr.w	Platform_Profile
+		lea	Platform_ProfileFlags(pc),a1
+		btst	#0,(a1,d0.w)
+		beq.s	.solidity_ready
+		move.w	obSubtype(a0),d0
+		andi.w	#$70,d0
+		cmpi.w	#$20,d0
+		blo.s	.terrain_full
+		cmpi.w	#$50,d0
+		blo.s	.full_body
+.terrain_full:
+		move.b	#$30,obHeight(a0)
+.full_body:
+		bset	#4,obRender(a0)
+.solidity_ready:
+		rts
+; ---------------------------------------------------------------------------
+Obj18_Conf:
+		; Terrain-art shapes 0/1. Shapes 2/3/4 belong to Platform_SetBodyArt.
+		dc.b $20,0, $20,1
+Obj18_Conf_End:
+
+Obj18:
+		bsr.w	Plat_InitBody
+		move.w	obX(a0),Plat_originX(a0)
 		move.w	obY(a0),Plat_originY(a0)
 		move.w	#$280,Plat_loadwidth(a0)
 		move.w	obX(a0),Plat_cullX(a0)
@@ -85,22 +124,6 @@ Plat_Init:
 		eor.b	d2,d1
 		move.b	d1,Plat_phase(a0)
 		move.l	#Plat_Top,code(a0)
-		bsr.w	Platform_Profile
-		lea	Platform_ProfileFlags(pc),a1
-		btst	#0,(a1,d0.w)
-		beq.s	.solidity_ready
-		move.w	obSubtype(a0),d0
-		andi.w	#$70,d0
-		cmpi.w	#$20,d0
-		blo.s	.terrain_full
-		cmpi.w	#$50,d0
-		blo.s	.full_body
-.terrain_full:
-		move.b	#$30,obHeight(a0)
-.full_body:
-		bset	#4,obRender(a0)
-.solidity_ready:
-		move.w	obSubtype(a0),d0
 		andi.w	#$F,d0
 		cmpi.w	#7,d0
 		bne.s	.check_square
@@ -131,18 +154,8 @@ Plat_Init:
 		move.b	(a1,d0.w),Plat_fall_check(a0)
 		add.w	d0,d0
 		lea	Plat_Movements(pc),a1
-		move.w	(a1,d0.w),d0
-		adda.w	d0,a1
-		move.l	a1,Plat_movement(a0)
-		rts
-; ---------------------------------------------------------------------------
-Obj18_Conf:
-		; Terrain-art shapes 0/1. Shapes 2/3/4 belong to Platform_SetBodyArt.
-		dc.b $20,0, $20,1
-Obj18_Conf_End:
+		move.w	(a1,d0.w),Plat_movement(a0)
 
-Obj18:
-		bsr.w	Plat_Init
 Plat_Top:
 Plat_Full:
 		move.w	obX(a0),-(sp)
@@ -159,15 +172,22 @@ Plat_Display:
 		sub.w	(Camera_X_pos_coarse_back).w,d0
 		cmp.w	Plat_loadwidth(a0),d0
 		bhi.w	Plat_Unload
+; Ordinary, attached and released bodies all reach this point after culling.
+Platform_DrawBody:
+		tst.b	PlatformMount_settings(a0)
+		beq.s	.grip
 		bsr.w	PlatformMount_Update
-		bsr.w	Plat_UpdateHanging
+.grip:
+		moveq	#$F,d0
+		and.b	obSubtype(a0),d0
+		subq.b	#platform_hang_top,d0
+		cmpi.b	#platform_conveyor_hang_full-platform_hang_top,d0
+		bhi.s	.draw			; reserved profiles also have no grip
+		bsr.s	Plat_UpdateHanging
+.draw:
 		jmp	(DisplaySprite).l
 ; ---------------------------------------------------------------------------
 Plat_UpdateHanging:
-		bsr.w	Platform_Profile
-		subi.b	#platform_hang_top,d0
-		cmpi.b	#3,d0
-		bhi.w	.return
 		btst	#1,Plat_flags(a0)
 		bne.w	Plat_RemoveHanging
 		tst.w	Plat_hanger(a0)
@@ -232,8 +252,8 @@ Plat_HangingBottoms:
 ; The object manager calls Plat_Top/Plat_Full directly after construction.
 ; The selected movement is cached once, rather than redispatched from subtype.
 Plat_Move:
-		movea.l	Plat_movement(a0),a1
-		jsr	(a1)
+		move.w	Plat_movement(a0),d0
+		jsr	Plat_Movements(pc,d0.w)
 		btst	#2,Plat_flags(a0)
 		beq.s	Plat_ApplyY
 		bsr.w	Plat_CheckFalling
@@ -485,15 +505,15 @@ Plat_CheckFalling:
 		rts
 .stationary:
 		bclr	#2,Plat_flags(a0)
-		move.w	#30,Plat_timer(a0)
-		move.l	#Plat_FallingDelayed,Plat_movement(a0)
+		move.b	#30,Plat_timer(a0)
+		move.w	#Plat_FallingDelayed-Plat_Movements,Plat_movement(a0)
 		rts
 .special:
 		addq.b	#1,d0
 		beq.s	.trap
 		addq.b	#1,d0
 		beq.s	.long
-		cmpi.l	#Plat_Stationary,Plat_movement(a0)
+		cmpi.w	#Plat_Stationary-Plat_Movements,Plat_movement(a0)
 		beq.s	Plat_StartFalling
 		rts
 .trap:
@@ -506,18 +526,18 @@ Plat_CheckFalling:
 		rts
 ; ---------------------------------------------------------------------------
 Plat_FallingDelayed:
-		subq.w	#1,Plat_timer(a0)
+		subq.b	#1,Plat_timer(a0)
 		beq.s	Plat_StartFalling
 		rts
 Plat_StartFalling:
 		andi.b	#$F3,Plat_flags(a0)
-		move.w	#32,Plat_timer(a0)
+		move.b	#32,Plat_timer(a0)
 		clr.w	obVelY(a0)
-		move.l	#Plat_Falling,Plat_movement(a0)
+		move.w	#Plat_Falling-Plat_Movements,Plat_movement(a0)
 		rts
 ; ---------------------------------------------------------------------------
 Plat_Falling:
-		subq.w	#1,Plat_timer(a0)
+		subq.b	#1,Plat_timer(a0)
 		bne.s	Plat_FallStep
 		bclr	#3,obStatus(a0)
 		beq.s	.partner
@@ -530,7 +550,7 @@ Plat_Falling:
 		bsr.s	Plat_DropRider
 .intangible:
 		bset	#1,Plat_flags(a0)
-		move.l	#Plat_FallStep,Plat_movement(a0)
+		move.w	#Plat_FallStep-Plat_Movements,Plat_movement(a0)
 		move.l	#Plat_FallingIntangible,code(a0)
 Plat_FallStep:
 		move.w	obVelY(a0),d0
@@ -556,27 +576,25 @@ Plat_FallingIntangible:
 		bra.w	Plat_Display
 ; ---------------------------------------------------------------------------
 Plat_SwitchWait:
-		tst.w	Plat_timer(a0)
+		tst.b	Plat_timer(a0)
 		bne.s	.wait
 		move.w	obSubtype(a0),d0
 		rol.w	#3,d0
 		andi.w	#7,d0		; low channel bits in 13-15
-		move.w	obSubtype(a0),d1
-		andi.w	#$F,d1
-		cmpi.w	#$E,d1
+		btst	#0,obSubtype+1(a0)	; E selects the upper eight channels
 		bne.s	.channel_ready
 		addq.w	#8,d0
 .channel_ready:
 		lea	(f_switch).w,a1
 		tst.b	(a1,d0.w)
 		beq.s	.return
-		move.w	#60,Plat_timer(a0)
+		move.b	#60,Plat_timer(a0)
 .return:
 		rts
 .wait:
-		subq.w	#1,Plat_timer(a0)
+		subq.b	#1,Plat_timer(a0)
 		bne.s	.return
-		move.l	#Plat_SwitchRise,Plat_movement(a0)
+		move.w	#Plat_SwitchRise-Plat_Movements,Plat_movement(a0)
 		rts
 Plat_SwitchRise:
 		subq.w	#2,Plat_rawY(a0)
@@ -584,7 +602,7 @@ Plat_SwitchRise:
 		subi.w	#$200,d0
 		cmp.w	Plat_rawY(a0),d0
 		bne.s	.return
-		move.l	#Plat_Stationary,Plat_movement(a0)
+		move.w	#Plat_Stationary-Plat_Movements,Plat_movement(a0)
 .return:
 		rts
 ; ---------------------------------------------------------------------------
@@ -624,9 +642,8 @@ Plat_RisingTrap:
 ; Shared MD collision/surface implementation for Obj17 and Obj18.
 ; a0 body; d4 previous X. Settings, dimensions and player state stay per object.
 Platform_Profile:
-		move.w	obSubtype(a0),d0
-		lsr.w	#8,d0
-		andi.w	#$F,d0
+		moveq	#$F,d0
+		and.b	obSubtype(a0),d0
 		cmpi.w	#platform_profile_count,d0
 		blo.s	.return
 		moveq	#platform_top,d0
@@ -879,7 +896,7 @@ Platform_CreateSwingBody:
 		andi.b	#3,obStatus(a1)
 		move.l	a0,-(sp)
 		movea.l	a1,a0
-		bsr.w	Plat_Init
+		bsr.w	Plat_InitBody
 		movea.l	(sp),a2
 		move.w	a2,Plat_parent(a0)
 		move.b	PlatformMount_settings(a2),PlatformMount_settings(a0)
@@ -922,24 +939,19 @@ Platform_SuspendedParent:
 Platform_UpdateSuspended:
 		movea.w	Plat_parent(a0),a1
 		move.b	obStatus(a0),Plat_oldstatus(a0)
-		move.w	obX(a0),Plat_position(a0)
-		move.w	obY(a0),Plat_speed(a0)
+		move.w	obX(a0),Plat_previousX(a0)
 		move.w	obX(a1),obX(a0)
 		move.l	obY(a1),Plat_rawY(a0)
 		bsr.w	Plat_ApplyY
-		move.w	Plat_position(a0),d4
+		move.w	Plat_previousX(a0),d4
 		bsr.w	Platform_Interact
-		bsr.w	PlatformMount_Update
-		bsr.w	Plat_UpdateHanging
-		jmp	(DisplaySprite).l
+		bra.w	Platform_DrawBody
 
 ; a0 physical body, d0/d1 launch X/Y. Reuse this SST and its grip/player refs.
 Platform_ReleaseSuspended:
 		bclr	#Plat_attached_bit,Plat_flags(a0)
 		move.w	d0,obVelX(a0)
 		move.w	d1,obVelY(a0)
-		move.w	obX(a0),Plat_originX(a0)
-		move.w	obY(a0),Plat_originY(a0)
 		clr.b	Plat_state(a0)
 		move.b	#$A,obRoutine(a0)
 		rts
@@ -1047,8 +1059,8 @@ Platform_SwingMomentumInput:
 ; friction, directional wall stops, then enabled live-water floating and drift.
 Platform_FreeBody:
 		move.l	Plat_rawY(a0),obY(a0)
-		move.w	obX(a0),Plat_position(a0)
-		move.w	obY(a0),Plat_speed(a0)
+		move.w	obY(a0),Plat_previousY(a0)
+		move.w	obX(a0),Plat_previousX(a0)
 		jsr	(ObjectMove).l
 		move.w	(Camera_Max_Y_pos).w,d0
 		addi.w	#$100,d0
@@ -1064,7 +1076,7 @@ Platform_FreeBody:
 		tst.b	(Water_flag).w
 		beq.s	.floor
 		move.w	(v_waterpos2).w,d0
-		cmp.w	Plat_speed(a0),d0
+		cmp.w	Plat_previousY(a0),d0
 		blo.s	.floor
 		cmp.w	obY(a0),d0
 		bhi.s	.floor
@@ -1147,8 +1159,7 @@ Platform_FloatingBody:
 		bra.w	Platform_FreeBody
 .water:
 		move.l	Plat_rawY(a0),obY(a0)
-		move.w	obX(a0),Plat_position(a0)
-		move.w	obY(a0),Plat_speed(a0)
+		move.w	obX(a0),Plat_previousX(a0)
 		jsr	(ObjectMove).l
 		moveq	#0,d0
 		move.b	(v_oscillate+$12).w,d0	; 0-63 position, not the following signed rate
@@ -1161,20 +1172,18 @@ Platform_FloatingBody:
 		bsr.s	Platform_BodyWall
 		tst.w	d1
 		bpl.s	.solid
-		move.w	Plat_position(a0),obX(a0)
+		move.w	Plat_previousX(a0),obX(a0)
 		clr.w	obVelX(a0)
 .solid:
 Platform_BodyInteract:
 		move.l	obY(a0),Plat_rawY(a0)
 		bsr.w	Plat_ApplyY
-		move.w	Plat_position(a0),d4
+		move.w	Plat_previousX(a0),d4
 		bsr.w	Platform_Interact
 Platform_BodyDisplay:
 		; Released bodies must cull before their children draw, too.
 		out_of_range.w	Platform_DeleteBody
-		bsr.w	PlatformMount_Update
-		bsr.w	Plat_UpdateHanging
-		jmp	(DisplaySprite).l
+		bra.w	Platform_DrawBody
 
 ; Input d0 sign is the direction to probe. Returned d1 is signed distance.
 Platform_BodyWall:

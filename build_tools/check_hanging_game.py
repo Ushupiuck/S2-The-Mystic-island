@@ -284,7 +284,7 @@ def main():
 			falling=False;released=False
 			for _ in range(100):
 				run()
-				falling|=g.get(platform,'Plat_movement',4)==g.s['Plat_Falling']
+				falling|=g.get(platform,'Plat_movement',2)==g.s['Plat_Falling']-g.s['Plat_Movements']
 				if g.get(platform,'code')==g.s['Plat_FallingIntangible']:
 					released=True;break
 			assert falling and released and not g.get(child,'code')

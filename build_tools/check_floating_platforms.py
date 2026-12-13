@@ -43,6 +43,10 @@ def main():
 		m.act('Obj18', obj)
 		return obj
 
+	def movement():
+		offset = m.get(obj, 'Plat_movement', 2)
+		return m.s['Plat_Movements'] + (offset ^ 0x8000) - 0x8000
+
 	def tick():
 		code = m.get(obj, 'code')
 		label = next(n for n in ('Plat_Top', 'Plat_Full', 'Plat_FallingIntangible') if m.s[n] == code)
@@ -141,13 +145,13 @@ def main():
 		m.put(obj, 'obStatus', standing)
 		m.write('f_switch', 1)
 		m.act('Plat_Move', obj)
-		assert m.get(obj, 'Plat_timer', 2) == 30
+		assert m.get(obj, 'Plat_timer') == 30
 		for i in range(29):
 			m.act('Plat_Move', obj)
-			assert m.get(obj, 'Plat_movement', 4) == m.s['Plat_FallingDelayed']
+			assert movement() == m.s['Plat_FallingDelayed']
 		m.act('Plat_Move', obj)
-		assert m.get(obj, 'Plat_timer', 2) == 32
-		assert m.get(obj, 'Plat_movement', 4) == m.s['Plat_Falling']
+		assert m.get(obj, 'Plat_timer') == 32
+		assert movement() == m.s['Plat_Falling']
 		for player, bit in (('v_player', 8), ('v_player2', 0x10)):
 			m.put(player, 'obStatus', 8 if standing & bit else 0)
 		for i in range(31):
@@ -155,19 +159,19 @@ def main():
 			assert not m.get(obj, 'Plat_flags') & 2
 		velocity = m.get(obj, 'obVelY', 2)
 		m.act('Plat_Move', obj)
-		assert m.get(obj, 'Plat_timer', 2) == 0
+		assert m.get(obj, 'Plat_timer') == 0
 		assert m.get(obj, 'obStatus') & 0x18 == 0
 		assert m.get(obj, 'code') == m.s['Plat_FallingIntangible']
 		for player, bit in (('v_player', 8), ('v_player2', 0x10)):
 			if standing & bit:
 				assert m.get(player, 'obStatus') & 0xA == 2
 				assert m.get(player, 'obVelY', 2) == velocity
-		assert m.get(obj, 'Plat_movement', 4) == m.s['Plat_FallStep']
+		assert movement() == m.s['Plat_FallStep']
 		for i in range(16):
 			tick()
 			assert m.get(obj, 'Plat_sag') == max(0, 0x3C - (i + 1) * 4)
 			assert 0 <= m.get(obj, 'obY', 2) - m.get(obj, 'Plat_rawY', 2) <= 4
-		assert m.get(obj, 'Plat_timer', 2) == 0
+		assert m.get(obj, 'Plat_timer') == 0
 	checks.append('primary/companion/both fall: 30+32, inherited velocity, smooth sag release, no switch fall-through')
 
 	# Switch selectors span the entire high nibble and coexist with sag/shape/
@@ -177,17 +181,17 @@ def main():
 		fixture(subtype)
 		m.cpu.mem_write((m.s['f_switch'] + ((channel + 1) & 15)) & 0xFFFFFF, b'\1')
 		m.act('Plat_Move', obj)
-		assert m.get(obj, 'Plat_timer', 2) == 0
+		assert m.get(obj, 'Plat_timer') == 0
 		m.cpu.mem_write((m.s['f_switch'] + channel) & 0xFFFFFF, b'\1')
 		m.act('Plat_Move', obj)
-		assert m.get(obj, 'Plat_timer', 2) == 60
+		assert m.get(obj, 'Plat_timer') == 60
 		for i in range(60):
 			m.act('Plat_Move', obj)
-		assert m.get(obj, 'Plat_movement', 4) == m.s['Plat_SwitchRise']
+		assert movement() == m.s['Plat_SwitchRise']
 		for i in range(256):
 			m.act('Plat_Move', obj)
 		assert m.get(obj, 'Plat_rawY', 2) == 0x400
-		assert m.get(obj, 'Plat_movement', 4) == m.s['Plat_Stationary']
+		assert movement() == m.s['Plat_Stationary']
 		assert m.get(obj, 'obSubtype') == subtype
 		assert m.get(obj, 'code') == m.s['Plat_Full']
 		# Bit 12 must survive every channel bank, especially channels 7/F.
@@ -196,7 +200,7 @@ def main():
 		m.cpu.mem_write((m.s['f_switch']+channel)&0xFFFFFF,b'\1')
 		for update in range(350):
 			m.act('Plat_Move',obj)
-			if m.get(obj,'Plat_movement',4)==m.s['Plat_Falling']:
+			if movement()==m.s['Plat_Falling']:
 				assert m.get(obj,'Plat_rawY',2)==0x400 and update==316,(channel,update,'switch fell before arriving')
 				break
 		else:raise AssertionError((channel,'switch falling flag lost'))
@@ -386,7 +390,7 @@ def main():
 				# No riders: even an endpoint cannot arm or start falling.
 				for _ in range(8):m.act('OscillateNumDo');m.act('Plat_Move',obj)
 				assert not m.get(obj,'Plat_flags')&8
-				assert m.get(obj,'Plat_movement',4) not in (m.s['Plat_Falling'],m.s['Plat_FallingDelayed'])
+				assert movement() not in (m.s['Plat_Falling'],m.s['Plat_FallingDelayed'])
 				if mode>=14:
 					channel=8 if mode==14 else 0
 					m.cpu.mem_write((m.s['f_switch']+channel)&0xFFFFFF,b'\1')
@@ -394,9 +398,9 @@ def main():
 				before=None;arrived=False
 				for tick_index in range(1500):
 					m.act('OscillateNumDo')
-					previous=m.get(obj,'Plat_movement',4)
+					previous=movement()
 					m.act('Plat_Move',obj)
-					current=m.get(obj,'Plat_movement',4)
+					current=movement()
 					if current==m.s['Plat_Falling']:
 						if mode==0:assert tick_index==30
 						elif 1<=mode<=6 or 8<=mode<=11 or mode==13:
@@ -416,8 +420,8 @@ def main():
 	fixture(0x1007,x=0x1080,y=0x580);ghz4_terrain();m.put(obj,'obStatus',8)
 	for _ in range(300):
 		m.act('Plat_Move',obj)
-		if m.get(obj,'Plat_movement',4)==m.s['Plat_Falling']:break
-	assert m.get(obj,'Plat_movement',4)==m.s['Plat_Falling'] and 0x518<=m.get(obj,'Plat_rawY',2)<=0x524
+		if movement()==m.s['Plat_Falling']:break
+	assert movement()==m.s['Plat_Falling'] and 0x518<=m.get(obj,'Plat_rawY',2)<=0x524
 	checks.append(f'{arrival_checks} falling combinations: no-rider safety, either rider/both, phase/corner, latch after leaving, exact destination before descent; real ceiling stop')
 
 	if args.before_ref:

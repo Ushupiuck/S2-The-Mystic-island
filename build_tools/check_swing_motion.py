@@ -103,6 +103,8 @@ def check_words(m):
 	slot[s['ob2ndRout']] = 0xA5
 	guard = bytes([0xA5]) * (size - 0x40)
 	slot[0x40:size] = guard
+	body_guard = bytes([0x5A]) * (size - 0x3C)
+	slot[size + 0x3C:2 * size] = body_guard
 	constructors = {0x17: 2, 0xDB: 0, 0xDC: 1, 0xDD: 3, 0xDE: 4}
 	for object_id, shape in constructors.items():
 		entry = m.object_codes[object_id]
@@ -126,6 +128,7 @@ def check_words(m):
 			assert struct.unpack_from('>H', data, size * 2 + s['swing_helper_owner'])[0] == root & 0xFFFF
 			assert data[s['swing_transform']] == ((word >> 9) & 0x60) ^ (0, 0xC0, 0x80, 0x40)[flip]
 			assert data[s['ob2ndRout']] == 0xA5 and data[0x40:size] == guard
+			assert data[size + 0x3C:2 * size] == body_guard
 		assert counts == [27648, 21504, 9216, 7168], counts
 	return ['327680 constructor cases: raw words, body presets, link bounds, mirrors, owner and unused SST bytes']
 
@@ -250,7 +253,7 @@ def native(args):
     assert b&0xFFFFFF==pool[0]&0xFFFFFF
     assert m.get(o,'swing_helper_ptr',2)==pool[1]&0xFFFF
     word=0x40A2
-    m.put(b,'obSubtype',word);m.put(b,'Plat_movement',m.s['Plat_Horizontal128'],4)
+    m.put(b,'obSubtype',word);m.put(b,'Plat_movement',m.s['Plat_Horizontal128']-m.s['Plat_Movements'],2)
     m.put(b,'Plat_originX',0x100,2);m.put(b,'Plat_flags',0x11)
     m.put('v_player2','code',0)
     x,y=position(m,b)
