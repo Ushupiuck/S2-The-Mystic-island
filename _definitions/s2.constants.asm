@@ -2052,6 +2052,11 @@ ArtTile_Animal_2:		equ ArtTile_Animal_1+$12 ; $5F2 / $BE40; 14 tiles, ending at 
 ArtTile_Sonic:			equ $680
 ArtTile_Tails:			equ $6A0
 ArtTile_TailsTails:		equ $6B0	; stock S3&K shares this area with larger body frames
+ArtTile_PrimaryTailsTail:	equ ArtTile_Sonic+$17 ; nine tiles in unused primary bank in mode 5
+Tails_PrimaryTailCache:	equ v_player1tails+objoff_48
+	if ArtTile_PrimaryTailsTail+9<>ArtTile_Tails
+		fatal "Primary tail art must end before the companion bank."
+	endif
 ArtTile_Ring:			equ $6B9	; $D720; Tails body/tail uploads stop at $6B7/$6B8
 ArtTile_RingLoss:		equ ArtTile_Ring+4
 ArtTile_Sparkles:		equ ArtTile_Ring+8

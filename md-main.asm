@@ -2274,7 +2274,10 @@ Level_SkipTtlCard:
 		bsr.w	WaterEffects
 		move.l	#Obj01,(v_player).w
 		cmpi.w	#PlayerMode_Tails,(Player_mode).w
+		beq.s	.primaryTails
+		cmpi.w	#PlayerMode_TailsAndTails,(Player_mode).w
 		bne.s	+
+.primaryTails:
 		move.l	#Obj02,(v_player).w
 +
 		tst.w	(f_demo).w		; are we on an ending demo?
@@ -2286,6 +2289,8 @@ LevelInit_LoadTails:
 		tst.w	(Player_mode).w
 		beq.s	.companion
 		cmpi.w	#PlayerMode_KnucklesAndTails,(Player_mode).w
+		beq.s	.companion
+		cmpi.w	#PlayerMode_TailsAndTails,(Player_mode).w
 		bne.s	Level_ChkDebug
 .companion:
 		move.l	#Obj02,(v_player2).w	; load Tails object
@@ -6473,6 +6478,7 @@ DynResize_SBZ2:
 		bset	#7,(v_player+obGfx).w
 		bset	#7,(v_player2+obGfx).w
 		bset	#7,(v_player2tails+obGfx).w
+		bset	#7,(v_player1tails+obGfx).w
 		tst.b	(Dynamic_Resize_Routine).w
 		beq.w	.return
 		move.w	#MS_ArenaX,(Camera_Min_X_pos).w
@@ -6991,7 +6997,7 @@ ExecuteObjects:
 		; The tail and shields follow after transports move their owners.
 		lea	(v_shieldobj2+object_size).w,a0
 		moveq	#(v_player1tails-v_shieldobj2)/object_size-2,d7
-		bsr.s	RunObject
+		bsr.w	RunObject
 		lea	(v_lvlobjspace).w,a0	; slot 23 is the second deferred tail
 		moveq	#dynamic_object_slots-1,d7
 		tst.w	(Collision_response_list).l

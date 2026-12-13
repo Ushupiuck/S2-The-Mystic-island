@@ -270,6 +270,12 @@ Hanging_TryGrab:
 		bra.s	.position
 .tails:
 		move.b	#$FF,(Tails_LastLoadedDPLC).w
+		cmpa.w	#v_player,a1
+		bne.s	+
+		cmpi.w	#PlayerMode_TailsAndTails,(Player_mode).w
+		bne.s	+
+		st	(Sonic_LastLoadedDPLC).w
++
 .position:
 		moveq	#36,d1
 		btst	#7,d5
@@ -434,6 +440,12 @@ Hanging_ClearPlayer:
 		bra.s	.pose
 .tails:
 		move.b	#$FF,(Tails_LastLoadedDPLC).w
+		cmpa.w	#v_player,a1
+		bne.s	+
+		cmpi.w	#PlayerMode_TailsAndTails,(Player_mode).w
+		bne.s	+
+		st	(Sonic_LastLoadedDPLC).w
++
 .pose:
 		cmpi.b	#4,obRoutine(a1)
 		bhs.s	.return

@@ -7,6 +7,10 @@ Obj_Tails_Tail:
 		move.l	#Map_Tails_Tail,obMap(a0)
 		move.b	#Map_Tails_Tail_height,height_pixels(a0)
 		move.w	#make_art_tile(ArtTile_TailsTails,0,0),obGfx(a0)
+		cmpa.w	#v_player1tails,a0
+		bne.s	.tile_ready
+		move.w	#make_art_tile(ArtTile_PrimaryTailsTail,0,0),obGfx(a0)
+.tile_ready:
 		move.w	#$100,obPriority(a0)
 		move.b	#sprite_bound($18,Map_Tails_Tail_width),width_pixels(a0)
 		move.b	#4,obRender(a0)
@@ -75,7 +79,8 @@ TailS3_loc_1615A:
 		cmp.l	obMap(a0),d1
 		beq.s	.load
 		move.l	d1,obMap(a0)
-		st	(TailsTails_LastLoadedDPLC).w
+		bsr.w	Tails_SelectTailArt
+		st	(a3)
 .load:
 		bsr.w	LoadTailsTailsDynPLC
 		bcs.s	.hide

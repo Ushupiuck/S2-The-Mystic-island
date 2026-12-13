@@ -41,6 +41,12 @@ Player_ChangeSize:
 		bmi.s	.defer
 .load:
 		movea.w	2(a4),a3
+		cmpa.w	#v_player,a0
+		bne.s	.cache_ready
+		cmpi.w	#PlayerMode_TailsAndTails,(Player_mode).w
+		bne.s	.cache_ready
+		lea	(Sonic_LastLoadedDPLC).w,a3
+.cache_ready:
 		move.b	(a3),d1
 		move.w	d1,-(sp)
 		move.l	a3,-(sp)

@@ -46,6 +46,12 @@ Obj02_Init:
 		move.l	#Map_Tails,obMap(a0)
 		move.b	#Map_Tails_height,height_pixels(a0)
 		move.w	#make_art_tile(ArtTile_Tails,0,0),obGfx(a0)
+		cmpa.w	#v_player,a0
+		bne.s	.body_ready
+		cmpi.w	#PlayerMode_TailsAndTails,(Player_mode).w
+		bne.s	.body_ready
+		move.w	#make_art_tile(ArtTile_Sonic,0,0),obGfx(a0)
+.body_ready:
 		move.w	#$100,obPriority(a0)
 		move.b	#sprite_bound($18,Map_Tails_width),width_pixels(a0)
 		move.b	#$84,obRender(a0)
@@ -73,6 +79,11 @@ Obj02_Init:
 		move.w	#30,(v_air).w		; primary Tails uses the shared air counter too
 .air_ready:
 		clr.b	tails_flight_flag(a0)
+		cmpa.w	#v_player,a0
+		bne.s	.companion_init
+		cmpi.w	#PlayerMode_TailsAndTails,(Player_mode).w
+		beq.s	.primary_twin
+.companion_init:
 		clr.w	(Tails_CPU_idle_timer).w
 		clr.w	(Tails_CPU_flight_timer).w
 		clr.w	(Tails_CPU_reach_state).w
@@ -82,16 +93,24 @@ Obj02_Init:
 		clr.b	(Tails_LastLoadedDPLC).w
 		clr.b	(TailsTails_LastLoadedDPLC).w	; reset body and tail caches together
 		bsr.w	Tails_ResetHistory
-		move.l	#TailsTails,(v_player2tails).w
-		clr.b	(v_player2tails+obRoutine).w
-		move.w	a0,(v_player2tails+obParent).w
-		move.b	#-1,(v_player2tails+objoff_38).w
+		lea	(v_player2tails).w,a1
+		bra.s	.tail_init
+.primary_twin:
+		st	(Sonic_LastLoadedDPLC).w
+		st	(Tails_PrimaryTailCache).w
+		jsr	(Sonic_ResetPositionHistory).l
+		lea	(v_player1tails).w,a1
+.tail_init:
+		move.l	#TailsTails,code(a1)
+		clr.b	obRoutine(a1)
+		move.w	a0,obParent(a1)
+		move.b	#-1,objoff_38(a1)
 		; Run the first update now, so body art and the separate tail are ready
 		; together before the first Render_Sprites, as with Sonic's initialization.
 
 Obj02_Control:
 .normal:
-		lea	(Tails_top_speed).w,a4
+		bsr.w	Tails_SelectSpeedBank
 		bsr.w	Tails_Control
 		move.b	(v_jpadholdlogical2).w,d6
 		jsr	(WindTunnel_Player).l
@@ -228,6 +247,11 @@ Tails_DetachStandingObject:
 		rts
 
 Tails_ResetHistory:
+		cmpa.w	#v_player,a0
+		bne.s	.history
+		cmpi.w	#PlayerMode_TailsAndTails,(Player_mode).w
+		beq.w	Sonic_ResetPositionHistory
+.history:
 		lea	(Tails_Pos_Record_Buf).w,a1
 		move.w	#bytesToLcnt(Tails_Pos_Record_Buf_End-Tails_Pos_Record_Buf),d0
 .loop:
@@ -241,6 +265,11 @@ Tails_ResetHistory:
 .return:
 		rts
 RecordTailsMoves:
+		cmpa.w	#v_player,a0
+		bne.s	.history
+		cmpi.w	#PlayerMode_TailsAndTails,(Player_mode).w
+		beq.w	Sonic_RecordPos
+.history:
 		move.w	(Tails_Pos_Record_Index).w,d0
 		lea	(Tails_Pos_Record_Buf).w,a1
 		move.w	obX(a0),(a1,d0.w)
@@ -249,6 +278,11 @@ RecordTailsMoves:
 		jmp	(Sonic_RecordPos).l	; primary Tails also owns the shared camera history
 
 Tails_ReleaseCarry:
+		cmpa.w	#v_player,a0
+		bne.s	.check
+		cmpi.w	#PlayerMode_TailsAndTails,(Player_mode).w
+		beq.s	.return
+.check:
 		tst.b	(Flying_carrying_Sonic_flag).w
 		beq.s	.return
 		clr.b	(v_player+obControl).w
@@ -305,6 +339,9 @@ Tails_FlyingSwimming:
 		bsr.w	Tails_JumpAngle
 		bsr.w	Tails_DoLevelCollision
 		cmpa.w	#v_player,a0
+		beq.s	.return
+		; The twin passenger needs Tails-specific carried mappings, not Sonic's.
+		cmpi.w	#PlayerMode_TailsAndTails,(Player_mode).w
 		beq.s	.return
 		tst.b	tails_flight_flag(a0)
 		beq.w	Tails_ReleaseCarry
@@ -1556,10 +1593,22 @@ TailS3_loc_1492E:
 ; ---------------------------------------------------------------------------
 
 
+; Preserve the solo Tails bank; mode 5's lead uses the vacant Sonic bank.
+Tails_SelectSpeedBank:
+		lea	(Tails_top_speed).w,a4
+		cmpa.w	#v_player,a0
+		bne.s	.return
+		cmpi.w	#PlayerMode_TailsAndTails,(Player_mode).w
+		bne.s	.return
+		lea	(Sonic_top_speed).w,a4
+.return:
+		rts
+
 Tails_InputAcceleration_Path:
-		move.w	(Tails_top_speed).w,d6
-		move.w	(Tails_acceleration).w,d5
-		move.w	(Tails_deceleration).w,d4
+		bsr.w	Tails_SelectSpeedBank
+		move.w	(a4),d6
+		move.w	PlayerSpeed_AccelerationOffset(a4),d5
+		move.w	PlayerSpeed_DecelerationOffset(a4),d4
 		tst.b	obStatusSecondary(a0)
 		bmi.w	TailS3_loc_14B5C
 		tst.b	move_lock(a0)
@@ -1833,7 +1882,8 @@ Tails_ResetScr_Part2:
 
 Tails_RollSpeed:
 		bsr.w	Player_ResetScr
-		move.w	(Tails_acceleration).w,d5
+		bsr.w	Tails_SelectSpeedBank
+		move.w	PlayerSpeed_AccelerationOffset(a4),d5
 		asr.w	#1,d5
 		move.w	#Sonic_RollBraking,d4
 		tst.b	spindash_flag(a0)
@@ -1967,8 +2017,9 @@ TailPhysics_loc_10100:
 
 
 Tails_JumpDirection:
-		move.w	(Tails_top_speed).w,d6
-		move.w	(Tails_acceleration).w,d5
+		bsr.w	Tails_SelectSpeedBank
+		move.w	(a4),d6
+		move.w	PlayerSpeed_AccelerationOffset(a4),d5
 		asl.w	#1,d5
 	;	btst	#4,obStatus(a0)
 	;	bne.s	loc_10150
@@ -2565,15 +2616,24 @@ AniTails:
 ; The tail has its own art/table; its largest upload uses nine tiles before the rings.
 ; ---------------------------------------------------------------------------
 
+Tails_SelectTailArt:
+		lea	(TailsTails_LastLoadedDPLC).w,a3
+		move.w	#ArtTile_TailsTails*tile_size,d4
+		cmpa.w	#v_player1tails,a0
+		bne.s	.return
+		lea	(Tails_PrimaryTailCache).w,a3
+		move.w	#ArtTile_PrimaryTailsTail*tile_size,d4
+.return:
+		rts
+
 LoadTailsTailsDynPLC:
 		move.w	obFrame(a0),d0
-		lea	(TailsTails_LastLoadedDPLC).w,a3
+		bsr.s	Tails_SelectTailArt
 		cmpi.w	#$FF,d0
 		bhs.s	.load
 		cmp.b	(a3),d0
 		beq.s	.return
 .load:
-		move.w	#ArtTile_TailsTails*tile_size,d4
 		cmpi.l	#Map_MiniTailsTail,obMap(a0)
 		beq.s	.mini
 		lea	(TailsTailsDynPLC).l,a2
@@ -2590,12 +2650,19 @@ LoadTailsDynPLC:
 		move.w	obFrame(a0),d0
 LoadTailsDynPLC_Frame:
 		lea	(Tails_LastLoadedDPLC).w,a3
+		move.w	#ArtTile_Tails*tile_size,d4
+		cmpa.w	#v_player,a0
+		bne.s	.cache
+		cmpi.w	#PlayerMode_TailsAndTails,(Player_mode).w
+		bne.s	.cache
+		lea	(Sonic_LastLoadedDPLC).w,a3
+		move.w	#ArtTile_Sonic*tile_size,d4
+.cache:
 		cmpi.w	#$FF,d0
 		bhs.s	.load
 		cmp.b	(a3),d0
 		beq.s	.return			; unchanged body frames need no source selection
 .load:
-		move.w	#ArtTile_Tails*tile_size,d4
 		cmpi.l	#Map_MiniTails,obMap(a0)
 		beq.s	.mini
 		lea	(TailsDynPLC).l,a2
