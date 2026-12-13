@@ -46,6 +46,7 @@ SMZ_Spin_Main:	; Routine 0
 		move.w #ArtTile_SMZ_Spin,obGfx(a0) ; independent spinner art
 		move.b	#32/2,obActWid(a0)			; set alternate sprite display width
 		move.b	#2,obAnim(a0)				; use spinning platforms animations
+		clr.b	spin_top_only(a0)			; full solidity, like the MMZ fixed spinner
 
 		moveq	#0,d0					; clear d0
 		move.w	obSubtype(a0),d0			; get object subtype
@@ -167,20 +168,11 @@ SMZ_Spin_Spinner:	; Routine 4
 		lea	(SMZ_Ani_Spin).l,a1				; load animation scripts
 		jsr	(AnimateSprite).l			; (animations stay on last frame (ID 0) indefinitely)
 
-		tst.b	obFrame(a0)				; is frame number 0 displayed? (platform not spinning)
-		bne.s	.notSolid				; if not, branch
-		move.w	#32/2+sonic_solid_width,d1		; collision width
-		move.w	#14/2,d2				; collision height (initial)
-		move.w	d2,d3					; collision height (stood-on)
-		addq.w	#1,d3					; +1px for stood-on height
-		move.w	obX(a0),d4				; collision X-position (stood-on)
-		jsr (SolidObject).l				; make platform solid
-
-		jmp (RememberState).l				; display platform, or delete it if out of range
-; ---------------------------------------------------------------------------
-
-.notSolid:
-		bsr.w	ReleaseObjectRiders
+		; MMZ's shared spinner contact handles both the closed/solid pose
+		; and the rotating/non-solid pose, including release for both riders.
+		move.b	obFrame(a0),d0
+		move.w	obX(a0),d4
+		jsr	(SpinPlatform_Contact).l
 		jmp	(RememberState).l
 
 SMZ_Ani_Spin:	dc.w SMZ_Ani_Spin_trapopen-SMZ_Ani_Spin
