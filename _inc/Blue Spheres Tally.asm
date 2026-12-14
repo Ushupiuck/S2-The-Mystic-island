@@ -10,15 +10,17 @@ BSphTally_Continue	equ 3
 BSphTally_Super	equ 4
 BSphTally_Done	equ 5
 
+; Equal side margins. Keep a spare tile row above the taller Continue pose.
 BSphTally_LabelColumn	equ 8
-BSphTally_ValueColumn	equ 25
-BSphTally_ScoreRow	equ 16
-BSphTally_RingRow	equ 19
-BSphTally_PerfectRow	equ 21
-BSphTally_ContinueRow	equ 24
 BSphTally_ValueDigits	equ 7
-; A 16-pixel-wide icon centered on the last 8-pixel digit, in SAT coordinates.
+BSphTally_ValueColumn	equ 40-BSphTally_LabelColumn-BSphTally_ValueDigits
+BSphTally_ScoreRow	equ 16
+BSphTally_RingRow	equ BSphTally_ScoreRow+2
+BSphTally_PerfectRow	equ BSphTally_RingRow+2
+BSphTally_ContinueRow	equ BSphTally_PerfectRow+3
+; Center the 16x24 pose on the last digit and the CONTINUE line (SAT coordinates).
 BSphTally_ContinueIconX	equ $80+(BSphTally_ValueColumn+BSphTally_ValueDigits-1)*8+4-8
+BSphTally_ContinueIconY	equ $80+BSphTally_ContinueRow*8+4-12
 BSphTally_Ink		equ make_art_tile(ArtTile_BSTally_Font,1,0)
 BSphTally_Backdrop	equ $0CCC	; S3&K results palette, entry 0
 
@@ -133,7 +135,7 @@ BlueSpheres_TallyInit:
 .noContinueLabel:
 		bra.s	BlueSpheres_TallyValues
 .score:		dc.b "SCORE",0
-.rings:		dc.b "RING BONUS",0
+.rings:		dc.b "RING    BONUS",0
 .perfect:	dc.b "PERFECT BONUS",0
 .continueLabel:	dc.b "CONTINUE",0
 		even
@@ -324,17 +326,20 @@ BlueSpheres_TallyRender:
 		adda.w	(a3,d0.w),a3
 		move.w	2+3*6+2(a3),d0
 		add.w	d6,d0
-		move.w	#$80+BSphTally_ContinueRow*8-8,(a6)+
+		move.w	#BSphTally_ContinueIconY,d1
+		; Both Knuckles poses have three blank lines below and none above.
+		cmpi.w	#PlayerMode_Knuckles,(Player_mode).w
+		blo.s	.iconY
+		cmpi.w	#PlayerMode_KnucklesAndTails,(Player_mode).w
+		bhi.s	.iconY
+		addq.w	#2,d1
+.iconY:
+		move.w	d1,(a6)+
 		move.b	#6,(a6)+		; 2x3 tiles, as in the shared pose mapping
 		addq.w	#1,a6
 		move.w	d0,(a6)+
-		move.w	#BSphTally_ContinueIconX,d0
-		add.w	d4,d0
-		andi.w	#$1FF,d0
-		bne.s	.iconX
-		moveq	#1,d0
-.iconX:
-		move.w	d0,(a6)+
+		; The celebration starts after both the slide and count have finished.
+		move.w	#BSphTally_ContinueIconX,(a6)+
 		subq.w	#1,d7
 .gems:
 		subq.b	#1,(BSph_State+BSph_TallyBlink).l

@@ -888,12 +888,16 @@ non-wrapping bottom culling. `--pal` changes region; `--probe` records old failu
 | Runner | Useful cases / scope |
 | --- | --- |
 | `check_blue_spheres_game.py` | Level Select entry, official and procedural gameplay, standalone congratulations, both debug exit inputs, continued board movement and the 60-frame white fade to title |
-| `check_giant_ring_entry.py` | Modes 0/2/3/4, both Continue poses, actual giant-ring and signpost path, campaign debug exit, clear/miss and seventh-emerald tallies, score and Continue, emerald art in VRAM and next-act loading with HUD and sparkle art |
+| `check_giant_ring_entry.py` | Modes 0–5, both Continue poses, actual giant-ring and signpost path, campaign debug exit, clear/miss and seventh-emerald tallies, score and Continue, emerald art in VRAM and next-act loading with HUD and sparkle art |
 
 The campaign tally fixtures arrange the last blue sphere or a red sphere
 under the player. The actual contact handler, fade, award, tally and next-act
-loader run in Genesis Plus GX. Use `--pal --player 2` for the solo Tails path
-in the giant-ring runner. See [the stage guide](Special-stage.md#blue-spheres)
+loader run in Genesis Plus GX. The checks cover the 49/50-ring threshold,
+aligned labels, a seven-digit score and right-aligned zeros. They compare
+each rendered Continue pose against its six VRAM tiles and check clearance
+below PERFECT BONUS. Use `--pal --player 2` for solo Tails or `--player 5`
+for the hidden pair. The giant-ring fixture sets the player mode directly.
+See [the stage guide](Special-stage.md#blue-spheres)
 for the score rules and RAM/VRAM allocations.
 
 ## Cards and rotating stage

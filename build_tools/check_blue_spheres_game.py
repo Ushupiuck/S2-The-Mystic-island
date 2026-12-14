@@ -464,13 +464,37 @@ def check_debug_fade(g):
 	print('Blue Spheres pause shortcuts render the 60-frame white exit and return to title', flush=True)
 
 
-def check_campaign_tally(g, rom):
+def check_continue_pixels(g, x, y, tile):
+	"""Compare the displayed pose with all six tiles, including its outer edges."""
+	from check_boss_shared_art import display_color, raster
+
+	s = g.s
+	x, y = x-0x80, y-0x80
+	below_bonus = (s['BSphTally_PerfectRow']+1)*8
+	assert x+8 == (s['BSphTally_ValueColumn']+s['BSphTally_ValueDigits'])*8-4
+	assert 0 <= x <= 320-16 and below_bonus+8 <= y <= 224-24, ('Continue bounds', x, y)
+	raw = bytes(g.vram[(tile*32+i)^1] for i in range(6*32))
+	pixels = raster([(y, 6, 0, x)], [(0, raw)])
+	# Center the visible ink, allowing half a pixel for odd-height poses.
+	ys = [py for _, py in pixels]
+	assert abs(min(ys)+max(ys)+1-2*(s['BSphTally_ContinueRow']*8+4)) <= 1
+	colors = [display_color(g, g.read(s['v_palette']+i*2, 2)) for i in range(16)]
+	expected = {point: colors[ink] for point, (_, ink) in pixels.items()}
+	video = g.video.load()
+	actual = {(px, py): video[px, py] for py in range(below_bonus, 224)
+		for px in range(s['BSphTally_ValueColumn']*8, 320) if video[px, py] != colors[0]}
+	assert actual == expected, ('Continue pixels', tile, len(actual), len(expected))
+
+
+def check_campaign_tally(g, rom, mode):
 	"""Resolve real final-blue/red contacts and follow the tally into the next act."""
 	from import_ehz2_pp_background import nemesis
 
 	saved = g.save()
 	s = g.s
 	state = s['BSph_State']
+	tails = mode in (s['PlayerMode_Tails'], s['PlayerMode_TailsAndTails'])
+	knuckles = mode in (s['PlayerMode_Knuckles'], s['PlayerMode_KnucklesAndTails'])
 	def put(field, value, size=2):
 		g.write(state+s['BSph_'+field], value, size)
 	def read(field, size=2):
@@ -488,12 +512,13 @@ def check_campaign_tally(g, rom):
 
 	try:
 		for label, clear, rings, rings_left, owned in (
-				('clear', True, 52, 0, 0), ('miss', False, 17, 10, 0),
+				('clear', True, 50, 0, 0), ('miss', False, 49, 10, 0),
 				('seventh', True, 32, 12, 6)):
 			g.restore(saved)
 			assert not g.read('v_bsph_entry')
 			g.write('f_vramclear', int(not clear))
 			if owned:
+				g.write('v_score', 123456, 4)  # Exercise all seven display columns.
 				g.write('v_emeralds', owned)
 				for gem in range(owned):
 					g.write(s['v_emldlist']+gem, (3,1,2,0,5,4,6)[gem])
@@ -535,12 +560,15 @@ def check_campaign_tally(g, rom):
 			assert (C.c_uint16*64).in_dll(g.core, 'cram')[0] == 0x1b6
 			label_column = s['BSphTally_LabelColumn']
 			value_column = s['BSphTally_ValueColumn']
+			digits = s['BSphTally_ValueDigits']
+			assert label_column == 40-value_column-digits == 8
+			assert [s['BSphTally_'+row+'Row'] for row in ('Score', 'Ring', 'Perfect', 'Continue')] == [16, 18, 20, 23]
 			for name, caption, value in (
-					('ScoreRow', 'SCORE', initial*10), ('RingRow', 'RING BONUS', rings*100),
+					('ScoreRow', 'SCORE', initial*10), ('RingRow', 'RING    BONUS', rings*100),
 					('PerfectRow', 'PERFECT BONUS', 50000 if not rings_left else 0)):
 				row = s['BSphTally_'+name]
-				assert text(row,label_column,len(caption)) == caption
-				assert text(row,value_column,s['BSphTally_ValueDigits']).strip() == str(value)
+				assert text(row, label_column, len(caption)) == caption
+				assert text(row, value_column, digits) == str(value).rjust(digits)
 			continue_row = s['BSphTally_ContinueRow']
 			assert text(continue_row, label_column, 8) == ('CONTINUE' if rings >= 50 else ' '*8)
 			if rings >= 50:
@@ -563,6 +591,7 @@ def check_campaign_tally(g, rom):
 				else:
 					raise AssertionError('Owned emerald missing from the hardware sprite table')
 			g.video.save(g.output/f'campaign-tally-{label}.png')
+			assert g.read('Player_mode', 2) == mode
 			continue_seen = super_seen = False
 			for _ in range(1500):
 				g.run()
@@ -570,13 +599,12 @@ def check_campaign_tally(g, rom):
 				if phase == s['BSphTally_Continue'] and not continue_seen:
 					continue_seen = True
 					g.run(2)
-					tails = g.read('Player_mode', 2) == s['PlayerMode_Tails']
 					check_archive(g, rom, 'Kospm_ResultsContinueSonic', 'ArtTile_Mini_Sonic')
 					base = s['ArtTile_Mini_Sonic']+18
 					if tails:
 						check_archive(g, rom, 'Kospm_ResultsContinueTails', 'ArtTile_Mini_Tails')
 						base = s['ArtTile_Mini_Tails']
-					elif g.read('Player_mode', 2) >= s['PlayerMode_Knuckles']:
+					elif knuckles:
 						from reorder_knuckles_assets import cue_tiles
 						base = s['ArtTile_Mini_Knuckles']
 						start = s['Art_MiniKnuckles']
@@ -585,22 +613,25 @@ def check_campaign_tally(g, rom):
 							for pose in (0x0E, 0x12) for i in cue_tiles(cues, pose))
 						assert len(expected) == 12*32
 						assert bytes(g.vram[(base*32+i)^1] for i in range(len(expected))) == expected
+					for row in ('BSphTally_RingRow', 'BSphTally_PerfectRow'):
+						assert text(s[row], value_column, digits) == '0'.rjust(digits)
 					seen = set()
 					for _ in range(20):
-						for x, y, tile in sprites():
-							if tile in (base, base+6):
-								assert x+8 == 0x80+(value_column+s['BSphTally_ValueDigits']-1)*8+4
-								assert y == 0x80+continue_row*8-8
-								seen.add(tile)
+						poses = [(x, y, tile) for x, y, tile in sprites() if tile in (base, base+6)]
+						assert len(poses) == 1, ('Continue sprite', poses)
+						x, y, tile = poses[0]
+						g.run()  # GX presents the previous SAT on this frame.
+						if tile not in seen:
+							check_continue_pixels(g, x, y, tile)
+							seen.add(tile)
+							name = 'campaign-tally-continue' if tile == base else 'campaign-tally-continue-alt'
+							g.video.save(g.output/f'{name}.png')
 						if len(seen) == 2:
 							break
-						g.run()
 					assert seen == {base, base+6}, ('Continue poses', seen)
-					g.video.save(g.output/'campaign-tally-continue.png')
 				if phase == s['BSphTally_Super'] and not super_seen:
 					super_seen = True
-					tails = g.read('Player_mode', 2) == s['PlayerMode_Tails']
-					assert read('TallyMap', 4) == s[f'Map_SSR_2_{2 if g.read("Player_mode", 2) >= 3 else int(tails)}']
+					assert read('TallyMap', 4) == s[f'Map_SSR_2_{2 if knuckles else int(tails)}']
 					g.run(2)
 					g.video.save(g.output/'campaign-tally-super.png')
 				if g.read('v_gamemode', 2) & 0x7fff == s['Level']:

@@ -98,6 +98,14 @@ during the stage. The seventh Chaos Emerald has its own announcement before
 the next act loads. The tally shares the card and menu fonts, and reloads the
 resident HUD and sparkle graphics for the next act when VRAM Clear is off.
 
+The silver campaign tally starts at X=64. Both BONUS words start at X=128
+and the seven-digit field ends at X=255. SCORE, RING BONUS and PERFECT BONUS
+start at Y=128, 144 and 160. CONTINUE starts at Y=184 so the 16x24 portrait
+has at least eight clear lines below the final zero. Both poses center on
+that digit at X=252. Knuckles uses a two-pixel downward offset to center the
+visible part of his shorter poses on the text. These positions belong to
+`_inc/Blue Spheres Tally.asm` and leave the rotating stage's results unchanged.
+
 With debug unlocked, A+Start or A while paused requests the title. The board
 and actors keep rendering during the 60-frame fade to white, which updates
 the palette every third frame. The shortcut skips scoring and emerald awards.
@@ -243,7 +251,7 @@ duplicates cannot increase the count. Failed attempts say SPECIAL STAGE even
 when earlier emeralds are held. A successful attempt names the leader before
 GOT A CHAOS EMERALD or GOT THEM ALL. The CONTINUE portrait follows that same
 leader on both this screen and the Blue Spheres campaign tally. Modes 0/1
-show Sonic, 2 shows Tails and 3/4 show Knuckles. Giant rings stop appearing
+show Sonic, 2/5 show Tails and 3/4 show Knuckles. Giant rings stop appearing
 at seven.
 
 Selection uses all seven layout pointers, skips owned emeralds and advances on
