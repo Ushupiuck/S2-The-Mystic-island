@@ -2055,11 +2055,7 @@ ArtTile_Animal_2:		equ ArtTile_Animal_1+$12 ; $5F2 / $BE40; 14 tiles, ending at 
 ArtTile_Sonic:			equ $680
 ArtTile_Tails:			equ $6A0
 ArtTile_TailsTails:		equ $6B0	; stock S3&K shares this area with larger body frames
-ArtTile_PrimaryTailsTail:	equ ArtTile_Sonic+$17 ; nine tiles in unused primary bank in mode 5
 Tails_PrimaryTailCache:	equ v_player1tails+objoff_48
-	if ArtTile_PrimaryTailsTail+9<>ArtTile_Tails
-		fatal "Primary tail art must end before the companion bank."
-	endif
 ArtTile_Ring:			equ $6B9	; $D720; Tails body/tail uploads stop at $6B7/$6B8
 ArtTile_RingLoss:		equ ArtTile_Ring+4
 ArtTile_Sparkles:		equ ArtTile_Ring+8
@@ -2069,6 +2065,12 @@ ArtTile_HUD_Numbers:		equ ArtTile_HUD_Debug_Numbers+9 ; seven score tiles, four 
 ArtTile_HUD_Time:		equ ArtTile_HUD_Numbers+7
 ArtTile_HUD_Rings:		equ ArtTile_HUD_Time+4
 ArtTile_HUD_End:			equ ArtTile_HUD_Rings+3 ; $6E6 / $DCC0
+; Mode 5 only. Other parties may reuse this gap for scene-specific art.
+ArtTile_PrimaryTailsTail:	equ ArtTile_HUD_End
+ArtTile_PrimaryTailsTail_End:	equ ArtTile_PrimaryTailsTail+9
+	if ArtTile_PrimaryTailsTail_End*tile_size>vram_bg
+		fatal "Primary tail bank overlaps background plane."
+	endif
 ArtTile_Points:			equ $7BC	; two tiles for the primary player, shared with TIME OVER
 ArtTile_Points_2:		equ ArtTile_Points+2 ; two tiles for the companion
 

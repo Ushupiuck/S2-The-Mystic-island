@@ -567,7 +567,8 @@ is not a source of free level VRAM.
 | `$D400`, `$D600` | `$6A0`, `$6B0` | Tails body/tail upload bases; see overlap rule below |
 | `$D720-$D8A0` | `$6B9` | Ring, lost ring and sparkles |
 | `$D8A0-$DCC0` | `$6C5` | Packed HUD, debug glyphs and counters, 33 tiles |
-| `$DCC0-$E000` | `$6E6` | Free after the packed HUD, 26 tiles |
+| `$DCC0-$DDE0` | `$6E6` | Primary Tails tail DPLC, 9 tiles in mode 5 only; otherwise free |
+| `$DDE0-$E000` | `$6EF` | Free after the primary tail bank, 17 tiles |
 | `$E000-$F000` | `$700` | Background plane, 64 by 32 entries |
 | `$F000-$F380` | `$780` | HScroll table |
 | `$F380-$F780` | `$79C` | Primary shield and shared invincibility stars |
@@ -602,7 +603,7 @@ to load the finish PLC. Normal act loading restores the full spring atlas.
 The allocation image marks the finish ranges as phase overlays, including
 the diagonal/support bank's shared use.
 
-`$6E6-$6FF` remains a 26-tile / 832-byte gap during ordinary play. The former
+`$6E6-$6FF` remains a 26-tile / 832-byte gap during ordinary play in modes 0–4. In Tails & Tails (mode 5), the primary tail owns `$6E6-$6EE` (9 tiles) and `$6EF-$6FF` remains free (17 tiles). This bank is populated by the primary tail DPLC only, not a common PLC. The former
 18-tile monitor gap is allocated to checkpoint stars and the larger auxiliary
 shield. The rotating stage has its own allocation; its return reloads the common
 level banks. Free space remains specific to each scene's art lifetimes. `$51B-$528` adds fourteen tiles
