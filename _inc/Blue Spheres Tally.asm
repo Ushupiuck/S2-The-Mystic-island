@@ -20,6 +20,7 @@ BSphTally_ValueDigits	equ 7
 ; A 16-pixel-wide icon centered on the last 8-pixel digit, in SAT coordinates.
 BSphTally_ContinueIconX	equ $80+(BSphTally_ValueColumn+BSphTally_ValueDigits-1)*8+4-8
 BSphTally_Ink		equ make_art_tile(ArtTile_BSTally_Font,1,0)
+BSphTally_Backdrop	equ $0CCC	; S3&K results palette, entry 0
 
 BlueSpheres_CampaignTally:
 		jsr	(ResetMusicTempo).l
@@ -71,7 +72,8 @@ BlueSpheres_CampaignTally:
 		bsr.w	BlueSpheres_TallyInit
 		moveq	#palid_SSResult,d0
 		jsr	(PalLoad1).l
-		clr.w	(v_palette_fading).w
+		; Keep the shared sprite palette, but match the S3&K results backdrop.
+		move.w	#BSphTally_Backdrop,(v_palette_fading).w
 		bsr.w	BlueSpheres_TallyRender
 		move.w	(v_vdp_buffer1).w,d0
 		ori.b	#$40,d0

@@ -5,6 +5,7 @@ No loader, VDP, CD or fade routine is stubbed. On failure retain CPU/scene
 state and screenshots rather than accepting an active mode as proof of play.
 """
 import argparse
+import ctypes as C
 import json
 import struct
 from pathlib import Path
@@ -527,6 +528,11 @@ def check_campaign_tally(g, rom):
 			assert not g.get('v_endcard', 'code'), 'Campaign entered the rotating-stage tally'
 			assert g.read('HScroll_Mode') == s['HScroll_Line']
 			g.run(2)  # The settled scroll and sprite table reach VRAM on VBlank.
+			# S3&K's normal results use CRAM 0 = $0CCC, not the rotating
+			# stage's dark backdrop. GX packs CRAM as BBBGGGRRR (6,6,6).
+			assert g.read('v_palette', 2) == 0x0ccc
+			assert g.read('v_palette_fading', 2) == 0x0ccc
+			assert (C.c_uint16*64).in_dll(g.core, 'cram')[0] == 0x1b6
 			label_column = s['BSphTally_LabelColumn']
 			value_column = s['BSphTally_ValueColumn']
 			for name, caption, value in (
