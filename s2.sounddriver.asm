@@ -2191,7 +2191,6 @@ zPlaySound_Checks:
 	sbc	hl,bc
 	jr	z,zPlaySound_CheckSpindash		; if not, branch
 	endif
-cfNoOp:
 	ret
 
 zPlaySound_CheckRing:
@@ -3061,7 +3060,7 @@ coordflagLookup:
 ; ---------------------------------------------------------------------------
 	dw	cfChangePSGVolume ; EC
 ; ---------------------------------------------------------------------------
-	dw	cfNoOp ; ED (retired push latch; old scores remain readable)
+	dw	cfStopTrack ; ED, reserved (terminate malformed/obsolete tracks safely)
 ; ---------------------------------------------------------------------------
 	dw	cfStopTrack ; EE, SFX stop/restoration
 ; ---------------------------------------------------------------------------

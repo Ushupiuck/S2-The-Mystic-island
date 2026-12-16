@@ -157,12 +157,15 @@ silent and `$7F` is full volume. FM stores `(~value)&$7F`; PSG stores
 uses `$FB` keeps carrier attenuation saturated at `$7F` until the track is
 initialized again. Other tracks retain the legacy seven-bit sum. Existing
 patches can intentionally wrap that sum, including the bass in Egg Utopia.
-`$EC` retains its PSG attenuation-delta meaning. `$ED` is an inert legacy opcode;
-push and Gloop are ordinary effects. The MD-side `PlaySound_Continuous` gates
+`$EC` retains its PSG attenuation-delta meaning. `$ED` is unassigned and
+reserved for future expansion; its dispatch slot uses the existing stop-track
+handler as a safe fallback. Push and Gloop are ordinary effects. The push
+score matches S3&K's two-note effect; Gloop is a self-terminating ten-tick
+score, scheduled by the lead chemical droplet. The MD-side `PlaySound_Continuous` gates
 repeating movement requests every 16 VBlanks, while discrete requests remain
 unrestricted. `smpsStopSpecial` emits `$EE` and uses the normal channel
-stop/priority/restoration path. The streaming lookahead parser recognizes all
-three commands. Other unsupported imports still fail explicitly.
+stop/priority/restoration path. The streaming lookahead parser recognizes
+these command boundaries. Other unsupported imports still fail explicitly.
 
 ### Converting a 68k rip
 

@@ -221,9 +221,10 @@ def native(core, rom, listing):
 		m.ram[s['zPalModeByte']] = 0
 		m.ram[s['zAbsVar.IsPalFlag']] = 0
 
-	# Retired $ED is an inert legacy command, with no argument.
-	call('zCoordFlag', 0xED)
-	assert m.regs.hl.d == 0x3100
+	# $ED is unassigned. Keep the dense dispatch table, but stop a track
+	# that encounters the reserved opcode instead of silently continuing.
+	entry = s['coordflagLookup'] + 2*(0xED-0xE0)
+	assert int.from_bytes(bytes(m.ram[entry:entry+2]), 'little') == s['cfStopTrack']
 
 	# Resolve every UVB patch through the actual cache/ROM-aware voice helper.
 	base = 0x8000+(s['UniversalVoiceBank'] & 0x7FFF)
@@ -283,7 +284,7 @@ def native(core, rom, listing):
 		absolute_carrier_levels=512, unaffected_modulator_levels=1024,
 		sega_pcm_and_word_interrupt=True, pause_irq_dispatch=True, pal_music_ticks=60, psg_noise_period=0x303,
 		universal_voices=s['UniversalVoice_Count'], onchi_music_notes=22,
-		unaffected_sfx_notes=22, onchi_psg_note_cases=cases, legacy_ed_noop=True)
+		unaffected_sfx_notes=22, onchi_psg_note_cases=cases, reserved_ed_stops_track=True)
 
 
 def sfx_index_native(core, rom, listing):
