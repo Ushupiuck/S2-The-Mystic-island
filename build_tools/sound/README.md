@@ -697,3 +697,12 @@ other readers still address the same operand bytes. The vacated DAC pan
 vector byte holds the ready slot, preserving all fixed restart addresses.
 DAC request setup retains the sample number in B instead of rereading its
 pending-byte shadow. No sample playback loop is changed.
+
+Seven immutable driver tables (123 bytes) reside in the SFX ROM window:
+track pointers, command/coordination dispatch, default channel IDs and ONCHI
+sequence. The IRQ selects this bank before fades/dispatch; SEGA sample exit
+selects it before instrument restoration. The DAC decode table and fixed
+restart-vector data stay in RAM. All audio banks, including the last DAC
+bank, accept the existing generated largest-first compressed-art catalog;
+no asset has a fixed bank assignment. Audio takes precedence and placement
+flags prevent duplicate archives. The last bank still has no forced padding.

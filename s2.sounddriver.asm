@@ -362,6 +362,10 @@ zVInt:    rsttarget
 
 ;zloc_51
 zUpdateEverything:
+	; Select the shared ROM bank before fades, command dispatch and music.
+	; It also contains the driver pointer tables. DAC setup reselects its
+	; sample bank only after all sequencing has completed.
+	rst	zBankSwitchToSFX
 	ld	ix,zAbsVar			; Pause restoration may have used IX.
 	ld	a,(zAbsVar.FadeOutCounter)			; are we fading out?
 	or	a
@@ -394,9 +398,6 @@ zUpdateEverything:
 .playQueued:
 	call	zPlaySoundByIndex
 .queueDone:
-	; One bank selection serves ROM envelopes, universal voices and all SFX.
-	rst	zBankSwitchToSFX
-
 	call	zUpdateMusicTick
 
 zUpdateSFX:
@@ -709,35 +710,8 @@ zPCMWaitLoopJumpInstruction:
 	ld	(zDACSFXPlaying),a
 	jr	zPCMWaitLoop			; Back to the wait loop; if there's more DAC to write, we come back down again!
 
-; ---------------------------------------------------------------------------
-	; The following two tables are used for when an SFX terminates
-	; its track to properly restore the music track it temporarily took
-	; over.  Note that an important rule here is that no SFX may use
-	; DAC, FM Channel 1, FM Channel 2, or FM Channel 6, period.
-	; Thus there's also only SFX tracks starting at FM Channel 3.
-
-	; The zeroes appear after FM 3 because it calculates the offsets into
-	; these tables by their channel assignment, where between Channel 3
-	; and Channel 4 there is a gap numerically.
-
-; These adjacent 16-byte tables naturally occupy one page ($1C4/$1D4).
-; Their users patch only the low byte of the address. Do not insert padding:
-; if earlier code changes, the assembler must flag a layout change.
-	if ($&0FFh)>0E0h
-		fatal "Repack music/SFX track pointer tables within one page."
-	endif
-;zbyte_1C3
-zMusicTrackOffs:
-	; These are offsets to different music tracks starting with FM3
-	dw	zSongFM3,      0000h,  zSongFM4,  zSongFM5	; FM3, 0, FM4, FM5
-	dw	zSongPSG1, zSongPSG2, zSongPSG3, zSongPSG3	; PSG1, PSG2, PSG3, PSG3 (noise alternate)
-
-;zbyte_1D3
-zSFXTrackOffs:
-	; These are offsets to different sound effect tracks starting with FM3
-	dw	zSFX_FM3,      0000h,  zSFX_FM4,  zSFX_FM5	; FM3, 0, FM4, FM5
-	dw	zSFX_PSG1, zSFX_PSG2, zSFX_PSG3, zSFX_PSG3	; PSG1, PSG2, PSG3, PSG3 (noise alternate)
-; ---------------------------------------------------------------------------
+zMusicTrackOffs equ zmake68kPtr(RomMusicTrackOffs)
+zSFXTrackOffs equ zmake68kPtr(RomSFXTrackOffs)
 
 zDACUpdateTrack:
 	dec	(ix+zTrack.DurationTimeout)		; Subtract 1 from (zTracksStart+0Bh) [Track 1's delay start]
@@ -1651,6 +1625,7 @@ zWriteDACPan:
 
 ; The destructive SEGA PCM path still requires full instrument uploads.
 zRestoreSound:
+	rst	zBankSwitchToSFX	; SEGA PCM left a sample bank selected.
 	ld	ix,zSongDACFMStart	; ix = pointer to track RAM
 	ld	b,MUSIC_DAC_FM_TRACK_COUNT				; 1 DAC + 6 FM
 	call	zResumeTrack
@@ -1659,8 +1634,7 @@ zRestoreSound:
 	or	a
 	ret	nz
 
-	rst	zBankSwitchToSFX		; Now for SFX
-
+	; The shared bank is already selected for both music and SFX.
 	ld	a,0FFh			; a = 0FFH
 	ld	(zDoSFXFlag),a	; Set flag to say we are updating SFX
 	ld	ix,zSFX_FMStart	; ix = pointer to SFX track RAM
@@ -1854,24 +1828,8 @@ zPlaySoundByIndex:
 	add	hl,de
 	jp	zPlayDACSFX
 
-; zloc_6D5:
-zCommandIndex:
-CmdPtr_Distortion:	dw	zToggleDistortion ; $17A
-; ---------------------------------------------------------------------------
-CmdPtr_StopSFX:		dw	zStopSoundEffects ; $17B
-; ---------------------------------------------------------------------------
-CmdPtr_FadeOut:		dw	zFadeOutMusic ; $17C
-; ---------------------------------------------------------------------------
-CmdPtr_SegaSound:	dw	zPlaySegaSound ; $17D
-; ---------------------------------------------------------------------------
-CmdPtr_SpeedUp:		dw	zSpeedUpMusic ; $17E
-; ---------------------------------------------------------------------------
-CmdPtr_SlowDown:	dw	zSlowDownMusic ; $17F
-; ---------------------------------------------------------------------------
-CmdPtr_Stop:		dw	zStopSoundAndMusic ; $180
-; ---------------------------------------------------------------------------
-CmdPtr__End:
-; ---------------------------------------------------------------------------
+zCommandIndex equ zmake68kPtr(RomCommandIndex)
+
 ; zloc_6EF:
 zPlaySegaSound:
 	; reset panning (don't want Sega sound playing on only one speaker)
@@ -2314,15 +2272,8 @@ zStoreAbsoluteTrackAddressToTrackRAM:
 	ret
 
 ; ---------------------------------------------------------------------------
-; FM channel assignment bits
-;zbyte_916
-zFMDACInitBytes:
-	db 6,0,1,2,4,5,6	; first byte is for DAC; then notice the 0, 1, 2 then 4, 5, 6; this is the gap between parts I and II for YM2612 port writes
-; Default values for PSG tracks
-;zbyte_91D
-zPSGInitBytes:
-	db  80h,0A0h,0C0h	; Specifically, these configure writes to the PSG port for each channel
-; ---------------------------------------------------------------------------
+zFMDACInitBytes equ zmake68kPtr(RomFMDACInitBytes)
+zPSGInitBytes equ zmake68kPtr(RomPSGInitBytes)
 
 ; zloc_920:
 zPlaySound_Main:
@@ -2652,10 +2603,8 @@ zApplyToneDistortion:
 	and	7Fh
 	pop	hl
 	ret
-zDistortionNotes:
-	db	-1,5,4,2,6,-2,3,-1,4,1,3
-zDistortionNotes_End:
-
+zDistortionNotes equ zmake68kPtr(RomDistortionNotes)
+zDistortionNotes_End equ zmake68kPtr(RomDistortionNotes_End)
 
 ; ---------------------------------------------------------------------------
 ; zloc_B4E:
@@ -3000,66 +2949,7 @@ cfStorePSGVolume:
 
 ; This is the lookup for Coordination flag routines
 
-; The cold ROM-voice and tick-finish helpers now follow the table.
-; Full pointer arithmetic allows this dispatch table to cross a page.
-;zloc_C92
-coordflagLookup:
-; ---------------------------------------------------------------------------
-	dw	cfPanningAMSFMS ; E0
-; ---------------------------------------------------------------------------
-	dw	cfDetune ; E1
-; ---------------------------------------------------------------------------
-	dw	cfSetCommunication ; E2
-; ---------------------------------------------------------------------------
-	dw	cfJumpReturn ; E3
-; ---------------------------------------------------------------------------
-	dw	cfFadeInToPrevious ; E4
-; ---------------------------------------------------------------------------
-	dw	cfSetTempoDivider ; E5
-; ---------------------------------------------------------------------------
-	dw	cfChangeFMVolume ; E6
-; ---------------------------------------------------------------------------
-	dw	cfPreventAttack ; E7
-; ---------------------------------------------------------------------------
-	dw	cfNoteFill ; E8
-; ---------------------------------------------------------------------------
-	dw	cfChangeTransposition ; E9
-; ---------------------------------------------------------------------------
-	dw	cfSetTempo ; EA
-; ---------------------------------------------------------------------------
-	dw	cfSetTempoMod ; EB
-; ---------------------------------------------------------------------------
-	dw	cfChangePSGVolume ; EC
-; ---------------------------------------------------------------------------
-	dw	cfFMHardware ; ED, selector and data
-; ---------------------------------------------------------------------------
-	dw	cfStopTrack ; EE, SFX stop/restoration
-; ---------------------------------------------------------------------------
-	dw	cfSetVoice ; EF
-; ---------------------------------------------------------------------------
-	dw	cfModulation ; F0
-; ---------------------------------------------------------------------------
-	dw	cfEnableModulation ; F1
-; ---------------------------------------------------------------------------
-	dw	cfStopTrack ; F2
-; ---------------------------------------------------------------------------
-	dw	cfSetPSGNoise ; F3
-; ---------------------------------------------------------------------------
-	dw	cfDisableModulation ; F4
-; ---------------------------------------------------------------------------
-	dw	cfSetPSGTone ; F5
-; ---------------------------------------------------------------------------
-	dw	cfJumpTo ; F6
-; ---------------------------------------------------------------------------
-	dw	cfRepeatAtPos ; F7
-; ---------------------------------------------------------------------------
-	dw	cfJumpToGosub ; F8
-; ---------------------------------------------------------------------------
-	dw	cfOpF9 ; F9
-; ---------------------------------------------------------------------------
-	dw	cfNoteFillS3K ; FA
-	dw	cfSetVolume ; FB, absolute loudness
-; ---------------------------------------------------------------------------
+coordflagLookup equ zmake68kPtr(RomCoordflagLookup)
 
 zFinishMusicTick:
 	xor	a

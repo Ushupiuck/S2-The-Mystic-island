@@ -13,6 +13,9 @@ zSoundIndexEntry macro pointer, priority
 	PackSoundBankArt (*+$7FFF)&~$7FFF
 SndSFX1_Start:	startBank
 
+	; Audio tables take precedence over optional graphics in this bank.
+	include "_inc/Z80 Driver Tables.asm"
+
 	include "sound/sfxbank.gen.asm"
 	include "sound/PSG Envelopes.asm"
 	include "sound/Frequency Tables.asm"

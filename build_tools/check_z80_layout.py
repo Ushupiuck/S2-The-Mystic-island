@@ -35,6 +35,44 @@ for name, size in tables.items():
     assert (s[name] & 255) + size <= 256, (name, hex(s[name]), size)
 assert s['zSFXTrackOffs'] == s['zMusicTrackOffs'] + 16
 assert (s['zMusicTrackOffs'] & 255) + 32 <= 256
+# ROM tables contain Z80 addresses (little-endian), not 68K pointers.
+# Validate every mapping and actual encoded entry from the assembled ROM.
+def romtable(zname, rname, size):
+    addr = s[rname]
+    assert addr >> 15 == (addr+size-1) >> 15 == s['SoundIndex'] >> 15
+    assert s[zname] == 0x8000 | (addr & 0x7FFF), zname
+    return rom[addr:addr+size]
+def words(names):
+    return b''.join((s[n] if n else 0).to_bytes(2,'little') for n in names)
+assert romtable('zMusicTrackOffs','RomMusicTrackOffs',16) == words([
+    'zSongFM3',None,'zSongFM4','zSongFM5','zSongPSG1','zSongPSG2','zSongPSG3','zSongPSG3'])
+assert romtable('zSFXTrackOffs','RomSFXTrackOffs',16) == words([
+    'zSFX_FM3',None,'zSFX_FM4','zSFX_FM5','zSFX_PSG1','zSFX_PSG2','zSFX_PSG3','zSFX_PSG3'])
+assert romtable('zCommandIndex','RomCommandIndex',14) == words([
+    'zToggleDistortion','zStopSoundEffects','zFadeOutMusic','zPlaySegaSound',
+    'zSpeedUpMusic','zSlowDownMusic','zStopSoundAndMusic'])
+assert romtable('zFMDACInitBytes','RomFMDACInitBytes',7) == bytes((6,0,1,2,4,5,6))
+assert romtable('zPSGInitBytes','RomPSGInitBytes',3) == bytes((0x80,0xA0,0xC0))
+assert romtable('zDistortionNotes','RomDistortionNotes',11) == bytes(x&255 for x in (-1,5,4,2,6,-2,3,-1,4,1,3))
+assert romtable('coordflagLookup','RomCoordflagLookup',56) == words([
+    'cfPanningAMSFMS','cfDetune','cfSetCommunication','cfJumpReturn',
+    'cfFadeInToPrevious','cfSetTempoDivider','cfChangeFMVolume','cfPreventAttack',
+    'cfNoteFill','cfChangeTransposition','cfSetTempo','cfSetTempoMod',
+    'cfChangePSGVolume','cfFMHardware','cfStopTrack','cfSetVoice',
+    'cfModulation','cfEnableModulation','cfStopTrack','cfSetPSGNoise',
+    'cfDisableModulation','cfSetPSGTone','cfJumpTo','cfRepeatAtPos',
+    'cfJumpToGosub','cfOpF9','cfNoteFillS3K','cfSetVolume'])
+# Every eligible compressed asset must still have exactly its original bytes.
+catalog = (ROOT / '_definitions/Sound Bank Art.txt').read_text()
+for label, path in re.findall(r'^\s*(\w+)\s+"([^"]+)"', catalog, re.M):
+    blob = (ROOT / path).read_bytes()
+    assert rom[s[label]:s[label]+len(blob)] == blob, label
+    assert s[label] % 2 == 0, label
+    for start in ('SndSFX1_Start','SndDAC1_Start','SndDAC2_Start','SndDAC3_Start'):
+        if start in s and s[start] <= s[label] < s[start]+0x8000:
+            assert s[label]+len(blob) <= s[start]+0x8000, (label,start)
+            break
+
 assert bytes(driver[0x100:0x110]) == bytes(
     (0,1,2,4,8,16,32,64,128,255,254,252,248,240,224,192))
 # Both profile arrays are read through the currently mapped SFX ROM bank.

@@ -13,9 +13,10 @@ placed		set 1
 
 	include "_definitions/Sound Bank Art.asm"
 
-; The last DAC bank flows into the Sega sample, with no alignment gap to fill.
+; All audio banks may hold whole compressed archives after their audio.
+; The generated largest-first catalog and placement flags choose the
+; allocation from the actual remaining byte count on every assembly.
+; Last DAC bank has no forced padding: art there simply precedes SEGA.
 SoundBankAssets macro kind,bank,{GLOBALSYMBOLS}
-	if ("kind"="SFX")||(bank<SoundBankDACCount)
-		PackSoundBankArt soundBankStart+$8000
-	endif
+	PackSoundBankArt soundBankStart+$8000
 	endm
