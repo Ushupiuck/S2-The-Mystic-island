@@ -347,6 +347,11 @@ score being prepared. Compressed scores use the existing CD Kosinski+ job
 and output copy. Raw scores copy from ROM. The live slot stays immutable
 while KeH reads it.
 
+The restart/interrupt vector block is packed without alignment directives:
+all spare bytes hold existing driver state, and fixed addresses are asserted.
+The coordination dispatch table retains its low-byte lookup, with the cold
+ROM-voice and tick-finish helpers placed after it to avoid page padding.
+
 The 128 PSG periods and twelve FM F-numbers live in the existing SFX ROM
 bank, in little-endian order. No additional bank switch is needed in the
 normal sequencing path. This releases 280 bytes of uncompressed driver RAM;

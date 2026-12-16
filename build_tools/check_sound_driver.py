@@ -82,6 +82,15 @@ def native(core, rom, listing):
 
 	# Shared parser: resident scores, implicit duration, duration-only,
 	# rests and no-attack coordination flag handling.
+	# Fixed restart addresses, now with every spare byte occupied by state.
+	for name, address in (
+			('zWriteFMIorII',0x08),('zWriteFMI',0x10),('zWriteFMII',0x18),
+			('zMusicTickBusy',0x1F),('zReadScoreByte',0x20),
+			('zBankSwitchToSFX',0x28),('zDistortionIndex',0x2E),
+			('zPSGDistortionIndex',0x2F),('zBankSwitch',0x30),
+			('zMusicLookahead',0x37),('zVInt',0x38)):
+		assert s[name] == address, (name,s[name])
+	assert (s['coordflagLookup'] & 0xFF) <= 0xC8
 	assert s['zTrack.len'] == 45
 	assert s['zTrack.VolTLMask'] == s['zTrack.PSGNoise']
 	assert s['zTrack.GoSubStack']-s['zTrack.LoopCounters'] == 10

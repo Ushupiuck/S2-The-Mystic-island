@@ -318,6 +318,7 @@ zWriteFMII:    rsttarget
 	ld	(iy+3),c
 	ret
 ; End of function zWriteFMII
+zMusicTickBusy:	db 0	; $1F: interrupt in progress
 
 
 ; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
@@ -346,15 +347,22 @@ zDoSFXFlag:	db 0 ; zbyte_1301 ; Flag to indicate we're updating SFX (and thus us
 
 ; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
 	align	8
+zDistortionIndex:	db 0	; $2E: ONCHI FM cursor
+zPSGDistortionIndex:	db 0	; $2F: ONCHI PSG cursor
+
 ; zsub_C63:
 zBankSwitch:    rsttarget
 	ld	hl, zBankRegister
 	ld	(hl), a
 	jp	zBankSwitchPart2
 ; End of function zBankSwitch
+zMusicLookahead:	db 0	; $37: pending score lookahead signal
 
 ; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-	org	38h
+	; All vector slots are exactly full. Assert addresses, never pad.
+	if (zWriteFMIorII<>08h)||(zWriteFMI<>10h)||(zWriteFMII<>18h)||(zReadScoreByte<>20h)||(zBankSwitchToSFX<>28h)||(zBankSwitch<>30h)||($<>38h)
+		fatal "Restart/interrupt vector layout changed."
+	endif
 zVInt:    rsttarget
 	; This is called every VBLANK (38h is the interrupt entry point,
 	; and VBLANK is the only one Z80 is hooked up to.)
@@ -2673,8 +2681,6 @@ zDistortionNotes:
 	db	-1,5,4,2,6,-2,3,-1,4,1,3
 zDistortionNotes_End:
 
-zDistortionIndex:	db 0
-zPSGDistortionIndex:	db 0
 
 ; ---------------------------------------------------------------------------
 ; zloc_B4E:
@@ -3028,46 +3034,13 @@ cfStorePSGVolume:
 
 
 
-zGetROMVoice:
-	bit	7,h
-	ret	z				; resident Z80 RAM needs no bank switch
-	; Unlike cached song patches, UVB patches need the SFX ROM bank.
-	ld	a,(zMusicSavedBank+1)
-	cp	zmake68kBank(SoundIndex)
-	ret	z
-	push	hl
-	rst	zBankSwitchToSFX
-	pop	hl
-	ret
-
-
-zFinishMusicTick:
-	xor	a
-	ld	(zMusicTickBusy),a
-	push	hl
-	ld	hl,(zMusicSongRequest)
-	ld	a,h
-	or	l
-	ld	a,Music_SongRequestSignal
-	jr	nz,.post
-	ld	a,(zMusicLookahead)
-	or	a
-	jr	z,.return
-.post:
-	push	af
-	xor	a
-	ld	(zMusicLookahead),a
-	pop	af
-	pop	hl
-	jp	zPostMusicSignal
-.return:
-	pop	hl
-	ret
-
-
 ; This is the lookup for Coordination flag routines
 
-	ensure1byteoffset 38h
+; The cold ROM-voice and tick-finish helpers now follow the table.
+; Keep the low-byte-only dispatch, but reject accidental padding here.
+	if offsetover1byte($,38h)
+		fatal "Coordination table crosses a page; repack the preceding code."
+	endif
 ;zloc_C92
 coordflagLookup:
 ; ---------------------------------------------------------------------------
@@ -3126,6 +3099,43 @@ coordflagLookup:
 	dw	cfNoteFillS3K ; FA
 	dw	cfSetVolume ; FB, absolute loudness
 ; ---------------------------------------------------------------------------
+
+zGetROMVoice:
+	bit	7,h
+	ret	z				; resident Z80 RAM needs no bank switch
+	; Unlike cached song patches, UVB patches need the SFX ROM bank.
+	ld	a,(zMusicSavedBank+1)
+	cp	zmake68kBank(SoundIndex)
+	ret	z
+	push	hl
+	rst	zBankSwitchToSFX
+	pop	hl
+	ret
+
+
+zFinishMusicTick:
+	xor	a
+	ld	(zMusicTickBusy),a
+	push	hl
+	ld	hl,(zMusicSongRequest)
+	ld	a,h
+	or	l
+	ld	a,Music_SongRequestSignal
+	jr	nz,.post
+	ld	a,(zMusicLookahead)
+	or	a
+	jr	z,.return
+.post:
+	push	af
+	xor	a
+	ld	(zMusicLookahead),a
+	pop	af
+	pop	hl
+	jp	zPostMusicSignal
+.return:
+	pop	hl
+	ret
+
 
 ; (via Saxman's doc): panning, AMS, FMS
 ;zloc_CFC
@@ -4057,12 +4067,10 @@ zFrequencies equ zmake68kPtr(FM_FrequencyTable)
 ; The 68k fills the requested page and publishes its physical page number.
 ; The DAC keeps its bank, alternate registers and accumulator while KeH
 ; completes the original VBlank tick.
-zMusicTickBusy:		db 0
 zMusicPageRequest:	db 0FFh
 zMusicCacheValid:	db 0
 	; Packed words need no even alignment: the MD accesses each byte separately.
 zMusicSongRequest:	dw 0
-zMusicLookahead:	db 0
 zMusicSlotBusy:		db 0
 zMusicReadySong:		dw 0
 zMusicReadySlot:		db 0
