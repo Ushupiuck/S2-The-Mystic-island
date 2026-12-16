@@ -838,7 +838,7 @@ PauseSoundDriver:
 		disable_ints
 		stopZ80
 		waitZ80
-		move.b	#$7F,(Z80_RAM+zAbsVar.StopMusic).l
+		move.b	#1,(Z80_RAM+zPauseRequest).l
 		startZ80
 		enable_ints
 		rts
@@ -847,7 +847,7 @@ UnpauseSoundDriver:
 		disable_ints
 		stopZ80
 		waitZ80
-		move.b	#$80,(Z80_RAM+zAbsVar.StopMusic).l
+		clr.b	(Z80_RAM+zPauseRequest).l
 		startZ80
 		enable_ints
 		rts

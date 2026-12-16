@@ -110,6 +110,117 @@ def native(core, rom, listing):
 		slot.value = original_writer
 		m.ram[leave] = original
 		m.ram[queue:queue+2] = bytes(2)
+	# Execute the real pause IRQ dispatch, stubbing only the two continuation
+	# points. Each stub unwinds the four register pairs saved by zVInt.
+	continuations = {}
+	for label, marker in (('zUpdateEverything',1),('zUpdateDAC',2)):
+		at = s[label]
+		stub = bytes((0x3E,marker,0x32,0x00,0x31,0xE1,0xD1,0xC1,0xF1,0xC9))
+		continuations[at] = bytes(m.ram[at:at+len(stub)])
+		m.ram[at:at+len(stub)] = stub
+	request, applied = s['zPauseRequest'], s['zAbsVar.StopMusic']
+	track_start, track_end = s['zTracksStart'], s['zTracksSFXEnd']
+	old_tracks = bytes(m.ram[track_start:track_end])
+	m.ram[track_start:track_end] = bytes(track_end-track_start)
+
+	def field(label, name, value):
+		m.ram[s[label]+s['zTrack.'+name]] = value
+
+	field('zSongFM1','PlaybackControl',0x90)
+	field('zSongFM1','FreqLow',0x34)
+	field('zSongFM1','AMSFMSPan',0x80)
+	field('zSongFM3','PlaybackControl',0x84)
+	field('zSongFM3','VoiceControl',2)
+	field('zSFX_FM3','PlaybackControl',0x80)
+	field('zSFX_FM3','VoiceControl',2)
+	field('zSFX_FM3','FreqLow',0x56)
+	field('zSFX_FM3','AMSFMSPan',0x40)
+	field('zSongFM6','PlaybackControl',0x80)
+	field('zSongFM6','VoiceControl',6)
+	field('zSongFM6','FreqLow',0x45)
+	field('zSongPSG1','PlaybackControl',0x80)
+	field('zSongPSG1','VoiceControl',0x80)
+	field('zSongPSG1','Volume',3)
+	m.ram[s['zDACEnabled']] = 0x80
+	m.ram[s['zDACPan']] = 0x40
+	m.ram[s['zHighPriorityDACPlaying']] = 0xFF
+	m.ram[s['zDACSFXPlaying']] = 0x80
+	m.ram[s['zAbsVar.FadeOutCounter']] = 9
+	m.ram[s['zPALUpdTick']] = 3
+	tracks = bytes(m.ram[track_start:track_end])
+	writes = []
+
+	def trace_pause(addr,value):
+		if addr in (0x4000,0x4001,0x4002,0x4003,0x7F11):
+			writes.append((addr,value))
+		m.writer(addr,value)
+
+	trace = Write(trace_pause)
+	slot.value = C.cast(trace,C.c_void_p).value
+	try:
+		for jingle in (0,1):
+			m.ram[s['zAbsVar.1upPlaying']] = jingle
+			for desired, marker, transition in ((1,2,True),(1,2,False),(0,1,True),(0,1,False)):
+				writes.clear()
+				m.ram[request] = desired
+				call('zVInt',iy=0x4000)
+				assert m.ram[applied] == desired and m.ram[0x3100] == marker
+				assert bytes(m.ram[track_start:track_end]) == tracks
+				assert m.ram[s['zAbsVar.FadeOutCounter']] == 9 and m.ram[s['zPALUpdTick']] == 3
+				assert m.ram[s['zHighPriorityDACPlaying']] == 0xFF and m.ram[s['zDACSFXPlaying']] == 0x80
+				for jump, loop, play in (('zDPCMWaitLoopJumpInstruction','zDPCMWaitLoop','zWriteDPCMtoDAC'),
+						('zPCMWaitLoopJumpInstruction','zPCMWaitLoop','zWritePCMtoDAC')):
+					at = s[jump]
+					assert m.ram[at] == 0xC2
+					assert int.from_bytes(bytes(m.ram[at+1:at+3]),'little') == s[loop if desired else play]
+					if desired:
+						# The actual paused wait loop must neither consume a
+						# sample byte nor release priority/ownership.
+						C.memset(C.addressof(m.regs),0,C.sizeof(m.regs))
+						m.regs.pc.d = s[loop]
+						m.regs.hl.d = 0x9000
+						m.regs.de.d = 8
+						m.core.z80_run(4096)
+						assert m.regs.hl.d == 0x9000 and m.regs.de.d == 8
+						assert m.ram[s['zHighPriorityDACPlaying']] == 0xFF
+						assert m.ram[s['zDACSFXPlaying']] == 0x80
+				if not transition:
+					assert not writes, writes
+				elif desired:
+					assert len(writes) == 28, writes
+				else:
+					assert (0x4003,0x40) in writes and (0x7F11,0x93) in writes
+					assert (0x4001,0xF0) in writes
+					assert ((0x4001,0xF2) in writes) == (not jingle)
+					assert (0x4001,0xF6) not in writes
+	finally:
+		slot.value = original_writer
+		for at, data in continuations.items():
+			m.ram[at:at+len(data)] = data
+		m.ram[track_start:track_end] = old_tracks
+		for label in ('zDACEnabled','zHighPriorityDACPlaying','zDACSFXPlaying','zAbsVar.FadeOutCounter',
+				'zAbsVar.1upPlaying','zPALUpdTick','zMusicTickBusy'):
+			m.ram[s[label]] = 0
+
+	# Count real PAL update dispatches, independently of music parsing.
+	at = s['zUpdateMusic']
+	stub = bytes((0x21,0x00,0x31,0x34,0xC9))  # INC (3100h); RET
+	old = bytes(m.ram[at:at+len(stub)])
+	m.ram[at:at+len(stub)] = stub
+	try:
+		m.ram[s['zPALUpdTick']] = 5
+		m.ram[s['zPalModeByte']] = 1
+		m.ram[s['zAbsVar.IsPalFlag']] = 1
+		m.ram[0x3100] = 0
+		for _ in range(50):
+			call('zUpdateMusicTick')
+		assert m.ram[0x3100] == 60
+	finally:
+		m.ram[at:at+len(stub)] = old
+		m.ram[s['zPALUpdTick']] = 0
+		m.ram[s['zPalModeByte']] = 0
+		m.ram[s['zAbsVar.IsPalFlag']] = 0
+
 	m.ram[s['zPushFlag']] = 255
 	call('zCoordFlag', 0xED)
 	assert not m.ram[s['zPushFlag']]
@@ -170,7 +281,7 @@ def native(core, rom, listing):
 	assert m.ram[index] == 0
 	return dict(absolute_volume_values=512, legacy_carrier_levels=512,
 		absolute_carrier_levels=512, unaffected_modulator_levels=1024,
-		sega_pcm_and_word_interrupt=True, psg_noise_period=0x303,
+		sega_pcm_and_word_interrupt=True, pause_irq_dispatch=True, pal_music_ticks=60, psg_noise_period=0x303,
 		universal_voices=s['UniversalVoice_Count'], onchi_music_notes=22,
 		unaffected_sfx_notes=22, onchi_psg_note_cases=cases, push_flag_reset=True)
 

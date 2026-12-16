@@ -9,6 +9,7 @@ on:
       - build.bat
       - build.lua
       - md-main.asm
+      - s2.sounddriver.asm
       - mcd-main.asm
       - build_tools/lua/**
       - build_tools/sound/build.py

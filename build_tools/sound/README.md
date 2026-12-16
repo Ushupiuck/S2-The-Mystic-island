@@ -413,6 +413,20 @@ Successful builds try to remove the directory. Failures report its path and
 leave the `music.*` assembly and `music-kos.*` compression files for diagnosis.
 The build also stops for invalid or oversized music or DAC data.
 
+## Pause and frame advancement
+
+The experimental driver uses a persistent MD-owned pause request and a
+separate Z80-owned applied state. Resume restores panning and continues
+sequencing in the same interrupt. Pause mutes and keys off FM without
+destroying instruments. Resume retriggers sounding FM notes without changing
+their score, note-fill or no-attack state, and restores fixed-volume PSG
+tracks. Enveloped PSG tracks resume normal updates. PCM/DPCM pause redirects
+the existing loop targets to retain unfinished samples and priority flags.
+The DAC pan shadow preserves FM6 routing. The destructive SEGA PCM restore
+path remains separate. PAL already doubles every fifth eligible music tick.
+The design draws on [Flamedriver](https://github.com/flamewing/flamedriver)
+(BSD-0-Clause). In-game slow-motion and audio validation is still required.
+
 ## Validation
 
 The `Windows sound build` workflow checks the shipped Lua launcher and ROM build
@@ -435,6 +449,9 @@ absolute-volume arguments for FM and PSG, both carrier volume modes,
 unchanged modulator levels, all 35 UVB patch resolutions, Ristar's offset
 sequence and unaffected SFX notes. It also executes the SEGA PCM loop at its
 original sample cadence and checks interrupts from either request byte. The
+pause fixture executes the actual IRQ dispatch and frozen DAC wait loops,
+checks FM/PSG restoration, track/priority/fade state and 1-up ownership, and
+counts 60 music updates from 50 PAL ticks. The
 PSG fixture checks the period used for Egg Utopia's transposed noise note. The live fixture assigns
 music `$100`, its 1-up `$101` and SFX `$200`, preserves reserved flag bits,
 checks three-digit cursor rendering/wrapping, all seven global commands,

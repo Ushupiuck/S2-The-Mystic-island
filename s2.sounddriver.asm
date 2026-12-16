@@ -99,7 +99,7 @@ zVar STRUCT DOTS
 	SFXPriorityVal:		ds.b 1
 	TempoTimeout:		ds.b 1
 	CurrentTempo:		ds.b 1	; Stores current tempo value here
-	StopMusic:		ds.b 1	; Set to 7Fh to pause music, set to 80h to unpause. Otherwise 00h
+	StopMusic:		ds.b 1	; Applied pause state: 0 = running, 1 = paused
 	FadeOutCounter:		ds.b 1
 	FadeOutDelay:		ds.b 1
 	Communication:		ds.b 1	; Unused byte used to synchronise gameplay events with music
@@ -292,7 +292,7 @@ zWriteFMI:    rsttarget
 	ret
 ; End of function zWriteFMI
 
-zPALUpdTick:	db 0 ; zbyte_12FE ; This counts from 0 to 5 to periodically "double update" for PAL systems (basically every 6 frames you need to update twice to keep up)
+zPALUpdTick:	db 0 ; zbyte_12FE ; Counts down from 5; double every fifth PAL music tick
 
 ; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
 	align	8
@@ -352,16 +352,18 @@ zVInt:    rsttarget
 	ld	(zMusicTickBusy),a
 	xor	a						; Clear 'a'
 	ld	(zDoSFXFlag),a			; Not updating SFX (updating music)
-	ld	ix,zAbsVar			; ix points to zComRange
-	ld	a,(zAbsVar.StopMusic)			; Get pause/unpause flag
-	or	a						; test 'a'
-	jr	z,zUpdateEverything		; If zero, go to zUpdateEverything
-	call	zPauseMusic
-	jp	zUpdateDAC				; Now update the DAC
+	; MD owns the request, Z80 owns the applied state.
+	ld	a,(zPauseRequest)
+	ld	hl,zAbsVar.StopMusic
+	cp	(hl)
+	jp	nz,zPauseMusic
+	or	a
+	jp	nz,zUpdateDAC
 ; ---------------------------------------------------------------------------
 
 ;zloc_51
 zUpdateEverything:
+	ld	ix,zAbsVar			; Pause restoration may have used IX.
 	ld	a,(zAbsVar.FadeOutCounter)			; are we fading out?
 	or	a
 	call	nz,zUpdateFadeout	; If so, update that
@@ -774,8 +776,7 @@ zPlayDAC:
 	ld	a,d
 	ld	(zDACSFXPlaying),a
 
-	ld	a,0B6h		; Set FM6 panning
-	rst	zWriteFMII
+	call	zWriteDACPan		; Set and remember FM6 panning
 
 	; Enable DAC if it isn't enabled already
 	ld	a,(zDACEnabled)
@@ -1392,27 +1393,116 @@ zPSGSilenceAll:
 
 ; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
 ;zsub_600
+; Pause scheduling inspired by Flamewing's Flamedriver (BSD-0-Clause).
+; Keep the MD request outside the song clear/1-up backup area.
+zPauseRequest:	db 0
+zDACPan:	db 0C0h		; Last actual FM6/DAC pan.
+
 zPauseMusic:
-	jp	m,+		; If we are to unpause music, branch
-zPaused = $+1
-	ld	a,0		; Get paused flag
-	or	a				; Are we paused already?
-	ret	nz				; If so, return
-	ld	a,0FFh			; a = 0FFh
-	ld	(zPaused),a		; Set paused flag
-	ld	a,0DAh				; jp c, (carry is cleared by the preceeding 'or' instuction, so the branch never executes)
-	ld	(zDPCMWaitLoopJumpInstruction),a	; Pause DAC loop
-	ld	(zPCMWaitLoopJumpInstruction),a		; Pause DAC loop
-	call	zFMSilenceAll
+	ld	(hl),a
+	or	a
+	jr	z,.resume
+	; Redirect the JP NZ targets instead of clearing DAC ownership.
+	ld	hl,zDPCMWaitLoop
+	ld	(zDPCMWaitLoopJumpInstruction+1),hl
+	ld	hl,zPCMWaitLoop
+	ld	(zPCMWaitLoopJumpInstruction+1),hl
+	call	zPauseAudio
+	jp	zUpdateDAC
+.resume:
+	ld	hl,zWriteDPCMtoDAC
+	ld	(zDPCMWaitLoopJumpInstruction+1),hl
+	ld	hl,zWritePCMtoDAC
+	ld	(zPCMWaitLoopJumpInstruction+1),hl
+	ld	ix,zSongFMPSGStart
+	ld	b,MUSIC_FM_PSG_TRACK_COUNT
+	call	zResumePausedTracks
+	ld	a,(zAbsVar.1upPlaying)
+	or	a
+	jr	nz,.dac			; SFX storage contains the saved song.
+	ld	ix,zTracksSFXStart
+	ld	b,SFX_TRACK_COUNT
+	call	zResumePausedTracks
+.dac:
+	ld	a,(zDACEnabled)
+	or	a
+	jr	z,.update
+	ld	a,(zDACPan)
+	ld	c,a
+	ld	a,0B6h
+	rst	zWriteFMII
+.update:
+	jp	zUpdateEverything		; Sequence on this same interrupt.
+
+; Mute FM without destroying instrument or frequency registers.
+zPauseAudio:
+	ld	a,0B4h
+	ld	c,0
+	ld	b,3
+-	rst	zWriteFMI
+	rst	zWriteFMII
+	inc	a
+	djnz	-
+	call	zFMKeyOffAll
 	jp	zPSGSilenceAll
-+
-	;push	ix			; Save ix
-	xor	a				; a = 0
-	ld	(ix+zVar.StopMusic),a		; Clear pause/unpause flag
-	ld	(zPaused),a		; Clear paused flag
-	ld	a,0C2h				; jp nz,
-	ld	(zDPCMWaitLoopJumpInstruction),a	; Resume DAC loop
-	ld	(zPCMWaitLoopJumpInstruction),a		; Resume DAC loop
+
+zResumePausedTracks:
+	push	bc
+	call	zResumePausedTrack
+	pop	bc
+	ld	de,zTrack.len
+	add	ix,de
+	djnz	zResumePausedTracks
+	ret
+
+zResumePausedTrack:
+	ld	a,(ix+zTrack.PlaybackControl)
+	and	84h			; Playing, not overridden.
+	cp	80h
+	ret	nz
+	ld	a,(ix+zTrack.VoiceControl)
+	or	a
+	jp	m,.psg
+	cp	6
+	jr	nz,.fm
+	ld	a,(zDACEnabled)
+	or	a
+	ret	nz			; DAC owns FM6.
+.fm:
+	ld	c,(ix+zTrack.AMSFMSPan)
+	ld	a,(ix+zTrack.VoiceControl)
+	and	3
+	add	a,0B4h
+	rst	zWriteFMIorII
+	bit	1,(ix+zTrack.PlaybackControl)
+	ret	nz			; Restore panning even for a resting track.
+	ld	a,(ix+zTrack.FreqLow)
+	or	(ix+zTrack.FreqHigh)
+	ret	z
+	; Retrigger without clearing no-attack or invoking DAC arbitration.
+	ld	a,(ix+zTrack.VoiceControl)
+	or	0F0h
+	ld	c,a
+	ld	a,28h
+	rst	zWriteFMI
+	ret
+.psg:
+	; The normal tick restores enveloped tracks; fixed-volume tracks
+	; need an explicit attenuation write while a note is sustained.
+	ld	a,(ix+zTrack.VoiceIndex)
+	or	a
+	ret	nz
+	ld	b,(ix+zTrack.Volume)
+	jp	zPSGUpdateVol
+
+; Pause muting bypasses this helper to preserve the real DAC pan.
+zWriteDACPan:
+	ld	a,c
+	ld	(zDACPan),a
+	ld	a,0B6h
+	jp	zWriteFMII
+
+; The destructive SEGA PCM path still requires full instrument uploads.
 zRestoreSound:
 	ld	ix,zSongDACFMStart	; ix = pointer to track RAM
 	ld	b,MUSIC_DAC_FM_TRACK_COUNT				; 1 DAC + 6 FM
@@ -1433,7 +1523,7 @@ zRestoreSound:
 	ld	(zDoSFXFlag),a	; Clear SFX updating flag
 	;pop	ix				; Restore ix (nothing uses this, beyond this point...)
 	ret
-; End of function zPauseMusic
+; End of function zRestoreSound
 
 
 ; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
@@ -1635,9 +1725,8 @@ CmdPtr__End:
 ; zloc_6EF:
 zPlaySegaSound:
 	; reset panning (don't want Sega sound playing on only one speaker)
-	ld	a,0B6h			; Set Panning / AMS / FMS
-	ld	c,0C0h			; default Panning / AMS / FMS settings (only stereo L/R enabled)
-	rst	zWriteFMII		; Set it!
+	ld	c,0C0h			; Stereo output enabled
+	call	zWriteDACPan
 
 	ld	a,80h			; Command to enable DAC
 	ld	(zDACEnabled),a
@@ -1847,7 +1936,7 @@ zBGMLoad_FlagLoadInstruction:
 	ld	(zAbsVar.CurrentTempo),a		; Current tempo for TempoWait
 	ld	(zAbsVar.TempoTimeout),a		; Tempo accumulator for TempoWait
 	ld	a,5
-	ld	(zPALUpdTick),a		; reset PAL update tick to 5 (update immediately)
+	ld	(zPALUpdTick),a		; Reset PAL counter; double the fifth music tick
 	push	ix
 	pop	hl					; hl = ix (BGM's starting address)
 	ld	de,6
@@ -1920,9 +2009,8 @@ zBGMLoad_VoiceAddrInstruction:
 	; add	a,4					; Next operator
 	; djnz	-
 
-	ld	a,0B6h				; Set Panning / AMS / FMS
-	ld	c,0C0h				; default Panning / AMS / FMS settings (only stereo L/R enabled)
-	rst	zWriteFMII			; Set it!
+	ld	c,0C0h				; Stereo output enabled
+	call	zWriteDACPan
 	ld	a,80h				; FM Channel 6 is NOT in use (will enable DAC)
 
 zloc_87E:
@@ -2526,7 +2614,7 @@ zloc_B2C:
 
 
 ;zsub_B36
-zFMSilenceAll:
+zFMKeyOffAll:
 	ld	a,28h			; Start at FM KEY ON/OFF register
 	ld	b,3				; Three key on/off per part
 
@@ -2536,7 +2624,10 @@ zFMSilenceAll:
 	set	2,c				; Set part II select
 	rst	zWriteFMI		; Write key off for part II
 	djnz	-
+	ret
 
+zFMSilenceAll:
+	call	zFMKeyOffAll
 	ld	a,30h			; Starting at FM register 30h...
 	ld	c,0FFh			; Write dummy kill-all values
 	ld	b,60h			; ... up to register 90h
@@ -2880,9 +2971,8 @@ zFMNoteOn:
 	ld	c,a
 	ld	a,2Bh
 	rst	zWriteFMI
-	ld	a,0B6h			; Restore panning while we're at it (DAC could have changed it)
-	ld	c,(ix+zTrack.AMSFMSPan)
-	rst	zWriteFMII
+	ld	c,(ix+zTrack.AMSFMSPan)	; Restore FM6 panning after disabling DAC
+	call	zWriteDACPan
 +
 	ld	a,(ix+zTrack.VoiceControl)		; Get "voice control" byte
 	or	0F0h			; Turn on ALL operators
@@ -3117,6 +3207,7 @@ cfPanningAMSFMS:
 	ld	a,(zDACSFXPlaying)
 	or	a
 	ret	nz
+	jp	zWriteDACPan
 +
 	ld	a,(ix+zTrack.VoiceControl)		; Get voice control byte
 	and	3				; Channels only!
@@ -3473,6 +3564,14 @@ zSetVoiceMusic:
 	; Now going to set "stereo output control and LFO sensitivity"
 	add	a,24h				; Sets to reg B4h+ (stereo output control and LFO sensitivity)
 	ld	c,(ix+zTrack.AMSFMSPan)			; Panning / AMS / FMS settings from track
+	cp	0B6h
+	jr	nz,.writePan
+	bit	2,(ix+zTrack.VoiceControl)
+	jr	z,.writePan
+	ld	a,c
+	ld	(zDACPan),a
+	ld	a,0B6h
+.writePan:
 	ld	(iy+0),a
 	ld	(iy+1),c		; Write it!
 
@@ -4077,7 +4176,7 @@ zUpdateMusicTick:
 	ld	hl,zPALUpdTick
 	dec	(hl)
 	jr	nz,+
-	ld	(hl),5				; every 6 frames (0-5) you need to "double update" to sort of keep up
+	ld	(hl),5				; Every fifth PAL music tick gives 6 updates per 5 frames
 	call	zUpdateMusic
 +
 	jp	zUpdateMusic
