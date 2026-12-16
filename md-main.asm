@@ -3233,6 +3233,15 @@ PlaySoundStereo:
 		rts
 ; End of function PlaySoundStereo
 ; ---------------------------------------------------------------------------
+; Request a repeating movement sound every 16 VBlanks. No sound-driver state.
+PlaySound_Continuous:
+		move.b	(Vint_runcount+3).w,d1
+		andi.b	#$F,d1
+		bne.s	.return
+		bra.w	PlaySound
+.return:
+		rts
+
 ; play a sound if the source is onscreen
 
 PlaySoundLocal:

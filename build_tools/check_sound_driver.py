@@ -221,9 +221,9 @@ def native(core, rom, listing):
 		m.ram[s['zPalModeByte']] = 0
 		m.ram[s['zAbsVar.IsPalFlag']] = 0
 
-	m.ram[s['zPushFlag']] = 255
+	# Retired $ED is an inert legacy command, with no argument.
 	call('zCoordFlag', 0xED)
-	assert not m.ram[s['zPushFlag']]
+	assert m.regs.hl.d == 0x3100
 
 	# Resolve every UVB patch through the actual cache/ROM-aware voice helper.
 	base = 0x8000+(s['UniversalVoiceBank'] & 0x7FFF)
@@ -283,7 +283,7 @@ def native(core, rom, listing):
 		absolute_carrier_levels=512, unaffected_modulator_levels=1024,
 		sega_pcm_and_word_interrupt=True, pause_irq_dispatch=True, pal_music_ticks=60, psg_noise_period=0x303,
 		universal_voices=s['UniversalVoice_Count'], onchi_music_notes=22,
-		unaffected_sfx_notes=22, onchi_psg_note_cases=cases, push_flag_reset=True)
+		unaffected_sfx_notes=22, onchi_psg_note_cases=cases, legacy_ed_noop=True)
 
 
 def sfx_index_native(core, rom, listing):

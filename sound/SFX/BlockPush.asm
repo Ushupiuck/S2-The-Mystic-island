@@ -9,8 +9,7 @@ Sfx_BlockPush_Header:
 ; FM4 Data
 Sfx_BlockPush_FM4:
 	smpsSetvoice        $00
-	dc.b	nD1, $07, nRst, $02, nD1, $06, nRst, $10
-	smpsClearPush
+	dc.b	nD1, $07, nRst, $02, nD1, $06, nRst
 	smpsStop
 
 Sfx_BlockPush_Voices:

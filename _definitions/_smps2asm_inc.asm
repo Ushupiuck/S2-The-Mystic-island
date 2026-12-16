@@ -351,11 +351,6 @@ smpsPSGAlterVol macro vol
 	endm
 spVol	EQU $EC
 
-; Clear KeH's pushing-effect latch so the next push can start it again.
-smpsClearPush macro
-	dc.b	$ED
-	endm
-
 ; Stop the current SFX channel and restore its overridden music channel.
 smpsStopSpecial macro
 	dc.b	$EE

@@ -316,6 +316,8 @@ zReadScoreByte:    rsttarget
 zDACEnabled:	db 0
 zHighPriorityDACPlaying:	db 0
 zDACSFXPlaying:	db 0
+zPauseRequest:	db 0		; MD-owned, outside song state
+zDACPan:	db 0C0h		; Last actual FM6/DAC pan
 
 ; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
 	align	8
@@ -422,13 +424,7 @@ zUpdateSFX:
 	; FM/PSG SFX channels
 	ld	b,SFX_TRACK_COUNT					; Only 3 FM channels for SFX (FM3, FM4, FM5) + all PSG channels
 
--	push	bc
-	ld	de,zTrack.len				; Spacing between tracks
-	add	ix,de					; Next track
-	bit	7,(ix+zTrack.PlaybackControl)				; Is it playing?
-	call	nz,zUpdateTrack		; If it is, go update it
-	pop	bc
-	djnz	-
+	call	zUpdateTracks
 
 	; Now we update the DAC... this only does anything if there's a new DAC
 	; sound to be played.  This is called after updating the DAC track.
@@ -485,12 +481,6 @@ zDACPlaybackAddrInstruction:
 	jp	zWriteDPCMtoDAC
 ; End of function zVInt
 
-; Fit the push-flag reset in the six-byte gap before the DAC table.
-cfClearPush:
-	xor	a		; Clear a
-	ld	(zPushFlag),a	; Clear pushing sound flag
-	ret
-
 	align 100h
 ;zbyte_1B3
 zDACDecodeTbl:
@@ -515,13 +505,7 @@ zUpdateMusic:
 	ld	(zAbsVar.DACUpdating),a		; Store 0 to DACUpdating
 	ld	b,MUSIC_FM_PSG_TRACK_COUNT			; Loop 6 times (FM) + 3 times (PSG)...
 
--	push	bc
-	ld	de,zTrack.len		; Space between tracks
-	add	ix,de			; Go to next track
-	bit	7,(ix+zTrack.PlaybackControl)		; Is bit 7 (80h) set on playback control byte? (means "is playing")
-	call	nz,zUpdateTrack	; If so...
-	pop	bc
-	djnz	-
+	call	zUpdateTracks
 
 	ld	a,(zAbsVar.SpeedUpFlag)		; Get tempo speed-up value
 	or	a		; Is music sped up?
@@ -543,6 +527,17 @@ zCanNotBeSpedUp = $+1
 	ld	(hl), a			; ... then store new value
 	ret
 ; End of function zUpdateMusic
+
+; IX points one record before the first FM/PSG track; B = count.
+zUpdateTracks:
+-	push	bc
+	ld	de,zTrack.len
+	add	ix,de
+	bit	7,(ix+zTrack.PlaybackControl)
+	call	nz,zUpdateTrack
+	pop	bc
+	djnz	-
+	ret
 
 
 ; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
@@ -1395,9 +1390,6 @@ zPSGSilenceAll:
 ;zsub_600
 ; Pause scheduling inspired by Flamewing's Flamedriver (BSD-0-Clause).
 ; Keep the MD request outside the song clear/1-up backup area.
-zPauseRequest:	db 0
-zDACPan:	db 0C0h		; Last actual FM6/DAC pan.
-
 zPauseMusic:
 	ld	(hl),a
 	or	a
@@ -1439,10 +1431,7 @@ zPauseAudio:
 	ld	a,0B4h
 	ld	c,0
 	ld	b,3
--	rst	zWriteFMI
-	rst	zWriteFMII
-	inc	a
-	djnz	-
+	call	zWriteFMRange
 	call	zFMKeyOffAll
 	jp	zPSGSilenceAll
 
@@ -1470,22 +1459,14 @@ zResumePausedTrack:
 	ret	nz			; DAC owns FM6.
 .fm:
 	ld	c,(ix+zTrack.AMSFMSPan)
-	ld	a,(ix+zTrack.VoiceControl)
-	and	3
-	add	a,0B4h
-	rst	zWriteFMIorII
+	call	zWriteTrackPan
 	bit	1,(ix+zTrack.PlaybackControl)
 	ret	nz			; Restore panning even for a resting track.
 	ld	a,(ix+zTrack.FreqLow)
 	or	(ix+zTrack.FreqHigh)
 	ret	z
 	; Retrigger without clearing no-attack or invoking DAC arbitration.
-	ld	a,(ix+zTrack.VoiceControl)
-	or	0F0h
-	ld	c,a
-	ld	a,28h
-	rst	zWriteFMI
-	ret
+	jp	zFMKeyOn
 .psg:
 	; The normal tick restores enveloped tracks; fixed-volume tracks
 	; need an explicit attenuation write while a note is sustained.
@@ -1687,10 +1668,14 @@ zPlaySoundByIndex:
 	ret
 .command:
 	add	a,a
-	add	a,zCommandIndex&0FFh
-	ld	(.writeme+1),a
-.writeme:
-	ld	hl,(zCommandIndex)
+	ld	e,a
+	ld	d,0
+	ld	hl,zCommandIndex
+	add	hl,de
+	ld	a,(hl)
+	inc	hl
+	ld	h,(hl)
+	ld	l,a
 	jp	(hl)
 .music:
 	add	hl,de
@@ -1703,7 +1688,6 @@ zPlaySoundByIndex:
 	add	hl,de
 	jp	zPlayDACSFX
 
-	ensure1byteoffset 0Eh
 ; zloc_6D5:
 zCommandIndex:
 CmdPtr_Distortion:	dw	zToggleDistortion ; $17A
@@ -2195,10 +2179,6 @@ zPlaySound_Checks:
 	ld	a,c
 	cp	SndID_Ring&0FFh
 	jr	z,zPlaySound_CheckRing
-	cp	SndID_Gloop&0FFh
-	jr	z,zPlaySound_CheckGloop
-	cp	SndID_BlockPush&0FFh
-	jr	z,zPlaySound_CheckPush
 	cp	SndID_SpindashRev&0FFh
 	jr	z,zPlaySound_CheckSpindash
 	else
@@ -2206,19 +2186,12 @@ zPlaySound_Checks:
 	or	a
 	sbc	hl,bc
 	jr	z,zPlaySound_CheckRing			; if not, branch
-	ld	hl,SndID_Gloop
-	or	a
-	sbc	hl,bc
-	jr	z,zPlaySound_CheckGloop			; if not, branch
-	ld	hl,SndID_BlockPush
-	or	a
-	sbc	hl,bc
-	jr	z,zPlaySound_CheckPush			; if not, branch
 	ld	hl,SndID_SpindashRev
 	or	a
 	sbc	hl,bc
 	jr	z,zPlaySound_CheckSpindash		; if not, branch
 	endif
+cfNoOp:
 	ret
 
 zPlaySound_CheckRing:
@@ -2232,28 +2205,6 @@ zRingSpeaker = $+1
 	ret									; now play the play the ring sound
 ; ---------------------------------------------------------------------------
 ; zloc_942:
-zPlaySound_CheckGloop:
-zGloopFlag = $+1
-	ld	a,0
-	cpl
-	ld	(zGloopFlag),a
-	or	a
-	ret	nz ; now play the play the gloop sound
-zPlaySound_ret:
-	pop	bc ; sometimes don't play it
-	ret
-; ---------------------------------------------------------------------------
-; zloc_942:
-zPlaySound_CheckPush:
-zPushFlag = $+1
-	ld	a,0
-	or	a
-	jr	nz, zPlaySound_ret
-	cpl
-	ld	(zPushFlag),a
-	ret
-; ---------------------------------------------------------------------------
-; zloc_953:
 zPlaySound_CheckSpindash:
 	ld	hl, zSpindashExtraFrequencyIndex
 	ld	a,(zSpindashPlayingCounter)
@@ -2481,18 +2432,7 @@ zloc_A46:
 	call	zFMNoteOff					; FM Key off
 	pop	af
 	push	ix
-	sub	2								; Determine proper corresponding music track (starting on FM3, so subtract 2 from channel assignment)
-	add	a,a								; Multiply by 2 (each index 2 bytes)
-	add	a,zMusicTrackOffs&0FFh			; Get offset -> 'a'
-	ld	(zloc_A6C+2),a	; store into the instruction after zloc_A6C (self-modifying code)
-zloc_A6C:
-	ld	ix,(zMusicTrackOffs) ; "self-modified code"; will load appropriate corresponding music track address
-	bit	2,(ix+zTrack.PlaybackControl)						; Was this music track is overridden by an SFX track?
-	jr	z,+								; If not, do nothing
-	res	2,(ix+zTrack.PlaybackControl)						; Otherwise, tell it is is no longer!
-	set	1,(ix+zTrack.PlaybackControl)						; Set track to rest
-	call	zSetVoiceMusic				; Reset FM voice
-+
+	call	zRestoreFMFromSFX
 	pop	ix
 	jp	zloc_AB6						; jump down to loop
 ; ---------------------------------------------------------------------------
@@ -2502,23 +2442,7 @@ zloc_A89:
 	call	zPSGNoteOff					; PSG Note off
 	pop	af
 	push	ix
-	rra
-	rra
-	rra
-	rra
-	and	0Fh		; 'a' is now 08, 0A, 0C, or 0E
-	add	a,zMusicTrackOffs&0FFh
-	ld	(zloc_A9B+2),a	; store into the instruction after zloc_A9B (self-modifying code)
-zloc_A9B:
-	ld	ix,(zMusicTrackOffs) ; self-modified code from just above; 'ix' points to corresponding Music PSG track
-	res	2,(ix+zTrack.PlaybackControl)						; tell this track it is is no longer overridden by SFX!
-	set	1,(ix+zTrack.PlaybackControl)						; Set track to rest
-	ld	a,(ix+zTrack.VoiceControl)						; Get voice control
-	cp	0E0h							; Is this a PSG 3 noise (not tone) track?
-	jr	nz,+							; If it isn't, don't do next part (non-PSG Noise doesn't restore)
-	ld	a,(ix+zTrack.PSGNoise)						; Get PSG noise setting
-	ld	(zPSG),a						; Write it to PSG
-+
+	call	zRestorePSGFromSFX
 	pop	ix
 
 zloc_AB6:
@@ -2631,6 +2555,8 @@ zFMSilenceAll:
 	ld	a,30h			; Starting at FM register 30h...
 	ld	c,0FFh			; Write dummy kill-all values
 	ld	b,60h			; ... up to register 90h
+
+zWriteFMRange:
 
 -	rst	zWriteFMI		; ... on part I
 	rst	zWriteFMII		; ... and part II
@@ -2974,6 +2900,8 @@ zFMNoteOn:
 	ld	c,(ix+zTrack.AMSFMSPan)	; Restore FM6 panning after disabling DAC
 	call	zWriteDACPan
 +
+
+zFMKeyOn:
 	ld	a,(ix+zTrack.VoiceControl)		; Get "voice control" byte
 	or	0F0h			; Turn on ALL operators
 	ld	c,a				; Set as data to write to FM
@@ -3133,7 +3061,7 @@ coordflagLookup:
 ; ---------------------------------------------------------------------------
 	dw	cfChangePSGVolume ; EC
 ; ---------------------------------------------------------------------------
-	dw	cfClearPush ; ED
+	dw	cfNoOp ; ED (retired push latch; old scores remain readable)
 ; ---------------------------------------------------------------------------
 	dw	cfStopTrack ; EE, SFX stop/restoration
 ; ---------------------------------------------------------------------------
@@ -3209,6 +3137,8 @@ cfPanningAMSFMS:
 	ret	nz
 	jp	zWriteDACPan
 +
+
+zWriteTrackPan:
 	ld	a,(ix+zTrack.VoiceControl)		; Get voice control byte
 	and	3				; Channels only!
 	add	a,0B4h			; Add register B4, stereo output control and LFO sensitivity
@@ -3755,21 +3685,8 @@ zStopPSGTrack:
 	or	a					; test it..
 	jp	m,zStopPSGSFXTrack	; If this is PSG SFX track, jump to zStopPSGSFXTrack
 	push	ix				; save 'ix'
-	; This is an FM SFX track that's trying to stop
-	sub	2					; Take channel assignment - 2 (since SFX never use FM 1 or FM 2)
-	add	a,a					; a *= 2 (each table entry is 2 bytes wide)
-	add	a,zMusicTrackOffs&0FFh	; Get low byte value from zMusicTrackOffs
-	ld	(zloc_F1D+2),a			; store into the instruction after zloc_F1D (self-modifying code)
-zloc_F1D:
-	ld	ix,(zMusicTrackOffs)	; self-modified code from just above; 'ix' points to corresponding Music FM track
-	bit	2,(ix+zTrack.PlaybackControl)				; If "SFX is overriding this track" is not set...
-	jp	z,+						; Skip this part (i.e. if SFX was not overriding this track, then nothing to restore)
-	res	2,(ix+zTrack.PlaybackControl)				; Clear SFX is overriding this track from playback control
-	set	1,(ix+zTrack.PlaybackControl)				; Set track as resting bit
-	call	zSetVoiceMusic		; And set it!  (takes care of volume too)
-
+	call	zRestoreFMFromSFX
 	rst	zBankSwitchToSFX
-+
 	pop	ix						; restore 'ix'
 	pop	bc						; removing return address from stack; will not return to coord flag loop
 	pop	bc						; removing return address from stack; will not return to z*UpdateTrack function
@@ -3779,25 +3696,7 @@ zloc_F1D:
 zStopPSGSFXTrack:
 	push	ix					; save 'ix'
 
-	; Keep in mind that we just entered with a PSG "voice control" byte
-	; which is one of the following values (PSG1-3/3N) -- 80h, A0h, C0h, E0h
-	rra
-	rra
-	rra
-	rra			; in effect, ">> 4"
-	and	0Fh		; 'a' is now 08, 0A, 0C, or 0E
-	add	a,zMusicTrackOffs&0FFh
-	ld	(zloc_F5A+2),a	; store into the instruction after zloc_A5A (self-modifying code)
-zloc_F5A:
-	ld	ix,(zMusicTrackOffs) ; self-modified code from just above; 'ix' points to corresponding Music PSG track
-	res	2,(ix+zTrack.PlaybackControl)	; Clear SFX is overriding this track from playback control
-	set	1,(ix+zTrack.PlaybackControl)	; Set track as resting bit
-	ld	a,(ix+zTrack.VoiceControl)	; Get voice control byte
-	cp	0E0h		; Is this a PSG 3 noise (not tone) track?
-	jr	nz,+		; If it isn't, don't do next part (non-PSG Noise doesn't restore)
-	ld	a,(ix+zTrack.PSGNoise)	; Get PSG noise setting
-	ld	(zPSG),a	; Write it to PSG
-+
+	call	zRestorePSGFromSFX
 	pop	ix						; restore 'ix'
 
 ;zloc_F75
@@ -3809,6 +3708,41 @@ zDACStopTrack:
 	pop	bc						; removing return address from stack; will not return to z*UpdateTrack function (anything othat than DAC) or not to coord flag loop (if DAC)
 	ret
 ; ---------------------------------------------------------------------------
+
+; Restore the corresponding music owner after an FM or PSG effect ends.
+; A = hardware channel; callers preserve their SFX IX.
+zRestoreFMFromSFX:
+	sub	2
+	add	a,a
+	call	zGetMusicTrackIX
+	bit	2,(ix+zTrack.PlaybackControl)
+	ret	z
+	res	2,(ix+zTrack.PlaybackControl)
+	set	1,(ix+zTrack.PlaybackControl)
+	jp	zSetVoiceMusic
+
+zRestorePSGFromSFX:
+	rrca
+	rrca
+	rrca
+	rrca
+	and	0Fh
+	call	zGetMusicTrackIX
+	res	2,(ix+zTrack.PlaybackControl)
+	set	1,(ix+zTrack.PlaybackControl)
+	ld	a,(ix+zTrack.VoiceControl)
+	cp	0E0h
+	ret	nz
+	ld	a,(ix+zTrack.PSGNoise)
+	ld	(zPSG),a
+	ret
+
+zGetMusicTrackIX:
+	add	a,zMusicTrackOffs&0FFh
+	ld	(.entry+2),a
+.entry:
+	ld	ix,(zMusicTrackOffs)
+	ret
 
 ; (via Saxman's doc): Change current PSG noise to xx (For noise channel, E0-E7)
 ;zloc_F78
