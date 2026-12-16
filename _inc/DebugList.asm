@@ -236,6 +236,8 @@ Debug_CPZ:	dc.w (Debug_CPZ_End-Debug_CPZ-2)/DebugEntry_size
 	dbug		Map_Flap,		FlapDoor,		2,				0,			make_art_tile(ArtTile_LZ_Flapping_Door,2,0)
 	dbug		Map_Obj19,		Obj19,			1,				0,			make_art_tile(ArtTile_CPZ_Platform,3,0)
 	dbug		Map_GiantRing,		GiantRing,		0,				0,			make_art_tile(ArtTile_Giant_Ring,1,0)
+	dbug		Map_BlueBalls,		BlueBalls,		5,				0,			make_art_tile(ArtTile_BlueBalls,3,0)
+	dbug		Map_BlueBalls,		BlueBalls,		$15,				0,			make_art_tile(ArtTile_BlueBalls,3,0)
 Debug_CPZ_End:
 
 Debug_EHZ:	dc.w (Debug_EHZ_End-Debug_EHZ-2)/DebugEntry_size

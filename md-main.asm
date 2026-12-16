@@ -6949,6 +6949,7 @@ DynResize_SLZ4:
 ; ---------------------------------------------------------------------------
 		include	"objects/16 HTZ Descending lift.asm"
 		include	"objects/19 CPZ Platform.asm"
+		include	"objects/Common/24 Blue Balls.asm"
 		include	"objects/Empty Slots/27.asm"
 		include	"objects/Empty Slots/28.asm"
 		include	"objects/Empty Slots/2A.asm"
@@ -7132,7 +7133,7 @@ Obj_Index:
 		dc.l Ballhog		; $21 - Horizontal and Vertical Ballhog
 		dc.l Obj22		; $22 - (S1) Buzz Bomber from GHZ
 		dc.l Obj23		; $23 - (S1) Buzz Bomber/Newtron missile
-		dc.l ObjNull		; $24
+		dc.l BlueBalls		; $24 - CPZ blue chemical droplets
 		dc.l ObjNull		; $25
 		dc.l ObjNull		; $26
 		dc.l ObjNull		; $27 - Empty
@@ -10993,6 +10994,8 @@ Art_Harpoon_End:
 ; ---------------------------------------------------------------------------
 Nem_CPZ_Platform1:	binclude	"art/nemesis/CPZ Floating Platform.nem"
 		even
+Nem_BlueBalls:	binclude	"art/nemesis/Blue Balls.nem"
+		even
 ; ---------------------------------------------------------------------------
 ; Emerald Hill Zone stage assets
 ; ---------------------------------------------------------------------------
@@ -13309,6 +13312,10 @@ Map_obj22:	binclude	"mappings/sprite/Buzz Bomber.bin"
 
 ; $23 Buzz Bomber missile
 Map_obj23:	binclude	"mappings/sprite/Buzz Bomber Missile.bin"
+		even
+
+; $24 Blue Balls
+		include	"mappings/sprite/Blue Balls.asm"
 		even
 
 ; $2B Chopper

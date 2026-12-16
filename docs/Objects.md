@@ -48,6 +48,7 @@ An empty SST is represented separately by a zero code pointer.
 | `$12` | Monitor, shell and reward |
 | `$14` | Springs |
 | `$15` | Spikes |
+| `$24` | Blue Balls (CPZ chemical droplets) |
 | `$38` | Blue and elemental shields / Insta-Shield |
 | `$54` | Typed invisible hurt region |
 | `$C0` / `$C1` | S1 fireball / visible launcher |
@@ -56,6 +57,23 @@ The old contents ID `$13` is empty along with `$26/$29/$41/$36`. The CPZ
 platform is still a tilting platform; its old pointer comment called it an LZ
 pole incorrectly. Generators/importers must write the current destination IDs,
 while their upstream input IDs remain those of the source game.
+
+## Blue Balls
+
+Placement ID `$24` adapts Sonic 2 final Object 1D without displacing our
+bridge at `$1D`. The low subtype nibble is the number of extra droplets
+(0–15); a nonzero high nibble selects the straight/two-pipe variant instead
+of the ballistic arc. X flip reverses the direction. Droplets start three
+updates apart, use the original initial Y velocity `-$480`, gravity `$18`,
+arc acceleration `$B`, and opposite-pipe displacement `$60`. Each owns
+its own ordinary SST and uses the original placement X for unloading.
+Allocation failure leaves the successfully initialized portion of the group
+functional. Only the first droplet requests Gloop at movement events, so
+staggered followers cannot repeatedly restart the ten-tick effect. The
+arc waits 60 updates between launches; the straight variant loops and
+requests sound at the original descent and return events. The sound is
+local to on-screen objects. Ancient Workbench Debug includes both variants;
+no level placements were changed.
 
 ## Scattered rings and goddess spill
 

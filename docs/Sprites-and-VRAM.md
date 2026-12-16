@@ -55,6 +55,19 @@ sheet with `build_end_art.pack_moduled`; the source importer rebuilds all five
 enemies and recalculates their palette conversion. It uses the shared Python
 Nemesis decoder because the runtime codec now executes on CD.
 
+## Blue Balls art
+
+The original four-tile Sonic 2 CPZ droplet Nemesis archive
+(`art/nemesis/CPZ worm enemy.nem` in sonicretro/s2disasm, blob
+`4998c9cd888962a93d6ca28c9a932ef762da90c1`) is stored as
+`art/nemesis/Blue Balls.nem`. The single 16×16 mapping uses the original
+palette line 3. Ancient Workbench's four main PLCs load it at
+`ArtTile_BlueBalls` (`$3EC-$3EF`), above its terrain and below the
+shared boss region. The palette line matches the source CPZ palette's
+fourth line. Other levels using the object must load this bank at the
+same allocation (or move the allocation with its consumers) and supply
+compatible palette colours. No object placement in any act is implied.
+
 ## Scene-entry pattern retention
 
 The [Level Select VRAM CLEAR option](Levels.md) defaults ON for development.

@@ -556,6 +556,7 @@ PLC_LZ4_Extra_End:	plccheck PLC_LZ4_Extra,0
 ; ---------------------------------------------------------------------------
 PLC_CPZ1_Main:		dc.w (PLC_CPZ1_Main_End-PLC_CPZ1_Main-2)/6-1
 		plcm	Nem_CPZ_Platform1,	ArtTile_CPZ_Platform
+		plcm	Nem_BlueBalls,	ArtTile_BlueBalls
 PLC_CPZ1_Main_End:	plccheck PLC_CPZ1_Main,ActPLC_Main_Reserve
 
 PLC_CPZ1_Extra:		dc.w (PLC_CPZ1_Extra_End-PLC_CPZ1_Extra-2)/6-1
@@ -568,6 +569,7 @@ PLC_CPZ1_Extra_End:	plccheck PLC_CPZ1_Extra,0
 ; ---------------------------------------------------------------------------
 PLC_CPZ2_Main:		dc.w (PLC_CPZ2_Main_End-PLC_CPZ2_Main-2)/6-1
 		plcm	Nem_CPZ_Platform1,	ArtTile_CPZ_Platform
+		plcm	Nem_BlueBalls,	ArtTile_BlueBalls
 PLC_CPZ2_Main_End:	plccheck PLC_CPZ2_Main,ActPLC_Main_Reserve
 
 PLC_CPZ2_Extra:		dc.w (PLC_CPZ2_Extra_End-PLC_CPZ2_Extra-2)/6-1
@@ -580,6 +582,7 @@ PLC_CPZ2_Extra_End:	plccheck PLC_CPZ2_Extra,0
 ; ---------------------------------------------------------------------------
 PLC_CPZ3_Main:		dc.w (PLC_CPZ3_Main_End-PLC_CPZ3_Main-2)/6-1
 		plcm	Nem_CPZ_Platform1,	ArtTile_CPZ_Platform
+		plcm	Nem_BlueBalls,	ArtTile_BlueBalls
 PLC_CPZ3_Main_End:	plccheck PLC_CPZ3_Main,ActPLC_Main_Reserve
 
 PLC_CPZ3_Extra:		dc.w (PLC_CPZ3_Extra_End-PLC_CPZ3_Extra-2)/6-1
@@ -592,6 +595,7 @@ PLC_CPZ3_Extra_End:	plccheck PLC_CPZ3_Extra,0
 ; ---------------------------------------------------------------------------
 PLC_CPZ4_Main:		dc.w (PLC_CPZ4_Main_End-PLC_CPZ4_Main-2)/6-1
 		plcm	Nem_CPZ_Platform1,	ArtTile_CPZ_Platform
+		plcm	Nem_BlueBalls,	ArtTile_BlueBalls
 PLC_CPZ4_Main_End:	plccheck PLC_CPZ4_Main,ActPLC_Main_Reserve
 
 PLC_CPZ4_Extra:		dc.w (PLC_CPZ4_Extra_End-PLC_CPZ4_Extra-2)/6-1
