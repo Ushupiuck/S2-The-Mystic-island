@@ -118,7 +118,7 @@ def native(core, rom, listing):
 		m.ram[fade_start:fade_end] = fade_saved
 	# The music/SFX lookup is shared by BGM initialization and SFX dispatch.
 	# All supported physical channels, including the PSG noise alias.
-	for voice, offset in ((2,0),(4,4),(5,6),(0x80,8),(0xA0,10),(0xC0,12),(0xE0,14)):
+	for voice, offset in ((2,0),(6,2),(4,4),(5,6),(0x80,8),(0xA0,10),(0xC0,12),(0xE0,14)):
 		call('zChannelTableOffset',a=voice,bc=0x1234,de=0x4567)
 		assert (m.regs.af.d >> 8)&255 == offset
 		assert m.regs.bc.d == 0x1234 and m.regs.de.d == 0x4567
@@ -129,6 +129,11 @@ def native(core, rom, listing):
 		assert (m.regs.af.d >> 8)&255 == (s['zMusicTrackOffs']+offset)&255
 		assert m.regs.bc.d == 0x1234 and m.regs.de.d == 0x4567
 		m.ram[ptr] = old
+		call('zGetSFXPair',a=offset,bc=0x1234,de=0x4567)
+		assert m.regs.ix.d == int.from_bytes(bytes(m.ram[s['zSFXTrackOffs']+offset:s['zSFXTrackOffs']+offset+2]),'little')
+		assert m.regs.hl.d == int.from_bytes(bytes(m.ram[s['zSpecialTrackOffs']+offset:s['zSpecialTrackOffs']+offset+2]),'little')
+		assert (m.regs.af.d >> 8)&255 == offset
+		assert m.regs.bc.d == 0x1234 and m.regs.de.d == 0x4567
 	# FM note preparation must emit frequency before key-on. The previous
 	# helper insertion broke this fall-through into zFMUpdateFreq.
 	m.ram[track+s['zTrack.PlaybackControl']] = 0

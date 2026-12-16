@@ -241,13 +241,24 @@ smpsHeaderTempoSFX macro div
 
 ; Header - Set up Channel Usage
 smpsHeaderChanSFX macro chan
+	if (chan<1)||(chan>7)
+		fatal "Invalid normal SFX channel count."
+	endif
 	dc.b	chan
+	endm
+
+; Special effects support FM4, FM5 and PSG3/noise, lower than ordinary SFX.
+smpsHeaderSpecialSFX macro chan
+	if (chan<1)||(chan>3)
+		fatal "Invalid special SFX channel count."
+	endif
+	dc.b	$80|chan
 	endm
 
 ; Header - Set up FM Channel
 smpsHeaderSFXChannel macro chanid,loc,pitch,vol
-	if chanid==cFM6
-		fatal "Using channel ID of FM6 ($06) in Sonic 1 or Sonic 2 drivers is unsupported. Change it to another channel."
+	if (chanid<>2)&&(chanid<>4)&&(chanid<>5)&&(chanid<>6)&&(chanid<>$80)&&(chanid<>$A0)&&(chanid<>$C0)&&(chanid<>$E0)
+		fatal "Unsupported SFX channel assignment."
 	endif
 	dc.b	chanid
 	dc.w	z80_ptr(loc)

@@ -237,6 +237,7 @@ def main():
 		assert assemble('\tsmpsHeaderStartSong 2\n\tsmpsFMVolEnv 1,5\n\tsmpsModEnv 2\n\tsmpsPitchSlide -2\n\tsmpsPanEnv 3\n') == bytes.fromhex('ED0051ED0102ED02FEED0303'), 'Articulation command encoding changed'
 		assert assemble('\tsmpsHeaderStartSong 2\n\tsmpsAltFreqMode 1\n\tsmpsRawFrequency $2345,7\n\tsmpsAltFreqMode 0\n') == bytes.fromhex('ED0401234507ED0400'), 'Literal-frequency encoding changed'
 		assert assemble('\tsmpsHeaderStartSong 2\n\tsmpsFMSynthesis 0\n\tsmpsFMSynthesis 31\n') == bytes.fromhex('ED0500ED051F'), 'Synthesis profile encoding changed'
+		assert assemble('\tsmpsHeaderStartSong 2,1\n\tsmpsHeaderSpecialSFX 3\n', music=False) == bytes((0x83,)), 'Special SFX header encoding changed'
 		message = assemble('\tsmpsHeaderStartSong 3,1\n\tsmpsFMvoice 0,2\n', okay=False)
 		assert 'copy this instrument locally' in message, message
 		assert 'newer SMPS2ASM' in assemble('\tsmpsHeaderStartSong 2,2\n', okay=False)

@@ -34,7 +34,10 @@ for name, expected in fixed.items():
 for name, size in tables.items():
     assert (s[name] & 255) + size <= 256, (name, hex(s[name]), size)
 assert s['zSFXTrackOffs'] == s['zMusicTrackOffs'] + 16
-assert (s['zMusicTrackOffs'] & 255) + 32 <= 256
+assert s['zSpecialTrackOffs'] == s['zSFXTrackOffs'] + 16
+assert (s['zMusicTrackOffs'] & 255) + 48 <= 256
+assert s['SFX_NORMAL_TRACK_COUNT'] == 7 and s['SFX_TRACK_COUNT'] == 10
+assert s['zTracksSFXEnd'] == s['zTracksSaveEnd']
 # ROM tables contain Z80 addresses (little-endian), not 68K pointers.
 # Validate every mapping and actual encoded entry from the assembled ROM.
 def romtable(zname, rname, size):
@@ -45,9 +48,11 @@ def romtable(zname, rname, size):
 def words(names):
     return b''.join((s[n] if n else 0).to_bytes(2,'little') for n in names)
 assert romtable('zMusicTrackOffs','RomMusicTrackOffs',16) == words([
-    'zSongFM3',None,'zSongFM4','zSongFM5','zSongPSG1','zSongPSG2','zSongPSG3','zSongPSG3'])
+    'zSongFM3','zSongFM6','zSongFM4','zSongFM5','zSongPSG1','zSongPSG2','zSongPSG3','zSongPSG3'])
 assert romtable('zSFXTrackOffs','RomSFXTrackOffs',16) == words([
-    'zSFX_FM3',None,'zSFX_FM4','zSFX_FM5','zSFX_PSG1','zSFX_PSG2','zSFX_PSG3','zSFX_PSG3'])
+    'zSFX_FM3','zSFX_FM6','zSFX_FM4','zSFX_FM5','zSFX_PSG1','zSFX_PSG2','zSFX_PSG3','zSFX_PSG3'])
+assert romtable('zSpecialTrackOffs','RomSpecialTrackOffs',16) == words([
+    None,None,'zSpecial_FM4','zSpecial_FM5',None,None,'zSpecial_PSG3','zSpecial_PSG3'])
 assert romtable('zCommandIndex','RomCommandIndex',14) == words([
     'zToggleDistortion','zStopSoundEffects','zFadeOutMusic','zPlaySegaSound',
     'zSpeedUpMusic','zSlowDownMusic','zStopSoundAndMusic'])

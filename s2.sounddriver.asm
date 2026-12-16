@@ -203,12 +203,20 @@ zSFX_FMStart:
 zSFX_FM3:		zTrack
 zSFX_FM4:		zTrack
 zSFX_FM5:		zTrack
+zSFX_FM6:		zTrack
 zSFX_FMEnd:
 zSFX_PSGStart:
 zSFX_PSG1:		zTrack
 zSFX_PSG2:		zTrack
 zSFX_PSG3:		zTrack
 zSFX_PSGEnd:
+zNormalSFXEnd:
+; Lower-priority effects share the unused tail of the 1-up backup.
+zSpecialSFXStart:
+zSpecial_FM4:		zTrack
+zSpecial_FM5:		zTrack
+zSpecial_FMEnd:
+zSpecial_PSG3:		zTrack
 zTracksSFXEnd:
 	dephase
 
@@ -234,6 +242,10 @@ MUSIC_FM_TRACK_COUNT = (zSongFMEnd-zSongFMStart)/zTrack.len
 MUSIC_PSG_TRACK_COUNT = (zSongPSGEnd-zSongPSGStart)/zTrack.len
 
 SFX_TRACK_COUNT = (zTracksSFXEnd-zTracksSFXStart)/zTrack.len
+SFX_NORMAL_TRACK_COUNT = (zNormalSFXEnd-zTracksSFXStart)/zTrack.len
+	if zTracksSFXEnd<>zTracksSaveEnd
+		fatal "SFX tracks must exactly overlay the ten saved music tracks."
+	endif
 SFX_FM_TRACK_COUNT = (zSFX_FMEnd-zSFX_FMStart)/zTrack.len
 SFX_PSG_TRACK_COUNT = (zSFX_PSGEnd-zSFX_PSGStart)/zTrack.len
 
@@ -716,6 +728,7 @@ zPCMWaitLoopJumpInstruction:
 
 zMusicTrackOffs equ zmake68kPtr(RomMusicTrackOffs)
 zSFXTrackOffs equ zmake68kPtr(RomSFXTrackOffs)
+zSpecialTrackOffs equ zmake68kPtr(RomSpecialTrackOffs)
 
 zDACUpdateTrack:
 	dec	(ix+zTrack.DurationTimeout)		; Subtract 1 from (zTracksStart+0Bh) [Track 1's delay start]
@@ -765,6 +778,18 @@ zPlayDAC:
 	ld	a,(zHighPriorityDACPlaying)
 	or	a
 	ret	nz
+	; Explicit DAC SFX retain legacy priority. Music drums yield to FM6
+	; effects, except during 1-up when the effect RAM is the song backup.
+	ld	a,d
+	or	a
+	jr	nz,.allowed
+	ld	a,(zAbsVar.1upPlaying)
+	or	a
+	jr	nz,.allowed
+	ld	a,(zSFX_FM6+zTrack.PlaybackControl)
+	or	a
+	ret	m
+.allowed:
 
 	ld	a,b
 	ld	(zCurDAC),a					; Store current DAC sound to play
@@ -1642,7 +1667,10 @@ zRestoreSound:
 	ld	a,0FFh			; a = 0FFH
 	ld	(zDoSFXFlag),a	; Set flag to say we are updating SFX
 	ld	ix,zSFX_FMStart	; ix = pointer to SFX track RAM
-	ld	b,SFX_FM_TRACK_COUNT				; 3 FM
+	ld	b,SFX_FM_TRACK_COUNT
+	call	zResumeTrack
+	ld	ix,zSpecialSFXStart
+	ld	b,(zSpecial_FMEnd-zSpecialSFXStart)/zTrack.len
 	call	zResumeTrack
 	xor	a				; a = 0
 	ld	(zDoSFXFlag),a	; Clear SFX updating flag
@@ -1751,6 +1779,20 @@ zCycleQueue:
 	add	hl,de
 	add	hl,de
 	add	hl,de
+	; Special effects never acquire or compete for ordinary SFX priority.
+	push	hl
+	dec	hl
+	dec	hl
+	ld	e,(hl)
+	inc	hl
+	ld	d,(hl)
+	ex	de,hl
+	inc	hl
+	inc	hl
+	inc	hl
+	bit	7,(hl)
+	pop	hl
+	jr	nz,.accept
 	ld	a,(zAbsVar.SFXPriorityVal)
 	cp	(hl)
 	jr	c,.priority
@@ -2337,32 +2379,56 @@ zSFXIndexResolved:
 	inc	hl
 	ld	b,(hl)							; Total channels used -> 'b'
 	inc	hl
+	ld	a,b
+	and	80h
+	ld	(zSpecialLoad+1),a
+	res	7,b
+	ld	a,b
+	or	a
+	ret	z			; Empty effect header.
 
 zloc_99F:
 	push	bc							; backup divisor/channel usage
 	push	hl							; save current position within sound (offset 04h)
 
-	ld	a,(hl)			; SFX channel assignment from header.
-	cp	0C0h			; PSG3 also owns the noise generator.
-	jr	nz,+
-	push	af
-	or	1Fh
-	ld	(zPSG),a
-	xor	20h
-	ld	(zPSG),a
-	pop	af
-+
+	ld	a,(hl)			; Physical channel from the header.
 	call	zChannelTableOffset
-	call	zMarkMusicOverride	; A = music table entry low byte.
-	add	a,zSFXTrackOffs-zMusicTrackOffs
-	ld	(zloc_9D9+2),a
-
-zloc_9D9:
-	ld	ix,(zSFXTrackOffs)				; 'ix' is now start of corresponding SFX track
-
-	; Little bit busy there, but basically for a given 'a' value, where a == 0
-	; means first SFX track (FM3), 'hl' now points to the music track and 'ix' points
-	; to the SFX track that both correspond to track 'a'
+	call	zGetSFXPair		; IX = normal owner, HL = special owner or zero.
+	push	af
+zSpecialLoad:
+	ld	a,0
+	or	a
+	jr	nz,.special
+	ld	a,h
+	or	l
+	jr	z,.normal
+	set	2,(hl)			; Normal SFX supersedes the special track.
+.normal:
+	ld	a,80h
+	jr	.selected
+.special:
+	ld	a,h
+	or	l
+	jr	z,.skip			; Unsupported special channel: ignore header.
+	bit	7,(ix+zTrack.PlaybackControl)
+	push	hl
+	pop	ix
+	ld	a,80h
+	jr	z,.selected
+	or	4			; Special starts muted under an existing normal SFX.
+.selected:
+	ld	(zSFXInitialControl+1),a
+	pop	af
+	call	zMarkMusicOverride
+	jr	.clear
+.skip:
+	pop	af
+	pop	hl
+	pop	bc
+	ld	de,5
+	add	hl,de
+	jp	zSFXNextHeader
+.clear:
 
 	; Now we're going to clear this SFX track...
 	ld	e,ixl
@@ -2385,7 +2451,9 @@ zloc_9D9:
 	ldi									; *de++ = *hl++ (write voice control byte) (sets whether is PSG or what)
 	pop	bc								; restore 'bc'...
 	push	bc							; ... Um, back it up again!
-	set	7,(ix+zTrack.PlaybackControl)						; write playback control byte ('track is playng' bit)
+zSFXInitialControl:
+	ld	a,80h
+	ld	(ix+zTrack.PlaybackControl),a
 	ld	(ix+zTrack.TempoDivider),c						; Set timing divisor of SFX track
 	ld	(ix+zTrack.DurationTimeout),1						; current duration timeout to 1 (will expire immediately and thus update)
 	ld	(ix+zTrack.StackPointer),zTrack.GoSubStack				; Reset track "gosub" stack
@@ -2395,14 +2463,18 @@ zloc_9D9:
 
 	ldi									; *de++ = *hl++ (channel volume)
 	bit	7,(ix+zTrack.VoiceControl)
-	jr	nz,+			; PSG has no FM patch/pan state.
+	jr	z,+
+	call	zPSGNoteOff		; Silence both PSG3/noise when taking ownership.
+	jr	++
++
 	ld	(ix+zTrack.AMSFMSPan),0C0h						; Default panning / AMS / FMS settings (just L/R Stereo enabled)
 zloc_A26:
 	ld	de,0 ; "self-modified code"		; This will be modified to custom voice table address (possibly still 0000h)
 	ld	(ix+zTrack.VoicePtrLow),e						; low byte of custom voice table (for SFX)
 	ld	(ix+zTrack.VoicePtrHigh),d						; high byte of custom voice table (for SFX)
-+
++ 
 	pop	bc								; restore divisor (c) and channel counts (b0)
+zSFXNextHeader:
 	dec	b								; One less FM channel
 	jp	nz,zloc_99F						; If more to go, loop!
 
@@ -2439,38 +2511,25 @@ zStopSoundEffects:
 	ld	b,SFX_TRACK_COUNT							; All 6 SFX tracks...
 
 zloc_A46:
-	push	bc							; Save 'bc'
-	bit	7,(ix+zTrack.PlaybackControl)						; Check if this track was playing
-	jp	z,zloc_AB6						; If not
-	res	7,(ix+zTrack.PlaybackControl)						; You're not playing anymore!
-	res	4,(ix+zTrack.PlaybackControl)						; Not not attacking, either
-	ld	a,(ix+zTrack.VoiceControl)						; Get "voice control" byte
-	or	a								; Test it
-	jp	m,zloc_A89						; If 80h set (PSG Track) jump to zloc_A89
-	push	af
-	call	zFMNoteOff					; FM Key off
-	pop	af
-	push	ix
-	call	zRestoreFMFromSFX
-	pop	ix
-	jp	zloc_AB6						; jump down to loop
-; ---------------------------------------------------------------------------
-
-zloc_A89:
-	push	af
-	call	zPSGNoteOff					; PSG Note off
-	pop	af
-	push	ix
-	call	zRestorePSGFromSFX
-	pop	ix
-
-zloc_AB6:
+	push	bc
+	bit	7,(ix+zTrack.PlaybackControl)
+	call	nz,zStopEffectTrack
 	ld	de,zTrack.len
-	add	ix,de				; Got to next track
-	pop	bc					; Restore 'bc'
-	djnz	zloc_A46		; Loop around...
+	add	ix,de
+	pop	bc
+	djnz	zloc_A46
 	ret
-; End of function zStopSoundEffects
+
+zStopEffectTrack:
+	res	7,(ix+zTrack.PlaybackControl)
+	res	4,(ix+zTrack.PlaybackControl)
+	call	zKeyOffMelodic
+	jp	zRestoreEffectOwner
+
+zKeyOffMelodic:
+	bit	7,(ix+zTrack.VoiceControl)
+	jp	nz,zPSGNoteOff
+	jp	zFMNoteOff
 
 ; ---------------------------------------------------------------------------
 ; zloc_ABF:
@@ -3686,57 +3745,30 @@ cfEnableModulation:
 ; (via Saxman's doc): stop the track
 ;zloc_EE4
 cfStopTrack:
-	res	7,(ix+zTrack.PlaybackControl)			; Clear playback byte bit 7 (80h) -- currently playing (not anymore)
-	res	4,(ix+zTrack.PlaybackControl)			; Clear playback byte bit 4 (10h) -- do not attack
-	bit	7,(ix+zTrack.VoiceControl)			; Is voice control bit 7 (80h) a PSG track set?
-	jr	nz,zStopPSGTrack	; If so, skip this next part...
-	ld	a,(zAbsVar.DACUpdating)	; Is DAC updating?  (FF if so)
-	or	a					; test it
-	jp	m,zDACStopTrack		; If DAC is updating, go here (we're in a DAC track)
-	call	zFMNoteOff		; Otherwise, stop this FM track
-	jr	+
-
-;zcall_zsub_526
-zStopPSGTrack:
-	call	zPSGNoteOff
-+
-	; General stop track continues here...
-
-	ld	a,(zDoSFXFlag)		; Check if we're an SFX track
-	or	a					; test it
-	jp	p,zStopMusicTrack	; If not, jump to zStopMusicTrack
-; A multi-channel effect retains priority until its final channel stops.
-; In particular, Continue's FM4 outlasts FM3/FM5 by seven ticks.
+	res	7,(ix+zTrack.PlaybackControl)
+	res	4,(ix+zTrack.PlaybackControl)
+	ld	a,(zAbsVar.DACUpdating)
+	or	a
+	jp	m,zDACStopTrack
+	call	zKeyOffMelodic
+	ld	a,(zDoSFXFlag)
+	or	a
+	jp	p,zStopMusicTrack
+	call	zRestoreEffectOwner
+	; Only normal SFX participate in the global SFX priority.
 	push	ix
 	ld	ix,zTracksSFXStart
 	ld	de,zTrack.len
-	ld	b,SFX_TRACK_COUNT
+	ld	b,SFX_NORMAL_TRACK_COUNT
 -
 	bit	7,(ix+zTrack.PlaybackControl)
 	jr	nz,+
 	add	ix,de
 	djnz	-
 	xor	a
-	ld	(zAbsVar.SFXPriorityVal),a		; no SFX channels remain
+	ld	(zAbsVar.SFXPriorityVal),a
 +
 	pop	ix
-	ld	a,(ix+zTrack.VoiceControl)			; Load "voice control" byte
-	or	a					; test it..
-	jp	m,zStopPSGSFXTrack	; If this is PSG SFX track, jump to zStopPSGSFXTrack
-	push	ix				; save 'ix'
-	call	zRestoreFMFromSFX
-	rst	zBankSwitchToSFX
-	pop	ix						; restore 'ix'
-	pop	bc						; removing return address from stack; will not return to coord flag loop
-	pop	bc						; removing return address from stack; will not return to z*UpdateTrack function
-	ret
-; ---------------------------------------------------------------------------
-
-zStopPSGSFXTrack:
-	push	ix					; save 'ix'
-
-	call	zRestorePSGFromSFX
-	pop	ix						; restore 'ix'
 
 ;zloc_F75
 zStopMusicTrack:
@@ -3748,23 +3780,54 @@ zDACStopTrack:
 	ret
 ; ---------------------------------------------------------------------------
 
-; Restore the corresponding music owner after an FM or PSG effect ends.
-; A = hardware channel; callers preserve their SFX IX.
-zRestoreFMFromSFX:
-	sub	2
-	add	a,a
-	call	zGetMusicTrackIX
+; Restore the highest remaining owner. A muted special track may end
+; while the normal effect is still running; it must not touch hardware.
+zRestoreEffectOwner:
 	bit	2,(ix+zTrack.PlaybackControl)
-	ret	z
-	res	2,(ix+zTrack.PlaybackControl)
-	set	1,(ix+zTrack.PlaybackControl)
-	jp	zSetVoiceMusic
-
-zRestorePSGFromSFX:
+	ret	nz
+	push	ix
+	ld	a,(ix+zTrack.VoiceControl)
 	call	zChannelTableOffset
+	call	zGetSFXPair
+	ld	d,a
+	ld	a,h
+	or	l
+	jr	z,.music
+	bit	7,(hl)
+	jr	z,.music
+	push	hl
+	pop	ix
+	res	2,(ix+zTrack.PlaybackControl)
+	; Special track retains its cursor and note; reload its patch and pitch.
+	bit	7,(ix+zTrack.VoiceControl)
+	jr	nz,.specialPSG
+	call	zSetVoiceMusic
+	call	zFMPrepareNote
+	call	zFMNoteOn
+	jr	.done
+.specialPSG:
+	call	zRestoreNoise
+	call	zPSGDoNoteOn
+	call	zPSGUpdateVolFX
+	jr	.done
+.music:
+	ld	a,d
 	call	zGetMusicTrackIX
 	res	2,(ix+zTrack.PlaybackControl)
 	set	1,(ix+zTrack.PlaybackControl)
+	bit	7,(ix+zTrack.PlaybackControl)
+	jr	z,.done
+	bit	7,(ix+zTrack.VoiceControl)
+	jr	nz,.musicPSG
+	call	zSetVoiceMusic
+	jr	.done
+.musicPSG:
+	call	zRestoreNoise
+.done:
+	pop	ix
+	ret
+
+zRestoreNoise:
 	ld	a,(ix+zTrack.VoiceControl)
 	cp	0E0h
 	ret	nz
@@ -3772,11 +3835,30 @@ zRestorePSGFromSFX:
 	ld	(zPSG),a
 	ret
 
+; A is the physical channel's table byte offset. Preserve A, BC and DE;
+; IX = ordinary track, HL = special track or zero. Tables share a ROM page.
+zGetSFXPair:
+	push	af
+	add	a,zSFXTrackOffs&0FFh
+	ld	(.normal+2),a
+.normal:
+	ld	ix,(zSFXTrackOffs)
+	add	a,zSpecialTrackOffs-zSFXTrackOffs
+	ld	(.special+1),a
+.special:
+	ld	hl,(zSpecialTrackOffs)
+	pop	af
+	ret
+
 	; Convert the physical channel number into a byte offset in either
 	; 16-byte track pointer table. Only AF changes; FM3 is entry zero.
 zChannelTableOffset:
 	or	a
 	jp	m,.psg
+	cp	6
+	jr	nz,+
+	ld	a,3			; Fill the unused physical channel-3 table slot with FM6.
++
 	sub	2
 	add	a,a
 	ret

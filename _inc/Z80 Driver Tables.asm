@@ -7,7 +7,7 @@ Z80TableWord macro value
 	endm
 RomMusicTrackOffs:
 	Z80TableWord zSongFM3
-	Z80TableWord 0
+	Z80TableWord zSongFM6
 	Z80TableWord zSongFM4
 	Z80TableWord zSongFM5
 	Z80TableWord zSongPSG1
@@ -16,7 +16,7 @@ RomMusicTrackOffs:
 	Z80TableWord zSongPSG3
 RomSFXTrackOffs:
 	Z80TableWord zSFX_FM3
-	Z80TableWord 0
+	Z80TableWord zSFX_FM6
 	Z80TableWord zSFX_FM4
 	Z80TableWord zSFX_FM5
 	Z80TableWord zSFX_PSG1
@@ -24,6 +24,16 @@ RomSFXTrackOffs:
 	Z80TableWord zSFX_PSG3
 	Z80TableWord zSFX_PSG3
 RomSFXTrackOffs_End:
+RomSpecialTrackOffs:
+	Z80TableWord 0
+	Z80TableWord 0
+	Z80TableWord zSpecial_FM4
+	Z80TableWord zSpecial_FM5
+	Z80TableWord 0
+	Z80TableWord 0
+	Z80TableWord zSpecial_PSG3
+	Z80TableWord zSpecial_PSG3
+RomSpecialTrackOffs_End:
 RomCommandIndex:
 CmdPtr_Distortion:	Z80TableWord zToggleDistortion
 CmdPtr_StopSFX:	Z80TableWord zStopSoundEffects

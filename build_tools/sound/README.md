@@ -713,3 +713,12 @@ clock eviction and lookahead budgets. Compared with 30 pages, this releases
 $100 bytes before the cache. GHZ, EHZ and ALZ now require streaming; the
 other 38 previously resident non-placeholder scores remain resident.
 Validate playback, bus grants and DAC discontinuities before trying 24 slots.
+
+Phase 5: ordinary SFX may use FM6 (music DAC yields, explicit DAC SFX
+retain existing priority), and special SFX use FM4/FM5/PSG3-noise. The
+header `smpsHeaderSpecialSFX count` sets bit 7 of the channel count. Special
+tracks sequence beneath ordinary effects without acquiring global priority.
+Seven normal plus three special tracks overlay the ten saved-song slots;
+all are suspended/discarded across 1-up as before. Normal termination restores
+an active special owner before music. MD-side continuous retriggering remains
+preferred; no separate native continuous subsystem is added.
