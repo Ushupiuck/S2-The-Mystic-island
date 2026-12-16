@@ -19,9 +19,8 @@ fixed = {
     'zMusicLookahead': 0x37, 'zVInt': 0x38, 'zDACDecodeTbl': 0x100,
     'zMusicData': 0x1400,
 }
-tables = {'zMusicTrackOffs': 16, 'zSFXTrackOffs': 16,
-          'coordflagLookup': 56}
-names = list(fixed) + list(tables) + [
+tables = {'zMusicTrackOffs': 16, 'zSFXTrackOffs': 16}
+names = list(fixed) + list(tables) + ['coordflagLookup',
     'zGetROMVoice', 'zVolTLMaskTbl', 'zMusicPageRequest',
     'zMusicCacheValid', 'zMusicSongRequest', 'zMusicSlotBusy',
     'zMusicStarting', 'zMusicPageMapBase', 'zMusicVoiceScratch', 'zStack',

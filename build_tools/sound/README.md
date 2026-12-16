@@ -368,7 +368,12 @@ extra-life context. Full pan/AMS/FMS replaces all bits and uses the existing
 override/DAC-aware pan writer. Direct operator writes are transient, skipped
 on DAC/PSG or overridden tracks; arbitrary global, frequency, key-on,
 algorithm and SSG-EG writes are intentionally not exposed by this command.
-The latter require proper state restoration before enabling them.
+The latter require proper state restoration before enabling them. Literal
+frequency mode is available with `smpsAltFreqMode 1` and `smpsRawFrequency
+frequency,duration`; signed transpose is added in native frequency units.
+Zero is rest, and normal coordination flags remain valid between raw events.
+The original four-byte slide event format is not used: pitch sliding is
+controlled by the independent ED slide command.
 
 Phase 3 articulation extends ED with selectors 0–3: FM volume envelopes
 (`smpsFMVolEnv id,mask`), modulation envelopes (`smpsModEnv id`), signed

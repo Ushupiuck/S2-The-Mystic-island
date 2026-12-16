@@ -370,6 +370,19 @@ smpsSetPanAMSFMS macro val
 	dc.b	$ED,$B4,val
 	endm
 
+; Phase 4 literal frequency mode: high byte, low byte, duration.
+; The high byte must be below $E0 (coordination flags remain available).
+smpsAltFreqMode macro enabled
+	dc.b $ED,4,enabled
+	endm
+
+smpsRawFrequency macro freq,duration
+	if (freq<0)||(freq>$3FFF)||(duration<1)||(duration>$7F)
+		fatal "Invalid literal frequency or duration."
+	endif
+	dc.b (freq>>8)&$FF,freq&$FF,duration
+	endm
+
 ; Phase 3: ED selectors reuse the two-argument hardware-command encoding.
 ; IDs 1..3 select ROM curves; zero disables. Mask order follows TL registers.
 smpsFMVolEnv macro id,mask

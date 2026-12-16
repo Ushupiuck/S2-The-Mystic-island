@@ -871,26 +871,34 @@ zPlayDAC:
 ; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
 
 zUpdateTrack:
-	bit	7,(ix+zTrack.VoiceControl)		; Is this a PSG track?
-	jp	nz, zPSGUpdateTrack			; If so, jump to zPSGUpdateTrack
-	;jp	zFMUpdateTrack				; Else, jump to zFMUpdateTrack
-	; fall through instead
-
-;zsub_237
 zFMUpdateTrack:
-	dec	(ix+zTrack.DurationTimeout)					; Decrement duration
-	jr	nz,+						; If not time-out yet, go do updates only
-	res	4,(ix+zTrack.PlaybackControl)					; When duration over, clear "do not attack" bit 4 (0x10) of track's play control
-	call	zFMDoNext				; Handle coordination flags, get next note and duration
-	call	zFMPrepareNote			; Prepares to play next note
-	call	zFMNoteOn				; Actually key it (if allowed)
+zPSGUpdateTrack:
+	dec	(ix+zTrack.DurationTimeout)
+	jr	nz,.hold
+	res	4,(ix+zTrack.PlaybackControl)
+	call	zReadMelodicNote
+	bit	7,(ix+zTrack.VoiceControl)
+	jr	nz,.psgNote
+	call	zFMPrepareNote
+	call	zFMNoteOn
+	jr	.fmEffects
+.psgNote:
+	call	zPSGDoNoteOn
+	call	zPSGDoVolFX
 	jr	.modulate
-+
-	call	zNoteFillUpdate			; May unwind the update routine
-.modulate:
+.hold:
+	call	zNoteFillUpdate		; May unwind this update routine.
+	bit	7,(ix+zTrack.VoiceControl)
+	jr	z,.fmEffects
+	call	zPSGUpdateVolFX
+	jr	.modulate
+.fmEffects:
 	call	zUpdateFMEnvelope
 	call	zUpdatePanEnvelope
-	call	zDoModulation			; May unwind the update routine
+.modulate:
+	call	zDoModulation		; May unwind this update routine.
+	bit	7,(ix+zTrack.VoiceControl)
+	jp	nz,zPSGUpdateFreq
 	jp	zFMUpdateFreq
 ; End of function zFMUpdateTrack
 
@@ -921,6 +929,8 @@ zReadMelodicNote:
 	call	zFMNoteOff
 	pop	af
 .classify:
+	bit	7,(ix+zTrack.PanEnv)	; Alternate literal-frequency mode
+	jr	nz,.raw
 	or	a
 	jp	p,.duration
 	bit	7,(ix+zTrack.VoiceControl)
@@ -938,6 +948,33 @@ zReadMelodicNote:
 	call	zComputeNoteDuration
 	ld	(ix+zTrack.SavedDuration),a
 	jp	zFinishTrackUpdate
+.raw:
+	; Literal high, low, duration. Zero frequency is a rest.
+	ld	d,a
+	rst	zReadScoreByte
+	inc	hl
+	ld	e,a
+	or	d
+	jr	z,.rawRest
+	push	hl
+	ld	a,(ix+zTrack.Transpose)
+	call	zAddSignedFrequency
+	ld	(ix+zTrack.FreqLow),l
+	ld	(ix+zTrack.FreqHigh),h
+	pop	hl
+	jr	.rawDuration
+.rawRest:
+	bit	7,(ix+zTrack.VoiceControl)
+	jr	z,.fmRest
+	ld	a,80h
+	call	zPSGSetFreq
+	jr	.rawDuration
+.fmRest:
+	call	zFMDoRest
+.rawDuration:
+	rst	zReadScoreByte
+	inc	hl
+	jr	.duration
 
 ; ---------------------------------------------------------------------------
 ; zloc_285:
@@ -1158,25 +1195,21 @@ zFMPrepareNote:
 	jp	z,zloc_4C5		; If de == 0, go to zloc_4C5
 
 ;zloc_3F5
+; Shared signed offset arithmetic, also used by literal-frequency parsing.
+zAddDetune:
+	ld	a,(ix+zTrack.Detune)
+zAddSignedFrequency:
+	ld	l,a
+	add	a,a
+	sbc	a,a
+	ld	h,a
+	add	hl,de
+	ret
+
 zFMUpdateFreq:
 	bit	2,(ix+zTrack.PlaybackControl)		; Is SFX overriding this track?
 	ret	nz				; If so, quit!
-	if	0
-	ld	h,0				; h = 0
-	ld	l,(ix+zTrack.Detune)		; Get detune value
-	; This is a 16-bit sign extension of (ix+19h)
-	bit	7,l				; Did prior value have 80h set?
-	jr	z,+				; If not, skip next step
-	ld	h,0FFh			; h = FFh
-	else
-	ld	l,(ix+zTrack.Detune)		; Get detune value
-	ld	a, l
-	add	a, a			; sign bit into carry
-	sbc	a, a
-	ld	h, a			; h = sign extention
-	endif
-+
-	add	hl,de			; Alter frequency just a tad
+	call	zAddDetune
 	ld	c,h				; Upper part of frequency as data to FM ('c')
 	ld	a,(ix+zTrack.VoiceControl)		; "voice control" byte -> 'a'
 	and	3				; Strip to only channel assignment
@@ -1190,22 +1223,7 @@ zFMUpdateFreq:
 ; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
 
 
-;zsub_414
-zPSGUpdateTrack:
-	dec	(ix+zTrack.DurationTimeout)					; decrement current duration timeout..
-	jr	nz,+						; If not time-out yet, go do updates only
-	res	4,(ix+zTrack.PlaybackControl)				; Reset "do not attack next note" bit
-	call	zPSGDoNext				; Handle coordination flags, get next note and duration
-	call	zPSGDoNoteOn			; Actually key it (if allowed)
-	call	zPSGDoVolFX				; Initial volume/envelope update
-	jr	.modulate
-+
-	call	zNoteFillUpdate			; May unwind the update routine
-	call	zPSGUpdateVolFX			; Update volume effects
-.modulate:
-	call	zDoModulation			; May unwind the update routine
-	jr	zPSGUpdateFreq
-; End of function zPSGUpdateTrack
+
 
 
 ; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
@@ -1261,22 +1279,7 @@ zPSGUpdateFreq:
 	ld	a,(ix+zTrack.PlaybackControl)		; Get playback control byte
 	and	6
 	ret	nz				; If either bit 1 ("track in rest") and 2 ("SFX overriding this track"), quit!
-	; This is a 16-bit sign extension of (ix+19h) -> 'hl'
-	if	0
-	ld	h,0
-	ld	l,(ix+zTrack.Detune)		; hl = detune value (coord flag E9)
-	bit	7,l				; Did prior value have 80h set?
-	jr	z,+				; If not, skip next step
-	ld	h,0FFh			; sign extend negative value
-	else
-	ld	l,(ix+zTrack.Detune)		; Get detune value
-	ld	a, l
-	add	a, a			; sign bit into carry
-	sbc	a, a
-	ld	h, a			; h = sign extention
-	endif
-+
-	add	hl,de			; Alter frequency just a tad
+	call	zAddDetune
 	; This picks out the reg to write to the PSG
 	ld	a,(ix+zTrack.VoiceControl)		; Get "voice control" byte...
 	cp	0E0h			; Is it E0h?
@@ -1454,7 +1457,7 @@ zUpdateFMEnvelope:
 
 zUpdatePanEnvelope:
 	ld	a,(ix+zTrack.PanEnv)
-	or	a
+	and	3
 	ret	z
 	ld	c,(ix+zTrack.PanCursor)
 	ld	hl,zmake68kPtr(Pan_EnvelopeIndex)
@@ -3012,13 +3015,17 @@ zBankSwitchPart2:
 zCoordFlag:
 	sub	0E0h
 	add	a,a
-	add	a,coordflagLookup&0FFh
-	ld	(.entry+2),a
-.entry:
-	ld	bc,(coordflagLookup)
-	ld	(.dispatch+1),bc
-.dispatch:
-	jp	$
+	push	hl
+	ld	l,a
+	ld	h,0
+	ld	bc,coordflagLookup
+	add	hl,bc
+	ld	c,(hl)
+	inc	hl
+	ld	b,(hl)
+	pop	hl
+	push	bc
+	ret
 
 zReadCoordArgument macro
 	rst	zReadScoreByte
@@ -3057,10 +3064,7 @@ cfStorePSGVolume:
 ; This is the lookup for Coordination flag routines
 
 ; The cold ROM-voice and tick-finish helpers now follow the table.
-; Keep the low-byte-only dispatch, but reject accidental padding here.
-	if offsetover1byte($,38h)
-		fatal "Coordination table crosses a page; repack the preceding code."
-	endif
+; Full pointer arithmetic allows this dispatch table to cross a page.
 ;zloc_C92
 coordflagLookup:
 ; ---------------------------------------------------------------------------
@@ -3216,6 +3220,8 @@ cfFMHardware:
 	or	a
 	ret	nz
 	ld	a,b
+	cp	4
+	jp	z,cfAlternateFrequency
 	cp	1
 	jp	z,cfArticulationMod
 	cp	2
@@ -3273,10 +3279,21 @@ cfArticulationFMVolume:
 	ret	nz
 	jp	zSetChanVol
 
+cfAlternateFrequency:
+	res	7,(ix+zTrack.PanEnv)
+	ld	a,c
+	or	a
+	ret	z
+	set	7,(ix+zTrack.PanEnv)
+	ret
+
 cfArticulationPan:
 	ld	a,c
 	cp	4
 	ret	nc
+	ld	a,(ix+zTrack.PanEnv)
+	and	0FCh
+	or	c
 	ld	(ix+zTrack.PanEnv),a
 	ld	(ix+zTrack.PanCursor),0
 	ret
@@ -3630,12 +3647,7 @@ zSetVoiceMusic:
 	sub	80h					; Subtract 80h from 'a' (Detune/coarse frequency of operator 1 register)
 	ld	b,4					; Do next 4 bytes (operator 1, 2, 3, and 4)
 
--	ld	c,(hl)				; Get next detune/coarse freq
-	inc	hl					; next voice byte
-	ld	(iy+0),a
-	ld	(iy+1),c		; Write this detune/coarse freq
-	add	a,4					; Next detune/coarse freq register
-	djnz	-
+	call	zSendVoiceRegisters
 
 	push	af				; saving 'a' for much later... will be restored when time to "Total Level"
 
@@ -3643,12 +3655,7 @@ zSetVoiceMusic:
 	add	a,10h				; we're at 40h+, now at 50h+ (RS/AR of operator 1 register)
 	ld	b,10h				; Perform 16 writes (basically goes through RS/AR, AM/D1R, D2R, D1L)
 
--	ld	c,(hl)				; Get next reg data value
-	inc	hl					; next voice byte
-	ld	(iy+0),a
-	ld	(iy+1),c		; Write to FM
-	add	a,4					; Next register
-	djnz	-
+	call	zSendVoiceRegisters
 
 	; Now going to set "stereo output control and LFO sensitivity"
 	add	a,24h				; Sets to reg B4h+ (stereo output control and LFO sensitivity)
@@ -3681,6 +3688,15 @@ zloc_E65:
 	; Set "Total Levels" (general volume control)
 	call	zSetFMTLs
 	pop	iy
+	ret
+
+zSendVoiceRegisters:
+-	ld	c,(hl)
+	inc	hl
+	ld	(iy+0),a
+	ld	(iy+1),c
+	add	a,4
+	djnz	-
 	ret
 
 zSelectVoicePort:

@@ -90,7 +90,7 @@ def native(core, rom, listing):
 			('zPSGDistortionIndex',0x2F),('zBankSwitch',0x30),
 			('zMusicLookahead',0x37),('zVInt',0x38)):
 		assert s[name] == address, (name,s[name])
-	assert (s['coordflagLookup'] & 0xFF) <= 0xC8
+	# Coordination dispatch now uses a full pointer and can cross a page.
 	assert s['zDACDecodeTbl'] == 0x100
 	assert bytes(m.ram[0x100:0x110]) == bytes((0,1,2,4,8,16,32,64,128,255,254,252,248,240,224,192))
 	for name in ('zGetROMVoice','zVolTLMaskTbl','zMusicPageRequest','zMusicCacheValid','zMusicSongRequest','zMusicSlotBusy','zMusicStarting'):
@@ -369,7 +369,7 @@ def native(core, rom, listing):
 			assert hardware(reg,0x37,voice) == expected
 			assert hardware(reg,0x37,voice,0x84) == bytes((0xCC,))*4
 			fm_command_cases += 2
-	for reg in (0x04,0x21,0x27,0x28,0x2B,0x31,0x90,0xA0,0xB0):
+	for reg in (0x05,0x21,0x27,0x28,0x2B,0x31,0x90,0xA0,0xB0):
 		assert hardware(reg,0x37,0) == bytes((0xCC,))*4
 	assert hardware(0x30,0x37,0x80) == bytes((0xCC,))*4
 	assert hardware(0xB4,0xD7,5) == bytes((0xCC,0xCC,0xB5,0xD7))
@@ -394,6 +394,21 @@ def native(core, rom, listing):
 	assert hardware(2,0xFE,0x80)[0] == 0xCC
 	assert m.ram[control] & 0x49 == 9
 	assert m.ram[track+s['zTrack.ModulationCfgDelta']] == 0xFE
+	# Literal-frequency mode survives panning changes and parses raw events.
+	for voice in (0,0x80):
+		m.ram[track:track+s['zTrack.len']] = bytes(s['zTrack.len'])
+		hardware(4,1,voice)
+		assert m.ram[track+s['zTrack.PanEnv']] & 0x80
+		m.ram[track+s['zTrack.TempoDivider']] = 1
+		m.ram[track+s['zTrack.Transpose']] = 0xFE
+		m.ram[track+s['zTrack.DataPointerLow']:track+s['zTrack.DataPointerLow']+2] = bytes((0,0x31))
+		m.ram[0x3100:0x3103] = bytes((2,0x34,7))
+		call('zReadMelodicNote')
+		assert int.from_bytes(bytes(m.ram[track+s['zTrack.FreqLow']:track+s['zTrack.FreqLow']+2]),'little') == 0x232
+		assert m.ram[track+s['zTrack.SavedDuration']] == 7
+		assert m.ram[track+s['zTrack.DataPointerLow']] == 3
+		hardware(4,0,voice)
+		assert not m.ram[track+s['zTrack.PanEnv']] & 0x80
 	# Check all three new table types through the same assembled VM.
 	for name, values in (
 			('FM_EnvelopeIndex',[48,32,16,8,4,0,0,0]),
