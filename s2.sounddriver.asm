@@ -304,7 +304,6 @@ zWriteFMII:    rsttarget
 	ret
 ; End of function zWriteFMII
 
-zSpindashPlayingCounter:	db 0 ; zbyte_1304
 
 ; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
 	align	8
@@ -329,7 +328,6 @@ zBankSwitchToSFX:    rsttarget
 zCurDAC:	db 0 ; zbyte_12FF ; seems to indicate DAC sample playing status
 zCurPCMBnk:	     ; shared wtih zDoSFXFlag
 zDoSFXFlag:	db 0 ; zbyte_1301 ; Flag to indicate we're updating SFX (and thus use custom voice table); set to FFh while doing SFX, 0 when not.
-zSpindashExtraFrequencyIndex:	db 0 ; zbyte_1305
 
 ; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
 	align	8
@@ -400,13 +398,6 @@ zUpdateEverything:
 	; One bank selection serves ROM envelopes, universal voices and all SFX.
 	rst	zBankSwitchToSFX
 
-	; Spindash update
-	ld	a,(zSpindashPlayingCounter)
-	or	a
-	jr	z,+ ; if the spindash counter is already 0, branch
-	dec	a ; decrease the spindash sound playing counter
-	ld	(zSpindashPlayingCounter),a
-+
 	call	zUpdateMusicTick
 
 zUpdateSFX:
@@ -2170,59 +2161,6 @@ zPSGInitBytes:
 	db  80h,0A0h,0C0h	; Specifically, these configure writes to the PSG port for each channel
 ; ---------------------------------------------------------------------------
 
-zPlaySound_Checks:
-	xor	a
-	ld	(zSpindashActiveFlag),a			; Clear spindash sound flag
-	; BC holds the complete global SFX ID.
-
-	if SndID__End-SndID__First<100h
-	ld	a,c
-	cp	SndID_Ring&0FFh
-	jr	z,zPlaySound_CheckRing
-	cp	SndID_SpindashRev&0FFh
-	jr	z,zPlaySound_CheckSpindash
-	else
-	ld	hl,SndID_Ring
-	or	a
-	sbc	hl,bc
-	jr	z,zPlaySound_CheckRing			; if not, branch
-	ld	hl,SndID_SpindashRev
-	or	a
-	sbc	hl,bc
-	jr	z,zPlaySound_CheckSpindash		; if not, branch
-	endif
-	ret
-
-zPlaySound_CheckRing:
-	; This is the ring sound...
-zRingSpeaker = $+1
-	ld	a,0							; 0 plays left, FFh plays right
-	xor	0FFh							; If it was 0, it's now FFh, or vice versa
-	ld	(zRingSpeaker),a							; Store new ring speaker value (other side)
-	ret	z								; If it's zero, we play RingRight
-	ld	bc,SndID_RingLeft				; play RingLeft
-	ret									; now play the play the ring sound
-; ---------------------------------------------------------------------------
-; zloc_942:
-zPlaySound_CheckSpindash:
-	ld	hl, zSpindashExtraFrequencyIndex
-	ld	a,(zSpindashPlayingCounter)
-	or	a
-	ld	a,(hl)
-	jr	nz,+ ; if the spindash sound is already playing, branch
-	ld	a,-1 ; reset the extra frequency (becomes 0 on the next line)
-+
-	inc	a ; increase the frequency
-	cp	12
-	jr	nc,+
-	ld	(hl),a
-+
-	ld	a,60
-	ld	(zSpindashPlayingCounter),a
-	ld	a,-1
-	ld	(zSpindashActiveFlag),a
-	ret
-
 ; zloc_920:
 zPlaySound_Main:
 	ld	b,h
@@ -2230,7 +2168,6 @@ zPlaySound_Main:
 	ld	a,(ix+zVar.1upPlaying)						; Get "is 1-up playing" flag...
 	or	(ix+zVar.FadeInFlag)						; Or it with fading in flag
 	jp	nz,zloc_KillSFXPrio				; If either is set, SFX cannot be played!!
-	call	zPlaySound_Checks
 
 ; zloc_975:
 zPlaySound:
@@ -2358,19 +2295,6 @@ zloc_9D9:
 	ld	bc,3
 	ldir						; while (bc-- > 0) *de++ = *hl++; (copy track address, default key offset)
 
-	; If spindash active, the following block updates its frequency specially:
-zSpindashActiveFlag = $+1
-	ld	a,0
-	or	a
-	jr	z,+									; If spindash not last sound played, skip this
-	ld	a,(zSpindashExtraFrequencyIndex)	; Get current frequency index
-	dec	de									; Go back to key offset
-	ex	de,hl								; hl <=> de
-	add	a,(hl)								; Add spindash key offset!
-	ex	de,hl								; de <=> hl (just done because we wanted add a,(hl))
-	ld	(de),a								; Store it!
-	inc	de									; Go passed key offset again
-+
 	ldi									; *de++ = *hl++ (channel volume)
 zloc_A1D:	; Modified way back within zloc_99F
 	ld	a,0								; "self-modified code"; if 00h, no custom voice table defined for this track

@@ -163,7 +163,11 @@ handler as a safe fallback. Push and Gloop are ordinary effects. The push
 score matches S3&K's two-note effect; Gloop is a self-terminating ten-tick
 score, scheduled by the lead chemical droplet. The MD-side `PlaySound_Continuous` gates
 repeating movement requests every 16 VBlanks, while discrete requests remain
-unrestricted. `smpsStopSpecial` emits `$EE` and uses the normal channel
+unrestricted. Ring alternation lives in the MD queue helpers; the Z80 sees
+ordinary FM4/left and FM5/right IDs. Spindash uses the player's actual 8.8
+charge to select one of twelve transpositions (0–11 semitones), with eleven
+extra SFX headers sharing the original note stream and voice. Existing SFX IDs
+are unchanged; no gameplay-specific ID dispatch remains in the Z80. `smpsStopSpecial` emits `$EE` and uses the normal channel
 stop/priority/restoration path. The streaming lookahead parser recognizes
 these command boundaries. Other unsupported imports still fail explicitly.
 

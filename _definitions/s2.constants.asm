@@ -1694,6 +1694,8 @@ Render_Sprites_RAM_End:
 ; Cold-boot-cleared, persistent through ordinary scene transitions.
 f_twintailscheat:	ds.b 1
 v_twintailscheat_count:	ds.b 1
+RingSoundToggle:	ds.b 1	; MD-owned stereo alternation, persistent across scenes
+			even
 Free_RAM_Start:		ds.b	Main_RAM_Start-Free_RAM_Start
 Free_RAM_End:
 	if (MOMPASS>1)&&((Music_BusSignal&$FF8000)<>$FF0000)

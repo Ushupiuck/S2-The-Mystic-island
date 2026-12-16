@@ -2281,12 +2281,12 @@ Tails_ChargingSpindash:
 		andi.b	#btnABC,d0
 		beq.s	Tails_SpindashGround
 		move.w	#AniIDSonAni_Spindash<<8,obAnim(a0)
-		move.w	#SndID_SpindashRev,d0
-		jsr	(PlaySound_Special).l
 		addi.w	#Sonic_SpindashChargeStep,spindash_counter(a0)
 		cmpi.w	#Sonic_SpindashMaxCharge,spindash_counter(a0)
-		blo.s	Tails_SpindashGround
+		blo.s	.rev
 		move.w	#Sonic_SpindashMaxCharge,spindash_counter(a0)
+.rev:
+		jsr	(PlaySound_Spindash).l
 
 Tails_SpindashGround:
 		addq.l	#4,sp			; skip the rest of MdNormal on start, charge and release

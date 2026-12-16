@@ -97,6 +97,17 @@ SndNames:	offsetTable
 	offsetTableEntry.w	SndNam_BlueSphere
 	offsetTableEntry.w	SndNam_AllSpheres
 	offsetTableEntry.w	SndNam_Perfect
+	offsetTableEntry.w	SndNam_SpindashRev1
+	offsetTableEntry.w	SndNam_SpindashRev2
+	offsetTableEntry.w	SndNam_SpindashRev3
+	offsetTableEntry.w	SndNam_SpindashRev4
+	offsetTableEntry.w	SndNam_SpindashRev5
+	offsetTableEntry.w	SndNam_SpindashRev6
+	offsetTableEntry.w	SndNam_SpindashRev7
+	offsetTableEntry.w	SndNam_SpindashRev8
+	offsetTableEntry.w	SndNam_SpindashRev9
+	offsetTableEntry.w	SndNam_SpindashRevA
+	offsetTableEntry.w	SndNam_SpindashRevB
 
 SndNam_Jump:	songtext	"JUMP"
 SndNam_Checkpoint:	songtext	"CHECKPOINT"
@@ -196,4 +207,15 @@ SndNam_LightningAttack:	songtext	"LIGHTNING SHIELD ATTACK"
 SndNam_BlueSphere:	songtext	"BLUE SPHERE"
 SndNam_AllSpheres:	songtext	"ALL SPHERES COLLECTED"
 SndNam_Perfect:	songtext	"PERFECT"
+SndNam_SpindashRev1:	songtext	"SPINDASH REV +1"
+SndNam_SpindashRev2:	songtext	"SPINDASH REV +2"
+SndNam_SpindashRev3:	songtext	"SPINDASH REV +3"
+SndNam_SpindashRev4:	songtext	"SPINDASH REV +4"
+SndNam_SpindashRev5:	songtext	"SPINDASH REV +5"
+SndNam_SpindashRev6:	songtext	"SPINDASH REV +6"
+SndNam_SpindashRev7:	songtext	"SPINDASH REV +7"
+SndNam_SpindashRev8:	songtext	"SPINDASH REV +8"
+SndNam_SpindashRev9:	songtext	"SPINDASH REV +9"
+SndNam_SpindashRevA:	songtext	"SPINDASH REV +10"
+SndNam_SpindashRevB:	songtext	"SPINDASH REV +11"
 	even

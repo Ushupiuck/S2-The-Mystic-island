@@ -3171,17 +3171,20 @@ PlayMusic:	disable_ints
 		bhs.s	.queue
 		bsr.w	Music_QueueHint
 .queue:
-		move.w	(sp)+,d0
+		move.w	(sp),d0
+		bsr.w	SelectRingSound
 		tst.b	(Z80_RAM+zAbsVar.QueueToPlay).l
 		bne.s	+
 		tst.b	(Z80_RAM+zAbsVar.QueueToPlay+1).l
 		bne.s	+
 		WriteZ80Word d0,zAbsVar.QueueToPlay
+		move.w	(sp)+,d0
 		startZ80
 		enable_ints
 		rts
 +
 		WriteZ80Word d0,zAbsVar.SFXToPlay
+		move.w	(sp)+,d0
 		startZ80
 		enable_ints
 		rts
@@ -3227,7 +3230,10 @@ PlaySoundStereo:
 		disable_ints
 		stopZ80
 		waitZ80
+		move.w	d0,-(sp)
+		bsr.w	SelectRingSound
 		WriteZ80Word d0,zAbsVar.SFXStereoToPlay
+		move.w	(sp)+,d0
 		startZ80
 		enable_ints
 		rts
@@ -3257,12 +3263,51 @@ PlaySound:	disable_ints
 		bhs.s	.queue
 		bsr.w	Music_QueueHint
 .queue:
-		move.w	(sp)+,d0
+		move.w	(sp),d0
+		bsr.w	SelectRingSound
 		WriteZ80Word d0,zAbsVar.SFXUnknown
+		move.w	(sp)+,d0
 		startZ80
 		enable_ints
 +		rts
 ; End of function PlaySoundLocal
+; ---------------------------------------------------------------------------
+; Ring variants occupy independent FM channels. Select on the MD so the
+; Z80 sees ordinary SFX IDs. First request is left, matching the old driver.
+; Raw RingLeft is unchanged; other requests pass through untouched.
+SelectRingSound:
+		cmpi.w	#SndID_Ring,d0
+		bne.s	.return
+		not.b	(RingSoundToggle).l
+		beq.s	.return
+		move.w	#SndID_RingLeft,d0
+.return:
+		rts
+
+; Actual 8.8 player charge -> 0..11 semitones (3 per two charge units).
+; The initial rev uses the base ID; added headers share the base FM score.
+SelectSpindashRevSound:
+		moveq	#0,d0
+		move.w	spindash_counter(a0),d0
+		add.w	d0,d0
+		add.w	spindash_counter(a0),d0
+		lsr.w	#8,d0
+		lsr.w	#1,d0
+		cmpi.w	#11,d0
+		bls.s	.range
+		moveq	#11,d0
+.range:
+		tst.w	d0
+		beq.s	.base
+		addi.w	#SndID_SpindashRev1-1,d0
+		rts
+.base:
+		move.w	#SndID_SpindashRev,d0
+		rts
+
+PlaySound_Spindash:
+		bsr.s	SelectSpindashRevSound
+		bra.w	PlaySound_Special
 
 ; ===========================================================================
 ; Sonic 1 Special Stage

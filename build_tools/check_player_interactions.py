@@ -10,6 +10,7 @@ import argparse
 import json
 
 from native_test_core import Native
+from unicorn.m68k_const import UC_M68K_REG_D0
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -363,6 +364,40 @@ def spindash_boundary_checks(args):
 	return results
 
 
+def sound_selection_checks(args):
+	n = Native(args.rom, args.listing)
+	n.start()
+	s = n.s
+	for expected in (s['SndID_RingLeft'], s['SndID_Ring'])*3:
+		n.act('SelectRingSound', regs={UC_M68K_REG_D0: s['SndID_Ring']})
+		assert n.cpu.reg_read(UC_M68K_REG_D0) & 0xFFFF == expected
+		state = n.read('RingSoundToggle')
+		for direct in ('SndID_RingLeft', 'SndID_Jump', 'MusID_ExtraLife'):
+			n.act('SelectRingSound', regs={UC_M68K_REG_D0: s[direct]})
+			assert n.cpu.reg_read(UC_M68K_REG_D0) & 0xFFFF == s[direct]
+			assert n.read('RingSoundToggle') == state
+
+	image = args.rom.read_bytes()
+	base = s['Snd_SpindashRev']
+	stream = int.from_bytes(image[base+5:base+7], 'little')
+	voice = base + int.from_bytes(image[base:base+2], 'little', signed=True)
+	for step in range(12):
+		suffix = '' if step == 0 else f'{step:X}'
+		at = s['Snd_SpindashRev'+suffix]
+		assert at + int.from_bytes(image[at:at+2], 'little', signed=True) == voice
+		assert image[at+2:at+7] == image[base+2:base+7]
+		assert int.from_bytes(image[at+5:at+7], 'little') == stream
+		assert image[at+7:at+9] == bytes(((0xFE+step)&255, 0))
+	for actor in ('v_player', 'v_player2'):
+		for charge in range(0, 0x801):
+			n.put(actor, 'spindash_counter', charge, 2)
+			n.act('SelectSpindashRevSound', actor)
+			step = min(11, charge*3//512)
+			expected = s['SndID_SpindashRev' + (f'{step:X}' if step else '')]
+			assert n.cpu.reg_read(UC_M68K_REG_D0) & 0xFFFF == expected, (actor, charge)
+			assert n.get(actor, 'spindash_counter', 2) == charge
+	return dict(ring_requests=6, rev_headers=12, charge_cases=2*0x801)
+
 def main():
 	p = argparse.ArgumentParser(description=__doc__)
 	p.add_argument('--rom', type=Path, default=ROOT / 's2built.bin')
@@ -375,7 +410,7 @@ def main():
 	args = p.parse_args()
 	args.output.mkdir(parents=True, exist_ok=True)
 	report = dict(animations=animation_checks(args), walls=wall_checks(args),
-		spindash_boundaries=spindash_boundary_checks(args))
+		spindash_boundaries=spindash_boundary_checks(args), sound_selection=sound_selection_checks(args))
 	if args.core:
 		report['live'] = live_checks(args)
 	(args.output / 'report.json').write_text(json.dumps(report, indent=2) + '\n')

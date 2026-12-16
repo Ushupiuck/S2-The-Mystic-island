@@ -97,6 +97,17 @@ SoundIndex:
 	zSoundIndexEntry	Snd_BlueSphere,$70
 	zSoundIndexEntry	Snd_AllSpheres,$80
 	zSoundIndexEntry	Snd_Perfect,$80
+	zSoundIndexEntry	Snd_SpindashRev1,$70
+	zSoundIndexEntry	Snd_SpindashRev2,$70
+	zSoundIndexEntry	Snd_SpindashRev3,$70
+	zSoundIndexEntry	Snd_SpindashRev4,$70
+	zSoundIndexEntry	Snd_SpindashRev5,$70
+	zSoundIndexEntry	Snd_SpindashRev6,$70
+	zSoundIndexEntry	Snd_SpindashRev7,$70
+	zSoundIndexEntry	Snd_SpindashRev8,$70
+	zSoundIndexEntry	Snd_SpindashRev9,$70
+	zSoundIndexEntry	Snd_SpindashRevA,$70
+	zSoundIndexEntry	Snd_SpindashRevB,$70
 
 Snd_Jump:	include "sound/SFX/Jump.asm"
 Snd_Checkpoint:	include "sound/SFX/Checkpoint.asm"
@@ -196,4 +207,15 @@ Snd_LightningAttack:	include "sound/SFX/LightningAttack.asm"
 Snd_BlueSphere:	include "sound/SFX/BlueSphere.asm"
 Snd_AllSpheres:	include "sound/SFX/AllSpheres.asm"
 Snd_Perfect:	include "sound/SFX/Perfect.asm"
+Snd_SpindashRev1:	include "sound/SFX/SpindashRev1.asm"
+Snd_SpindashRev2:	include "sound/SFX/SpindashRev2.asm"
+Snd_SpindashRev3:	include "sound/SFX/SpindashRev3.asm"
+Snd_SpindashRev4:	include "sound/SFX/SpindashRev4.asm"
+Snd_SpindashRev5:	include "sound/SFX/SpindashRev5.asm"
+Snd_SpindashRev6:	include "sound/SFX/SpindashRev6.asm"
+Snd_SpindashRev7:	include "sound/SFX/SpindashRev7.asm"
+Snd_SpindashRev8:	include "sound/SFX/SpindashRev8.asm"
+Snd_SpindashRev9:	include "sound/SFX/SpindashRev9.asm"
+Snd_SpindashRevA:	include "sound/SFX/SpindashRevA.asm"
+Snd_SpindashRevB:	include "sound/SFX/SpindashRevB.asm"
 
