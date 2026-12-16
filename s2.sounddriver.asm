@@ -3885,28 +3885,10 @@ cfOpF9:
 ; This the note -> frequency setting lookup
 ; the same array is found at $729CE in Sonic 1, and at $C9C44 in Ristar
 ; zword_359:
-zPSGFrequencies:
-		; This table starts with 12 notes not in S1 or S2:
-	dw	3FFh, 3FFh, 3FFh, 3FFh, 3FFh, 3FFh, 3FFh, 3FFh, 3FFh, 3F7h, 3BEh, 388h
-	dw	356h, 326h, 2F9h, 2CEh, 2A5h, 280h, 25Ch, 23Ah, 21Ah, 1FBh, 1DFh, 1C4h
-	dw	1ABh, 193h, 17Dh, 167h, 153h, 140h, 12Eh, 11Dh, 10Dh, 0FEh, 0EFh, 0E2h
-	dw	0D6h, 0C9h, 0BEh, 0B4h, 0A9h, 0A0h,  97h,  8Fh,  87h,  7Fh,  78h,  71h
-	dw	 6Bh,  65h,  5Fh,  5Ah,  55h,  50h,  4Bh,  47h,  43h,  40h,  3Ch,  39h
-	dw	 36h,  33h,  30h,  2Dh,  2Bh,  28h,  26h,  24h,  22h,  20h,  1Fh,  1Dh
-	dw	 1Bh,  1Ah,  18h,  17h,  16h,  15h,  13h,  12h,  11h
-zPSGToneCount	equ ($-zPSGFrequencies)/2
-	dw	0,0,0
-	; The byte-doubled index can address all 128 entries. Notes above the
-	; tonal range use the existing zero-period fallback. Index $7F keeps
-	; the established PSG3 noise clock used by Egg Utopia.
-	rept	7Fh-($-zPSGFrequencies)/2
-		dw	0
-	endm
-	dw	303h
-; lookup table of FM note frequencies for instruments and sound effects
-; zbyte_534:
-zFrequencies:
-	dw 025Eh,0284h,02ABh,02D3h,02FEh,032Dh,035Ch,038Fh,03C5h,03FFh,043Ch,047Ch
+; Frequency tables reside in the already selected shared SFX ROM bank.
+zPSGFrequencies equ zmake68kPtr(PSG_FrequencyTable)
+zPSGToneCount equ 81
+zFrequencies equ zmake68kPtr(FM_FrequencyTable)
 ; ---------------------------------------------------------------------------
 ;zbyte_FD8h
 ;zSFXPriority:

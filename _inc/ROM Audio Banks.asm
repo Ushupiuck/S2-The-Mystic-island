@@ -15,6 +15,7 @@ SndSFX1_Start:	startBank
 
 	include "sound/sfxbank.gen.asm"
 	include "sound/PSG Envelopes.asm"
+	include "sound/Frequency Tables.asm"
 
 ; Shared FM patches live in the same ROM bank as SFX; no Z80 RAM copy.
 		smpsHeaderStartSong 2

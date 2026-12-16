@@ -347,6 +347,11 @@ score being prepared. Compressed scores use the existing CD Kosinski+ job
 and output copy. Raw scores copy from ROM. The live slot stays immutable
 while KeH reads it.
 
+The 128 PSG periods and twelve FM F-numbers live in the existing SFX ROM
+bank, in little-endian order. No additional bank switch is needed in the
+normal sequencing path. This releases 280 bytes of uncompressed driver RAM;
+the compressed ROM reservation is independent of the $1400 RAM limit.
+
 Phase 4 begins with one three-byte coordination command ($ED), shared by
 `smpsSetLFO` (YM $22), `smpsSetPanAMSFMS` ($B4), and `smpsFMCommand`
 (operator bases $30–$8C, channel selected by the current track). Global LFO
