@@ -116,6 +116,27 @@ def native(core, rom, listing):
 					assert bool(m.ram[at+s['zTrack.PlaybackControl']]&128) == (delta==255 or value <= (16 if psg else 127))
 	finally:
 		m.ram[fade_start:fade_end] = fade_saved
+	# The music/SFX lookup is shared by BGM initialization and SFX dispatch.
+	# All supported physical channels, including the PSG noise alias.
+	for voice, offset in ((2,0),(4,4),(5,6),(0x80,8),(0xA0,10),(0xC0,12),(0xE0,14)):
+		call('zChannelTableOffset',a=voice,bc=0x1234,de=0x4567)
+		assert (m.regs.af.d >> 8)&255 == offset
+		assert m.regs.bc.d == 0x1234 and m.regs.de.d == 0x4567
+		ptr = int.from_bytes(bytes(m.ram[s['zMusicTrackOffs']+offset:s['zMusicTrackOffs']+offset+2]),'little')
+		old = m.ram[ptr]
+		call('zMarkMusicOverride',a=offset,bc=0x1234,de=0x4567)
+		assert m.regs.hl.d == ptr and m.ram[ptr] == old|4
+		assert (m.regs.af.d >> 8)&255 == (s['zMusicTrackOffs']+offset)&255
+		assert m.regs.bc.d == 0x1234 and m.regs.de.d == 0x4567
+		m.ram[ptr] = old
+	# FM note preparation must emit frequency before key-on. The previous
+	# helper insertion broke this fall-through into zFMUpdateFreq.
+	m.ram[track+s['zTrack.PlaybackControl']] = 0
+	m.ram[track+s['zTrack.VoiceControl']] = 0
+	m.ram[track+s['zTrack.Detune']] = 0
+	m.ram[track+s['zTrack.FreqLow']:track+s['zTrack.FreqLow']+2] = bytes((0x34,2))
+	call('zFMPrepareNote',iy=0x3200)
+	assert m.ram[0x3200] == 0xA0 and m.ram[0x3201] == 0x34
 	assert s['zTrack.len'] == 45
 	assert s['zTrack.VolTLMask'] == s['zTrack.PSGNoise']
 	assert s['zTrack.GoSubStack']-s['zTrack.LoopCounters'] == 10

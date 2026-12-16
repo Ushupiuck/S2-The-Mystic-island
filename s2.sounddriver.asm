@@ -485,6 +485,9 @@ zGetROMVoice:
 	pop	hl
 	ret
 
+	if ($&0FFh)>0F8h
+		fatal "FM carrier mask table crosses a page."
+	endif
 zVolTLMaskTbl:
 	db	  8,  8,  8,  8
 	db	0Ch,0Eh,0Eh,0Fh
@@ -1181,17 +1184,6 @@ zFMPrepareNote:
 	jp	z,zloc_4C5		; If de == 0, go to zloc_4C5
 
 ;zloc_3F5
-; Shared signed offset arithmetic, also used by literal-frequency parsing.
-zAddDetune:
-	ld	a,(ix+zTrack.Detune)
-zAddSignedFrequency:
-	ld	l,a
-	add	a,a
-	sbc	a,a
-	ld	h,a
-	add	hl,de
-	ret
-
 zFMUpdateFreq:
 	bit	2,(ix+zTrack.PlaybackControl)		; Is SFX overriding this track?
 	ret	nz				; If so, quit!
@@ -1204,6 +1196,18 @@ zFMUpdateFreq:
 	ld	c,l				; lower part of frequency
 	sub	4				; A0h+ register
 	rst	zWriteFMIorII	; Write it!
+	ret
+
+
+; Shared signed offset arithmetic, also used by literal-frequency parsing.
+zAddDetune:
+	ld	a,(ix+zTrack.Detune)
+zAddSignedFrequency:
+	ld	l,a
+	add	a,a
+	sbc	a,a
+	ld	h,a
+	add	hl,de
 	ret
 
 ; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
@@ -1583,6 +1587,7 @@ zResumePausedTrack:
 	; Retrigger without clearing no-attack or invoking DAC arbitration.
 	jp	zFMKeyOn
 .psg:
+zPSGWriteFixedVolume:
 	; The normal tick restores enveloped tracks; fixed-volume tracks
 	; need an explicit attenuation write while a note is sustained.
 	ld	a,(ix+zTrack.VoiceIndex)
@@ -2177,30 +2182,9 @@ zloc_8D0:
 zloc_8D9:
 	bit	7,(ix+zTrack.PlaybackControl)			; Is this track currently playing?
 	jr	z,zloc_8FB			; If not, jump to zloc_8FB (no work to do!)
-	ld	a,(ix+zTrack.VoiceControl)			; Get "voice control" byte...
-	or	a					; Test it
-	jp	m,+					; If this is a PSG track, jump to '+'
-	sub	2					; Otherwise, subtract 2...
-	add	a,a					; ... multiply by 2 (preparing to index starting from FM 3 only)
-	jr	zloc_8F1			; Jump to zloc_8F1 (general track setup)
-; ---------------------------------------------------------------------------
-
-+
-	rra
-	rra
-	rra
-	rra
-	and	0Fh					; for PSG, just shift it down by 4 and we have its index!
-
-zloc_8F1:
-	add	a,zMusicTrackOffs&0FFh	; get offset into appropriate music track...
-	ld	(zloc_8F6+1),a			; store into the instruction after zloc_8F6 (self-modifying code)
-zloc_8F6:
-	ld	hl,(zMusicTrackOffs)	; This loads address of corresponding MUSIC track (the track that this SFX track would normally play over)
-	; Clownacy: This line is a bug
-	;res	2,(hl)				; Clear the "SFX override" bit (Why??? According to S1's driver, this should be a 'set')
-	; Clownacy: This is better
-	set	2,(hl)				; Set the "SFX override" bit
+	ld	a,(ix+zTrack.VoiceControl)
+	call	zChannelTableOffset
+	call	zMarkMusicOverride
 
 zloc_8FB:
 	add	ix,de				; Next track..
@@ -2351,38 +2335,21 @@ zloc_99F:
 	push	bc							; backup divisor/channel usage
 	push	hl							; save current position within sound (offset 04h)
 
-	ld	a,(hl)							; Track sound def -> 'a' (if 80h set, it's PSG, otherwise it's FM) -- note this also tells what channel it's on (80, A0, C0 for PSG, FM channel assignments otherwise)
-	or	a								; test it
-	jp	m,+								; if bit 7 (80h) set (meaning PSG track), skip next part...
-	sub	2								; Subtract 2 from this value
-	add	a,a								; Multiply it by 2
-	jp	zloc_9CA						; This is an FM sound track...
-+
-	; This is a PSG track!
-	; Always ends up writing zero to voice table pointer?
-	cp	0C0h							; Is this PSG3?
-	jr	nz,+							; If not, skip this part
+	ld	a,(hl)			; SFX channel assignment from header.
+	cp	0C0h			; PSG3 also owns the noise generator.
+	jr	nz,+
 	push	af
-	or	1Fh								; Set silence on PSG!
+	or	1Fh
 	ld	(zPSG),a
 	xor	20h
 	ld	(zPSG),a
 	pop	af
 +
-	rra
-	rra
-	rra
-	rra
-	and	0Fh					; for PSG, just shift it down by 4 and we have its index!
+	call	zChannelTableOffset
+	call	zMarkMusicOverride	; A = music table entry low byte.
+	add	a,zSFXTrackOffs-zMusicTrackOffs
+	ld	(zloc_9D9+2),a
 
-zloc_9CA:
-	add	a,zMusicTrackOffs&0FFh			; Offset to corresponding music track
-	ld	(zloc_9CF+1),a	; store into the instruction after zloc_9CF (self-modifying code)
-zloc_9CF:
-	ld	hl,(zMusicTrackOffs)			; 'hl' is now start of corresponding music track
-	set	2,(hl)							; Set "SFX is overriding this track!" bit
-	add	a,zSFXTrackOffs-zMusicTrackOffs	; Jump to corresponding SFX track
-	ld	(zloc_9D9+2),a	; store into the instruction after zloc_9D9 (self-modifying code)
 zloc_9D9:
 	ld	ix,(zSFXTrackOffs)				; 'ix' is now start of corresponding SFX track
 
@@ -2842,11 +2809,7 @@ zFadeTracks:
 	call	zSetChanVol
 	jr	.written
 .psg:
-	ld	a,(ix+zTrack.VoiceIndex)
-	or	a
-	jr	nz,.written		; Envelope tracks update themselves.
-	ld	b,(ix+zTrack.Volume)
-	call	zPSGUpdateVol
+	call	zPSGWriteFixedVolume
 .written:
 	pop	bc
 .advance:
@@ -2889,10 +2852,8 @@ zFMNoteOn:
 zFMKeyOn:
 	ld	a,(ix+zTrack.VoiceControl)		; Get "voice control" byte
 	or	0F0h			; Turn on ALL operators
-	ld	c,a				; Set as data to write to FM
-	ld	a,28h			; Write to KEY ON/OFF port (key ON in this case)
-	rst	zWriteFMI		; do it!
-	ret
+	ld	c,a				; Operator mask plus physical channel.
+	jr	zWriteFMKeyCommand
 ; End of function zFMNoteOn
 
 
@@ -2904,15 +2865,16 @@ zFMNoteOff:
 	ld	a,(ix+zTrack.PlaybackControl)		; Load this track's playback control byte
 	and	14h				; Are bits 4 (no attack) or 2 (SFX overriding) set?
 	ret	nz				; If they are, return
-	ld	a,28h			; Otherwise, send a KEY ON/OFF
-	ld	c,(ix+zTrack.VoiceControl)		; Track's data for this key operation
+	ld	c,(ix+zTrack.VoiceControl)		; All operators off.
 
 	; Format of key on/off:
 	; 4321 .ccc
 	; Where 4321 are the bits for which operator,
 	; and ccc is which channel (0-2 for channels 1-3, 4-6 for channels 4-6 WATCH BIT GAP)
 
-	rst	zWriteFMI		; Write to part I (Note this particular register is ALWAYS sent to part I)
+zWriteFMKeyCommand:
+	ld	a,28h
+	rst	zWriteFMI		; Register $28 always belongs to part I.
 	ret
 ; End of function zFMNoteOff
 
@@ -3596,9 +3558,7 @@ zloc_E65:
 	and	7					; Only keeping the "algorithm" part of it
 	add	a,zVolTLMaskTbl&0FFh		; Adds offset to zVolTLMaskTbl table (low byte only)
 	ld	e,a					; Puts this low byte into 'e'
-	adc	a,(zVolTLMaskTbl&0FF00h)>>8
-	sub	e
-	ld	d,a	; Get high byte -> 'd'
+	ld	d,zVolTLMaskTbl>>8	; Eight entries are wholly within one page.
 	ld	a,(de)				; Get this zVolTLMaskTbl value by algorithm
 	ld	(ix+zTrack.VolTLMask),a			; Store the FM carrier mask
 	ld	e,a					; Store zVolTLMaskTbl value -> 'e'
@@ -3837,11 +3797,7 @@ zRestoreFMFromSFX:
 	jp	zSetVoiceMusic
 
 zRestorePSGFromSFX:
-	rrca
-	rrca
-	rrca
-	rrca
-	and	0Fh
+	call	zChannelTableOffset
 	call	zGetMusicTrackIX
 	res	2,(ix+zTrack.PlaybackControl)
 	set	1,(ix+zTrack.PlaybackControl)
@@ -3850,6 +3806,32 @@ zRestorePSGFromSFX:
 	ret	nz
 	ld	a,(ix+zTrack.PSGNoise)
 	ld	(zPSG),a
+	ret
+
+	; Convert the physical channel number into a byte offset in either
+	; 16-byte track pointer table. Only AF changes; FM3 is entry zero.
+zChannelTableOffset:
+	or	a
+	jp	m,.psg
+	sub	2
+	add	a,a
+	ret
+.psg:
+	rrca
+	rrca
+	rrca
+	rrca
+	and	0Fh
+	ret
+
+	; A = channel table offset. Return A = low byte of table entry,
+	; HL = corresponding music track. Preserve BC, DE and IX.
+zMarkMusicOverride:
+	add	a,zMusicTrackOffs&0FFh
+	ld	(.entry+1),a
+.entry:
+	ld	hl,(zMusicTrackOffs)
+	set	2,(hl)
 	ret
 
 zGetMusicTrackIX:

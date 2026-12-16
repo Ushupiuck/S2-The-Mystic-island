@@ -353,7 +353,10 @@ The coordination dispatch table uses a full pointer lookup without page
 padding. The adjacent music/SFX channel tables keep their fast lookup and
 have a no-padding page assertion instead of alignment directives. Fade-in
 and fade-out share a single melodic-track loop, with separate legacy FM/PSG
-limits. Speed-shoe commands share live/saved state selection. The IRQ-to-DPCM
+limits. Speed-shoe commands share live/saved state selection. Music/SFX channel
+selection and override marking use shared helpers, as do the fixed-volume
+PSG fade/resume writes and FM key command tail. FM note preparation falls
+through directly into the frequency writer before the key-on command. The IRQ-to-DPCM
 gap is filled by the ROM-voice helper, FM carrier-mask table and six bytes
 of streaming state. The DPCM table stays at $100, with an exact-address
 assertion instead of page alignment.
