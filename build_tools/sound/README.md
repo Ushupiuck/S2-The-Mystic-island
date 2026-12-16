@@ -157,9 +157,9 @@ silent and `$7F` is full volume. FM stores `(~value)&$7F`; PSG stores
 uses `$FB` keeps carrier attenuation saturated at `$7F` until the track is
 initialized again. Other tracks retain the legacy seven-bit sum. Existing
 patches can intentionally wrap that sum, including the bass in Egg Utopia.
-`$EC` retains its PSG attenuation-delta meaning. `$ED` is unassigned and
-reserved for future expansion; its dispatch slot uses the existing stop-track
-handler as a safe fallback. Push and Gloop are ordinary effects. The push
+`$EC` retains its PSG attenuation-delta meaning. `$ED` now takes two bytes
+(selector, data) for advanced FM hardware control. The streaming prefetcher
+recognizes its three-byte length. Push and Gloop are ordinary effects. The push
 score matches S3&K's two-note effect; Gloop is a self-terminating ten-tick
 score, scheduled by the lead chemical droplet. The MD-side `PlaySound_Continuous` gates
 repeating movement requests every 16 VBlanks, while discrete requests remain
@@ -346,6 +346,16 @@ slots. The slots protect the live score, a saved 1-up return, and the next
 score being prepared. Compressed scores use the existing CD Kosinski+ job
 and output copy. Raw scores copy from ROM. The live slot stays immutable
 while KeH reads it.
+
+Phase 4 begins with one three-byte coordination command ($ED), shared by
+`smpsSetLFO` (YM $22), `smpsSetPanAMSFMS` ($B4), and `smpsFMCommand`
+(operator bases $30–$8C, channel selected by the current track). Global LFO
+is music-owned, reset on song changes/full stops, and saved/restored by the
+extra-life context. Full pan/AMS/FMS replaces all bits and uses the existing
+override/DAC-aware pan writer. Direct operator writes are transient, skipped
+on DAC/PSG or overridden tracks; arbitrary global, frequency, key-on,
+algorithm and SSG-EG writes are intentionally not exposed by this command.
+The latter require proper state restoration before enabling them.
 
 Phase 3 starts with a shared ROM volume-envelope pointer lookup and interpreter.
 Existing PSG IDs 1–17 and `$80` hold semantics remain unchanged. `$81` restarts

@@ -328,10 +328,51 @@ def native(core, rom, listing):
 		m.ram[s['zPalModeByte']] = 0
 		m.ram[s['zAbsVar.IsPalFlag']] = 0
 
-	# $ED is unassigned. Keep the dense dispatch table, but stop a track
-	# that encounters the reserved opcode instead of silently continuing.
+	# ED consumes both arguments, writes only the intended channel/port,
+	# and saves full panning even when the channel is overridden.
 	entry = s['coordflagLookup'] + 2*(0xED-0xE0)
-	assert int.from_bytes(bytes(m.ram[entry:entry+2]), 'little') == s['cfStopTrack']
+	assert int.from_bytes(bytes(m.ram[entry:entry+2]), 'little') == s['cfFMHardware']
+	old_track = bytes(m.ram[track:track+s['zTrack.len']])
+	lfo, pan = s['zAbsVar.LFOSetting'], track+s['zTrack.AMSFMSPan']
+	old_lfo = m.ram[lfo]
+	m.ram[s['zDoSFXFlag']] = 0
+	m.ram[s['zAbsVar.DACUpdating']] = 0
+	m.ram[s['zDACSFXPlaying']] = 0
+	def hardware(reg, value, voice, playback=0x80, effect=False):
+		m.ram[track+s['zTrack.VoiceControl']] = voice
+		m.ram[control] = playback
+		m.ram[s['zDoSFXFlag']] = 0x80 if effect else 0
+		m.ram[0x3100:0x3102] = bytes((reg,value))
+		m.ram[0x3200:0x3204] = bytes((0xCC,))*4
+		call('zCoordFlag',0xED,iy=0x3200)
+		assert m.regs.hl.d == 0x3102
+		return bytes(m.ram[0x3200:0x3204])
+	fm_command_cases = 0
+	for voice in (0,1,2,4,5,6):
+		port = 2 if voice & 4 else 0
+		for reg in range(0x30,0x90,4):
+			expected = bytearray((0xCC,)*4)
+			expected[port:port+2] = bytes((reg+(voice&3),0x37))
+			assert hardware(reg,0x37,voice) == expected
+			assert hardware(reg,0x37,voice,0x84) == bytes((0xCC,))*4
+			fm_command_cases += 2
+	for reg in (0x21,0x27,0x28,0x2B,0x31,0x90,0xA0,0xB0):
+		assert hardware(reg,0x37,0) == bytes((0xCC,))*4
+	assert hardware(0x30,0x37,0x80) == bytes((0xCC,))*4
+	assert hardware(0xB4,0xD7,5) == bytes((0xCC,0xCC,0xB5,0xD7))
+	assert m.ram[pan] == 0xD7
+	assert hardware(0xB4,0x40,5,0x84) == bytes((0xCC,))*4
+	assert m.ram[pan] == 0x40
+	assert hardware(0x22,0xFF,0) == bytes((0x22,0x0F,0xCC,0xCC))
+	assert m.ram[lfo] == 0x0F
+	assert hardware(0x22,0,0,effect=True) == bytes((0xCC,))*4
+	assert m.ram[lfo] == 0x0F
+	m.ram[lfo] = 8
+	call('zRestoreLFO',iy=0x3200)
+	assert bytes(m.ram[0x3200:0x3202]) == bytes((0x22,8))
+	m.ram[lfo] = old_lfo
+	m.ram[s['zDoSFXFlag']] = 0
+	m.ram[track:track+s['zTrack.len']] = old_track
 
 	# Resolve every UVB patch through the actual cache/ROM-aware voice helper.
 	base = 0x8000+(s['UniversalVoiceBank'] & 0x7FFF)
@@ -393,7 +434,7 @@ def native(core, rom, listing):
 		absolute_carrier_levels=512, unaffected_modulator_levels=1024,
 		sega_pcm_and_word_interrupt=True, pause_irq_dispatch=True, pal_music_ticks=60, psg_noise_period=0x303,
 		universal_voices=s['UniversalVoice_Count'], onchi_music_notes=22,
-		unaffected_sfx_notes=22, onchi_psg_note_cases=cases, reserved_ed_stops_track=True)
+		unaffected_sfx_notes=22, onchi_psg_note_cases=cases, fm_hardware_command_cases=fm_command_cases, music_owned_lfo=True)
 
 
 def sfx_index_native(core, rom, listing):

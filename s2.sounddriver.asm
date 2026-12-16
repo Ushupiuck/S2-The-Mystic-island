@@ -124,6 +124,7 @@ zVar STRUCT DOTS
 	SpeedUpFlag:		ds.b 1
 	MusicSlot:	ds.b 1
 	IsPalFlag:		ds.b 1	; I think this flags if system is PAL
+	LFOSetting:		ds.b 1	; music-owned YM register $22 (saved with 1-up context)
 zVar ENDSTRUCT
 
 ; equates: standard (for Genesis games) addresses in the memory map
@@ -2149,11 +2150,14 @@ zFMSilenceChannel:
 	jp	zFMNoteOff
 
 zFMOperatorWriteLoop:
-	rept 4
-		ld	(iy+0),a
-		ld	(iy+1),c
-		add	a,4
-	endm
+	; Cold channel-silencing path: preserve the caller's loop counter.
+	push	bc
+	ld	b,4
+-	ld	(iy+0),a
+	ld	(iy+1),c
+	add	a,4
+	djnz	-
+	pop	bc
 	ret
 
 zConvertTrackHeaderPointerToAbsolute:
@@ -2622,6 +2626,8 @@ zClearTrackPlaybackMem:
 	ld	a,27h						; Channel 3 special settings
 	ld	c,0							; All clear
 	rst	zWriteFMI					; Write it!
+	ld	a,22h
+	rst	zWriteFMI					; Disable global LFO on full reset
 	; This performs a full clear across all track/playback memory
 	ld	bc,(zAbsVar.SFXToPlay)
 	push	bc
@@ -2708,6 +2714,7 @@ zInitMusicPlayback:
 	xor	a
 	ld	(zAbsVar.QueueToPlay),a
 	ld	(zAbsVar.QueueToPlay+1),a
+	call	zRestoreLFO			; New song has cleared the saved LFO setting
 	; This silences all channels, even those being used by SFX!
 	; zloc_8FB does the same thing, only better (it doesn't affect SFX channels)
 	;call	zFMSilenceAll
@@ -3016,7 +3023,7 @@ coordflagLookup:
 ; ---------------------------------------------------------------------------
 	dw	cfChangePSGVolume ; EC
 ; ---------------------------------------------------------------------------
-	dw	cfStopTrack ; ED, reserved (terminate malformed/obsolete tracks safely)
+	dw	cfFMHardware ; ED, selector and data
 ; ---------------------------------------------------------------------------
 	dw	cfStopTrack ; EE, SFX stop/restoration
 ; ---------------------------------------------------------------------------
@@ -3075,6 +3082,7 @@ cfPanningAMSFMS:
 	ld	a,(ix+zTrack.AMSFMSPan)		; old PAF value
 	and	37h				; retains bits 0-2, 3-4?
 	or	c				; OR'd with new settings
+zStoreTrackPan:
 	ld	(ix+zTrack.AMSFMSPan),a		; new PAF value
 
 	; The check should only stop hardware access, like this.
@@ -3101,6 +3109,54 @@ zWriteTrackPan:
 	ret
 
 ; ---------------------------------------------------------------------------
+
+; ED selector,data. $22 is music-global LFO; $B4 sets all pan/sensitivity
+; bits. Operator selectors $30..$8C are channel-relative, transient writes.
+; Consume both arguments even for rejected PSG, DAC or overridden writes.
+cfFMHardware:
+	zReadCoordArgument
+	ld	b,a
+	zReadCoordArgument
+	ld	c,a
+	ld	a,b
+	cp	22h
+	jr	z,.lfo
+	bit	7,(ix+zTrack.VoiceControl)
+	ret	nz
+	cp	0B4h
+	ld	a,c
+	jr	z,zStoreTrackPan
+	ld	a,(zAbsVar.DACUpdating)
+	or	a
+	ret	nz
+	bit	2,(ix+zTrack.PlaybackControl)
+	ret	nz
+	ld	a,b
+	and	3
+	ret	nz
+	ld	a,b
+	cp	30h
+	ret	c
+	cp	90h
+	ret	nc
+	ld	a,(ix+zTrack.VoiceControl)
+	and	3
+	or	b
+	rst	zWriteFMIorII
+	ret
+.lfo:
+	ld	a,(zDoSFXFlag)
+	or	a
+	ret	nz
+	ld	a,c
+	and	0Fh
+	ld	(zAbsVar.LFOSetting),a
+zRestoreLFO:
+	ld	a,(zAbsVar.LFOSetting)
+	ld	c,a
+	ld	a,22h
+	rst	zWriteFMI
+	ret
 
 ; (via Saxman's doc): Alter note values by xx
 ; More or less a pitch bend; this is applied to the frequency as a signed value
@@ -3152,6 +3208,7 @@ cfFadeInToPrevious:
 	ld	de,zAbsVar
 	ld	bc,zVar.len		; for this many bytes
 	ldir					; Go!
+	call	zRestoreLFO			; Restore the interrupted song's global LFO
 
 	xor	a
 	ld	(zMusicSlotBusy),a

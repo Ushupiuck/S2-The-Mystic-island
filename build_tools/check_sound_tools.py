@@ -233,6 +233,7 @@ def main():
 		assert assemble(commands) == bytes.fromhex('FA03E6FDF003020303E804F005020308B2B2ADAD'), 'Imported command or note alias differs'
 		assert assemble('\tsmpsHeaderStartSong 2\n\tsmpsHeaderVoiceUVB\n\tsmpsSetVol $7F\n\tsmpsStopSpecial\n') == bytes.fromhex('0000FB7FEE'), 'Universal header or implemented coordination commands changed'
 		assert assemble('\tsmpsHeaderStartSong 2\n\tsmpsPSGvoice fTone_PulseLoop\n\tsmpsPSGvoice fTone_IndexedLoop\n\tsmpsPSGvoice fTone_DecayRest\n') == bytes.fromhex('F512F513F514'), 'Extended envelope IDs changed'
+		assert assemble('\tsmpsHeaderStartSong 2\n\tsmpsSetLFO $F\n\tsmpsSetPanAMSFMS $D7\n\tsmpsFMCommand $8C,$31\n') == bytes.fromhex('ED220FEDB4D7ED8C31'), 'FM hardware command encoding changed'
 		message = assemble('\tsmpsHeaderStartSong 3,1\n\tsmpsFMvoice 0,2\n', okay=False)
 		assert 'copy this instrument locally' in message, message
 		assert 'newer SMPS2ASM' in assemble('\tsmpsHeaderStartSong 2,2\n', okay=False)

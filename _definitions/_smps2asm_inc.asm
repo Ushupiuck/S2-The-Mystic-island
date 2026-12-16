@@ -352,6 +352,24 @@ smpsPSGAlterVol macro vol
 	endm
 spVol	EQU $EC
 
+; ED selector,data - music-global LFO or channel-relative YM2612 write.
+; Operator commands are transient; subsequent voice/volume writes supersede them.
+smpsFMCommand macro reg,val
+	if (reg<$30)||(reg>$8C)||((reg&3)<>0)
+		fatal "Use an operator register base from $30 to $8C (low two bits clear)."
+	endif
+	dc.b	$ED,reg,val
+	endm
+
+smpsSetLFO macro val
+	dc.b	$ED,$22,(val&$F)
+	endm
+
+; Replace all stereo, AMS and FMS bits, unlike legacy E0 (pan merge).
+smpsSetPanAMSFMS macro val
+	dc.b	$ED,$B4,val
+	endm
+
 ; Stop the current SFX channel and restore its overridden music channel.
 smpsStopSpecial macro
 	dc.b	$EE
