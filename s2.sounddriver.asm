@@ -92,7 +92,7 @@ zTrack STRUCT DOTS
 	;
 	; 	All tracks are 29h bytes long (FM/PSG overlay).
 zTrack ENDSTRUCT
-	if zTrack.len<>29h
+	if zTrack.len<>$29
 		fatal "Unexpected compact track size."
 	endif
 
@@ -139,7 +139,7 @@ zStack =	$2000-((zVar.len*2)+(zTrack.len*20))
 zMusicVoiceSize = 25
 zMusicPageMapBase = (zStack-$20-zMusicVoiceSize-Music_PageCount)&(0-Music_PageCount)
 zMusicData = zMusicPageMapBase-Music_CacheSlots*Music_PageSize
-	if zMusicData<>1400h
+	if zMusicData<>$1400
 		fatal "Track layout changed the protected music-cache boundary."
 	endif
 
