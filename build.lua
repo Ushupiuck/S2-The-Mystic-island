@@ -57,7 +57,7 @@ require("build_tools.lua.compressed_assets").generate()
 
 -- Build the ROM.
 local compression = improved_dac_driver_compression and "kosinskiplus" or "kosinski"
-local p2bin_arguments = "-p=FF -z=0," .. compression .. ",Size_of_DAC_driver_guess,after"
+local p2bin_arguments = "-p=FF -z=0," .. compression .. ",Size_of_Snd_driver_guess,after"
 local repository = "https://github.com/sonicretro/s1disasm"
 local sprite_bounds = require "build_tools.lua.sprite_bounds"
 if not sprite_bounds.generate(common, "", p2bin_arguments, repository) then
@@ -76,7 +76,7 @@ end
 if advanced_error_handler then   
    -- Buld DEBUG ROM
    compression = improved_dac_driver_compression and "kosinskiplus" or "kosinski"
-   message, abort = common.build_rom("md-main", "s2built.debug", "-D __DEBUG__ -OLIST md-main.debug.lst", "-p=FF -z=0," .. compression .. ",Size_of_DAC_driver_guess,after", false, "https://github.com/sonicretro/s1disasm")
+   message, abort = common.build_rom("md-main", "s2built.debug", "-D __DEBUG__ -OLIST md-main.debug.lst", "-p=FF -z=0," .. compression .. ",Size_of_Snd_driver_guess,after", false, "https://github.com/sonicretro/s1disasm")
    
    if message then
        exit_code = false

@@ -417,6 +417,11 @@ The build also stops for invalid or oversized music or DAC data.
 
 ## Pause and frame advancement
 
+The Z80's uncompressed code must end at or before `zMusicData = $1400`;
+all 30 64-byte cache slots remain reserved. `Size_of_Snd_driver_guess` is
+only the cartridge's compressed-driver reservation and is independent of
+that RAM boundary.
+
 The experimental driver uses a persistent MD-owned pause request and a
 separate Z80-owned applied state. Resume restores panning and continues
 sequencing in the same interrupt. Pause mutes and keys off FM without
