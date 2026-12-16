@@ -3611,25 +3611,6 @@ zSetVoiceMusic:
 	ld	b,4
 	call	zSendVoiceRegisters
 	pop	hl
-	; Now going to set "stereo output control and LFO sensitivity"
-	add	a,14h				; Sets to reg B4h+ (stereo output control and LFO sensitivity)
-	ld	c,(ix+zTrack.AMSFMSPan)			; Panning / AMS / FMS settings from track
-	ld	a,(ix+zTrack.VoiceControl)
-	cp	6
-	jr	nz,.ordinaryPan
-	ld	a,(zDACSFXPlaying)
-	or	a
-	jr	nz,.skipPan
-	ld	a,c
-	ld	(zDACPan),a
-.ordinaryPan:
-	ld	a,(ix+zTrack.VoiceControl)
-	and	3
-	add	a,0B4h
-.writePan:
-	ld	(iy+0),a
-	ld	(iy+1),c		; Write it!
-.skipPan:
 
 zloc_E65:
 	ld	a,0 ; "self-modified code" -- 'a' will actually be set to the feedback/algorithm byte
@@ -3645,8 +3626,10 @@ zloc_E65:
 
 	; Set "Total Levels" (general volume control)
 	call	zSetFMTLs
-	pop	iy
-	ret
+	pop	iy			; Restore port-I base for RST writers.
+	; Share the ordinary pan writer, including FM6 DAC ownership checks.
+	ld	a,(ix+zTrack.AMSFMSPan)
+	jp	zStoreTrackPan
 
 zSendVoiceRegisters:
 -	ld	c,(hl)

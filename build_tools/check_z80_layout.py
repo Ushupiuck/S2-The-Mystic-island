@@ -36,6 +36,13 @@ assert s['zSFXTrackOffs'] == s['zMusicTrackOffs'] + 16
 assert (s['zMusicTrackOffs'] & 255) + 32 <= 256
 assert bytes(driver[0x100:0x110]) == bytes(
     (0,1,2,4,8,16,32,64,128,255,254,252,248,240,224,192))
+# Both profile arrays are read through the currently mapped SFX ROM bank.
+for begin, end, size in (
+    ('SSGEG_SynthesisProfiles', 'SSGEG_SynthesisProfiles_End', 32 * 4),
+    ('FM3_SynthesisOffsets', 'FM3_SynthesisOffsets_End', 16 * 8),
+):
+    assert s[end] - s[begin] == size, (begin, end)
+    assert s[begin] >> 15 == (s[end]-1) >> 15 == s['SoundIndex'] >> 15, begin
 assert s['zMusicPageMapBase'] - s['zMusicData'] == 30 * 64
 assert len(driver) <= s['zMusicData'], (len(driver), s['zMusicData'])
 print(f'Driver: ${len(driver):04X}; free before cache: '
