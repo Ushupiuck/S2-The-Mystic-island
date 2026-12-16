@@ -349,8 +349,11 @@ while KeH reads it.
 
 The restart/interrupt vector block is packed without alignment directives:
 all spare bytes hold existing driver state, and fixed addresses are asserted.
-The coordination dispatch table retains its low-byte lookup, with the cold
-ROM-voice and tick-finish helpers placed after it to avoid page padding.
+The coordination dispatch table retains its low-byte lookup, with the
+tick-finish helper placed after it to avoid page padding. The IRQ-to-DPCM
+gap is filled by the ROM-voice helper, FM carrier-mask table and six bytes
+of streaming state. The DPCM table stays at $100, with an exact-address
+assertion instead of page alignment.
 
 The 128 PSG periods and twelve FM F-numbers live in the existing SFX ROM
 bank, in little-endian order. No additional bank switch is needed in the

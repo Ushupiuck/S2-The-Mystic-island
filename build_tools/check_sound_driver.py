@@ -91,6 +91,10 @@ def native(core, rom, listing):
 			('zMusicLookahead',0x37),('zVInt',0x38)):
 		assert s[name] == address, (name,s[name])
 	assert (s['coordflagLookup'] & 0xFF) <= 0xC8
+	assert s['zDACDecodeTbl'] == 0x100
+	assert bytes(m.ram[0x100:0x110]) == bytes((0,1,2,4,8,16,32,64,128,255,254,252,248,240,224,192))
+	for name in ('zGetROMVoice','zVolTLMaskTbl','zMusicPageRequest','zMusicCacheValid','zMusicSongRequest','zMusicSlotBusy','zMusicStarting'):
+		assert 0x38 < s[name] < 0x100, (name,s[name])
 	assert s['zTrack.len'] == 45
 	assert s['zTrack.VolTLMask'] == s['zTrack.PSGNoise']
 	assert s['zTrack.GoSubStack']-s['zTrack.LoopCounters'] == 10

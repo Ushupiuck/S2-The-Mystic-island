@@ -489,8 +489,34 @@ zDACPlaybackAddrInstruction:
 	jp	zWriteDPCMtoDAC
 ; End of function zVInt
 
-	align 100h
-;zbyte_1B3
+; Fill the entire IRQ-to-DPCM gap with independently addressed helpers/data.
+; The preceding IRQ exits by RET or JP, so none of this is fall-through code.
+zGetROMVoice:
+	bit	7,h
+	ret	z				; resident Z80 RAM needs no bank switch
+	; Unlike cached song patches, UVB patches need the SFX ROM bank.
+	ld	a,(zMusicSavedBank+1)
+	cp	zmake68kBank(SoundIndex)
+	ret	z
+	push	hl
+	rst	zBankSwitchToSFX
+	pop	hl
+	ret
+
+zVolTLMaskTbl:
+	db	  8,  8,  8,  8
+	db	0Ch,0Eh,0Eh,0Fh
+
+zMusicPageRequest:	db 0FFh
+zMusicCacheValid:	db 0
+zMusicSongRequest:	dw 0
+zMusicSlotBusy:		db 0
+zMusicStarting:		db 0	; fresh header, rather than a saved 1-up return
+
+; DPCM uses a fixed H and the raw sample nibble as L; no padding allowed.
+	if $<>100h
+		fatal "Repack IRQ-to-DPCM gap: expected table at $100."
+	endif
 zDACDecodeTbl:
 	db	   0,	 1,   2,   4,   8,  10h,  20h,  40h
 	db	 80h,	-1,  -2,  -4,  -8, -10h, -20h, -40h
@@ -3094,19 +3120,6 @@ coordflagLookup:
 	dw	cfSetVolume ; FB, absolute loudness
 ; ---------------------------------------------------------------------------
 
-zGetROMVoice:
-	bit	7,h
-	ret	z				; resident Z80 RAM needs no bank switch
-	; Unlike cached song patches, UVB patches need the SFX ROM bank.
-	ld	a,(zMusicSavedBank+1)
-	cp	zmake68kBank(SoundIndex)
-	ret	z
-	push	hl
-	rst	zBankSwitchToSFX
-	pop	hl
-	ret
-
-
 zFinishMusicTick:
 	xor	a
 	ld	(zMusicTickBusy),a
@@ -3503,9 +3516,6 @@ cfSetTempoMod:
 ; "To make a note softer, only change the TL of the slots (the output operators).
 ; Changing the other operators will affect the flavor of the note."
 ; zloc_DF1:
-zVolTLMaskTbl:
-	db	  8,  8,  8,  8
-	db	0Ch,0Eh,0Eh,0Fh
 ; ---------------------------------------------------------------------------
 
 ; (via Saxman's doc): Change channel volume TO xx; xx is signed (Incorrect, see below)
@@ -4061,15 +4071,10 @@ zFrequencies equ zmake68kPtr(FM_FrequencyTable)
 ; The 68k fills the requested page and publishes its physical page number.
 ; The DAC keeps its bank, alternate registers and accumulator while KeH
 ; completes the original VBlank tick.
-zMusicPageRequest:	db 0FFh
-zMusicCacheValid:	db 0
 	; Packed words need no even alignment: the MD accesses each byte separately.
-zMusicSongRequest:	dw 0
-zMusicSlotBusy:		db 0
 zMusicReadySong:		dw 0
 zMusicReadySlot:		db 0
 zMusicReadyFlags:	db 0
-zMusicStarting:		db 0	; fresh header, rather than a saved 1-up return
 zMusicReadBase:	dw Music_ScoreBase
 
 ; The banked window can write to MD RAM. Never read that RAM from the Z80.
