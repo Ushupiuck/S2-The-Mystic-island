@@ -720,7 +720,7 @@ zPCMWaitLoopJumpInstruction:
 ; These adjacent 16-byte tables naturally occupy one page ($1C4/$1D4).
 ; Their users patch only the low byte of the address. Do not insert padding:
 ; if earlier code changes, the assembler must flag a layout change.
-	if (	if ($&0FFh)>0E0h
+	if ($&0FFh)>0E0h
 		fatal "Repack music/SFX track pointer tables within one page."
 	endif
 ;zbyte_1C3
