@@ -17,6 +17,7 @@ fixed = {
     'zBankSwitchToSFX': 0x28, 'zDistortionIndex': 0x2E,
     'zPSGDistortionIndex': 0x2F, 'zBankSwitch': 0x30,
     'zMusicLookahead': 0x37, 'zVInt': 0x38, 'zDACDecodeTbl': 0x100,
+    'zMusicReadySlot': 0x27,
     'zMusicData': 0x1400,
 }
 tables = {'zMusicTrackOffs': 16, 'zSFXTrackOffs': 16}
@@ -43,6 +44,15 @@ for begin, end, size in (
 ):
     assert s[end] - s[begin] == size, (begin, end)
     assert s[begin] >> 15 == (s[end]-1) >> 15 == s['SoundIndex'] >> 15, begin
+# These public state symbols name immediate operands, not separate data.
+# MD writes the ready flags/base bytewise under bus ownership.
+for name, opcode in (('zDACPan', 0x0E), ('zMusicReadyFlags', 0x3E),
+                     ('zMusicReadBase', 0x21)):
+    assert driver[s[name]-1] == opcode, (name, hex(s[name]))
+assert driver[s['zDACPan']] == 0xC0
+assert driver[s['zMusicReadyFlags']] == 0
+assert int.from_bytes(driver[s['zMusicReadBase']:s['zMusicReadBase']+2],
+                      'little') == s['Music_ScoreBase']
 assert s['zMusicPageMapBase'] - s['zMusicData'] == 30 * 64
 assert len(driver) <= s['zMusicData'], (len(driver), s['zMusicData'])
 print(f'Driver: ${len(driver):04X}; free before cache: '

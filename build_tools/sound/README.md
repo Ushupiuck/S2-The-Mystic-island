@@ -689,3 +689,11 @@ The editable SFX entries `BlueSphere`, `AllSpheres` and `Perfect` are the
 original S3&K effects 65, 66 and 68, appended after existing SFX. The two
 multi-channel fanfares are high-priority effects, not replacement background
 music. Source: sonicretro/skdisasm 5ce792968973cdf6a5b4858a01d28af9d9f151b7.
+
+The DAC pan shadow, MD-published ready flags, and resident/paged score base
+are stored in the immediate operands of their consuming instructions.
+The MD streaming code writes the latter two by symbol under bus ownership;
+other readers still address the same operand bytes. The vacated DAC pan
+vector byte holds the ready slot, preserving all fixed restart addresses.
+DAC request setup retains the sample number in B instead of rereading its
+pending-byte shadow. No sample playback loop is changed.

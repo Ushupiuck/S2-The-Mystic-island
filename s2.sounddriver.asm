@@ -310,7 +310,7 @@ zDACEnabled:	db 0
 zHighPriorityDACPlaying:	db 0
 zDACSFXPlaying:	db 0
 zPauseRequest:	db 0		; MD-owned, outside song state
-zDACPan:	db 0C0h		; Last actual FM6/DAC pan
+zMusicReadySlot:	db 0		; MD-published slot; fills old DAC pan vector byte.
 
 ; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
 zBankSwitchToSFX:    rsttarget
@@ -808,7 +808,9 @@ zPlayDAC:
 +
 	rst	zBankSwitchToSFX		; zDACMasterPlaylist is in this bank
 
-	ld	a,(zCurDAC)
+	; B still holds the requested sample: pan writes and bank switching
+	; preserve it. The pending IRQ byte remains in zCurDAC.
+	ld	a,b
 	sub	81h				; Otherwise, transform note into an index... (we're selecting which drum to play!)
 ;	add	a,a				; A = DAC number * 2
 	ld	c,a
@@ -1581,8 +1583,9 @@ zPauseMusic:
 	ld	a,(zDACEnabled)
 	or	a
 	jr	z,.update
-	ld	a,(zDACPan)
-	ld	c,a
+; The immediate operand is the pan shadow; zWriteDACPan patches it.
+zDACPan = $+1
+	ld	c,0C0h
 	ld	a,0B6h
 	rst	zWriteFMII
 .update:
@@ -1983,7 +1986,10 @@ zPlayMusic:
 	ld	hl,0
 	ld	(zMusicReadySong),hl
 	ld	(zMusicSongRequest),hl
-	ld	a,(zMusicReadyFlags)
+; MD publishes the flag byte while holding the Z80 bus. Its storage is
+; the immediate operand, so there is no separate byte or indirect load.
+zMusicReadyFlags = $+1
+	ld	a,0
 	rla
 	ld	(zBGMLoad_FlagLoadInstruction+1),a
 	jr	nc,zloc_784
@@ -2057,7 +2063,10 @@ zBGMLoad_FlagLoadInstruction:
 
 	; The whole header fits the first page. Resolve it once and rebase
 	; the relative track pointers onto the virtual score address space.
-	ld	hl,(zMusicReadBase)
+; MD updates this little-endian immediate as the resident/paged base.
+; Other readers continue using the same operand address.
+zMusicReadBase = $+1
+	ld	hl,Music_ScoreBase
 	call	zMapScoreAddress
 	push	hl
 	ld	de,(zMusicReadBase)
@@ -4051,9 +4060,6 @@ zFrequencies equ zmake68kPtr(FM_FrequencyTable)
 ; completes the original VBlank tick.
 	; Packed words need no even alignment: the MD accesses each byte separately.
 zMusicReadySong:		dw 0
-zMusicReadySlot:		db 0
-zMusicReadyFlags:	db 0
-zMusicReadBase:	dw Music_ScoreBase
 
 ; The banked window can write to MD RAM. Never read that RAM from the Z80.
 ; The 68k polls this byte without requesting the bus. Preserve the DAC/SFX
