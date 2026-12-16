@@ -3,7 +3,7 @@
 import struct
 from native_test_core import Native
 from unicorn.m68k_const import (UC_M68K_REG_A1, UC_M68K_REG_A2, UC_M68K_REG_A3,
-	UC_M68K_REG_D0, UC_M68K_REG_D4, UC_M68K_REG_D6, UC_M68K_REG_SR)
+	UC_M68K_REG_D0, UC_M68K_REG_D4, UC_M68K_REG_D6)
 
 
 def word_frames(m):
@@ -80,22 +80,44 @@ def word_art(m):
 	table = 0x3C2000
 	cache = 'Sonic_LastLoadedDPLC'
 	m.write(cache, 1)
+	# Test the caller-visible carry through an actual BCS, before returning
+	# to Python. Reading SR from Unicorn can expose lazy/stale CCR bits.
+	# JSR Load_DynamicPLC; BCS.s failed; MOVEQ #0,D0; RTS;
+	# failed: MOVEQ #1,D0; RTS.
+	probe = table - 0x40
+	m.cpu.mem_write(probe, struct.pack('>HI', 0x4EB9, m.s['Load_DynamicPLC'])
+		+ bytes.fromhex('6504 7000 4E75 7001 4E75'))
 	for frame in (1, 0xFF, 0x101, 0x8001):
 		offset = -4 * (1, 0xFF, 0x101, 0x8001).index(frame) - 4
 		m.cpu.mem_write(table + frame * 2, struct.pack('>h', offset))
 		m.cpu.mem_write(table + offset, struct.pack('>HH', 1, -offset))
-	for frame, full, tile in ((1, False, 0), (0x101, True, 0), (0x101, False, 12),
-			(0xFF, False, 8), (0x8001, False, 16), (1, False, 4), (1, False, 0)):
+	end = m.s['VDP_Command_Buffer_Slot'] & 0xFFFF
+	start = m.s['VDP_Command_Buffer'] & 0xFFFF
+	entry = m.s['DMAEntry.len']
+	# Cache hit even with a full queue; reject misses with fewer than two
+	# free entries; retry the same frame with exactly enough space.
+	for frame, slot, deferred, tile, tag in (
+			(1, end, False, 0, 1),
+			(0x101, end, True, 0, 1),
+			(0x101, end-entry, True, 0, 1),
+			(0x101, end-2*entry, False, 12, 0xFF),
+			(0xFF, start, False, 8, 0xFF),
+			(0x8001, start, False, 16, 0xFF),
+			(1, start, False, 4, 1),
+			(1, start, False, 0, 1)):
 		m.uploads.clear()
-		queue = 'VDP_Command_Buffer_Slot' if full else 'VDP_Command_Buffer'
-		m.write('VDP_Command_Buffer_Slot', m.s[queue] & 0xFFFF, 2)
-		m.act('Load_DynamicPLC', regs={UC_M68K_REG_D0: 0xABCD0000 | frame,
+		m.write('VDP_Command_Buffer_Slot', slot, 2)
+		m.act(probe, regs={UC_M68K_REG_D0: 0xABCD0000 | frame,
 			UC_M68K_REG_A2: table, UC_M68K_REG_A3: m.s[cache] & 0xFFFFFF,
 			UC_M68K_REG_D4: 0, UC_M68K_REG_D6: 0x10000})
-		assert bool(m.cpu.reg_read(UC_M68K_REG_SR) & 1) == full
-		assert m.read(cache) == (1 if full or frame == 1 else 0xFF)
-		assert [run[0] for run in m.uploads] == ([0x10000 + tile * 32] if tile else [])
-
+		actual = m.cpu.reg_read(UC_M68K_REG_D0)
+		context = (hex(frame), hex(slot), deferred, tile)
+		assert actual == int(deferred), ('DPLC carry', context, actual)
+		assert m.read(cache) == tag, ('DPLC cache', context, m.read(cache), tag)
+		expected = [(0x10000 + tile * 32, 0, 16)] if tile else []
+		actual_dma = [(source, dest & 0xFFFF, words & 0xFFFF)
+			for source, dest, words in m.uploads]
+		assert actual_dma == expected, ('DPLC DMA', context, actual_dma, expected)
 
 def ram_dispatch(m):
 	# Consecutive groups select different loops within one pass. Move the
