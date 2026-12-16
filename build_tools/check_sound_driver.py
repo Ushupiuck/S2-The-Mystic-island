@@ -80,6 +80,65 @@ def native(core, rom, listing):
 		at=track+s['zTrack.FreqLow']
 		assert int.from_bytes(bytes(m.ram[at:at+2]),'little')==period
 
+	# Shared parser: resident scores, implicit duration, duration-only,
+	# rests and no-attack coordination flag handling.
+	assert s['zTrack.len'] == 41
+	assert s['zTrack.VolTLMask'] == s['zTrack.PSGNoise']
+	assert s['zTrack.GoSubStack']-s['zTrack.LoopCounters'] == 10
+	assert s['zMusicData'] == 0x1400
+	assert s['zFMDoNext'] == s['zPSGDoNext']
+	old_track = bytes(m.ram[track:track+s['zTrack.len']])
+	parser_cases = 0
+	for psg in (False, True):
+		for divider in (1, 2, 3):
+			for score, consumed, duration, rest, tied in (
+					(bytes((0xA5, 7)), 2, 7*divider, False, False),
+					(bytes((0xA5, 0xA6)), 1, 9, False, False),
+					(bytes((5,)), 1, 5*divider, False, False),
+					(bytes((0x80, 6)), 2, 6*divider, True, False),
+					(bytes((0xE7, 0xA5, 4)), 3, 4*divider, False, True)):
+				m.ram[track:track+s['zTrack.len']] = bytes(s['zTrack.len'])
+				def set_track(name, value):
+					m.ram[track+s['zTrack.'+name]] = value
+				set_track('PlaybackControl', 0x84)
+				set_track('VoiceControl', 0x80 if psg else 0)
+				set_track('TempoDivider', divider)
+				set_track('SavedDuration', 9)
+				set_track('DataPointerHigh', 0x31)
+				set_track('FreqLow', 0x34)
+				set_track('FreqHigh', 0x02)
+				set_track('NoteFillMaster', 3)
+				set_track('NoteFillTimeout', 8)
+				set_track('VolFlutter', 6)
+				m.ram[0x3100:0x3104] = score.ljust(4, b'\x00')
+				call('zPSGDoNext' if psg else 'zFMDoNext')
+				def get_track(name):
+					return m.ram[track+s['zTrack.'+name]]
+				assert get_track('DataPointerLow') == consumed
+				assert get_track('DataPointerHigh') == 0x31
+				assert get_track('DurationTimeout') == duration
+				assert get_track('SavedDuration') == duration
+				assert bool(get_track('PlaybackControl') & 2) == rest
+				assert bool(get_track('PlaybackControl') & 0x10) == tied
+				assert get_track('NoteFillTimeout') == (8 if tied else 3)
+				assert get_track('VolFlutter') == (6 if tied else 0)
+				freq = get_track('FreqLow') | get_track('FreqHigh') << 8
+				if rest:
+					assert freq == (0xFFFF if psg else 0)
+				elif score[0] == 5:
+					assert freq == 0x234
+				else:
+					if psg:
+						at = s['zPSGFrequencies']+(0xA5-0x81+12)*2
+						expected = int.from_bytes(bytes(m.ram[at:at+2]), 'little')
+					else:
+						note = 0xA5-0x80
+						at = s['zFrequencies']+(note%12)*2
+						expected = int.from_bytes(bytes(m.ram[at:at+2]), 'little') | (note//12)<<11
+					assert freq == expected, (psg, score, freq, expected)
+				parser_cases += 1
+	m.ram[track:track+s['zTrack.len']] = old_track
+
 	# Run the actual PCM loop with synthetic source bytes. Stop at its exit
 	# before restarting the driver. Check timing and both request bytes.
 	leave = s['zPCMLoopExit']
@@ -280,7 +339,8 @@ def native(core, rom, listing):
 	assert m.ram[s['zDistortionGate']+1] == 3
 	assert int.from_bytes(bytes(m.ram[gate:gate+2]),'little') == s['SetFMPSGFreq']
 	assert m.ram[index] == 0
-	return dict(absolute_volume_values=512, legacy_carrier_levels=512,
+	return dict(shared_parser_cases=parser_cases, compact_track_bytes=s['zTrack.len'],
+		absolute_volume_values=512, legacy_carrier_levels=512,
 		absolute_carrier_levels=512, unaffected_modulator_levels=1024,
 		sega_pcm_and_word_interrupt=True, pause_irq_dispatch=True, pal_music_ticks=60, psg_noise_period=0x303,
 		universal_voices=s['UniversalVoice_Count'], onchi_music_notes=22,

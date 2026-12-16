@@ -56,7 +56,7 @@ zTrack STRUCT DOTS
 	AMSFMSPan:		ds.b 1	; Panning / AMS / FMS settings
 	VoiceIndex:		ds.b 1	; Current voice in use OR current PSG tone
 	VolFlutter:		ds.b 1	; PSG flutter (dynamically effects PSG volume for decay effects)
-	StackPointer:		ds.b 1	; "Gosub" stack position offset (starts at 2Ah, i.e. end of track, and each jump decrements by 2)
+	StackPointer:		ds.b 1	; "Gosub" stack position offset (starts at zTrack.GoSubStack, each jump decrements by 2)
 	DurationTimeout:	ds.b 1	; current duration timeout; counting down to zero
 	SavedDuration:		ds.b 1	; last set duration (if a note follows a note, this is reapplied to 0Bh)
 	;
@@ -77,21 +77,24 @@ zTrack STRUCT DOTS
 	ModulationValLow:	ds.b 1	; Current modulation value low byte
 	ModulationValHigh:	ds.b 1	; Current modulation value high byte
 	Detune:			ds.b 1	; Set by detune coord flag E1; used to add directly to FM/PSG frequency
-	VolTLMask:		ds.b 1	; zVolTLMaskTbl value set during voice setting (value based on algorithm indexing zGain table)
-	PSGNoise:		ds.b 1	; PSG noise setting
+	VolTLMask:			; FM: carrier mask, mutually exclusive with PSG noise
+	PSGNoise:		ds.b 1	; PSG: saved noise configuration
 	VoicePtrLow:		ds.b 1	; low byte of custom voice table (for SFX)
 	VoicePtrHigh:		ds.b 1	; high byte of custom voice table (for SFX)
 	LoopCounters:		ds.b $A	; Loop counter index 0
 	;   ... open ...
 	GoSubStack:			; start of next track, every two bytes below this is a coord flag "gosub" (F8h) return stack
 	;
-	;	The bytes between +20h and +29h are "open"; starting at +20h and going up are possible loop counters
-	;	(for coord flag F7) while +2Ah going down (never AT 2Ah though) are stacked return addresses going
+	;	The ten-byte region starts at LoopCounters; F7 loop counters grow upward
+	;	while GoSubStack return addresses grow downward (two bytes per F8 call), going
 	;	down after calling coord flag F8h.  Of course, this does mean collisions are possible with either
 	;	or other track memory if you're not careful with these!  No range checking is performed!
 	;
-	; 	All tracks are 2Ah bytes long
+	; 	All tracks are 29h bytes long (FM/PSG overlay).
 zTrack ENDSTRUCT
+	if zTrack.len<>29h
+		fatal "Unexpected compact track size."
+	endif
 
 zPlayback_AbsoluteFMVolume = 5
 
@@ -136,6 +139,9 @@ zStack =	$2000-((zVar.len*2)+(zTrack.len*20))
 zMusicVoiceSize = 25
 zMusicPageMapBase = (zStack-$20-zMusicVoiceSize-Music_PageCount)&(0-Music_PageCount)
 zMusicData = zMusicPageMapBase-Music_CacheSlots*Music_PageSize
+	if zMusicData<>1400h
+		fatal "Track layout changed the protected music-cache boundary."
+	endif
 
 	phase zStack
 zAbsVar:		zVar
@@ -841,12 +847,12 @@ zFMUpdateTrack:
 	call	zFMDoNext				; Handle coordination flags, get next note and duration
 	call	zFMPrepareNote			; Prepares to play next note
 	call	zFMNoteOn				; Actually key it (if allowed)
-	call	zDoModulation			; Update modulation (if modulation doesn't change, we do not return here)
-	jp		zFMUpdateFreq			; Applies frequency update from modulation
+	jr	.modulate
 +
-	call	zNoteFillUpdate			; Applies "note fill" (time until cut-off); NOTE: Will not return here if "note fill" expires
-	call	zDoModulation			; Update modulation (if modulation doesn't change, we do not return here)
-	jp		zFMUpdateFreq			; Applies frequency update from modulation
+	call	zNoteFillUpdate			; May unwind the update routine
+.modulate:
+	call	zDoModulation			; May unwind the update routine
+	jp	zFMUpdateFreq
 ; End of function zFMUpdateTrack
 
 
@@ -855,31 +861,44 @@ zFMUpdateTrack:
 
 ;zsub_258
 zFMDoNext:
-	ld	l,(ix+zTrack.DataPointerLow)		; Load track position low byte
-	ld	h,(ix+zTrack.DataPointerHigh)		; Load track position high byte
-	res	1,(ix+zTrack.PlaybackControl)		; Clear bit 1 (02h) "track is rest" from track
-
--	rst	zReadScoreByte
-	inc	hl				; Increment track to next byte
-	cp	0E0h			; Is it a control byte / "coordination flag"?
-	jr	c,+				; If not, jump over
-	call	zCoordFlag	; Handle coordination flag
-	jr	-				; Go around, get next byte
+zPSGDoNext:
+zReadMelodicNote:
+	; Keep exactly one caller frame: stop commands unwind the parser and
+	; update routine directly. DAC parsing remains separate.
+	ld	l,(ix+zTrack.DataPointerLow)
+	ld	h,(ix+zTrack.DataPointerHigh)
+	res	1,(ix+zTrack.PlaybackControl)
+-
+	rst	zReadScoreByte
+	inc	hl
+	cp	0E0h
+	jr	c,+
+	call	zCoordFlag
+	jr	-
 +
+	bit	7,(ix+zTrack.VoiceControl)
+	jr	nz,.classify
 	push	af
-	call	zFMNoteOff	; Send key off
+	call	zFMNoteOff
 	pop	af
-	or	a				; Test 'a' for 80h not set, which is a note duration
-	jp	p,+				; If duration, jump to '+'
-	call	zFMSetFreq	; Otherwise, this is a note; call zFMSetFreq
-	rst	zReadScoreByte			; Get next byte
-	or	a				; Test 'a' for 80h set, which is a note
-	jp	m,zFinishTrackUpdate		; If this is a note, jump to zFinishTrackUpdate
-	inc	hl				; Otherwise, go to next byte; a duration
-+
-	call	zSetDuration
-	jr	zFinishTrackUpdate		; Either way, jumping to zFinishTrackUpdate...
-; End of function zFMDoNext
+.classify:
+	or	a
+	jp	p,.duration
+	bit	7,(ix+zTrack.VoiceControl)
+	jr	nz,.psg
+	call	zFMSetFreq
+	jr	.peek
+.psg:
+	call	zPSGSetFreq
+.peek:
+	rst	zReadScoreByte
+	or	a
+	jp	m,zFinishTrackUpdate
+	inc	hl
+.duration:
+	call	zComputeNoteDuration
+	ld	(ix+zTrack.SavedDuration),a
+	jp	zFinishTrackUpdate
 
 ; ---------------------------------------------------------------------------
 ; zloc_285:
@@ -1118,44 +1137,19 @@ zPSGUpdateTrack:
 	res	4,(ix+zTrack.PlaybackControl)				; Reset "do not attack next note" bit
 	call	zPSGDoNext				; Handle coordination flags, get next note and duration
 	call	zPSGDoNoteOn			; Actually key it (if allowed)
-	call	zPSGDoVolFX				; This applies PSG volume as well as its special volume-based effects that I call "flutter"
-	call	zDoModulation			; Update modulation (if modulation doesn't change, we do not return here)
-	jr	zPSGUpdateFreq
+	call	zPSGDoVolFX				; Initial volume/envelope update
+	jr	.modulate
 +
-	call	zNoteFillUpdate			; Applies "note fill" (time until cut-off); NOTE: Will not return here if "note fill" expires
+	call	zNoteFillUpdate			; May unwind the update routine
 	call	zPSGUpdateVolFX			; Update volume effects
-	call	zDoModulation			; Update modulation (if modulation doesn't change, we do not return here)
+.modulate:
+	call	zDoModulation			; May unwind the update routine
 	jr	zPSGUpdateFreq
 ; End of function zPSGUpdateTrack
 
 
 ; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
 
-
-;zsub_438
-zPSGDoNext:
-	ld	l,(ix+zTrack.DataPointerLow)		; Load track position low byte
-	ld	h,(ix+zTrack.DataPointerHigh)		; Load track position high byte
-	res	1,(ix+zTrack.PlaybackControl)		; Clear bit 1 (02h) "track is rest" from track
-
--	rst	zReadScoreByte
-	inc	hl				; Increment track to next byte
-	cp	0E0h			; Is it a control byte / "coordination flag"?
-	jr	c,+				; If not, jump over
-	call	zCoordFlag	; Handle coordination flag
-	jr	-				; Go around, get next byte
-+
-	or	a				; Test 'a' for 80h not set, which is a note duration
-	jp	p,+				; If note duration, jump to '+'
-	call	zPSGSetFreq	; Get frequency for this note
-	rst	zReadScoreByte			; Get next byte
-	or	a				; Test 'a' for 80h set, which is a note
-	jp	m,zFinishTrackUpdate		; If this is a note, jump to zFinishTrackUpdate
-	inc	hl				; Otherwise, go to next byte; a duration
-+
-	call	zSetDuration
-	jp	zFinishTrackUpdate		; Either way, jumping to zFinishTrackUpdate...
-; End of function zPSGDoNext
 
 ; ---------------------------------------------------------------------------
 
@@ -3437,7 +3431,7 @@ zloc_E65:
 	sub	e
 	ld	d,a	; Get high byte -> 'd'
 	ld	a,(de)				; Get this zVolTLMaskTbl value by algorithm
-	ld	(ix+zTrack.VolTLMask),a			; Store this zVolTLMaskTbl value into (ix+1Ah)
+	ld	(ix+zTrack.VolTLMask),a			; Store the FM carrier mask
 	ld	e,a					; Store zVolTLMaskTbl value -> 'e'
 	ld	d,(ix+zTrack.Volume)			; Store channel volume -> 'd'
 	pop	af					; Restore 'a'; it's now back at appropriate 40h+ register for Total Level setting!
@@ -3722,7 +3716,7 @@ cfRepeatAtPos:
 	pop	af
 	inc	hl			; Next byte...
 	push	hl		; Save 'hl'
-	add	a,zTrack.LoopCounters		; Add to make loop index offset (starts at 20h in track memory)
+	add	a,zTrack.LoopCounters		; Add to make loop index offset
 	ld	l,a			; Set hl = offset index
 	ld	h,0
 	ld	e,ixl		; Set 'de' to beginning of track

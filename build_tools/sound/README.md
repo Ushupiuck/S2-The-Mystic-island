@@ -424,6 +424,12 @@ The build also stops for invalid or oversized music or DAC data.
 
 ## Pause and frame advancement
 
+The FM and PSG note/coordination parser is shared, without adding a stack
+frame (stop commands unwind the parser directly). DAC parsing stays separate.
+FM carrier masks and PSG noise settings overlay one byte; the 41-byte track
+retains the full ten-byte loop/subroutine region. Native checks cover both
+melodic parsers and verify the unchanged cache boundary.
+
 The Z80's uncompressed code must end at or before `zMusicData = $1400`;
 all 30 64-byte cache slots remain reserved. `Size_of_Snd_driver_guess` is
 only the cartridge's compressed-driver reservation and is independent of
