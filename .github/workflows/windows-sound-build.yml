@@ -145,12 +145,16 @@ jobs:
       - name: Verify assembled Z80 layout from listing
         if: ${{ github.ref_name == 'Mystic-Island-(Experimental)' }}
         run: python build_tools\check_z80_layout.py
-      - name: Upload assembler listing
-        if: ${{ always() && hashFiles('Windows build check/md-main.lst') != '' }}
+      # Temporary inspection aid for the driver revamp.
+      - name: Extract Z80 portion of assembler listing
+        if: ${{ always() && github.ref_name == 'Mystic-Island-(Experimental)' && hashFiles('Windows build check/md-main.lst') != '' }}
+        run: python build_tools\extract_z80_listing.py
+      - name: Upload Z80-only listing
+        if: ${{ always() && hashFiles('Windows build check/z80-driver.lst') != '' }}
         uses: actions/upload-artifact@v7
         with:
-          name: md-main.lst
-          path: ${{ github.workspace }}/Windows build check/md-main.lst
+          name: z80-driver.lst
+          path: ${{ github.workspace }}/Windows build check/z80-driver.lst
           archive: false
           if-no-files-found: error
       - name: Upload ROM
