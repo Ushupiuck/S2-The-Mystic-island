@@ -10,7 +10,10 @@ Sfx_Gloop_Header:
 Sfx_Gloop_FM5:
 	smpsSetvoice        $00
 	smpsModSet          $01, $01, $7F, $F1
-	dc.b	nF3, $0A
+	; Original CPZ groups have six droplets spaced three frames apart.
+	; The old alternating-request filter retriggered on droplets 1, 3, 5.
+	; A single lead-object request now reproduces that rhythm in the score.
+	dc.b	nF3, $06, nF3, $06, nF3, $0A
 	smpsStop
 
 Sfx_Gloop_Voices:
