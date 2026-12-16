@@ -1582,13 +1582,13 @@ zPauseMusic:
 .dac:
 	ld	a,(zDACEnabled)
 	or	a
-	jr	z,.update
+	jr	z,zPauseResumeUpdate
 ; The immediate operand is the pan shadow; zWriteDACPan patches it.
 zDACPan = $+1
 	ld	c,0C0h
 	ld	a,0B6h
 	rst	zWriteFMII
-.update:
+zPauseResumeUpdate:
 	jp	zUpdateEverything		; Sequence on this same interrupt.
 
 ; Mute FM without destroying instrument or frequency registers.
