@@ -18,13 +18,13 @@ fixed = {
     'zPSGDistortionIndex': 0x2F, 'zBankSwitch': 0x30,
     'zMusicLookahead': 0x37, 'zVInt': 0x38, 'zDACDecodeTbl': 0x100,
     'zMusicReadySlot': 0x27,
-    'zMusicData': 0x1400,
+    'zMusicPageMapBase': 0x1B80,
 }
 tables = {'zMusicTrackOffs': 16, 'zSFXTrackOffs': 16}
 names = list(fixed) + list(tables) + ['coordflagLookup',
     'zGetROMVoice', 'zVolTLMaskTbl', 'zMusicPageRequest',
     'zMusicCacheValid', 'zMusicSongRequest', 'zMusicSlotBusy',
-    'zMusicStarting', 'zMusicPageMapBase', 'zMusicVoiceScratch', 'zStack',
+    'zMusicStarting', 'zMusicData', 'zMusicVoiceScratch', 'zStack',
 ]
 print('Assembled Z80 layout (md-main.lst):')
 for name in sorted(names, key=s.__getitem__):
@@ -91,7 +91,26 @@ assert driver[s['zDACPan']] == 0xC0
 assert driver[s['zMusicReadyFlags']] == 0
 assert int.from_bytes(driver[s['zMusicReadBase']:s['zMusicReadBase']+2],
                       'little') == s['Music_ScoreBase']
-assert s['zMusicPageMapBase'] - s['zMusicData'] == 30 * 64
+assert s['Music_PageSize'] == 64
+assert s['Music_CacheSlots'] == 26, 'This trial must use 26 slots'
+assert s['Music_VoicePageSlots'] == 4
+assert s['zMusicData'] == 0x1500
+assert s['zMusicPageMapBase'] - s['zMusicData'] == s['Music_CacheSlots'] * s['Music_PageSize']
+assert s['zMusicCache'] == s['zMusicData']
+assert s['zMusicCacheEnd'] == s['zMusicPageMapBase']
+assert s['zMusicVoiceScratch'] == 0x1C00 and s['zStack'] == 0x1C48
+# Check the exact packed map representation for every cache slot. Bit 5
+# is the clock reference flag; bits 6-7 carry the physical page offset.
+for slot in range(s['Music_CacheSlots']):
+    addr = s['zMusicCache'] + slot * s['Music_PageSize']
+    page = addr // 64
+    tag = ((page >> 2) | (page << 6)) & 255
+    assert tag and not tag & 0x20
+    for ref in (0, 0x20):
+        packed = tag | ref
+        assert ((packed & 0x1F) << 8) | (packed & 0xC0) == addr
+print(f'Cache: {s["Music_CacheSlots"]} x {s["Music_PageSize"]} bytes; '
+      f'{s["Music_VoicePageSlots"]} reserved voice slots')
 assert len(driver) <= s['zMusicData'], (len(driver), s['zMusicData'])
 print(f'Driver: ${len(driver):04X}; free before cache: '
       f'${s["zMusicData"]-len(driver):X} bytes')

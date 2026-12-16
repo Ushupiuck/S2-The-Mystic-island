@@ -148,8 +148,12 @@ zStack =	$2000-((zVar.len*2)+(zTrack.len*20))
 zMusicVoiceSize = 25
 zMusicPageMapBase = (zStack-$20-zMusicVoiceSize-Music_PageCount)&(0-Music_PageCount)
 zMusicData = zMusicPageMapBase-Music_CacheSlots*Music_PageSize
-	if zMusicData<>$1400
+	; Keep the protected upper-RAM layout unchanged while varying cache size.
+	if zMusicPageMapBase<>$1B80
 		fatal "Track layout changed the protected music-cache boundary."
+	endif
+	if (Music_CacheSlots<=Music_VoicePageSlots)||(Music_PageSize<>64)||(zMusicData&63)||(zMusicPageMapBase>$2000)
+		fatal "Invalid music-cache geometry for the packed page map."
 	endif
 
 	phase zStack

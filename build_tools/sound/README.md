@@ -419,8 +419,8 @@ live in `sound/PSG Envelopes.asm` in the SFX ROM bank. One bank switch before
 the track updates serves envelopes, universal patches and SFX; the DAC path
 selects its own bank afterward. This reclaims 454 Z80 bytes without adding a
 bank switch to an ordinary tick. ROM envelope reads incur the cartridge's
-normal wait states. Larger scores use logical pointers and a 30-slot cache of
-64-byte pages. Four slots retain the
+normal wait states. Larger scores use logical pointers and a 26-slot cache of
+64-byte pages (previously 30). Four slots retain the
 first instrument pages across section changes. Scores that fit the cache use
 direct reads and invalidate only the slots they overwrite.
 
@@ -497,8 +497,9 @@ FM carrier masks and PSG noise settings overlay one byte; the 41-byte track
 retains the full ten-byte loop/subroutine region. Native checks cover both
 melodic parsers and verify the unchanged cache boundary.
 
-The Z80's uncompressed code must end at or before `zMusicData = $1400`;
-all 30 64-byte cache slots remain reserved. `Size_of_Snd_driver_guess` is
+The Z80's uncompressed code must end at or before `zMusicData = $1500`;
+26 64-byte cache slots remain reserved. The page map, voice scratch and
+stack stay at $1B80, $1C00 and $1C48. `Size_of_Snd_driver_guess` is
 only the cartridge's compressed-driver reservation and is independent of
 that RAM boundary.
 
@@ -706,3 +707,9 @@ restart-vector data stay in RAM. All audio banks, including the last DAC
 bank, accept the existing generated largest-first compressed-art catalog;
 no asset has a fixed bank assignment. Audio takes precedence and placement
 flags prevent duplicate archives. The last bank still has no forced padding.
+
+Cache-sizing trial: 26 x 64 bytes ($680), with the same four voice slots,
+clock eviction and lookahead budgets. Compared with 30 pages, this releases
+$100 bytes before the cache. GHZ, EHZ and ALZ now require streaming; the
+other 38 previously resident non-placeholder scores remain resident.
+Validate playback, bus grants and DAC discontinuities before trying 24 slots.

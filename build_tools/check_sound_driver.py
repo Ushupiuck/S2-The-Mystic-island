@@ -140,7 +140,9 @@ def native(core, rom, listing):
 	assert s['zTrack.len'] == 45
 	assert s['zTrack.VolTLMask'] == s['zTrack.PSGNoise']
 	assert s['zTrack.GoSubStack']-s['zTrack.LoopCounters'] == 10
-	assert s['zMusicData'] == 0x1400
+	assert s['zMusicData'] == 0x1500
+	assert s['Music_CacheSlots'] == 26 and s['Music_PageSize'] == 64
+	assert s['zMusicPageMapBase'] == 0x1B80
 	assert s['zFMDoNext'] == s['zPSGDoNext']
 	old_track = bytes(m.ram[track:track+s['zTrack.len']])
 	parser_cases = 0
