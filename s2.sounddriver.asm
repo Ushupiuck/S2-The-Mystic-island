@@ -36,11 +36,13 @@
 ; retain their byte format; music tracks precede the six independent SFX slots.
 zTrack STRUCT DOTS
 	; 	"playback control"; bits:
+	; 	0 (01h): one-way pitch slide
 	; 	1 (02h): seems to be "track is at rest"
 	; 	2 (04h): SFX is overriding this track
 	; 	3 (08h): modulation on
 	; 	4 (10h): do not attack next note
 	; 	5 (20h): FM absolute volume selected by coordination flag FB
+	; 	6 (40h): table-driven modulation envelope
 	; 	7 (80h): track is playing
 	PlaybackControl:	ds.b 1
 	; 	"voice control"; bits:
@@ -81,6 +83,10 @@ zTrack STRUCT DOTS
 	PSGNoise:		ds.b 1	; PSG: saved noise configuration
 	VoicePtrLow:		ds.b 1	; low byte of custom voice table (for SFX)
 	VoicePtrHigh:		ds.b 1	; high byte of custom voice table (for SFX)
+	FMEnvConfig:		ds.b 1	; high nibble operator mask, low nibble envelope ID
+	FMEnvLevel:		ds.b 1	; current envelope attenuation
+	PanEnv:			ds.b 1	; panning envelope ID
+	PanCursor:		ds.b 1	; panning envelope position
 	LoopCounters:		ds.b $A	; Loop counter index 0
 	;   ... open ...
 	GoSubStack:			; start of next track, every two bytes below this is a coord flag "gosub" (F8h) return stack
@@ -90,13 +96,15 @@ zTrack STRUCT DOTS
 	;	down after calling coord flag F8h.  Of course, this does mean collisions are possible with either
 	;	or other track memory if you're not careful with these!  No range checking is performed!
 	;
-	; 	All tracks are 29h bytes long (FM/PSG overlay).
+	; 	All tracks are 2Dh bytes long (four articulation bytes).
 zTrack ENDSTRUCT
-	if zTrack.len<>$29
+	if zTrack.len<>$2D
 		fatal "Unexpected compact track size."
 	endif
 
 zPlayback_AbsoluteFMVolume = 5
+zPlayback_ModEnvelope = 6
+zPlayback_PitchSlide = 0
 
 zVar STRUCT DOTS
 	SFXPriorityVal:		ds.b 1
@@ -852,6 +860,8 @@ zFMUpdateTrack:
 +
 	call	zNoteFillUpdate			; May unwind the update routine
 .modulate:
+	call	zUpdateFMEnvelope
+	call	zUpdatePanEnvelope
 	call	zDoModulation			; May unwind the update routine
 	jp	zFMUpdateFreq
 ; End of function zFMUpdateTrack
@@ -1035,6 +1045,8 @@ zDoModulation:
 	ret	nz				; If so, quit
 	bit	3,(ix+zTrack.PlaybackControl)		; Is modulation on?
 	ret	z				; If not, quit
+	bit	zPlayback_ModEnvelope,(ix+zTrack.PlaybackControl)
+	jp	nz,zDoModEnvelope
 	ld	a,(ix+zTrack.ModulationWait)		; 'ww' period of time before modulation starts
 	or	a
 	jr	z,+				; if zero, go to it!
@@ -1045,6 +1057,8 @@ zDoModulation:
 	ret	nz				; Return if not yet zero
 	ld	a,(ix+zTrack.ModulationCfgSpeed)
 	ld	(ix+zTrack.ModulationSpeed),a		; Restore speed counter
+	bit	zPlayback_PitchSlide,(ix+zTrack.PlaybackControl)
+	jr	nz,+
 	ld	a,(ix+zTrack.ModulationSteps)		; Get number of steps in modulation
 	or	a
 	jr	nz,+			; If not zero, skip to '+'
@@ -1077,6 +1091,7 @@ zDoModulation:
 	endif
 +
 	add	hl,bc			; Add to current modulation value
+zApplyModulationValue:
 	ld	(ix+zTrack.ModulationValLow),l
 	ld	(ix+zTrack.ModulationValHigh),h		; Store new 16-bit modulation value
 	ld	c,(ix+zTrack.FreqLow)		; frequency low byte -> c
@@ -1085,6 +1100,22 @@ zDoModulation:
 	ex	de,hl
 	jp	(hl)			; WILL return to z*UpdateTrack
 ; End of function zDoModulation
+
+zDoModEnvelope:
+	push	de			; Sequencer continuation
+	ld	a,(ix+zTrack.ModulationCfgWait)
+	ld	c,(ix+zTrack.ModulationSteps)
+	ld	hl,zmake68kPtr(Mod_EnvelopeIndex)
+	call	zReadEnvelope
+	ld	(ix+zTrack.ModulationSteps),c
+	pop	de
+	ret	c
+	sub	40h			; Signed offset encoded with bias $40
+	ld	l,a
+	add	a,a
+	sbc	a,a
+	ld	h,a
+	jr	zApplyModulationValue
 
 ; ---------------------------------------------------------------------------
 
@@ -1326,10 +1357,20 @@ zGetEnvelopePointer:
 ; from Flamedriver, with a finite command budget to avoid hanging a tick.
 ; No extra track fields; FM can reuse VolFlutter for its independent cursor.
 zReadVolumeEnvelope:
+	push	bc
+	ld	c,(ix+zTrack.VolFlutter)
+	call	zReadEnvelope
+	ld	(ix+zTrack.VolFlutter),c
+	pop	bc
+	ret
+
+; Common envelope VM: A=ID, HL=table, C=cursor; C returns next cursor.
+; B,DE,HL clobbered. Carry indicates rest or malformed control loop.
+zReadEnvelope:
 	call	zGetEnvelopePointer
-	ld	c,16
+	ld	b,16
 .read:
-	ld	e,(ix+zTrack.VolFlutter)
+	ld	e,c
 	ld	d,0
 	push	hl
 	add	hl,de
@@ -1346,29 +1387,62 @@ zReadVolumeEnvelope:
 	jr	z,.jump
 	cp	83h
 	jr	z,.rest
-	; Other bytes retain the old byte-addition behaviour.
 .value:
-	inc	(ix+zTrack.VolFlutter)
+	inc	c
 	or	a
 	ret
 .hold:
-	ld	a,(ix+zTrack.VolFlutter)
+	ld	a,c
 	or	a
 	jr	z,.rest
-	dec	a
-	jr	.set
-.reset:
-	xor	a
-	jr	.set
-.jump:
-	ld	a,e
-.set:
-	ld	(ix+zTrack.VolFlutter),a
 	dec	c
-	jr	nz,.read
+	jr	.again
+.reset:
+	ld	c,0
+	jr	.again
+.jump:
+	ld	c,e
+.again:
+	djnz	.read
 .rest:
 	scf
 	ret
+
+zUpdateFMEnvelope:
+	bit	1,(ix+zTrack.PlaybackControl)
+	ret	nz
+	ld	a,(ix+zTrack.FMEnvConfig)
+	and	0Fh
+	ret	z
+	ld	hl,zmake68kPtr(FM_EnvelopeIndex)
+	call	zReadVolumeEnvelope
+	jr	nc,.level
+	ld	a,7Fh
+.level:
+	cp	(ix+zTrack.FMEnvLevel)
+	ret	z
+	ld	(ix+zTrack.FMEnvLevel),a
+	jp	zSetChanVol
+
+zUpdatePanEnvelope:
+	ld	a,(ix+zTrack.PanEnv)
+	or	a
+	ret	z
+	ld	c,(ix+zTrack.PanCursor)
+	ld	hl,zmake68kPtr(Pan_EnvelopeIndex)
+	call	zReadEnvelope
+	ld	(ix+zTrack.PanCursor),c
+	ret	c
+	rrca
+	rrca
+	ld	c,a
+	ld	a,(ix+zTrack.AMSFMSPan)
+	and	3Fh
+	or	c
+	cp	(ix+zTrack.AMSFMSPan)
+	ret	z
+	jp	zStoreTrackPan
+
 ; End of function zPSGDoVolFX
 
 
@@ -3121,14 +3195,23 @@ cfFMHardware:
 	ld	a,b
 	cp	22h
 	jr	z,.lfo
-	bit	7,(ix+zTrack.VoiceControl)
-	ret	nz
-	cp	0B4h
-	ld	a,c
-	jr	z,zStoreTrackPan
 	ld	a,(zAbsVar.DACUpdating)
 	or	a
 	ret	nz
+	ld	a,b
+	cp	1
+	jp	z,cfArticulationMod
+	cp	2
+	jp	z,cfArticulationSlide
+	bit	7,(ix+zTrack.VoiceControl)
+	ret	nz
+	or	a
+	jp	z,cfArticulationFMVolume
+	cp	3
+	jp	z,cfArticulationPan
+	cp	0B4h
+	ld	a,c
+	jp	z,zStoreTrackPan
 	bit	2,(ix+zTrack.PlaybackControl)
 	ret	nz
 	ld	a,b
@@ -3157,6 +3240,56 @@ zRestoreLFO:
 	ld	a,22h
 	rst	zWriteFMI
 	ret
+
+cfArticulationFMVolume:
+	ld	a,c
+	and	0Fh
+	cp	4
+	ret	nc
+	ld	(ix+zTrack.VolFlutter),0
+	or	a
+	jr	nz,.enable
+	ld	c,a
+	ld	(ix+zTrack.FMEnvLevel),a
+.enable:
+	ld	(ix+zTrack.FMEnvConfig),c
+	ret	nz
+	jp	zSetChanVol
+
+cfArticulationPan:
+	ld	a,c
+	cp	4
+	ret	nc
+	ld	(ix+zTrack.PanEnv),a
+	ld	(ix+zTrack.PanCursor),0
+	ret
+
+cfArticulationMod:
+	ld	a,c
+	cp	4
+	ret	nc
+	res	zPlayback_PitchSlide,(ix+zTrack.PlaybackControl)
+	set	zPlayback_ModEnvelope,(ix+zTrack.PlaybackControl)
+	ld	(ix+zTrack.ModulationCfgWait),a
+	ld	(ix+zTrack.ModulationCfgSteps),0
+	or	a
+	jr	nz,.enable
+	res	3,(ix+zTrack.PlaybackControl)
+	res	zPlayback_ModEnvelope,(ix+zTrack.PlaybackControl)
+	ret
+.enable:
+	set	3,(ix+zTrack.PlaybackControl)
+	jp	zSetModulation
+
+cfArticulationSlide:
+	res	zPlayback_ModEnvelope,(ix+zTrack.PlaybackControl)
+	set	zPlayback_PitchSlide,(ix+zTrack.PlaybackControl)
+	ld	(ix+zTrack.ModulationCfgDelta),c
+	ld	(ix+zTrack.ModulationCfgWait),0
+	ld	(ix+zTrack.ModulationCfgSpeed),1
+	ld	(ix+zTrack.ModulationCfgSteps),0
+	set	3,(ix+zTrack.PlaybackControl)
+	jp	zSetModulation
 
 ; (via Saxman's doc): Alter note values by xx
 ; More or less a pitch bend; this is applied to the frequency as a signed value
@@ -3544,12 +3677,18 @@ zSelectVoicePort:
 	ret
 
 zSetFMTLs:
+	push	af
+	ld	a,(ix+zTrack.FMEnvConfig)
+	and	0F0h
+	or	e
+	ld	e,a
+	pop	af
 	ld	b,4					; Loop 4 times (for each Total Level register on this channel)
 
 -	ld	c,(hl)				; Get next TL byte -> c
 	inc	hl					; Next voice byte...
 	rr	e					; zVolTLMaskTbl value is rotated right; if the bit 0 of this value prior to the rotate was reset (0)...
-	jr	nc,+				; ... then we make the jump here (just write the TL value directly, don't modify it)
+	jr	nc,.envelope			; Non-carrier: skip base attenuation
 
 	; Otherwise, apply channel volume to TL here
 	; It's not appropriate to alter ALL TL values, only
@@ -3565,7 +3704,19 @@ zSetFMTLs:
 .level:
 	ld	c,a					; Modified value -> c
 	pop	af					; Restore 'a'
-+
+.envelope:
+	bit	3,e				; Independent envelope operator mask
+	jr	z,.write
+	push	af
+	ld	a,c
+	and	7Fh
+	add	a,(ix+zTrack.FMEnvLevel)
+	jp	p,.envLevel
+	ld	a,7Fh
+.envLevel:
+	ld	c,a
+	pop	af
+.write:
 	ld	(iy+0),a
 	ld	(iy+1),c		; Write TL value
 	add	a,4					; Next TL reg...
@@ -3618,6 +3769,8 @@ zSetChanVol:
 ;zloc_EB0
 cfModulation:
 	zReadCoordArgument
+	res	zPlayback_ModEnvelope,(ix+zTrack.PlaybackControl)
+	res	zPlayback_PitchSlide,(ix+zTrack.PlaybackControl)
 	set	3,(ix+zTrack.PlaybackControl)
 	ld	(ix+zTrack.ModulationCfgWait),a
 	rst	zReadScoreByte

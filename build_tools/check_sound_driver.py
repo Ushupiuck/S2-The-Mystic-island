@@ -82,7 +82,7 @@ def native(core, rom, listing):
 
 	# Shared parser: resident scores, implicit duration, duration-only,
 	# rests and no-attack coordination flag handling.
-	assert s['zTrack.len'] == 41
+	assert s['zTrack.len'] == 45
 	assert s['zTrack.VolTLMask'] == s['zTrack.PSGNoise']
 	assert s['zTrack.GoSubStack']-s['zTrack.LoopCounters'] == 10
 	assert s['zMusicData'] == 0x1400
@@ -356,7 +356,7 @@ def native(core, rom, listing):
 			assert hardware(reg,0x37,voice) == expected
 			assert hardware(reg,0x37,voice,0x84) == bytes((0xCC,))*4
 			fm_command_cases += 2
-	for reg in (0x21,0x27,0x28,0x2B,0x31,0x90,0xA0,0xB0):
+	for reg in (0x04,0x21,0x27,0x28,0x2B,0x31,0x90,0xA0,0xB0):
 		assert hardware(reg,0x37,0) == bytes((0xCC,))*4
 	assert hardware(0x30,0x37,0x80) == bytes((0xCC,))*4
 	assert hardware(0xB4,0xD7,5) == bytes((0xCC,0xCC,0xB5,0xD7))
@@ -370,6 +370,26 @@ def native(core, rom, listing):
 	m.ram[lfo] = 8
 	call('zRestoreLFO',iy=0x3200)
 	assert bytes(m.ram[0x3200:0x3202]) == bytes((0x22,8))
+	# Articulation selectors share ED's score length, without extra global state.
+	m.ram[track+s['zTrack.FMEnvConfig']] = 0
+	assert hardware(0,0x51,0) == bytes((0xCC,))*4
+	assert m.ram[track+s['zTrack.FMEnvConfig']] == 0x51
+	assert hardware(3,2,0) == bytes((0xCC,))*4
+	assert m.ram[track+s['zTrack.PanEnv']] == 2
+	assert hardware(1,1,0x80)[0] == 0xCC
+	assert m.ram[control] & 0x48 == 0x48
+	assert hardware(2,0xFE,0x80)[0] == 0xCC
+	assert m.ram[control] & 0x49 == 9
+	assert m.ram[track+s['zTrack.ModulationCfgDelta']] == 0xFE
+	# Check all three new table types through the same assembled VM.
+	for name, values in (
+			('FM_EnvelopeIndex',[48,32,16,8,4,0,0,0]),
+			('Mod_EnvelopeIndex',[64,66,68,66,64,62,60,62,64]),
+			('Pan_EnvelopeIndex',[2,2,2,2,1,1,1,1,2])):
+		m.ram[cursor] = 0
+		pointer = 0x8000+(s[name]&0x7FFF)
+		for expected in values:
+			assert envelope_step(1,pointer) == (expected, False)
 	m.ram[lfo] = old_lfo
 	m.ram[s['zDoSFXFlag']] = 0
 	m.ram[track:track+s['zTrack.len']] = old_track

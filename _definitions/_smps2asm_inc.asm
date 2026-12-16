@@ -370,6 +370,34 @@ smpsSetPanAMSFMS macro val
 	dc.b	$ED,$B4,val
 	endm
 
+; Phase 3: ED selectors reuse the two-argument hardware-command encoding.
+; IDs 1..3 select ROM curves; zero disables. Mask order follows TL registers.
+smpsFMVolEnv macro id,mask
+	if (id<0)||(id>3)||(mask<0)||(mask>15)
+		fatal "Invalid FM envelope ID or operator mask."
+	endif
+	dc.b $ED,0,(mask<<4)|id
+	endm
+
+smpsModEnv macro id
+	if (id<0)||(id>3)
+		fatal "Invalid modulation envelope ID."
+	endif
+	dc.b $ED,1,id
+	endm
+
+; Signed native frequency units per tick (PSG period increases lower pitch).
+smpsPitchSlide macro delta
+	dc.b $ED,2,delta
+	endm
+
+smpsPanEnv macro id
+	if (id<0)||(id>3)
+		fatal "Invalid panning envelope ID."
+	endif
+	dc.b $ED,3,id
+	endm
+
 ; Stop the current SFX channel and restore its overridden music channel.
 smpsStopSpecial macro
 	dc.b	$EE

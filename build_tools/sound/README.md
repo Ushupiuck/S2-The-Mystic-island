@@ -362,6 +362,18 @@ on DAC/PSG or overridden tracks; arbitrary global, frequency, key-on,
 algorithm and SSG-EG writes are intentionally not exposed by this command.
 The latter require proper state restoration before enabling them.
 
+Phase 3 articulation extends ED with selectors 0–3: FM volume envelopes
+(`smpsFMVolEnv id,mask`), modulation envelopes (`smpsModEnv id`), signed
+one-way frequency sliding (`smpsPitchSlide delta`), and panning envelopes
+(`smpsPanEnv id`). Each table offers three initial curves. FM envelope
+attenuation saturates independently of legacy carrier-volume wrap; panning
+preserves AMS/FMS and supports looping and held final values. Modulation
+envelopes and pitch slides are alternative modes of the original modulation
+engine, not simultaneous effects. Slides are native frequency-unit bends,
+not semitone-target portamento. Four track bytes store FM and pan state;
+modulation modes reuse existing fields. The full loop/gosub region and
+all 30 cache pages remain allocated.
+
 Phase 3 starts with a shared ROM volume-envelope pointer lookup and interpreter.
 Existing PSG IDs 1–17 and `$80` hold semantics remain unchanged. `$81` restarts
 at index zero, `$82,index` jumps within the current envelope, and `$83` mutes
@@ -370,7 +382,7 @@ loops from hanging playback. The new tone aliases are `fTone_PulseLoop` ($12),
 `fTone_IndexedLoop` ($13), and `fTone_DecayRest` ($14). These use the existing
 `smpsPSGvoice` command, so no score encoding or streaming-parser changes are
 needed. The shared interpreter is intended for subsequent FM envelope support;
-this change does not enable FM envelopes yet. Reset and jump semantics are
+FM envelopes now use the same reader, with independent operator masks. Reset and jump semantics are
 inspired by Flamedriver, without changing KeH's existing hold opcode.
 
 KeH keeps the FM, PSG, DAC and SFX updates on the Z80. Read-only PSG envelopes

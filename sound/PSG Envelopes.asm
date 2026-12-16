@@ -94,3 +94,37 @@ PSG_EnvelopeDecayRest:
 	dc.b	0,2,4,6,8,$10,$83
 
 ;	END of PSG_EnvelopeIndex ---------------------------
+
+; Phase 3 articulation tables. All share KeH's envelope VM.
+FM_EnvelopeIndex:
+	rom_ptr_z80 FM_EnvelopeAttack
+	rom_ptr_z80 FM_EnvelopeDecay
+	rom_ptr_z80 FM_EnvelopePulse
+FM_EnvelopeAttack:
+	dc.b 48,32,16,8,4,0,$80
+FM_EnvelopeDecay:
+	dc.b 0,4,8,16,24,32,48,64,$80
+FM_EnvelopePulse:
+	dc.b 0,12,24,12,$81
+Mod_EnvelopeIndex:
+	rom_ptr_z80 Mod_EnvelopeVibrato
+	rom_ptr_z80 Mod_EnvelopeRise
+	rom_ptr_z80 Mod_EnvelopeDelayed
+; Modulation offsets are signed around $40; $80..$83 are control bytes.
+Mod_EnvelopeVibrato:
+	dc.b $40,$42,$44,$42,$40,$3E,$3C,$3E,$81
+Mod_EnvelopeRise:
+	dc.b $40,$44,$48,$4C,$50,$54,$80
+Mod_EnvelopeDelayed:
+	dc.b $40,$40,$40,$40,$44,$40,$3C,$40,$82,4
+Pan_EnvelopeIndex:
+	rom_ptr_z80 Pan_EnvelopeAlternate
+	rom_ptr_z80 Pan_EnvelopeSweep
+	rom_ptr_z80 Pan_EnvelopeOneShot
+; 0=mute, 1=right, 2=left, 3=both; preserve AMS/FMS.
+Pan_EnvelopeAlternate:
+	dc.b 2,2,2,2,1,1,1,1,$81
+Pan_EnvelopeSweep:
+	dc.b 2,2,3,3,1,1,3,3,$81
+Pan_EnvelopeOneShot:
+	dc.b 2,2,3,3,1,1,3,$80
