@@ -1266,29 +1266,15 @@ zPSGDoVolFX:
 	ld	a,(ix+zTrack.VoiceIndex)		; Current PSG tone -> 'a'
 	or	a				; Test it
 	jr	z,zPSGUpdateVol		; If tone is zero, jump to zPSGUpdateVol
-	ld	hl,zmake68kPtr(PSG_EnvelopeIndex)	; shared ROM-bank envelope pointers
-	dec	a				; a--
-	add	a,a				; a *= 2
-	ld	e,a
-	ld	d,0				; de = a
-	add	hl,de			; Offset into pointer table...
-	ld	a,(hl)			; Get low byte -> 'a'
-	inc	hl				; Next byte
-	ld	h,(hl)			; Get high byte into 'h'
-	add	a,(ix+zTrack.VolFlutter)		; Apply PSG flutter (provides dynamic volume for special effects)
-	ld	l,a
-	adc	a,h
-	sub	l
-	ld	h,a				; Basically, hl = (hl+(ix+zTrack.VolFlutter))
-	ld	a,(hl)			; Get byte from this location
-	inc	(ix+zTrack.VolFlutter)			; Increment PSG flutter value
-	or	a				; test byte from before
-	jp	p,+				; Is it a positive value?
-	cp	80h				; Check if it's 80h (terminator to the "flutter" list)
-	jr	z,zVolEnvHold		; If it is, then jump to zVolEnvHold (which just keeps at this flutter value, i.e. no more changes in volume)
-+
-	add	a,b				; Apply this "flutter" to channel volume -> 'a'
-	ld	b,a				; a -> 'b'
+	ld	hl,zmake68kPtr(PSG_EnvelopeIndex)
+	call	zReadVolumeEnvelope
+	jr	c,.rest
+	add	a,b
+	ld	b,a
+	jr	zPSGUpdateVol
+.rest:
+	set	1,(ix+zTrack.PlaybackControl)
+	jp	zPSGNoteOff
 
 ;zloc_4F9
 zPSGUpdateVol:
@@ -1319,17 +1305,69 @@ zloc_515:				; If you get here, then "do not attack next note" was set...
 	jr	nz,zloc_505		; If it's not zero, then just process normally
 	ret
 ; ---------------------------------------------------------------------------
-; zloc_522:
-zVolEnvHold:
-	; This just decrements the flutter to keep it in place; no more volume changes in this list
-	; Clownacy: This new code loops over the terminator flag AND the final volume
-	; value, to fix PSG during fade in/out.
-	dec	(ix+zTrack.VolFlutter)
-	dec	(ix+zTrack.VolFlutter)				; Put index back (before final volume value)
-	jr	zPSGDoVolFX				; Loop back and update volume
-;	; DANGER! This effectively halts all future volume updates, breaking fades.
-;	dec	(ix+zTrack.VolFlutter)	; Put index back (before flag 80h)
-;	ret							; Return and don't update volume on this frame (!!!)
+; Shared ROM envelope pointer lookup. A = 1-based ID, HL = pointer table.
+; Preserves B (base attenuation), returns HL = envelope base.
+zGetEnvelopePointer:
+	dec	a
+	ld	e,a
+	ld	d,0
+	add	hl,de
+	add	hl,de
+	ld	a,(hl)
+	inc	hl
+	ld	h,(hl)
+	ld	l,a
+	ret
+
+; Shared volume-envelope interpreter. A = 1-based ID, HL = pointer table.
+; Returns A = attenuation step, carry clear; carry set requests a silent rest.
+; Keep existing KeH $80 hold semantics. Reset and indexed jump are adapted
+; from Flamedriver, with a finite command budget to avoid hanging a tick.
+; No extra track fields; FM can reuse VolFlutter for its independent cursor.
+zReadVolumeEnvelope:
+	call	zGetEnvelopePointer
+	ld	c,16
+.read:
+	ld	e,(ix+zTrack.VolFlutter)
+	ld	d,0
+	push	hl
+	add	hl,de
+	ld	a,(hl)
+	inc	hl
+	ld	e,(hl)
+	pop	hl
+	cp	80h
+	jr	c,.value
+	jr	z,.hold
+	cp	81h
+	jr	z,.reset
+	cp	82h
+	jr	z,.jump
+	cp	83h
+	jr	z,.rest
+	; Other bytes retain the old byte-addition behaviour.
+.value:
+	inc	(ix+zTrack.VolFlutter)
+	or	a
+	ret
+.hold:
+	ld	a,(ix+zTrack.VolFlutter)
+	or	a
+	jr	z,.rest
+	dec	a
+	jr	.set
+.reset:
+	xor	a
+	jr	.set
+.jump:
+	ld	a,e
+.set:
+	ld	(ix+zTrack.VolFlutter),a
+	dec	c
+	jr	nz,.read
+.rest:
+	scf
+	ret
 ; End of function zPSGDoVolFX
 
 

@@ -347,6 +347,17 @@ score being prepared. Compressed scores use the existing CD Kosinski+ job
 and output copy. Raw scores copy from ROM. The live slot stays immutable
 while KeH reads it.
 
+Phase 3 starts with a shared ROM volume-envelope pointer lookup and interpreter.
+Existing PSG IDs 1–17 and `$80` hold semantics remain unchanged. `$81` restarts
+at index zero, `$82,index` jumps within the current envelope, and `$83` mutes
+the remainder of the note. A 16-control-command budget prevents malformed
+loops from hanging playback. The new tone aliases are `fTone_PulseLoop` ($12),
+`fTone_IndexedLoop` ($13), and `fTone_DecayRest` ($14). These use the existing
+`smpsPSGvoice` command, so no score encoding or streaming-parser changes are
+needed. The shared interpreter is intended for subsequent FM envelope support;
+this change does not enable FM envelopes yet. Reset and jump semantics are
+inspired by Flamedriver, without changing KeH's existing hold opcode.
+
 KeH keeps the FM, PSG, DAC and SFX updates on the Z80. Read-only PSG envelopes
 live in `sound/PSG Envelopes.asm` in the SFX ROM bank. One bank switch before
 the track updates serves envelopes, universal patches and SFX; the DAC path

@@ -63,6 +63,7 @@ nMaxPSG2			EQU nA5+psgdelta
 	enum fTone_07=fTone_06+1,fTone_08,fTone_09,fTone_0A,fTone_0B,fTone_0C
 	enum fTone_0D=fTone_0C+1,fTone_ShadowDancer
 	enum fTone_ShadowDancer03=fTone_ShadowDancer+1,fTone_ShadowDancer06,fTone_ShadowDancer08
+	enum fTone_PulseLoop=fTone_ShadowDancer08+1,fTone_IndexedLoop,fTone_DecayRest
 	enum sTone_01=fTone_02
 	enum sTone_02=fTone_02
 	enum sTone_03=fTone_0B

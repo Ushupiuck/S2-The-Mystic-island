@@ -2,7 +2,8 @@
 ; zVInt selects this bank before either music or SFX track updates.
 PSG_EnvelopeIndex:
 	; Each nonzero tone selects an attenuation curve.
-	; $0 is loudest, $F is silent, and $80 holds the previous step.
+	; $0 is loudest, $F is silent. Control bytes: $80 hold, $81 reset,
+	; $82,index jump, $83 silent rest. Existing envelope IDs stay unchanged.
 
 	rom_ptr_z80 PSG_Envelope01
 	rom_ptr_z80 PSG_Envelope02
@@ -21,6 +22,9 @@ PSG_EnvelopeIndex:
 	rom_ptr_z80 PSG_EnvelopeShadowDancer03
 	rom_ptr_z80 PSG_EnvelopeShadowDancer06
 	rom_ptr_z80 PSG_EnvelopeShadowDancer08
+	rom_ptr_z80 PSG_EnvelopePulseLoop
+	rom_ptr_z80 PSG_EnvelopeIndexedLoop
+	rom_ptr_z80 PSG_EnvelopeDecayRest
 PSG_Envelope01:
 	dc.b	0,0,0,1,1,1,2,2,2,3,3,3,4,4,4,5
 	dc.b	5,5,6,6,6,7,$80
@@ -78,5 +82,15 @@ PSG_EnvelopeShadowDancer06:
 PSG_EnvelopeShadowDancer08:
 	; byte_62AEE
 	dc.b	0,0,8,8,$80
+
+PSG_EnvelopePulseLoop:
+	; Flamedriver VolEnv_06 curve, with KeH-compatible reset encoding.
+	dc.b	1,12,3,15,2,7,3,15,$81
+PSG_EnvelopeIndexedLoop:
+	; Attack once, then loop the four-step sustain section.
+	dc.b	0,1,2,3,2,1,$82,2
+PSG_EnvelopeDecayRest:
+	; Decay and mute the remainder of the note.
+	dc.b	0,2,4,6,8,$10,$83
 
 ;	END of PSG_EnvelopeIndex ---------------------------

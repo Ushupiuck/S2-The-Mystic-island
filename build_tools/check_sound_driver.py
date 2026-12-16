@@ -139,6 +139,54 @@ def native(core, rom, listing):
 				parser_cases += 1
 	m.ram[track:track+s['zTrack.len']] = old_track
 
+	# Exercise the actual shared envelope reader. Old curves keep their IDs,
+	# values and hold behaviour; new curves exercise reset, jump and rest.
+	cursor = track+s['zTrack.VolFlutter']
+	table = 0x8000+(s['PSG_EnvelopeIndex'] & 0x7FFF)
+	envelope_cases = 0
+	def envelope_step(tone, pointer_table=table):
+		call('zReadVolumeEnvelope', tone, hl=pointer_table, bc=0x5A00)
+		assert m.regs.bc.d >> 8 & 255 == 0x5A
+		return (m.regs.af.d >> 8 & 255, bool(m.regs.af.d & 1))
+	for tone in range(1,18):
+		at = table+2*(tone-1)
+		start = int.from_bytes(bytes(m.ram[at:at+2]), 'little')
+		end = start
+		while m.ram[end] != 0x80:
+			end += 1
+			assert end-start < 256
+		values = list(m.ram[start:end])
+		assert values
+		m.ram[cursor] = 0
+		for expected in values+[values[-1]]*4:
+			assert envelope_step(tone) == (expected, False)
+			envelope_cases += 1
+		assert m.ram[cursor] == len(values)
+	for tone, values in ((18,[1,12,3,15,2,7,3,15]*3),
+			(19,[0,1]+[2,3,2,1]*5),
+			(20,[0,2,4,6,8,16])):
+		m.ram[cursor] = 0
+		for expected in values:
+			assert envelope_step(tone) == (expected, False)
+			envelope_cases += 1
+		if tone == 20:
+			assert envelope_step(tone)[1]
+			assert envelope_step(tone)[1]
+	# Malformed command-only loops terminate within the tick.
+	m.ram[0x3100:0x3102] = bytes((0x20,0x31))
+	for data in (bytes((0x81,)),bytes((0x82,0)),bytes((0x80,))):
+		m.ram[0x3120:0x3120+len(data)] = data
+		m.ram[cursor] = 0
+		assert envelope_step(1,0x3100)[1]
+	# A rest also marks a PSG track at rest, without overriding a live SFX.
+	m.ram[track+s['zTrack.VoiceControl']] = 0x80
+	m.ram[track+s['zTrack.VoiceIndex']] = 20
+	m.ram[control] = 0x84
+	m.ram[cursor] = 6
+	call('zPSGDoVolFX')
+	assert m.ram[control] == 0x86
+	m.ram[track:track+s['zTrack.len']] = old_track
+
 	# Run the actual PCM loop with synthetic source bytes. Stop at its exit
 	# before restarting the driver. Check timing and both request bytes.
 	leave = s['zPCMLoopExit']
@@ -340,6 +388,7 @@ def native(core, rom, listing):
 	assert int.from_bytes(bytes(m.ram[gate:gate+2]),'little') == s['SetFMPSGFreq']
 	assert m.ram[index] == 0
 	return dict(shared_parser_cases=parser_cases, compact_track_bytes=s['zTrack.len'],
+		volume_envelope_cases=envelope_cases, extended_volume_envelopes=3,
 		absolute_volume_values=512, legacy_carrier_levels=512,
 		absolute_carrier_levels=512, unaffected_modulator_levels=1024,
 		sega_pcm_and_word_interrupt=True, pause_irq_dispatch=True, pal_music_ticks=60, psg_noise_period=0x303,
