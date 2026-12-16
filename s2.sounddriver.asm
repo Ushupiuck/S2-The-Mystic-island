@@ -289,7 +289,6 @@ zPalModeByte:
 	db	0
 
 ; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-	align	8
 ;zsub_10
 zWriteFMIorII:    rsttarget
 	bit	2,(ix+zTrack.VoiceControl)
@@ -298,7 +297,6 @@ zWriteFMIorII:    rsttarget
 ; End of function zWriteFMIorII
 
 ; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-	align	8
 ;zsub_18
 zWriteFMI:    rsttarget
 	; Write reg/data pair to part I; 'a' is register, 'c' is data
@@ -310,7 +308,6 @@ zWriteFMI:    rsttarget
 zPALUpdTick:	db 0 ; zbyte_12FE ; Counts down from 5; double every fifth PAL music tick
 
 ; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-	align	8
 ;zsub_28
 zWriteFMII:    rsttarget
 	; Write reg/data pair to part II; 'a' is register, 'c' is data
@@ -322,7 +319,6 @@ zMusicTickBusy:	db 0	; $1F: interrupt in progress
 
 
 ; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-	align	8
 ; For a fully resident score, reset replaces JP's first two bytes with
 ; LD A,(HL) / RET. In both modes the cursor and the caller's registers survive.
 zReadScoreByte:    rsttarget
@@ -335,7 +331,6 @@ zPauseRequest:	db 0		; MD-owned, outside song state
 zDACPan:	db 0C0h		; Last actual FM6/DAC pan
 
 ; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-	align	8
 zBankSwitchToSFX:    rsttarget
 	ld	a,zmake68kBank(SoundIndex)
 	jr	zBankSwitch
@@ -346,7 +341,6 @@ zCurPCMBnk:	     ; shared wtih zDoSFXFlag
 zDoSFXFlag:	db 0 ; zbyte_1301 ; Flag to indicate we're updating SFX (and thus use custom voice table); set to FFh while doing SFX, 0 when not.
 
 ; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-	align	8
 zDistortionIndex:	db 0	; $2E: ONCHI FM cursor
 zPSGDistortionIndex:	db 0	; $2F: ONCHI PSG cursor
 
