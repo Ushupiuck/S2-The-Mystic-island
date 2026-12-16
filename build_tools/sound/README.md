@@ -374,7 +374,17 @@ extra-life context. Full pan/AMS/FMS replaces all bits and uses the existing
 override/DAC-aware pan writer. Direct operator writes are transient, skipped
 on DAC/PSG or overridden tracks; arbitrary global, frequency, key-on,
 algorithm and SSG-EG writes are intentionally not exposed by this command.
-The latter require proper state restoration before enabling them. Literal
+The latter use `smpsFMSynthesis id` (ED 05). IDs 0–31 select ROM-backed
+four-operator SSG-EG profiles; 16–31 also select FM3 special mode with
+three signed frequency offsets, leaving operator 4 at the base pitch.
+Profiles are authored in `sound/PSG Envelopes.asm`. They persist in the
+track's packed PanEnv field, including across override and 1-up restore;
+panning and literal-frequency bits are independent. Every voice upload
+writes all four SSG-EG registers, including the disabled profile. FM3
+reasserts the current mode and all three special frequencies on each
+frequency update before key-on. The instrument supplies suitable AR values.
+This is a preset-based implementation, not arbitrary inline four-operator
+parameters or CSM/timer control. Literal
 frequency mode is available with `smpsAltFreqMode 1` and `smpsRawFrequency
 frequency,duration`; signed transpose is added in native frequency units.
 Zero is rest, and normal coordination flags remain valid between raw events.

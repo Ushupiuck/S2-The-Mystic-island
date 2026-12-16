@@ -411,7 +411,7 @@ def native(core, rom, listing):
 			assert hardware(reg,0x37,voice) == expected
 			assert hardware(reg,0x37,voice,0x84) == bytes((0xCC,))*4
 			fm_command_cases += 2
-	for reg in (0x05,0x21,0x27,0x28,0x2B,0x31,0x90,0xA0,0xB0):
+	for reg in (0x06,0x21,0x27,0x28,0x2B,0x31,0x90,0xA0,0xB0):
 		assert hardware(reg,0x37,0) == bytes((0xCC,))*4
 	assert hardware(0x30,0x37,0x80) == bytes((0xCC,))*4
 	assert hardware(0xB4,0xD7,5) == bytes((0xCC,0xCC,0xB5,0xD7))
@@ -451,6 +451,20 @@ def native(core, rom, listing):
 		assert m.ram[track+s['zTrack.DataPointerLow']] == 3
 		hardware(4,0,voice)
 		assert not m.ram[track+s['zTrack.PanEnv']] & 0x80
+	# Profile selection is retained while music is overridden. Neither PSG
+	# nor invalid profile IDs can change it; pan/raw mode bits survive.
+	m.ram[track+s['zTrack.PanEnv']] = 0x82
+	assert hardware(5,31,2,0x84) == bytes((0xCC,))*4
+	assert m.ram[track+s['zTrack.PanEnv']] == 0xFE
+	assert hardware(5,32,2,0x84) == bytes((0xCC,))*4
+	assert hardware(5,1,0x80,0x84) == bytes((0xCC,))*4
+	assert m.ram[track+s['zTrack.PanEnv']] == 0xFE
+	# FM3 emits the last special operator's low frequency on part I.
+	m.ram[track+s['zTrack.VoiceControl']] = 2
+	m.ram[control] = 0x80
+	m.ram[track+s['zTrack.Detune']] = 0
+	call('zFMUpdateFreq',de=0x234,iy=0x3200)
+	assert bytes(m.ram[0x3200:0x3202]) == bytes((0xAA,(0x234+0x18E)&255))
 	# Check all three new table types through the same assembled VM.
 	for name, values in (
 			('FM_EnvelopeIndex',[48,32,16,8,4,0,0,0]),

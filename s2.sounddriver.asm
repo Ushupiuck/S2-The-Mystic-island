@@ -85,7 +85,7 @@ zTrack STRUCT DOTS
 	VoicePtrHigh:		ds.b 1	; high byte of custom voice table (for SFX)
 	FMEnvConfig:		ds.b 1	; high nibble operator mask, low nibble envelope ID
 	FMEnvLevel:		ds.b 1	; current envelope attenuation
-	PanEnv:			ds.b 1	; panning envelope ID
+	PanEnv:			ds.b 1	; bits 0-1 pan envelope, 2-6 synthesis profile, 7 raw frequency
 	PanCursor:		ds.b 1	; panning envelope position
 	LoopCounters:		ds.b $A	; Loop counter index 0
 	;   ... open ...
@@ -1196,6 +1196,49 @@ zFMUpdateFreq:
 	ld	c,l				; lower part of frequency
 	sub	4				; A0h+ register
 	rst	zWriteFMIorII	; Write it!
+	; FM3 alone has the three extra operator frequency registers. Reassert
+	; the current owner's mode before a note can key on (including SFX).
+	ld	a,(ix+zTrack.VoiceControl)
+	cp	2
+	ret	nz
+	ld	a,(ix+zTrack.PanEnv)
+	and	40h
+	ld	c,a
+	ld	a,27h
+	rst	zWriteFMI
+	ret	z				; Ordinary FM3 retains the normal A2/A6 pair.
+	; In special mode, apply three authored signed word offsets to the
+	; detuned/modulated base frequency. Operator 4 keeps A2/A6.
+	ld	a,(ix+zTrack.PanEnv)
+	and	3Ch
+	add	a,a
+	ld	c,a
+	ld	b,0
+	ex	de,hl
+	ld	hl,zmake68kPtr(FM3_SynthesisOffsets)
+	add	hl,bc
+	ex	de,hl
+	ld	b,3
+	ld	a,0ACh
+.fm3:
+	push	hl
+	push	bc
+	ex	de,hl
+	ld	c,(hl)
+	inc	hl
+	ld	b,(hl)
+	inc	hl
+	ex	de,hl
+	add	hl,bc
+	ld	c,h
+	rst	zWriteFMI
+	sub	4
+	ld	c,l
+	rst	zWriteFMI
+	add	a,5
+	pop	bc
+	pop	hl
+	djnz	.fm3
 	ret
 
 
@@ -2516,6 +2559,9 @@ zFMSilenceAll:
 	ld	a,30h			; Starting at FM register 30h...
 	ld	c,0FFh			; Write dummy kill-all values
 	ld	b,60h			; ... up to register 90h
+	call	zWriteFMRange
+	ld	c,0			; Disable all SSG-EG shapes.
+	ld	b,10h
 
 zWriteFMRange:
 
@@ -3114,6 +3160,8 @@ cfFMHardware:
 	jp	z,cfArticulationFMVolume
 	cp	3
 	jp	z,cfArticulationPan
+	cp	5
+	jp	z,cfSynthesisProfile
 	cp	0B4h
 	ld	a,c
 	jp	z,zStoreTrackPan
@@ -3160,6 +3208,20 @@ cfArticulationFMVolume:
 	ld	(ix+zTrack.FMEnvConfig),c
 	ret	nz
 	jp	zSetChanVol
+
+cfSynthesisProfile:
+	; Save the preset in existing track state even if SFX owns the channel.
+	ld	a,c
+	cp	32
+	ret	nc
+	add	a,a
+	add	a,a
+	ld	c,a
+	ld	a,(ix+zTrack.PanEnv)
+	and	83h
+	or	c
+	ld	(ix+zTrack.PanEnv),a
+	jp	zApplyCurrentVoice
 
 cfAlternateFrequency:
 	res	7,(ix+zTrack.PanEnv)
@@ -3439,6 +3501,7 @@ cfSetTempoMod:
 cfSetVoice:
 	zReadCoordArgument
 	ld	(ix+zTrack.VoiceIndex),a			; Set current voice
+zApplyCurrentVoice:
 	bit	2,(ix+zTrack.PlaybackControl)			; If "SFX is overriding this track" bit set...
 	ret	nz					; .. return!
 	push	hl				; Save 'hl'
@@ -3511,20 +3574,14 @@ zSetVoiceMusic:
 
 	ld	c,a					; a -> c (will be data to YM2612)
 
-	; Don't change pan if being overwritten by DAC SFX
+	; Always select the algorithm register. FM6's DAC owner does not
+	; prevent loading the inaudible FM instrument's operator parameters.
 	ld	a,(ix+zTrack.VoiceControl)
-	cp	6
-	jr	nz,+
-	ld	a,(zDACSFXPlaying)
-	or	a
-	jr	nz,++
-+
-	ld	a,(ix+zTrack.VoiceControl)			; Get "voice control" byte
-	and	3					; only keep bits 0-2 (bit 2 specifies which chip to write to)
-	add	a,0B0h				; add to get appropriate feedback/algorithm register
+	and	3
+	add	a,0B0h
 	ld	(iy+0),a
-	ld	(iy+1),c		; Write new value to appropriate part
-+
+	ld	(iy+1),c
+
 	; detune/coarse freq, all channels
 	sub	80h					; Subtract 80h from 'a' (Detune/coarse frequency of operator 1 register)
 	ld	b,4					; Do next 4 bytes (operator 1, 2, 3, and 4)
@@ -3539,19 +3596,40 @@ zSetVoiceMusic:
 
 	call	zSendVoiceRegisters
 
+	; A = $90 + physical channel. Write all four SSG-EG registers on
+	; every instrument upload, including a zero profile, so an SFX or
+	; restored music owner cannot inherit another track's envelope shape.
+	push	hl
+	push	af
+	ld	a,(ix+zTrack.PanEnv)
+	and	7Ch
+	ld	l,a
+	ld	h,0
+	ld	de,zmake68kPtr(SSGEG_SynthesisProfiles)
+	add	hl,de
+	pop	af
+	ld	b,4
+	call	zSendVoiceRegisters
+	pop	hl
 	; Now going to set "stereo output control and LFO sensitivity"
-	add	a,24h				; Sets to reg B4h+ (stereo output control and LFO sensitivity)
+	add	a,14h				; Sets to reg B4h+ (stereo output control and LFO sensitivity)
 	ld	c,(ix+zTrack.AMSFMSPan)			; Panning / AMS / FMS settings from track
-	cp	0B6h
-	jr	nz,.writePan
-	bit	2,(ix+zTrack.VoiceControl)
-	jr	z,.writePan
+	ld	a,(ix+zTrack.VoiceControl)
+	cp	6
+	jr	nz,.ordinaryPan
+	ld	a,(zDACSFXPlaying)
+	or	a
+	jr	nz,.skipPan
 	ld	a,c
 	ld	(zDACPan),a
-	ld	a,0B6h
+.ordinaryPan:
+	ld	a,(ix+zTrack.VoiceControl)
+	and	3
+	add	a,0B4h
 .writePan:
 	ld	(iy+0),a
 	ld	(iy+1),c		; Write it!
+.skipPan:
 
 zloc_E65:
 	ld	a,0 ; "self-modified code" -- 'a' will actually be set to the feedback/algorithm byte

@@ -370,6 +370,16 @@ smpsSetPanAMSFMS macro val
 	dc.b	$ED,$B4,val
 	endm
 
+; Phase 4 synthesis profile. 0-15: ordinary FM; 16-31: FM3 special
+; mode on FM3. Profiles specify four SSG-EG shapes and three signed
+; FM3 frequency offsets in the sound ROM bank (see PSG Envelopes.asm).
+smpsFMSynthesis macro id
+	if (id<0)||(id>31)
+		fatal "Invalid FM synthesis profile ID."
+	endif
+	dc.b $ED,5,id
+	endm
+
 ; Phase 4 literal frequency mode: high byte, low byte, duration.
 ; The high byte must be below $E0 (coordination flags remain available).
 smpsAltFreqMode macro enabled

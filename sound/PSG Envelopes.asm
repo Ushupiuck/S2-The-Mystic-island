@@ -128,3 +128,63 @@ Pan_EnvelopeSweep:
 	dc.b 2,2,3,3,1,1,3,3,$81
 Pan_EnvelopeOneShot:
 	dc.b 2,2,3,3,1,1,3,$80
+
+; Phase 4 synthesis profiles. Each entry is four SSG-EG values in YM
+; register order ($90, $94, $98, $9C). Zero disables SSG-EG. Instruments
+; using these shapes should have suitable attack rates (typically $1F).
+; IDs 16..31 also select FM3 special mode; other channels ignore that bit.
+SSGEG_SynthesisProfiles:
+	dc.b 0,0,0,0	; profile 0
+	dc.b 8,8,8,8	; profile 1
+	dc.b 9,9,9,9	; profile 2
+	dc.b 10,10,10,10	; profile 3
+	dc.b 11,11,11,11	; profile 4
+	dc.b 12,12,12,12	; profile 5
+	dc.b 13,13,13,13	; profile 6
+	dc.b 14,14,14,14	; profile 7
+	dc.b 15,15,15,15	; profile 8
+	dc.b 8,0,0,0	; profile 9
+	dc.b 0,8,0,0	; profile 10
+	dc.b 0,0,8,0	; profile 11
+	dc.b 0,0,0,8	; profile 12
+	dc.b 8,10,12,14	; profile 13
+	dc.b 15,13,11,9	; profile 14
+	dc.b 8,0,12,0	; profile 15
+	dc.b 0,0,0,0	; profile 16
+	dc.b 8,8,8,8	; profile 17
+	dc.b 9,9,9,9	; profile 18
+	dc.b 10,10,10,10	; profile 19
+	dc.b 11,11,11,11	; profile 20
+	dc.b 12,12,12,12	; profile 21
+	dc.b 13,13,13,13	; profile 22
+	dc.b 14,14,14,14	; profile 23
+	dc.b 15,15,15,15	; profile 24
+	dc.b 8,0,0,0	; profile 25
+	dc.b 0,8,0,0	; profile 26
+	dc.b 0,0,8,0	; profile 27
+	dc.b 0,0,0,8	; profile 28
+	dc.b 8,10,12,14	; profile 29
+	dc.b 15,13,11,9	; profile 30
+	dc.b 8,0,12,0	; profile 31
+SSGEG_SynthesisProfiles_End:
+; Three little-endian signed frequency offsets in hardware register order
+; $AC/$A8, $AD/$A9, $AE/$AA, then two spare bytes per eight-byte record.
+; Operator 4 uses the unshifted, normally modulated base frequency.
+FM3_SynthesisOffsets:
+	dc.b $00,$00,$00,$00,$00,$00,$00,$00	; profile 16
+	dc.b $00,$00,$00,$00,$00,$00,$00,$00	; profile 17
+	dc.b $00,$00,$00,$00,$00,$00,$00,$00	; profile 18
+	dc.b $00,$00,$00,$00,$00,$00,$00,$00	; profile 19
+	dc.b $00,$00,$00,$00,$00,$00,$00,$00	; profile 20
+	dc.b $00,$00,$00,$00,$00,$00,$00,$00	; profile 21
+	dc.b $00,$00,$00,$00,$00,$00,$00,$00	; profile 22
+	dc.b $00,$00,$00,$00,$00,$00,$00,$00	; profile 23
+	dc.b $00,$00,$00,$00,$00,$00,$00,$00	; profile 24
+	dc.b $20,$00,$E0,$FF,$00,$00,$00,$00	; profile 25
+	dc.b $40,$00,$00,$00,$C0,$FF,$00,$00	; profile 26
+	dc.b $32,$01,$8E,$01,$00,$00,$00,$00	; profile 27
+	dc.b $8E,$01,$34,$02,$00,$00,$00,$00	; profile 28
+	dc.b $32,$01,$34,$02,$CE,$FE,$00,$00	; profile 29
+	dc.b $34,$02,$CE,$FE,$8E,$01,$00,$00	; profile 30
+	dc.b $F0,$02,$32,$01,$8E,$01,$00,$00	; profile 31
+FM3_SynthesisOffsets_End:
