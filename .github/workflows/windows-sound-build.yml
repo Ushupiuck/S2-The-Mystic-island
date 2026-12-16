@@ -142,6 +142,17 @@ jobs:
         run: python build_tools\sound\build.py --check
       - name: Build ROM with rebuilt sound tools
         run: build_tools\lua\lua.exe build.lua
+      - name: Verify assembled Z80 layout from listing
+        if: ${{ github.ref_name == 'Mystic-Island-(Experimental)' }}
+        run: python build_tools\check_z80_layout.py
+      - name: Upload assembler listing
+        if: ${{ always() && hashFiles('Windows build check/md-main.lst') != '' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: md-main.lst
+          path: ${{ github.workspace }}/Windows build check/md-main.lst
+          archive: false
+          if-no-files-found: error
       - name: Upload ROM
         uses: actions/upload-artifact@v7
         with:
