@@ -32,6 +32,8 @@ for name, expected in fixed.items():
     assert s[name] == expected, (name, hex(s[name]), hex(expected))
 for name, size in tables.items():
     assert (s[name] & 255) + size <= 256, (name, hex(s[name]), size)
+assert s['zSFXTrackOffs'] == s['zMusicTrackOffs'] + 16
+assert (s['zMusicTrackOffs'] & 255) + 32 <= 256
 assert bytes(driver[0x100:0x110]) == bytes(
     (0,1,2,4,8,16,32,64,128,255,254,252,248,240,224,192))
 assert s['zMusicPageMapBase'] - s['zMusicData'] == 30 * 64

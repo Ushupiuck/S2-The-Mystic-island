@@ -254,24 +254,6 @@ __LABEL__ label $
 	endif
 	endm
 
-; function to decide whether an offset's full range won't fit in one byte
-offsetover1byte function from,maxsize, ((from&0FFh)>(100h-maxsize))
-
-; macro to make sure that ($ & 0FF00h) == (($+maxsize) & 0FF00h)
-ensure1byteoffset macro maxsize
-	if offsetover1byte($,maxsize)
-startpad := $
-		align 100h
-		if	MOMPASS=1
-endpad := $
-		if endpad-startpad>=1h
-			; warn because otherwise you'd have no clue why you're running out of space so fast
-			warning "had to insert \{endpad-startpad}h   bytes of padding before improperly located data at 0\{startpad}h in Z80 code"
-		endif
-		endif
-	endif
-	endm
-
 ; function to turn a 68k address into a word the Z80 can use to access it,
 ; assuming the correct bank has been switched to first
 zmake68kPtr function addr,zROMWindow+(addr&7FFFh)
@@ -735,14 +717,19 @@ zPCMWaitLoopJumpInstruction:
 	; these tables by their channel assignment, where between Channel 3
 	; and Channel 4 there is a gap numerically.
 
-	ensure1byteoffset 10h
+; These adjacent 16-byte tables naturally occupy one page ($1C4/$1D4).
+; Their users patch only the low byte of the address. Do not insert padding:
+; if earlier code changes, the assembler must flag a layout change.
+	if (	ensure1byteoffset 10h
+;zbyte_1C30FFh)>0E0h
+		fatal "Repack music/SFX track pointer tables within one page."
+	endif
 ;zbyte_1C3
 zMusicTrackOffs:
 	; These are offsets to different music tracks starting with FM3
 	dw	zSongFM3,      0000h,  zSongFM4,  zSongFM5	; FM3, 0, FM4, FM5
 	dw	zSongPSG1, zSongPSG2, zSongPSG3, zSongPSG3	; PSG1, PSG2, PSG3, PSG3 (noise alternate)
 
-	ensure1byteoffset 10h
 ;zbyte_1D3
 zSFXTrackOffs:
 	; These are offsets to different sound effect tracks starting with FM3
@@ -2363,8 +2350,6 @@ zSFXIndexResolved:
 
 zloc_99F:
 	push	bc							; backup divisor/channel usage
-	xor	a								; a = 0 (will end up being NO CUSTOM VOICE TABLE!)
-	ld	(zloc_A1D+1),a ; store into the instruction after zloc_A1D (self-modifying code) (Kind of pointless, always sets it to zero... maybe PSG would've had custom "flutter" tables?)
 	push	hl							; save current position within sound (offset 04h)
 
 	ld	a,(hl)							; Track sound def -> 'a' (if 80h set, it's PSG, otherwise it's FM) -- note this also tells what channel it's on (80, A0, C0 for PSG, FM channel assignments otherwise)
@@ -2376,7 +2361,6 @@ zloc_99F:
 +
 	; This is a PSG track!
 	; Always ends up writing zero to voice table pointer?
-	ld	(zloc_A1D+1),a	; store into the instruction after zloc_A1D (self-modifying code)
 	cp	0C0h							; Is this PSG3?
 	jr	nz,+							; If not, skip this part
 	push	af
@@ -2437,10 +2421,8 @@ zloc_9D9:
 	ldir						; while (bc-- > 0) *de++ = *hl++; (copy track address, default key offset)
 
 	ldi									; *de++ = *hl++ (channel volume)
-zloc_A1D:	; Modified way back within zloc_99F
-	ld	a,0								; "self-modified code"; if 00h, no custom voice table defined for this track
-	or	a								; Test it
-	jr	nz,+							; If not zero, skip next part...
+	bit	7,(ix+zTrack.VoiceControl)
+	jr	nz,+			; PSG has no FM patch/pan state.
 	ld	(ix+zTrack.AMSFMSPan),0C0h						; Default panning / AMS / FMS settings (just L/R Stereo enabled)
 zloc_A26:
 	ld	de,0 ; "self-modified code"		; This will be modified to custom voice table address (possibly still 0000h)
@@ -2542,59 +2524,8 @@ zUpdateFadeout:
 	dec	(ix+zVar.FadeOutCounter)						; Otherwise, decrement fadeout!
 	jp	z,zClearTrackPlaybackMem	; If it hits zero, clear everything!
 	ld	(ix+zVar.FadeOutDelay),3					; Otherwise, reload tick count with 3
-	push	ix
-	ld	ix,zSongFM1	; 'ix' points to first FM music track
-	ld	b,MUSIC_FM_TRACK_COUNT							; 6 FM tracks to follow...
-
-zloc_AED:
-	bit	7,(ix+zTrack.PlaybackControl)					; Is this track playing?
-	jr	z,zloc_B04					; If not, do nothing
-	inc	(ix+zTrack.Volume)						; increment channel volume (remember -- higher is quieter!)
-	jp	p,+							; don't let it overflow
-	res	7,(ix+zTrack.PlaybackControl)					; otherwise, stop playing this track
-	jr	zloc_B04					; just loop
-+
-	push	bc
-	call	zSetChanVol				; need to update volume
-	pop	bc
-
-zloc_B04:
-	ld	de,zTrack.len
-	add	ix,de						; Next track
-	djnz	zloc_AED				; Keep going for all FM tracks...
-	ld	b,MUSIC_PSG_TRACK_COUNT							; 3 PSG tracks to follow...
-
-zloc_B0D:
-	bit	7,(ix+zTrack.PlaybackControl)					; Is this track playing?
-	jr	z,zloc_B2C					; If not, do nothing
-	inc	(ix+zTrack.Volume)						; increment channel volume (remember -- higher is quieter!)
-	ld	a,10h
-	cp	(ix+zTrack.Volume)						; don't let volume go over 0Fh on PSG tracks!
-	jp	nc,+
-	res	7,(ix+zTrack.PlaybackControl)					; Otherwise, stop playing this track
-	jr	zloc_B2C
-+
-	push	bc
-	ld	b,(ix+zTrack.Volume)					; Channel volume -> 'b'
-
-	; DANGER! This code ignores volume envelopes, breaking fade on envelope-using tracks.
-	; (It's also a part of the envelope-processing code, so calling it here is redundant)
-	; This is only useful for envelope 0 (no envelope).
-	;call	zPSGUpdateVol			; Update volume (ignores current envelope!!!)
-
-	; Clownacy: This new code only updates PSG if there isn't an envelope to do it instead
-	ld	a,(ix+zTrack.VoiceIndex)
-	or	a							; Is this track using volume envelope 0 (no envelope)?
-	call	z,zPSGUpdateVol			; If so, update volume (this code is only run on envelope 1+, so we need to do it here for envelope 0)
-
-	pop	bc
-
-zloc_B2C:
-	ld	de,zTrack.len
-	add	ix,de						; Next track
-	djnz	zloc_B0D				; Keep going for all PSG tracks...
-	pop	ix
-	ret
+	ld	c,1			; Increasing attenuation makes the song quieter.
+	jp	zFadeTracks
 ; End of function zUpdateFadeout
 
 
@@ -2643,9 +2574,9 @@ zToggleDistortion:
 	ld	hl,zPSGSetDistortedTone
 .set_psg:
 	ld	(zPSGDistortionGate+1),hl
+	ld	hl,0
+	ld	(zDistortionIndex),hl
 	xor	a
-	ld	(zDistortionIndex),a
-	ld	(zPSGDistortionIndex),a
 	ret
 
 ; ---------------------------------------------------------------------------
@@ -2710,11 +2641,10 @@ zDistortionNotes_End:
 zStopSoundAndMusic:
 	xor	a
 	ld	(zMusicStarting),a
-	ld	(zMusicSongRequest),a
-	ld	(zMusicSongRequest+1),a
+	ld	hl,0
+	ld	(zMusicSongRequest),hl
 	ld	(zAbsVar.StopMusic),a
-	ld	(zDistortionIndex),a
-	ld	(zPSGDistortionIndex),a
+	ld	(zDistortionIndex),hl
 	ld	a,3
 	ld	(zDistortionGate+1),a
 	ld	hl,SetFMPSGFreq
@@ -2814,9 +2744,6 @@ zInitMusicPlayback:
 	pop	bc
 	ld	(ix+zVar.SFXPriorityVal),b
 	ld	(ix+zVar.1upPlaying),c		; 1-up playing flag
-	xor	a
-	ld	(zAbsVar.QueueToPlay),a
-	ld	(zAbsVar.QueueToPlay+1),a
 	call	zRestoreLFO			; New song has cleared the saved LFO setting
 	; This silences all channels, even those being used by SFX!
 	; zloc_8FB does the same thing, only better (it doesn't affect SFX channels)
@@ -2844,30 +2771,20 @@ zInitMusicPlayback:
 ; zloc_BBE:
 ; increases the tempo of the music
 zSpeedUpMusic:
-	ld	a,(zAbsVar.1upPlaying)	; If 1up playing...
-	or	a
 	ld	a,8
-	jr	nz,.1up_playing		; ...set variable in backup instead
-	ld	(zAbsVar.SpeedUpFlag),a
-	ret
+	jr	zStoreSpeedUp
 
-.1up_playing:
-	ld	(zSaveVar.SpeedUpFlag),a
-	ret
-
-; ===========================================================================
-; zloc_BCB:
-; returns the music tempo to normal
 zSlowDownMusic:
-	ld	a,(zAbsVar.1upPlaying)	; If 1up playing...
-	or	a
-	jr	nz,.1up_playing		; ...set variable in backup instead
 	xor	a
+zStoreSpeedUp:
+	ld	c,a
+	ld	a,(zAbsVar.1upPlaying)
+	or	a
+	ld	a,c
+	jr	nz,.saved
 	ld	(zAbsVar.SpeedUpFlag),a
 	ret
-
-.1up_playing:
-	xor	a
+.saved:
 	ld	(zSaveVar.SpeedUpFlag),a
 	ret
 
@@ -2894,45 +2811,49 @@ zUpdateFadeIn:
 +
 	dec	(ix+zVar.FadeInCounter)					; Otherwise, we decrement fadein!
 	ld	(ix+zVar.FadeInDelay),2					; Otherwise, reload tick count with 2 (little faster than fadeout)
+	ld	c,0FFh			; Decreasing attenuation makes the song louder.
+
+; Shared fade pass. C is the signed attenuation step; preserve the original
+; FM/PSG thresholds on fade-out, and do not bypass PSG envelope processing.
+zFadeTracks:
 	push	ix
-	ld	ix,zSongFM1	; 'ix' points to first FM music track
-	ld	b,MUSIC_FM_TRACK_COUNT								; 6 FM tracks to follow...
-
--	bit	7,(ix+zTrack.PlaybackControl)					; Is this track playing?
-	jr	z,+							; If not, do nothing
-	dec	(ix+zTrack.Volume)						; decrement channel volume (remember -- lower is louder!)
+	ld	ix,zSongFM1
+	ld	b,MUSIC_FM_PSG_TRACK_COUNT
+.next:
+	bit	7,(ix+zTrack.PlaybackControl)
+	jr	z,.advance
+	ld	a,(ix+zTrack.Volume)
+	add	a,c
+	ld	(ix+zTrack.Volume),a
+	bit	7,c
+	jr	nz,.write		; Fade-in keeps the original wrap behaviour.
+	ld	a,7Fh
+	bit	7,(ix+zTrack.VoiceControl)
+	jr	z,.limit
+	ld	a,10h			; Legacy PSG fade-out stops above $10.
+.limit:
+	cp	(ix+zTrack.Volume)
+	jr	nc,.write
+	res	7,(ix+zTrack.PlaybackControl)
+	jr	.advance
+.write:
 	push	bc
-	call	zSetChanVol				; need to update volume
-	pop	bc
-+
-	ld	de,zTrack.len
-	add	ix,de						; Next track
-	djnz	-						; Keep going for all FM tracks...
-
-	ld	b,MUSIC_PSG_TRACK_COUNT							; 3 PSG tracks to follow...
-
--	bit	7,(ix+zTrack.PlaybackControl)					; Is this track playing?
-	jr	z,+							; If not, do nothing
-	dec	(ix+zTrack.Volume)						; decrement channel volume (remember -- lower is louder!)
-	push	bc
-	ld	b,(ix+zTrack.Volume)					; Channel volume -> 'b'
-
-	; DANGER! This code ignores volume envelopes, breaking fade on envelope-using tracks.
-	; (It's also a part of the envelope-processing code, so calling it here is redundant)
-	; This is only useful for envelope 0 (no envelope).
-	;call	zPSGUpdateVol			; Update volume (ignores current envelope!!!)
-
-	; Clownacy: This new code only updates PSG if there isn't an envelope to do it instead
+	bit	7,(ix+zTrack.VoiceControl)
+	jr	nz,.psg
+	call	zSetChanVol
+	jr	.written
+.psg:
 	ld	a,(ix+zTrack.VoiceIndex)
-	or	a							; Is this track using volume envelope 0 (no envelope)?
-	call	z,zPSGUpdateVol			; If so, update volume (this code is only run on envelope 1+, so we need to do it here for envelope 0)
-
+	or	a
+	jr	nz,.written		; Envelope tracks update themselves.
+	ld	b,(ix+zTrack.Volume)
+	call	zPSGUpdateVol
+.written:
 	pop	bc
-+
+.advance:
 	ld	de,zTrack.len
-	add	ix,de						; Next track
-	djnz	-						; Keep going for all PSG tracks...
-
+	add	ix,de
+	djnz	.next
 	pop	ix
 	ret
 ; End of function zUpdateFadeIn
@@ -4080,7 +4001,6 @@ zFrequencies equ zmake68kPtr(FM_FrequencyTable)
 ; zoff_1029:
 ;zPSG_Index
 
-	;align	100h	; TODO: without this, ensure1byteoffset below throws a warning (?) that prevents the ROM from building??
 
 ; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
 

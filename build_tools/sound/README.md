@@ -349,7 +349,11 @@ while KeH reads it.
 
 The restart/interrupt vector block is packed without alignment directives:
 all spare bytes hold existing driver state, and fixed addresses are asserted.
-The coordination dispatch table retains its low-byte lookup, with the
+The coordination dispatch table uses a full pointer lookup without page
+padding. The adjacent music/SFX channel tables keep their fast lookup and
+have a no-padding page assertion instead of alignment directives. Fade-in
+and fade-out share a single melodic-track loop, with separate legacy FM/PSG
+limits. Speed-shoe commands share live/saved state selection. The
 tick-finish helper placed after it to avoid page padding. The IRQ-to-DPCM
 gap is filled by the ROM-voice helper, FM carrier-mask table and six bytes
 of streaming state. The DPCM table stays at $100, with an exact-address

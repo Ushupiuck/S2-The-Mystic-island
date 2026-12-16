@@ -95,6 +95,27 @@ def native(core, rom, listing):
 	assert bytes(m.ram[0x100:0x110]) == bytes((0,1,2,4,8,16,32,64,128,255,254,252,248,240,224,192))
 	for name in ('zGetROMVoice','zVolTLMaskTbl','zMusicPageRequest','zMusicCacheValid','zMusicSongRequest','zMusicSlotBusy','zMusicStarting'):
 		assert 0x38 < s[name] < 0x100, (name,s[name])
+	assert s['zSFXTrackOffs'] == s['zMusicTrackOffs'] + 16
+	assert (s['zMusicTrackOffs'] & 255) + 32 <= 256
+	# Fade pass: simulate all melodic tracks with hardware writes overridden.
+	fade_start, fade_end = s['zSongFM1'], s['zTracksEnd']
+	fade_saved = bytes(m.ram[fade_start:fade_end])
+	try:
+		for delta in (1,255):
+			for level in (0,1,15,16,17,126,127,128,255):
+				for at in range(fade_start,fade_end,s['zTrack.len']):
+					psg = at >= s['zSongPSG1']
+					m.ram[at+s['zTrack.VoiceControl']] = 0x80 if psg else 0
+					m.ram[at+s['zTrack.PlaybackControl']] = 0x84
+					m.ram[at+s['zTrack.Volume']] = level
+				call('zFadeTracks',bc=delta)
+				for at in range(fade_start,fade_end,s['zTrack.len']):
+					psg = at >= s['zSongPSG1']
+					value = (level+delta)&255
+					assert m.ram[at+s['zTrack.Volume']] == value
+					assert bool(m.ram[at+s['zTrack.PlaybackControl']]&128) == (delta==255 or value <= (16 if psg else 127))
+	finally:
+		m.ram[fade_start:fade_end] = fade_saved
 	assert s['zTrack.len'] == 45
 	assert s['zTrack.VolTLMask'] == s['zTrack.PSGNoise']
 	assert s['zTrack.GoSubStack']-s['zTrack.LoopCounters'] == 10
