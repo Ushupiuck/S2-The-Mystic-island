@@ -71,12 +71,14 @@ def header(data):
 	return data[2:6],tracks,data[voice:] if voice else b''
 
 
-def trace(data,start):
+def trace(data,start,communication=0):
+	"""Follow local E2 writes. External or other-track changes need live playback."""
 	pc=start;stack=[];loops=[0]*10;events=[];seen={};controls=0;depth=0;indices=set()
 	for _ in range(1000000):
-		state=(pc,tuple(stack),tuple(loops))
+		state=(pc,tuple(stack),tuple(loops),communication)
 		if state in seen:
-			prefix=seen[state];assert len(events)>prefix,'Control-only infinite loop'
+			prefix=seen[state]
+			assert any(e[0] in ('note','duration') for e in events[prefix:]),'Control-only infinite loop'
 			return {'events':events,'prefix':prefix,'period':len(events)-prefix,'controls':controls,'depth':depth,'indices':sorted(indices)}
 		seen[state]=len(events)
 		assert 0<=pc<len(data),('Track ran outside song',pc,len(data))
@@ -91,7 +93,14 @@ def trace(data,start):
 		assert op<=0xFB,('Unsupported KeH command',hex(op),pc-1)
 		size=LENGTHS[op-0xE0];end=pc+size-1
 		assert end<=len(data),('Truncated command',op,pc)
-		if op==0xF6:
+		if op==0xE2:communication=data[pc]
+		if op==0xED and data[pc] in (6,7):
+			assert end+2<=len(data),('Truncated conditional jump',pc)
+			taken=(communication==data[pc+1])==(data[pc]==6)
+			events.append(('condition',data[pc],data[pc+1],taken))
+			pc=pc+3+word(data,pc+2) if taken else end+2
+			controls+=1
+		elif op==0xF6:
 			pc=pc+1+word(data,pc);controls+=1
 		elif op==0xF7:
 			index,count=data[pc:pc+2]
@@ -137,13 +146,13 @@ def musical_events(result,divider):
 		else:yield event
 
 
-def universal_voices(rom,listing):
+def rom_voices(rom,listing,name):
 	s=symbols(listing)
-	if 'UniversalVoiceBank' not in s:return b''
-	return rom.read_bytes()[s['UniversalVoiceBank']:s['UniversalVoiceBank_End']]
+	if name not in s:return b''
+	return rom.read_bytes()[s[name]:s[name+'_End']]
 
 
-def compare(before,after,old_bank=b'',new_bank=b''):
+def compare(before,after,old_bank=b'',new_bank=b'',old_shared=b'',new_shared=b''):
 	bh,bt,bv=header(before);ah,at,av=header(after)
 	if before[:2]==bytes(2):bv=old_bank
 	if after[:2]==bytes(2):av=new_bank
@@ -153,10 +162,11 @@ def compare(before,after,old_bank=b'',new_bank=b''):
 	for (name,bp,_),(_,ap,_) in zip(bt,at):
 		b,a=trace(before,bp),trace(after,ap)
 		# Voice numbers may be compacted; compare the actual selected YM patch.
-		for result,voices in ((b,bv),(a,av)):
+		for result,voices,shared in ((b,bv,old_shared),(a,av,new_shared)):
 			for i,event in enumerate(result['events']):
-				if event[0]=='command' and event[1].startswith('ef'):
-					index=int(event[1][2:4],16);voice=voices[index*25:(index+1)*25]
+				if event[0]=='command' and event[1].startswith(('ef','ed08')):
+					bank=shared if event[1].startswith('ed08') else voices
+					index=int(event[1][-2:],16);voice=bank[index*25:(index+1)*25]
 					assert len(voice)==25,('Instrument outside bank',name,index)
 					result['events'][i]=('voice',voice.hex())
 		assert bool(b['period'])==bool(a['period']),(name,'Track termination changed')
@@ -180,6 +190,7 @@ def playback_frames(data):
 		if result['period']:events=events[:result['prefix']]+events[result['prefix']:]*2
 		divider=data[4];duration=256;ticks=0;tempo=data[5] or 1
 		for event in events:
+			if event[0]=='condition':continue
 			if event[0]=='command':
 				cmd=bytes.fromhex(event[1])
 				if cmd[0]==0xE5:divider=cmd[1]
@@ -232,12 +243,15 @@ def playback(a,before,after):
 		zram=(C.c_uint8*8192).in_dll(g.core,'zram')
 		tracks=[g.s[name] for name in track_names];offsets=[g.s['zTrack.'+name] for name in fields]
 		globals=[g.s['zAbsVar.'+name] for name in ('TempoTimeout','CurrentTempo','StopMusic')]
+		rom,listing=(a.reference_rom,a.reference_listing) if reference else (a.rom,a.listing)
+		universal=rom_voices(rom,listing,'UniversalVoiceBank')
+		shared=rom_voices(rom,listing,'SharedVoiceBank')
+		external=[hashlib.sha256(shared[i:i+25]).digest()[:4] for i in range(0,len(shared),25)]
 		for name in selected:
 			g.restore(menu);g.write('v_levselsound',list(before if reference else after).index(name)+1,2);g.run(2)
 			g.buttons={0};g.run(2);g.buttons=set();g.run(1)
 			raw=(before if reference else after)[name][0];voices=header(raw)[2]
-			if raw[:2]==bytes(2):
-				voices=universal_voices(a.reference_rom,a.reference_listing) if reference else universal_voices(a.rom,a.listing)
+			if raw[:2]==bytes(2):voices=universal
 			patches=[hashlib.sha256(voices[i:i+25]).digest()[:4] for i in range(0,len(voices),25)]
 			frames=playback_frames(before[name][0]);frames=a.frames or frames
 			states=bytearray();energy=nonzero=samples=0
@@ -247,8 +261,9 @@ def playback(a,before,after):
 					record.extend(zram[track+offset] for offset in offsets)
 					voice=zram[track+g.s['zTrack.VoiceIndex']]
 					if 1<=index<=6 and before[name][0]!=after[name][0]:
-						assert voice<len(patches),(name,'Bad runtime instrument index',voice)
-						record.extend(patches[voice])
+						bank=external if zram[track+g.s['zTrack.VolTLMask']]&0x40 else patches
+						assert voice<len(bank),(name,'Bad runtime instrument index',voice)
+						record.extend(bank[voice])
 					else:record.extend((voice,0,0,0))
 				states.extend(record)
 				assert not g.read('v_errortype'),(name,'CPU exception',frame)
@@ -296,7 +311,8 @@ def main():
 	before=music(a.reference_rom,a.reference_listing,a.reference_ini)
 	after=music(a.rom,a.listing,a.ini)
 	assert list(before)==list(after),'Song order/IDs changed'
-	banks=universal_voices(a.reference_rom,a.reference_listing),universal_voices(a.rom,a.listing)
+	banks=[rom_voices(rom,listing,name) for name in ('UniversalVoiceBank','SharedVoiceBank')
+		for rom,listing in ((a.reference_rom,a.reference_listing),(a.rom,a.listing))]
 	report=[]
 	for name,(raw,size,flags) in after.items():
 		original,old_size,old_flags=before[name]

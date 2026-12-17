@@ -94,7 +94,7 @@ namespace KEHmusic
 		static string BuildHash(string filename, MusicBinaryFormat format)
 		{
 			var files = new HashSet<string>(StringComparer.Ordinal);
-			foreach (string input in new[] { filename, "_definitions/s2.macros.asm", "_definitions/_smps2asm_inc.asm",
+			foreach (string input in new[] { filename, "_definitions/s2.macros.asm", "_definitions/_smps2asm_inc.asm", "sound/musicids.gen.asm",
 				assembler, converter, Assembly.GetExecutingAssembly().Location })
 				AddDependencies(files, input, Path.GetExtension(input).Equals(".asm", StringComparison.OrdinalIgnoreCase) ||
 					Path.GetExtension(input).Equals(".68k", StringComparison.OrdinalIgnoreCase));
@@ -148,6 +148,7 @@ namespace KEHmusic
 				writer.WriteLine("allOptimizations = 1");
 				writer.WriteLine("\tinclude \"_definitions/s2.macros.asm\"");
 				writer.WriteLine("\tinclude \"_definitions/_smps2asm_inc.asm\"");
+				writer.WriteLine("\tinclude \"sound/musicids.gen.asm\"");
 				writer.WriteLine("\tinclude \"{0}\"", filename.Replace('\\', '/'));
 			}
 			Assemble(path);
@@ -237,6 +238,97 @@ namespace KEHmusic
 			song.UncompressedSize = rawSize;
 			using (var md5 = System.Security.Cryptography.MD5.Create())
 				song.MD5 = GetFileHash(md5, filename, assembly);
+		}
+
+		static List<KeyValuePair<string, byte>> WriteMusicIDs(Dictionary<string, MusicInfo> songs)
+		{
+			foreach (string name in songs.Keys)
+				if (!Regex.IsMatch(name, "^[A-Za-z0-9_]+$"))
+					throw new InvalidDataException("Invalid music ID: " + name);
+			var exports = new List<KeyValuePair<string, byte>>();
+			using (StreamWriter sw = new StreamWriter("sound/musicids.gen.asm", false, Encoding.ASCII))
+			{
+				sw.NewLine = "\r\n";
+				List<string> musids = new List<string>(songs.Keys) { "_End" };
+				sw.WriteLine("MusID__First = 1");
+				string last = "_First";
+				for (int i = 0; i < musids.Count; i++)
+				{
+					if (i % 7 == 0)
+						sw.Write("\tenum MusID_{0}=MusID_{1}", musids[i], last);
+					else
+						sw.Write(",MusID_{0}", musids[i]);
+					if (i % 7 == 6)
+					{
+						sw.WriteLine();
+						last = musids[i] + "+1";
+					}
+				}
+				// Bind the full song ID and patch before assembling any consumer.
+				// Only the compact ROM index lives in a score or a Z80 track.
+				int count = 0;
+				for (int i = 0; i < songs.Count; i++)
+				{
+					MusicInfo song = songs[musids[i]];
+					if (string.IsNullOrWhiteSpace(song.ExportVoices))
+						continue;
+					var seen = new HashSet<byte>();
+					foreach (string token in song.ExportVoices.Split(','))
+					{
+						byte voice;
+						if (!byte.TryParse(token.Trim(), out voice) || !seen.Add(voice))
+							throw new InvalidDataException(musids[i] + ": invalid or repeated ExportVoices index " + token);
+						if (count >= 256)
+							throw new InvalidDataException("At most 256 shared FM voices fit in the ROM index.");
+						if (count == 0 && musids.Count % 7 != 0)
+							sw.WriteLine();
+						sw.WriteLine("KeHVoice_{0:X}_{1:X} = {2}", i+1, voice, count++);
+						exports.Add(new KeyValuePair<string, byte>(musids[i], voice));
+					}
+				}
+			}
+			return exports;
+		}
+
+		static byte[] ReadVoiceSource(MusicInfo song)
+		{
+			string file = Path.Combine("sound/music", song.OutputFile ?? song.File);
+			if (song.IsCompressed)
+				return KosinskiPlus.Decode(File.ReadAllBytes(file), MusicStageSize);
+			if (Path.GetExtension(file).Equals(".bin", StringComparison.OrdinalIgnoreCase))
+				return File.ReadAllBytes(file);
+			// Small uncompressed ASM scores normally go straight into the ROM.
+			string directory = ".sound-build/voices-" + Guid.NewGuid().ToString("N");
+			Directory.CreateDirectory(directory);
+			byte[] raw = AssembleSong(file, directory);
+			Directory.Delete(directory, true);
+			return raw;
+		}
+
+		static void WriteSharedVoices(Dictionary<string, MusicInfo> songs, List<KeyValuePair<string, byte>> exports)
+		{
+			var output = new StringBuilder("; Generated from ExportVoices in sound/music/music.ini.\r\n");
+			string source = null;
+			byte[] raw = null;
+			foreach (var entry in exports)
+			{
+				if (source != entry.Key)
+				{
+					source = entry.Key;
+					raw = ReadVoiceSource(songs[source]);
+				}
+				if (raw.Length < 6)
+					throw new InvalidDataException(source + ": missing music header for ExportVoices.");
+				int bank = raw[0] | raw[1] << 8;
+				int offset = bank + entry.Value * 25;
+				if (bank < 6 + raw[2] * 4 + raw[3] * 6 || offset + 25 > raw.Length)
+					throw new InvalidDataException(source + ": ExportVoices requires a complete local FM patch at index " + entry.Value);
+				output.Append("\tdc.b\t");
+				for (int i = 0; i < 25; i++)
+					output.Append(i == 0 ? "$" : ",$").Append(raw[offset+i].ToString("X2"));
+				output.Append(" ; ").Append(source).Append(" $").Append(entry.Value.ToString("X2")).Append("\r\n");
+			}
+			File.WriteAllText("sound/generated/shared-voices.gen.asm", output.ToString(), Encoding.ASCII);
 		}
 
 		static int Main(string[] args)
@@ -381,14 +473,13 @@ namespace KEHmusic
 				}
 			}
 			var songs = IniSerializer.Deserialize<Dictionary<string, MusicInfo>>("sound/music/music.ini");
+			var exports = WriteMusicIDs(songs);
 			const string cacheFile = ".sound-build/music-cache.ini";
 			var cache = File.Exists(cacheFile) ? IniSerializer.Deserialize<Dictionary<string, MusicBuildInfo>>(cacheFile) :
 				new Dictionary<string, MusicBuildInfo>();
 			bool writeini = false;
 			foreach (var item in songs)
 			{
-				if (!Regex.IsMatch(item.Key, "^[A-Za-z0-9_]+$"))
-					throw new InvalidDataException("Invalid music ID: " + item.Key);
 				MusicBuildInfo previous;
 				if (cache.TryGetValue(item.Key, out previous))
 					item.Value.BuildHash = previous.Hash;
@@ -402,6 +493,7 @@ namespace KEHmusic
 				}
 				cache[item.Key] = new MusicBuildInfo { Hash = item.Value.BuildHash };
 			}
+			WriteSharedVoices(songs, exports);
 			IniSerializer.Serialize(cache, cacheFile);
 			if (writeini)
 				IniSerializer.Serialize(songs, "sound/music/music.ini");
@@ -443,25 +535,6 @@ namespace KEHmusic
 					sw.WriteLine();
 				}
 			}
-			using (StreamWriter sw = new StreamWriter("sound/musicids.gen.asm", false, Encoding.ASCII))
-			{
-				sw.NewLine = "\r\n";
-				List<string> musids = new List<string>(songs.Keys) { "_End" };
-				sw.WriteLine("MusID__First = 1");
-				string last = "_First";
-				for (int i = 0; i < musids.Count; i++)
-				{
-					if (i % 7 == 0)
-						sw.Write("\tenum MusID_{0}=MusID_{1}", musids[i], last);
-					else
-						sw.Write(",MusID_{0}", musids[i]);
-					if (i % 7 == 6)
-					{
-						sw.WriteLine();
-						last = musids[i] + "+1";
-					}
-				}
-			}
 			using (StreamWriter sw = new StreamWriter("sound/musicnames.gen.asm", false, Encoding.ASCII))
 			{
 				sw.NewLine = "\r\n";
@@ -483,6 +556,7 @@ namespace KEHmusic
 		public string Title { get; set; }
 		public string Author { get; set; }
 		public string File { get; set; }
+		public string ExportVoices { get; set; }
 		public bool PALMode { get; set; }
 		public bool ExtraLifeJingle { get; set; }
 		public bool NoSpeedUp { get; set; }

@@ -61,7 +61,7 @@ again with `--pal`. With no song filter it traces every score larger than
 the cache. For a focused run use `--songs GHZ EHZ ALZ GRGZ1 GRGZ2 GGZ1 RRZ1 Credits`.
 It watches the real Z80 busy stores and requires one IRQ entry and exit
 per video frame over an introduction and two loop lengths. It reports peak
-master clocks and page requests. This checks the sound-test scene. Level
+master clocks, lowest stack address and page requests. This checks the sound-test scene. Level
 reloads and real hardware need separate testing. The native driver test
 also verifies both YM ports, FM6 drum arbitration and PSG owner restoration.
 

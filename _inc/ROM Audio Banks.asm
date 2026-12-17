@@ -33,6 +33,14 @@ UniversalVoice_Count = (UniversalVoiceBank_End-UniversalVoiceBank)/25
 			fatal "Universal voice indices are bytes."
 		endif
 
+SharedVoiceBank:
+		include "sound/generated/shared-voices.gen.asm"
+SharedVoiceBank_End:
+SharedVoice_Count = (SharedVoiceBank_End-SharedVoiceBank)/25
+		if (SharedVoice_Count>256)||(SharedVoice_Count*25<>SharedVoiceBank_End-SharedVoiceBank)
+			fatal "Invalid shared FM voice table."
+		endif
+
 ; DAC playlist entry: ROM bank, Z80 address, byte count, delay and flags.
 ; A sample can start partway through a stored file shared by other entries.
 DACSample	macro	pPtr,pDelay,pFlags,pStartOffset

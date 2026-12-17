@@ -148,8 +148,35 @@ use the generic S3 driver's total-level marker interpretation.
 in `sound/UniBank.asm`, for music or SFX. `smpsSetvoice` still takes a byte
 index. Local nonzero voice offsets retain their original meaning. The shared
 bank lives beside SFX in ROM; it consumes no dedicated Z80 RAM and can be read
-alongside cached score pages. Cross-song instrument selection remains
-unsupported; copy those patches locally or use a matching universal patch.
+alongside cached score pages.
+
+### Conditional jumps and shared FM patches
+
+`smpsSetCommunication value` writes the existing shared byte ($E2). The
+legacy `smpsNop` spelling still emits the same bytes. `smpsJumpIf value,label`
+($ED 06) branches on equality and `smpsJumpIfNot value,label` ($ED 07)
+on inequality. A signed little-endian word follows the comparison byte
+and is relative to its own high byte, like F6. All tracks read the live
+byte when they reach the command. The MD prefetcher stops at a conditional.
+The offline sequence interpreter follows a track's own writes starting
+from zero. Use live playback to test interaction between tracks.
+
+To share a local FM instrument, list its zero-based decimal index in the
+donor's `sound/music/music.ini` section, for example `ExportVoices=2,0` in
+`[GHZ]`. The consumer can then use `smpsSetvoice 2,MusID_GHZ` or
+`smpsFMvoice 2,MusID_GHZ`. The packer generates the bindings before
+assembling any consumer. It extracts each exported 25-byte patch from
+the decoded donor into `sound/generated/shared-voices.gen.asm`. The SFX
+ROM bank holds one copy per export for all consumers. Up to 256 exports
+fit the index, subject to the existing ROM bank size check.
+
+The selector ($ED 08) uses the compact export index. Full song IDs stay
+in the build-time mapping, so no extra song is loaded or pinned at runtime.
+Bit 6 of the carrier byte records the bank for attenuation and restoration.
+An ordinary one-argument EF switches back to the track's own bank, including
+when the two indices are equal. The existing catalog exports no patches.
+The expanded driver fixture exercises a donor at $100 and a conditional
+whose displacement straddles a page boundary.
 
 `smpsSetVol` emits `$FB,value` and implements S3 absolute loudness: zero is
 silent and `$7F` is full volume. FM stores `(~value)&$7F`; PSG stores
@@ -450,7 +477,7 @@ Fresh starts are asynchronous. KeH retires the outgoing music without muting
 active SFX, requests its initial cache, and returns to the ordinary SFX/DAC
 update instead of waiting inside the IRQ. The MD batches the header, opening
 command spans and selected instruments after KeH has released the old cache.
-The header tick can prime the leading pan and voice on FM1 and FM2,
+The header tick can prime a leading pan, modulation and voice on FM1 and FM2,
 which have no SFX owners. All channels begin their first notes together on
 the next tick. SFX keep updating while the cache is pending. Preparing an MD staging slot never writes
 over the live Z80 cache. Saved 1-up restoration retains its existing refill path.
@@ -505,7 +532,9 @@ melodic parsers and verify the unchanged cache boundary.
 
 The Z80's uncompressed code must end at or before `zMusicData = $1500`;
 26 64-byte cache slots remain reserved. The page map, voice scratch and
-stack stay at $1B80, $1C00 and $1C48. `Size_of_Snd_driver_guess` is
+stack stay at $1B80, $1C00 and $1C48. Reserve at least 44 bytes for the
+stack above the last patch byte. `--timing` reports the lowest stack write
+and rejects an overlap with voice scratch. `Size_of_Snd_driver_guess` is
 only the cartridge's compressed-driver reservation and is independent of
 that RAM boundary.
 

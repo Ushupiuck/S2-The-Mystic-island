@@ -79,7 +79,7 @@ zTrack STRUCT DOTS
 	ModulationValLow:	ds.b 1	; Current modulation value low byte
 	ModulationValHigh:	ds.b 1	; Current modulation value high byte
 	Detune:			ds.b 1	; Set by detune coord flag E1; used to add directly to FM/PSG frequency
-	VolTLMask:			; FM: carriers 0-3, pending TL/voice 4-5, force reload 7
+	VolTLMask:			; FM: carriers 0-3, pending TL/voice 4-5, shared bank 6, force reload 7
 	PSGNoise:		ds.b 1	; PSG: saved noise configuration
 	VoicePtrLow:		ds.b 1	; low byte of custom voice table (for SFX)
 	VoicePtrHigh:		ds.b 1	; high byte of custom voice table (for SFX)
@@ -113,7 +113,7 @@ zVar STRUCT DOTS
 	StopMusic:		ds.b 1	; Applied pause state: 0 = running, 1 = paused
 	FadeOutCounter:		ds.b 1
 	FadeOutDelay:		ds.b 1
-	Communication:		ds.b 1	; Unused byte used to synchronise gameplay events with music
+	Communication:		ds.b 1	; E2 writes, ED 06/07 compare across tracks
 	DACUpdating:		ds.b 1 ; Set to FFh while DAC is updating, then back to 00h
 
 	SoundQueueStart:
@@ -146,7 +146,8 @@ zROMWindow =	$8000
 ; more equates: addresses specific to this program (besides labelled addresses)
 zStack =	$2000-((zVar.len*2)+(zTrack.len*20))
 zMusicVoiceSize = 25
-zMusicPageMapBase = (zStack-$20-zMusicVoiceSize-Music_PageCount)&(0-Music_PageCount)
+zMusicStackReserve = $2C
+zMusicPageMapBase = (zStack-zMusicStackReserve-zMusicVoiceSize-Music_PageCount)&(0-Music_PageCount)
 zMusicData = zMusicPageMapBase-Music_CacheSlots*Music_PageSize
 	; Keep the protected upper-RAM layout unchanged while varying cache size.
 	if zMusicPageMapBase<>$1B80
@@ -231,7 +232,7 @@ zMusicPageMap:		ds.b Music_PageCount
 zMusicVoiceScratch:	ds.b zMusicVoiceSize
 zMusicCacheEndRAM:
 	dephase
-	if zMusicCacheEndRAM>zStack-$20
+	if zMusicCacheEndRAM>zStack-zMusicStackReserve
 		fatal "Music pages overlap the Z80 stack."
 	endif
 
@@ -1598,7 +1599,7 @@ zPauseAudio:
 	ld	b,3
 	call	zWriteFMRange
 	call	zFMKeyOffAll
-	jp	zPSGSilenceAll
+	jr	zPSGSilenceAll
 
 zResumePausedTracks:
 	push	bc
@@ -2119,7 +2120,7 @@ zMusicReadBase = $+1
 	add	hl,de				; +06h (to DAC pointer)
 	ld	a,(ix+2)			; Get number of FM+DAC channels this BGM has
 	or	a					; Test it
-	jp	z,zloc_884			; If zero, then don't init any
+	jr	z,zloc_884			; If zero, then don't init any
 	ld	b,a					; 'a' -> 'b' (num FM+DAC channels this song, for loop)
 	push	iy				; Save 'iy'
 	ld	iy,zTracksStart		; 'iy' points to start of track memory
@@ -2195,7 +2196,7 @@ zloc_87E:
 zloc_884:
 	ld	a,(ix+3)			; Get number of PSG tracks
 	or	a					; Test it
-	jp	z,zPrimeMusicVoices			; If zero, skip this part!
+	jr	z,zPrimeMusicVoices			; If zero, skip this part!
 	ld	b,a					; 'a' -> 'b' (num PSG tracks this song, for loop)
 	push	iy				; Save 'iy'
 	ld	iy,zSongPSG1		; 'iy' points to start of PSG track memory (7 prior tracks were DAC and 6 FM)
@@ -2242,7 +2243,7 @@ zloc_884:
 	pop	iy					; restore 'iy'
 	; End of PSG tracks init, begin SFX tracks init
 
-; Prime leading pan/patch commands on FM1 and FM2 in the header tick. The
+; Prime a leading pan, modulation and patch on FM1/2 in the header tick. The
 ; outgoing channels have already been keyed off by zBGMLoad. Do not
 ; touch active SFX or advance any note, duration or other commands.
 zPrimeMusicVoices:
@@ -2257,9 +2258,15 @@ zPrimeMusicVoices:
 	ld	h,(ix+zTrack.DataPointerHigh)
 	rst	zReadScoreByte
 	cp	0E0h
-	jr	nz,.voice
+	jr	nz,.modulate
 	inc	hl
 	call	cfPanningAMSFMS
+	rst	zReadScoreByte
+.modulate:
+	cp	0F0h
+	jr	nz,.voice
+	inc	hl
+	call	cfModulation
 	rst	zReadScoreByte
 .voice:
 	cp	0EFh
@@ -2475,7 +2482,7 @@ zSpecialLoad:
 	pop	bc
 	ld	de,5
 	add	hl,de
-	jp	zSFXNextHeader
+	jr	zSFXNextHeader
 .clear:
 
 	; Now we're going to clear this SFX track...
@@ -3141,16 +3148,20 @@ zWriteTrackPan:
 
 ; ---------------------------------------------------------------------------
 
-; ED selector,data. $22 is music-global LFO; $B4 sets all pan/sensitivity
+; ED 06/07 also have a signed jump displacement. ED 08 selects a
+; shared FM patch. $22 is music-global LFO, $B4 sets all pan/sensitivity
 ; bits. Operator selectors $30..$8C are channel-relative, transient writes.
 ; Consume both arguments even for rejected PSG, DAC or overridden writes.
 cfFMHardware:
-	bit	7,(ix+zTrack.VoiceControl)
-	call	z,zFlushFMChanges
+	call	zFlushFMCommand
 	zReadCoordArgument
 	ld	b,a
 	zReadCoordArgument
 	ld	c,a
+	ld	a,b
+	and	0FEh
+	cp	6
+	jr	z,.condition
 	ld	a,b
 	cp	22h
 	jr	z,.lfo
@@ -3167,14 +3178,16 @@ cfFMHardware:
 	bit	7,(ix+zTrack.VoiceControl)
 	ret	nz
 	or	a
-	jp	z,cfArticulationFMVolume
+	jr	z,cfArticulationFMVolume
 	cp	3
 	jp	z,cfArticulationPan
 	cp	5
-	jp	z,cfSynthesisProfile
+	jr	z,cfSynthesisProfile
+	cp	8
+	jp	z,cfSharedVoice
 	cp	0B4h
 	ld	a,c
-	jp	z,zStoreTrackPan
+	jr	z,zStoreTrackPan
 	bit	2,(ix+zTrack.PlaybackControl)
 	ret	nz
 	ld	a,b
@@ -3190,6 +3203,17 @@ cfFMHardware:
 	and	3
 	or	b
 	rst	zWriteFMIorII
+	ret
+.condition:
+	; ED 06 takes the F6-style jump on equality, ED 07 on inequality.
+	ld	a,(zAbsVar.Communication)
+	cp	c
+	jr	z,+
+	dec	b			; Invert selector parity on mismatch.
++	bit	0,b
+	jp	z,cfJumpTo
+	inc	hl
+	inc	hl
 	ret
 .lfo:
 	ld	a,(zDoSFXFlag)
@@ -3289,7 +3313,7 @@ cfDetune:
 	ret
 ; ---------------------------------------------------------------------------
 
-; Set otherwise unused communication byte to parameter
+; Set the shared communication byte to the parameter
 ; Used for triggering a boss' attacks in Ristar
 ;zloc_D1E cfUnknown1
 cfSetCommunication:
@@ -3520,26 +3544,40 @@ cfSetTempoMod:
 
 ; (via Saxman's doc): set voice selection to xx
 ;zloc_E03
+cfSharedVoice:
+	ld	a,c
+	if SharedVoice_Count<256
+		cp	SharedVoice_Count
+		ret	nc
+	endif
+	set	6,(ix+zTrack.VolTLMask)
+	jr	zQueueVoice
+
 cfSetVoice:
 	zReadCoordArgument
-	; Repeating the current patch at a loop seam is free unless a direct
-	; operator write changed it. A zero mask means no patch was loaded.
+	; Repeating a clean local patch at a loop seam is free. A bank
+	; change, direct operator write or uninitialized mask forces EF.
+	ld	c,a
 	cp	(ix+zTrack.VoiceIndex)
 	jr	nz,.change
 	ld	a,(ix+zTrack.VolTLMask)
-	and	8Fh
-	jr	z,.pending
-	ret	p
-	jr	.pending
+	and	0C8h			; All eight FM algorithms have operator 4 as a carrier.
+	cp	8
+	ret	z
 .change:
+	res	6,(ix+zTrack.VolTLMask)
+	ld	a,c
+zQueueVoice:
 	ld	(ix+zTrack.VoiceIndex),a
-.pending:
 	set	5,(ix+zTrack.VolTLMask)
 	ret
 
 ; Flush before key-off, direct YM writes or the end of header priming.
 ; A patch upload includes its final total levels. Never send stale TLs
 ; for an instrument about to be replaced on the same musical event.
+zFlushFMCommand:
+	bit	7,(ix+zTrack.VoiceControl)
+	ret	nz
 zFlushFMChanges:
 	ld	a,(ix+zTrack.VolTLMask)
 	and	30h
@@ -3562,7 +3600,10 @@ zApplyCurrentVoice:
 zGetCurrentVoice:
 	ld	l,(ix+zTrack.VoicePtrLow)
 	ld	h,(ix+zTrack.VoicePtrHigh)
-	ld	a,(ix+zTrack.VoiceIndex)
+	bit	6,(ix+zTrack.VolTLMask)
+	jr	z,+
+	ld	hl,zmake68kPtr(SharedVoiceBank)
++	ld	a,(ix+zTrack.VoiceIndex)
 	or	a
 	jr	z,.resolve
 	; 25 * index = (3 * index) * 8 + index, including indices above 10.
@@ -3587,9 +3628,8 @@ zGetCurrentVoice:
 	and	Music_PageSize-1
 	cp	Music_PageSize-25+1
 	jp	c,zMapScoreAddress
-	; Copy the two spans once, then write the YM from a contiguous voice.
-	push	de
-	push	bc
+	; BC/DE are scratch on both the offset and copy paths. Only save
+	; the virtual address and the first span length across the copy.
 	push	hl
 	neg
 	add	a,Music_PageSize
@@ -3607,8 +3647,6 @@ zGetCurrentVoice:
 	ld	c,a
 	call	zMapScoreAddress
 	ldir
-	pop	bc
-	pop	de
 	ld	hl,zMusicVoiceScratch
 	ret
 
@@ -3638,7 +3676,7 @@ zSetVoiceMusic:
 
 	; detune/coarse freq, all channels
 	sub	80h					; Subtract 80h from 'a' (Detune/coarse frequency of operator 1 register)
-	ld	bc,104h			; One group of four operators.
+	ld	bc,4			; Four operators.
 
 	call	zSendVoiceRegisters
 
@@ -3646,7 +3684,7 @@ zSetVoiceMusic:
 
 	; other regs up to just before "Total Level", all channels
 	add	a,10h				; we're at 40h+, now at 50h+ (RS/AR of operator 1 register)
-	ld	bc,410h			; Four groups: RS/AR, AM/D1R, D2R and D1L/RR.
+	ld	bc,16			; RS/AR, AM/D1R, D2R and D1L/RR.
 
 	call	zSendVoiceRegisters
 
@@ -3662,7 +3700,7 @@ zSetVoiceMusic:
 	ld	de,zmake68kPtr(SSGEG_SynthesisProfiles)
 	add	hl,de
 	pop	af
-	ld	bc,104h
+	ld	bc,4
 	call	zSendVoiceRegisters
 	pop	hl
 
@@ -3673,8 +3711,11 @@ zloc_E65:
 	ld	e,a					; Puts this low byte into 'e'
 	ld	d,zVolTLMaskTbl>>8	; Eight entries are wholly within one page.
 	ld	a,(de)				; Get this zVolTLMaskTbl value by algorithm
-	ld	(ix+zTrack.VolTLMask),a			; Store the FM carrier mask
-	ld	e,a					; Store zVolTLMaskTbl value -> 'e'
+	ld	e,a
+	ld	a,(ix+zTrack.VolTLMask)
+	and	40h			; Retain the shared/local choice across owner changes.
+	or	e
+	ld	(ix+zTrack.VolTLMask),a
 	ld	d,(ix+zTrack.Volume)			; Store channel volume -> 'd'
 	pop	af					; Restore 'a'; it's now back at appropriate 40h+ register for Total Level setting!
 
@@ -3686,19 +3727,17 @@ zloc_E65:
 	jp	zStoreTrackPan
 
 zSendVoiceRegisters:
-	; B counts groups of four. C starts at the byte count so LDI never
-	; borrows from B. DE alternates between the selected YM ports.
+	; LDI writes the data port and sets P/V while BC is nonzero.
+	; The 16-bit decrements restore the address port without changing P/V.
 	push	iy
 	pop	de
--	rept	4
-	ld	(de),a
+-	ld	(de),a
+	add	a,4
 	inc	e
 	ldi
-	dec	e
-	dec	e
-	add	a,4
-	endm
-	djnz	-
+	dec	de
+	dec	de
+	jp	pe,-
 	ret
 
 zSelectVoicePort:
@@ -3775,8 +3814,9 @@ zSetChanVol:
 	ld	de,21		; Get TL data
 	add	hl,de
 
-	ld	e,(ix+zTrack.VolTLMask)
-	res	7,e			; Keep the reload bit out of the envelope operator mask.
+	ld	a,(ix+zTrack.VolTLMask)
+	and	0Fh			; Only carrier bits feed the envelope operator mask.
+	ld	e,a
 	ld	a,(ix+zTrack.VoiceControl)		; Load current voice control byte
 	and	3				; Keep only bits 0-2
 	add	a,40h			; Add 40h -- appropriate TL register
@@ -3808,18 +3848,26 @@ cfModulation:
 	and	0BEh			; Clear pitch slide and modulation envelope.
 	or	8
 	ld	(ix+zTrack.PlaybackControl),a
+	; DE is the four-byte configuration. The score reader preserves BC/DE.
+	push	ix
+	pop	de
+	ld	bc,zTrack.ModulationCfgWait
+	ex	de,hl
+	add	hl,bc
+	ex	de,hl
+	ld	c,4
 	; F0 was just read with zReadScoreByte. Reuse that physical
 	; page only if the opcode and all four arguments share it.
-	push	hl
 	ld	a,h
 	sub	Music_ScoreBase>>8
 	cp	Music_StageCapacity>>8
-	jr	nc,.copy
+	jr	nc,.literal
 	ld	a,l
 	and	Music_PageSize-1
 	dec	a
 	cp	Music_PageSize-4
 	jr	nc,.split
+	push	hl
 	ld	a,(zReadScorePhysicalHigh+1)
 	ld	h,a
 	ld	a,(zReadScorePhysicalLow+1)
@@ -3827,32 +3875,20 @@ cfModulation:
 	and	0C0h
 	xor	l
 	ld	l,a
-.copy:
-	ld	a,(hl)
-	ld	(ix+zTrack.ModulationCfgWait),a
-	inc	hl
-	ld	a,(hl)
-	ld	(ix+zTrack.ModulationCfgSpeed),a
-	inc	hl
-	ld	a,(hl)
-	ld	(ix+zTrack.ModulationCfgDelta),a
-	inc	hl
-	ld	a,(hl)
-	ld	(ix+zTrack.ModulationCfgSteps),a
+	ldir
 	pop	hl
-	ld	de,4
-	add	hl,de
+	ld	c,4
+	add	hl,bc
+	jr	zSetModulation
+.literal:
+	ldir
 	jr	zSetModulation
 .split:
-	pop	hl
-	zReadCoordArgument
-	ld	(ix+zTrack.ModulationCfgWait),a
-	zReadCoordArgument
-	ld	(ix+zTrack.ModulationCfgSpeed),a
-	zReadCoordArgument
-	ld	(ix+zTrack.ModulationCfgDelta),a
-	zReadCoordArgument
-	ld	(ix+zTrack.ModulationCfgSteps),a
+-	zReadCoordArgument
+	ld	(de),a
+	inc	de
+	dec	c
+	jr	nz,-
 
 ; A live modulation cycle needs no page reads after the command.
 zSetModulation:
@@ -4141,8 +4177,7 @@ cfJumpToGosub:
 ; Leftover from Sonic 1: was used in SYZ's music.
 ;zloc_FCC
 cfOpF9:
-	bit	7,(ix+zTrack.VoiceControl)
-	call	z,zFlushFMChanges
+	call	zFlushFMCommand
 	push	hl
 	ld	hl,zSongFM1.VolTLMask
 	set	7,(hl)
@@ -4184,7 +4219,8 @@ zMusicReadySong:		dw 0
 ; The 68k polls this byte without requesting the bus. Preserve the DAC/SFX
 ; bank and the caller's flags and registers across the write.
 zPostMusicSignal:
-	push	hl
+	; As in the score reader, alternate HL is scratch until zUpdateDAC.
+	exx
 	push	af
 	ld	hl,zBankRegister
 	ld	(hl),l			; Bank $1FE: zero, then eight ones
@@ -4199,7 +4235,7 @@ zMusicSavedBank:
 	ld	a,0
 	rst	zBankSwitch
 	pop	af
-	pop	hl
+	exx
 	ret
 
 zRequestMusicCache:
@@ -4209,7 +4245,7 @@ zRequestMusicCache:
 	ld	a,60h
 	ld	(zReadScoreLastHigh+1),a
 	ld	a,1
-	jp	zPostMusicSignal
+	jr	zPostMusicSignal
 
 zResetMusicCache:
 	call	zRequestMusicCache

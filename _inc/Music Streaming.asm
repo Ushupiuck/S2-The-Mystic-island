@@ -395,12 +395,23 @@ Music_PrefetchTrack:
 		lea	Music_PrefetchLengths(pc),a2
 		move.b	(a2,d1.w),d2
 		beq.s	.done			; return, stop, or a counted loop
+		cmpi.b	#$D,d1
+		bne.s	.control
+		; ED 06/07 depend on a live byte that may change before the
+		; note. Never commit or predict either side while prefetching.
+		move.b	1(a3),d1
+		andi.b	#$FE,d1
+		cmpi.b	#6,d1
+		beq.s	.done
+		bra.s	.skip
+.control:
 		cmpi.b	#$16,d1
 		beq.s	.jump
 		cmpi.b	#$18,d1
 		beq.s	.call
 		cmpi.b	#$F,d1
 		beq.s	.voice
+.skip:
 		add.w	d2,d0
 .advance:
 		dbf	d5,.command

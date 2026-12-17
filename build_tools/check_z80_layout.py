@@ -97,13 +97,14 @@ assert driver[s['zMusicReadyFlags']] == 0
 assert int.from_bytes(driver[s['zMusicReadBase']:s['zMusicReadBase']+2],
                       'little') == s['Music_ScoreBase']
 assert s['Music_PageSize'] == 64
-assert s['Music_CacheSlots'] == 26, 'This trial must use 26 slots'
+assert s['Music_CacheSlots'] == 26, 'Preserve the 26-page cache'
 assert s['Music_VoicePageSlots'] == 4
 assert s['zMusicData'] == 0x1500
 assert s['zMusicPageMapBase'] - s['zMusicData'] == s['Music_CacheSlots'] * s['Music_PageSize']
 assert s['zMusicCache'] == s['zMusicData']
 assert s['zMusicCacheEnd'] == s['zMusicPageMapBase']
 assert s['zMusicVoiceScratch'] == 0x1C00 and s['zStack'] == 0x1C48
+assert s['zStack'] - s['zMusicCacheEndRAM'] >= s['zMusicStackReserve'] >= 44
 # Check the exact packed map representation for every cache slot. Bit 5
 # is the clock reference flag; bits 6-7 carry the physical page offset.
 for slot in range(s['Music_CacheSlots']):

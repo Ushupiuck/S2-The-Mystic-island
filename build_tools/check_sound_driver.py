@@ -461,6 +461,31 @@ def native(core, rom, listing):
 		slot.value = original_writer
 		m.ram[:] = baseline
 
+	# Both branch selectors use F6's high-byte-relative displacement.
+	# The operands below straddle two non-adjacent physical pages.
+	baseline = bytes(m.ram)
+	try:
+		m.ram[track:track+s['zTrack.len']] = bytes(s['zTrack.len'])
+		m.ram[0x3100] = 0xA5
+		call('zCoordFlag',0xE2)
+		assert m.ram[s['zAbsVar.Communication']] == 0xA5
+		base = s['Music_ScoreBase']
+		mapping = s['zMusicPageMap']
+		m.ram[mapping:mapping+2] = bytes((0x15,0x16))
+		for voice, dac in ((0,0),(0x80,0),(6,1)):
+			field('zSongFM1','VoiceControl',voice)
+			m.ram[s['zAbsVar.DACUpdating']] = dac
+			for selector in (6,7):
+				for value in (0xA5,0x5A):
+					for offset in (37,-17):
+						m.ram[0x153D:0x1540] = bytes((selector,value,offset&255))
+						m.ram[0x1600] = (offset>>8)&255
+						call('zCoordFlag',0xED,hl=base+61)
+						taken = (value == 0xA5) == (selector == 6)
+						assert m.regs.hl.d == base+64+(offset if taken else 1)
+	finally:
+		m.ram[:] = baseline
+
 	# Count real PAL update dispatches, independently of music parsing.
 	at = s['zUpdateMusic']
 	stub = bytes((0x21,0x00,0x31,0x34,0xC9))  # INC (3100h); RET
@@ -508,7 +533,7 @@ def native(core, rom, listing):
 			assert hardware(reg,0x37,voice) == expected
 			assert hardware(reg,0x37,voice,0x84) == bytes((0xCC,))*4
 			fm_command_cases += 2
-	for reg in (0x06,0x21,0x27,0x28,0x2B,0x31,0x90,0xA0,0xB0):
+	for reg in (0x09,0x21,0x27,0x28,0x2B,0x31,0x90,0xA0,0xB0):
 		assert hardware(reg,0x37,0) == bytes((0xCC,))*4
 	assert hardware(0x30,0x37,0x80) == bytes((0xCC,))*4
 	assert hardware(0xB4,0xD7,5) == bytes((0xCC,0xCC,0xB5,0xD7))
@@ -722,9 +747,10 @@ def fixture(output, mono):
 	source = constants.read_text()
 	assert 'SFXCatalogBase = $80' in source
 	constants.write_text(source.replace('SFXCatalogBase = $80', 'SFXCatalogBase = $200', 1))
-	ini['HighGHZ'] = dict(Title='High GHZ', File='GHZ.asm')
+	ini['HighGHZ'] = dict(Title='High GHZ', File='GHZ.asm', ExportVoices='2,0')
 	ini['HighLife'] = dict(Title='High 1-up', File='Extra life.asm', ExtraLifeJingle='True', NoSpeedUp='True')
 	ini['UVBProbe'] = dict(Title='Universal voice probe', File='UVB probe.asm')
+	ini['ScriptProbe'] = dict(Title='Conditional shared voice probe', File='Script probe.asm')
 	with path.open('w', newline='\r\n') as f:
 		ini.write(f, space_around_delimiters=False)
 	probe = '''Probe_Header:
@@ -757,6 +783,39 @@ Probe_PSG:
 	smpsJump Probe_PSG
 '''
 	(d/'sound/music/UVB probe.asm').write_bytes(probe.replace('\n', '\r\n').encode())
+	# Force a paged score, with a branch displacement split at byte 64.
+	script = '''Script_Header:
+	smpsHeaderStartSong 2
+	smpsHeaderVoiceUVB
+	smpsHeaderChan 2,0
+	smpsHeaderTempo 1,$80
+	smpsHeaderDAC Script_Stop
+	smpsHeaderFM Script_FM,0,0
+Script_Stop:
+	smpsStop
+	rept 58-*
+	dc.b 0
+	endm
+Script_FM:
+	smpsSetCommunication $A5
+	smpsJumpIf $A5,Script_Taken
+	smpsStop
+Script_Taken:
+	smpsSetvoice 2,MusID_HighGHZ
+	dc.b nC4,12
+	smpsJumpIfNot $A5,Script_Stop
+	smpsSetCommunication 0
+	smpsJumpIfNot $A5,Script_Local
+	smpsStop
+Script_Local:
+	smpsSetvoice 0
+	dc.b nD4,12
+	smpsJump Script_FM
+	rept 1800
+	dc.b 0
+	endm
+'''
+	(d/'sound/music/Script probe.asm').write_bytes(script.replace('\n','\r\n').encode())
 	sfx = '''ProbeSFX_Header:
 	smpsHeaderStartSong 2
 	smpsHeaderVoiceUVB
@@ -866,6 +925,20 @@ def live(a, d, production=False):
 		seen.add((zr('zSongFM1.VoiceIndex'), zr('zSongFM1.Volume'), zr('zSongPSG1.Volume')))
 	assert {(0, 0, 0), (0, 127, 15), (34, 31, 3)} <= seen, seen
 	assert zr('zSongFM1.VoicePtrLow', 2) == 0x8000+(g.s['UniversalVoiceBank'] & 0x7FFF)
+	from check_music_sequences import music, header
+	donor = music(d/'s2built.bin',d/'md-main.lst',d/'sound/music/music.ini')['HighGHZ'][0]
+	bank = header(donor)[2]
+	assert image[g.s['SharedVoiceBank']:g.s['SharedVoiceBank_End']] == bank[50:75]+bank[:25]
+	play(g.s['MusID_ScriptProbe']);run(12)
+	assert zr('zMusicReadBase',2) == g.s['Music_ScoreBase']
+	changes = []
+	for _ in range(180):
+		run()
+		assert zr('zSongFM1') & 128 and zr('zSongFM1.VoiceIndex') == 0
+		shared = bool(zr('zSongFM1.VolTLMask') & 0x40)
+		assert zr('zAbsVar.Communication') == (0xA5 if shared else 0)
+		if not changes or changes[-1] != shared:changes.append(shared)
+	assert len(changes) >= 7, changes
 	play(g.s['MusID_HCZ1']);run(90)
 	assert zr('zSongFM5') & 128
 	play(g.s['SndID_UVBProbe']);seen=set()
@@ -890,7 +963,7 @@ def live(a, d, production=False):
 	g.close()
 	return dict(high_music=0x100, high_jingle=0x101, high_sfx=0x200,
 		reserved_flags=True, command_ids=list(range(0x17A, 0x181)),
-		uvb_sfx_voices=sorted(seen), special_stop_restored=True)
+		uvb_sfx_voices=sorted(seen), special_stop_restored=True, shared_voice_transitions=len(changes))
 
 
 def main():

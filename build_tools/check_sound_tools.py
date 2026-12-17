@@ -239,7 +239,11 @@ def main():
 		assert assemble('\tsmpsHeaderStartSong 2\n\tsmpsFMSynthesis 0\n\tsmpsFMSynthesis 31\n') == bytes.fromhex('ED0500ED051F'), 'Synthesis profile encoding changed'
 		assert assemble('\tsmpsHeaderStartSong 2,1\n\tsmpsHeaderSpecialSFX 3\n', music=False) == bytes((0x83,)), 'Special SFX header encoding changed'
 		message = assemble('\tsmpsHeaderStartSong 3,1\n\tsmpsFMvoice 0,2\n', okay=False)
-		assert 'copy this instrument locally' in message, message
+		assert 'ExportVoices' in message, message
+		conditional = '\tsmpsHeaderStartSong 2\nStart:\n\tsmpsSetCommunication $A5\n\tsmpsJumpIf $A5,Done\n\tsmpsJumpIfNot 7,Start\nDone:\n\tsmpsStop\n'
+		assert assemble(conditional) == bytes.fromhex('E2A5 ED06A50600 ED0707F5FF F2')
+		shared = 'MusID_Test = $10A\nKeHVoice_10A_C = 9\n\tsmpsHeaderStartSong 2\n\tsmpsFMvoice 12,MusID_Test\n\tsmpsFMvoice $FF\n'
+		assert assemble(shared) == bytes.fromhex('ED0809 EFFF')
 		assert 'newer SMPS2ASM' in assemble('\tsmpsHeaderStartSong 2,2\n', okay=False)
 		print('Macros: relative music, compact absolute SFX, modern aliases, note fill, modulation, and import diagnostics.')
 
@@ -293,6 +297,26 @@ def main():
 		failed_build = d / message.rstrip().rsplit('Music build files: ', 1)[1]
 		assert 'INVALID_SOUND_INSTRUCTION' in (failed_build / 'music.log').read_text()
 		print('Cache: warm reuse; nested includes and shared macros rebuild; invalid sources stop the packer.')
+
+		# Resolve exports even for a forward reference. Editing the donor
+		# refreshes the bank even if its consumer is a warm cache hit.
+		catalog = '[Consumer]\nTitle=Receiver\nFile=consumer.asm\n[Donor]\nTitle=Source\nFile=donor.bin\nExportVoices=1,0\n'
+		(d/'sound/music/consumer.asm').write_text(header.replace('smpsFMvoice 0','smpsFMvoice 0,MusID_Donor'))
+		donor = d/'sound/music/donor.bin'
+		raw = bytes((6,0,0,0,1,0x80))+bytes(range(50))
+		donor.write_bytes(raw)
+		ini.write_text(catalog)
+		run(packer, d)
+		def exported():
+			return assemble('\tinclude "sound/generated/shared-voices.gen.asm"\n')
+		assert exported() == raw[31:]+raw[6:31]
+		donor.write_bytes(raw[:-1]+b'\xFE')
+		log = run(packer, d)
+		assert 'Building song "Receiver"' not in log and exported()[24] == 0xFE
+		for invalid in ('1,1','2','-1','256'):
+			ini.write_text(catalog.replace('1,0','0,'+invalid))
+			assert 'ExportVoices' in run(packer,d,False)
+		print('Shared voices: full song IDs, forward references, warm donor edits and bounds.')
 
 		# Compression is automatic: decoded size must fit and stored size must win.
 		def auto_case(raw, expected):

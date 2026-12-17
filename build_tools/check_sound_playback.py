@@ -162,6 +162,11 @@ if args.timing:
 	original_address = writer_slot.value
 	original_writer = Write(original_address)
 	def trace_tick(address, value):
+		global stack_low
+		# A stack write at SP can overwrite the last byte of a split
+		# patch even when all the IRQs finish within their frames.
+		if address < stack_low and address == regs.sp.d:
+			stack_low = address
 		if address == busy:
 			edges.append((bool(value), regs.cycles))
 		elif address == page:
@@ -174,6 +179,7 @@ if args.timing:
 		play(song_id)
 		frames = playback_frames(scores[name][0])+8
 		edges, requests = [], []
+		stack_low = g.s['zStack']
 		longest = request_count = burst = 0
 		writer_slot.value = C.cast(watcher,C.c_void_p).value
 		try:
@@ -189,7 +195,8 @@ if args.timing:
 					assert current_music(g,rom,zram) == song_id, (name,'Wrong timing target')
 		finally:
 			writer_slot.value = original_address
-		report['timing'][name] = dict(frames=frames, longest_master_clocks=longest,
+		assert stack_low >= g.s['zMusicCacheEndRAM'], (name,'Stack overlaps music data',hex(stack_low))
+		report['timing'][name] = dict(frames=frames, longest_master_clocks=longest, stack_low=stack_low,
 			page_requests=request_count, max_requests_per_frame=burst)
 		print(f'{name} passed {frames} consecutive Z80 IRQs, peak {longest} master clocks.', flush=True)
 		(output / 'report.json').write_text(json.dumps(report, indent=2) + '\n')

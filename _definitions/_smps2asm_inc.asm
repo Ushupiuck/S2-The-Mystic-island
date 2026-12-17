@@ -290,9 +290,25 @@ smpsDetune macro val
 	smpsAlterNote val
 	endm
 
-; E2xx - Useless
-smpsNop macro val
+; E2 writes the communication byte shared by tracks.
+smpsSetCommunication macro val
 	dc.b	$E2,val
+	endm
+
+; Keep the legacy spelling and its original encoding.
+smpsNop macro val
+	smpsSetCommunication val
+	endm
+
+; Conditional targets use the same high-byte-relative offset as F6.
+smpsJumpIf macro val,loc
+	dc.b	$ED,6,val
+	dc.w	byteswap(loc-*-1)
+	endm
+
+smpsJumpIfNot macro val,loc
+	dc.b	$ED,7,val
+	dc.w	byteswap(loc-*-1)
 	endm
 
 ; Return (used after smpsCall)
@@ -437,12 +453,20 @@ smpsStopSpecial macro
 	dc.b	$EE
 	endm
 
-; EFxx[yy] - Set Voice of FM channel to xx; xx < 0 means yy present
+; EF preserves all 256 local/UVB indices. ED 08 selects an exported
+; 25-byte voice via the packer's (song ID, voice) -> ROM index mapping.
 smpsSetvoice macro voice,songID
-	if "songID"<>""
-		fatal "KeH cannot select instruments from another song; copy this instrument locally."
+	if "songID"=""
+		dc.b	$EF,voice
+	else
+		if (songID<1)||(songID>$FFF)||(voice<0)||(voice>$FF)
+			fatal "Invalid source song or FM patch index."
+		elseif defined(KeHVoice_{"\{songID}"}_{"\{voice}"})=0
+			fatal "Declare this FM patch in the source song's ExportVoices list."
+		else
+			dc.b	$ED,8,KeHVoice_{"\{songID}"}_{"\{voice}"}
+		endif
 	endif
-	dc.b	$EF,voice
 	endm
 
 ; F0wwxxyyzz - Modulation - ww: wait time - xx: modulation speed - yy: change per step - zz: number of steps
