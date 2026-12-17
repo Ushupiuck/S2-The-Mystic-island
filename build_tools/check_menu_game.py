@@ -2,7 +2,7 @@
 import argparse
 from pathlib import Path
 from genesis_test_core import Genesis
-from check_blue_spheres_game import await_playable
+from check_blue_spheres_game import await_playable, check_results_loader
 
 p = argparse.ArgumentParser()
 for name in ('core', 'rom', 'listing', 'output'):
@@ -113,6 +113,8 @@ try:
     assert g.read('v_bsph_entry') == s['BSph_EntryStandalone']
     assert g.read(s['BSph_State']+s['BSph_LevelNumber'],4) == 0
     g.video.save(a.output/'standalone-playable.png')
+    assert g.read(s['BSph_State']+s['BSph_StandaloneRules'])
+    check_results_loader(g, a.rom.read_bytes())
     assert not g.read('v_errortype')
     print('Live title, three Options fields, difficulty, A shortcut, password edit and standalone board passed.')
 finally:

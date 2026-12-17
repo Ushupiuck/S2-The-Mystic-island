@@ -1,7 +1,7 @@
 ; ---------------------------------------------------------------------------
-; Giant-ring Blue Spheres tally (MD CPU).
+; Campaign Blue Spheres tally (MD CPU).
 ; S3&K's ring/perfect scoring and result timing with the project's card font,
-; menu font and shared results emeralds. The next act is already selected.
+; menu font and shared results emeralds. The destination act is already selected.
 ; ---------------------------------------------------------------------------
 BSphTally_Intro	equ 0
 BSphTally_Count	equ 1

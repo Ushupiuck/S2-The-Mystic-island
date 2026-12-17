@@ -2003,8 +2003,14 @@ Title_StartMenu:
 		jmp	(TitleMenu_OpenTitle).l
 
 PlayLevel:
-		clr.w	(TimeWarp_Target).l	; no pending travel or generator state on a new game
 		move.w	#Level,(v_gamemode).w
+		bsr.s	NewGame_ResetProgress
+		move.w	#CmdID_FadeOut,d0
+		bra.w	PlaySound_Special
+
+; Initialize once, before either the first act or the selected opening board.
+NewGame_ResetProgress:
+		clr.w	(TimeWarp_Target).l	; no pending travel or generator state on a new game
 		move.b	#3,(v_lives).w
 		moveq	#0,d0
 		move.w	d0,(v_rings).w
@@ -2020,8 +2026,7 @@ PlayLevel:
 		move.l	d0,(v_emldlist+4).w
 		move.b	d0,(v_continues).w
 		move.l	#5000,(v_scorelife).w
-		move.w	#CmdID_FadeOut,d0
-		bra.w	PlaySound_Special
+		rts
 ; ---------------------------------------------------------------------------
 LvlSelCode:	dc.b btnUp, btnDn, btnDn, btnDn, btnDn, btnUp, 0, $FF	; up, down, down, down, down, up
 ; ---------------------------------------------------------------------------

@@ -171,7 +171,7 @@ BlueSpheres_MainLoop:
 		beq.w	.next
 		subq.b	#1,(BSph_State+BSph_FadeDelay).l
 		bpl.w	.fadeWait
-		move.b	#2,(BSph_State+BSph_FadeDelay).l
+		move.b	#9-1,(BSph_State+BSph_FadeDelay).l
 		jsr	(Pal_ToWhite).l
 .fadeWait:
 		subq.w	#1,(BSph_State+BSph_ExitTimer).l
@@ -181,19 +181,27 @@ BlueSpheres_MainLoop:
 
 ; Layout and reward are independent. Easy/Normal use the fourteen official
 ; boards, Hard uses generated boards. Until Hidden Palace, campaign rewards
-; remain Chaos-only. Debug and standalone entries never award campaign gems.
+; remain Chaos-only. Only the standalone password game has its own progression.
 BlueSpheres_ChooseStage:
 		clr.b	(BSph_State+BSph_Reward).l
 		clr.b	(BSph_State+BSph_StandaloneRules).l
 		moveq	#0,d0
-		tst.b	(v_bsph_entry).w
-		beq.s	.normal
 		cmpi.b	#BSph_EntryStandalone,(v_bsph_entry).w
 		beq.s	.standalone
+		cmpi.b	#BSph_EntryLevelSelect,(v_bsph_entry).w
+		bne.s	.normal
+		; Consume the override here. The tally and later giant rings are ordinary campaign play.
+		clr.b	(v_bsph_entry).w
 		move.b	(v_bsph_select).w,d0
+		moveq	#1,d1				; RANDOM starts with green on a new game
 		cmpi.w	#BSph_StageCount,d0
-		blo.s	.return
-		st	(BSph_State+BSph_StandaloneRules).l
+		bhs.s	.selected
+		add.b	d0,d1
+		cmpi.b	#ChaosEmerald_Count,d1
+		bls.s	.selected
+		subq.b	#ChaosEmerald_Count,d1		; S1-S7 use the matching Chaos colour
+.selected:
+		move.b	d1,(BSph_State+BSph_Reward).l
 .return:
 		rts
 .standalone:
@@ -277,8 +285,6 @@ BlueSpheres_ChooseRandom:
 		move.l	(Vint_runcount).w,d1
 		eor.l	d1,d0
 		andi.l	#$7FFFFFF,d0
-		tst.b	(v_bsph_entry).w
-		bne.s	.return
 		bsr.w	BlueSpheres_IsCompleted
 		tst.w	d1
 		beq.s	.return
@@ -766,7 +772,9 @@ BlueSpheres_BeginExit:
 BlueSpheres_BeginFade:
 		move.b	#4,(BSph_State+BSph_Outcome).l
 		st	(BSph_State+BSph_Fade).l
-		clr.b	(BSph_State+BSph_FadeDelay).l
+		; Seven simultaneous RGB steps on frames 4,13,...,58. The last one
+		; reaches CRAM before the 60-frame S3&K exit hands over to the next scene.
+		move.b	#4-1,(BSph_State+BSph_FadeDelay).l
 		move.w	#60,(BSph_State+BSph_ExitTimer).l
 		rts
 
@@ -899,24 +907,19 @@ BSphClear_locret_9D1C:
 BlueSpheres_Finish:
 		cmpi.w	#BlueSpheres,(v_gamemode).w
 		bne.s	BlueSpheres_Abort
-		tst.b	(BSph_State+BSph_StandaloneRules).l
-		beq.w	.normal
-		tst.b	(BSph_State+BSph_Failed).l
-		bne.w	.normal
-		tst.b	(BSph_State+BSph_Cleared).l
-		beq.w	.normal
-		bsr.w	BlueSpheres_ResultsRun
-.normal:
 		cmpi.b	#BSph_EntryStandalone,(v_bsph_entry).w
-		bne.s	.debugCheck
+		bne.s	.campaign
+		tst.b	(BSph_State+BSph_Failed).l
+		bne.s	.standalone
+		tst.b	(BSph_State+BSph_Cleared).l
+		beq.s	.standalone
+		bsr.w	BlueSpheres_ResultsRun
+.standalone:
 		jmp	(BlueSpheres_StandaloneFinish).l
-.debugCheck:
-		tst.b	(v_bsph_entry).w
-		bne.w	.debug
+.campaign:
 		bsr.w	BlueSpheres_Award
 		bra.w	BlueSpheres_CampaignTally
-.debug:
-		move.w	#TitleScreen,(v_gamemode).w
+
 BlueSpheres_Abort:
 		cmpi.b	#BSph_EntryStandalone,(v_bsph_entry).w
 		bne.s	.clearEntry
@@ -1139,7 +1142,9 @@ BlueSpheres_Render:
 		jsr	(BlueSpheres_DrawBoard).l
 		tst.w	d7
 		bmi.w	.finish
-		; The fixed shadow is a priority sprite in S3&K's S/H mode.
+		; S3&K omits fixed shadows during the exit. These sprites darken even white.
+		tst.w	(BSph_State+BSph_ExitTimer).l
+		bne.s	.finish
 		move.w	#$116,(a6)+
 		move.b	#$F,(a6)+
 		addq.w	#1,a6

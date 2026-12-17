@@ -921,11 +921,13 @@ non-wrapping bottom culling. `--pal` changes region; `--probe` records old failu
 
 | Runner | Useful cases / scope |
 | --- | --- |
-| `check_blue_spheres_game.py` | Level Select entry, official and procedural gameplay, standalone congratulations, both debug exit inputs, continued board movement and the 60-frame white fade to title |
+| `check_blue_spheres_game.py` | Level Select campaigns, selected reward and first-act inventory after a clear or miss, RANDOM history, both debug exits, continued movement, seven RGB steps and a shadow-free white frame |
+| `check_menu_game.py` | Title, Options, password entry and the standalone congratulations screen |
 | `check_giant_ring_entry.py` | Modes 0–5, both Continue poses, actual giant-ring and signpost path, campaign debug exit, clear/miss and seventh-emerald tallies, score and Continue, emerald art in VRAM and next-act loading with HUD and sparkle art |
 
-The campaign tally fixtures arrange the last blue sphere or a red sphere
-under the player. The actual contact handler, fade, award, tally and next-act
+The Level Select and giant-ring tally fixtures arrange the last blue sphere
+or a red sphere under the player. The opening tests seed stale campaign data
+before launch and check the selected character, emerald color and score in Act 1. The actual contact handler, fade, award, tally and next-act
 loader run in Genesis Plus GX. The checks cover the 49/50-ring threshold,
 aligned labels, a seven-digit score and right-aligned zeros. They compare
 each rendered Continue pose against its six VRAM tiles and check clearance

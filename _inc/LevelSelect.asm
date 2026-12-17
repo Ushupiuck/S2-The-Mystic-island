@@ -142,14 +142,10 @@ LevelSelect_Loop:
 		enable_ints
 		bra.w	LevelSelect_Loop
 .blue:
-		st	(v_bsph_entry).w
+		bsr.w	NewGame_ResetProgress
+		move.w	#id_GHZ<<8,(Current_ZoneAndAct).w	; tally returns directly to Act 1
+		move.b	#BSph_EntryLevelSelect,(v_bsph_entry).w
 		move.w	#BlueSpheres,(v_gamemode).w
-		move.b	#3,(v_lives).w
-		moveq	#0,d0
-		move.w	d0,(v_rings).w
-		move.l	d0,(v_time).w
-		move.l	d0,(v_score).w
-		move.l	#5000,(v_scorelife).w
 		rts
 .bonus:
 		move.w	#BonusStage,(v_gamemode).w

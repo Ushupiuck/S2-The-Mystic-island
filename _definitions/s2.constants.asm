@@ -1489,7 +1489,7 @@ v_emldlist:		ds.b	ChaosEmerald_Count	; collected emerald IDs, in pickup order
 v_ss_emerald_collected:	ds.b	1		; this attempt awarded a new emerald
 			even				; keep the following words aligned
 v_bsph_select:		ds.b	1		; level select: Chaos 0-6, Super 7-13, procedural 14
-v_bsph_entry:		ds.b	1		; nonzero: debug entry, no persistent reward
+v_bsph_entry:		ds.b	1		; 0 campaign, 1 standalone, 2 Level Select opening board
 v_bsph_super_mask:	ds.b	1		; one bit per collected Super Emerald (reserved until Hidden Palace)
 v_bsph_campaign_policy:	ds.b	1		; 0 procedural, 1 official; set by difficulty
 v_oscillate:		ds.w	1			; oscillation bitfield
@@ -1636,7 +1636,7 @@ S1SS_EntryShield:	ds.b	1	; primary shield carried through any rotating-stage ent
 			ds.b	1
 Starpost_BonusState_End:
 HScroll_DMACommand:	ds.l	1	; persistent VDP registers $94/$93, long-addressed
-; One giant-ring visit per act in a normal campaign; retain successful IDs only.
+; One optional opening board plus giant-ring transitions between acts.
 BSph_CompletedCapacity equ LevelActCount
 BSph_CompletedCount:	ds.w	1
 BSph_CompletedIDs:	ds.l	BSph_CompletedCapacity

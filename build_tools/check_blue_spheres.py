@@ -293,21 +293,39 @@ n.write('v_emeralds',2)
 n.write('v_bsph_campaign_policy',s['BSph_CampaignOfficial'])
 call('ChooseStage')
 assert n.cpu.reg_read(UC_M68K_REG_D0)==1 and get('Reward',1)==2
-# All fourteen fixed boards remain debug selectable, with no award.
-n.write('v_bsph_entry',255)
+# Level Select chooses only the opener. Both fixed sets use the same Chaos
+# colours, and a cleared random opener is retired just like a giant-ring board.
 for index in range(15):
+	reset(bytearray(1024))
+	n.act('NewGame_ResetProgress')
+	n.write('v_bsph_entry',s['BSph_EntryLevelSelect'])
 	n.write('v_bsph_select',index)
 	call('ChooseStage')
-	assert n.cpu.reg_read(UC_M68K_REG_D0)==index and get('Reward',1)==0
-	assert bool(get('StandaloneRules',1))==(index==14)
+	assert n.cpu.reg_read(UC_M68K_REG_D0)==index and get('Reward',1)==index%7+1
+	assert n.read('v_bsph_entry')==get('StandaloneRules',1)==0
+	put('StageIndex',index,1)
+	call('DisplayEmerald')
+	assert n.cpu.reg_read(UC_M68K_REG_D0)==index%7 and n.cpu.reg_read(UC_M68K_REG_D1)==0
+	put('Cleared',255,1)
+	call('Award')
+	assert n.read('v_emeralds')==1 and n.read('v_emldlist')==order[index%7]
+	assert n.read('BSph_CompletedCount',2)==int(index==14)
+	assert n.read('v_bsph_super_mask')==0
+	call('ChooseStage')
+	assert n.cpu.reg_read(UC_M68K_REG_D0)==int(index%7==0)
+	assert get('Reward',1)==1+int(index%7==0)
+
+# The standalone password game keeps its own HUD and progression.
+n.act('NewGame_ResetProgress')
+n.write('v_bsph_entry',s['BSph_EntryStandalone'])
+call('ChooseStage')
+assert n.cpu.reg_read(UC_M68K_REG_D0)==14 and get('Reward',1)==0 and get('StandaloneRules',1)
+put('StageIndex',14,1)
 put('Cleared',255,1)
-count=n.read('BSph_CompletedCount',2)
 call('Award')
-assert n.read('v_emeralds')==2 and n.read('BSph_CompletedCount',2)==count
+assert n.read('v_emeralds')==n.read('BSph_CompletedCount',2)==0
 n.write('v_bsph_entry',0)
 n.write('v_bsph_campaign_policy',s['BSph_CampaignRandom'])
-n.write('v_emeralds',0)
-n.write('BSph_CompletedCount',0,2)
 
 # Original actor-local projection and delayed Tails jump.
 reset(bytearray(1024))

@@ -4,6 +4,7 @@ BSph_StageCount		equ 14
 BSph_CampaignRandom	equ 0
 BSph_CampaignOfficial	equ 1
 BSph_EntryStandalone	equ 1
+BSph_EntryLevelSelect	equ 2	; opening board only
 Difficulty_Easy		equ 0
 Difficulty_Normal	equ 1
 Difficulty_Hard		equ 2
@@ -67,7 +68,7 @@ BSph_History:		ds.b $100
 BSph_HistoryIndex:	ds.w 1
 BSph_TailsIdle:		ds.w 1
 BSph_JumpingP2:	ds.b 1
-BSph_StandaloneRules:	ds.b 1	; nonzero for procedural debug/standalone HUD and ring rules
+BSph_StandaloneRules:	ds.b 1	; standalone password game HUD and ring rules
 BSph_ScalarIndex0:	ds.w 1
 BSph_ScalarIndex1:	ds.w 1
 BSph_ScalarIndex2:	ds.w 1

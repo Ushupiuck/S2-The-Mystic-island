@@ -409,6 +409,9 @@ def check_debug_fade(g):
 	state = s['BSph_State']
 	def read(field, size=2):
 		return g.read(state+s['BSph_'+field], size)
+	def shadow_count():
+		return sum((g.read(s['Sprite_Table']+8*i+4, 2) & 0x7FF) == s['ArtTile_BSph_Shadow']
+			for i in range(g.read('v_spritecount')))
 	def brightness():
 		colors = (g.read(s['v_palette']+i*2, 2) for i in range(64))
 		return sum((color >> shift) & 7 for color in colors for shift in (1, 5, 9))
@@ -425,6 +428,7 @@ def check_debug_fade(g):
 				g.buttons = set()
 				g.run(3)
 				assert g.read('f_pause', 2)
+			assert shadow_count()
 			start = brightness()
 			rewards = (g.read('v_emeralds'), g.read('v_score', 4), g.read('v_continues'))
 			g.buttons = {1} if already_paused else {1, 3}
@@ -439,13 +443,25 @@ def check_debug_fade(g):
 			assert 58 <= first <= 60, first
 			positions = set()
 			levels = []
+			expected = [g.read(s['v_palette']+i*2, 2) for i in range(64)]
 			for remaining in range(first, 0, -1):
 				assert read('ExitTimer') == remaining
 				assert g.read('v_gamemode', 2) == s['TitleScreen']
 				assert g.read('v_vbla_routine', 2) == s['Vint_BlueSpheres']
 				assert read('FadeTimer', 1) == 0
+				if remaining < 60:
+					assert shadow_count() == 0
 				positions.add((read('X'), read('Y')))
 				levels.append(brightness())
+				# Track the visible fade separately from the duration of the exit.
+				elapsed = 60 - remaining
+				current = [g.read(s['v_palette']+i*2, 2) for i in range(64)]
+				if elapsed in range(4, 59, 9):
+					expected = [c + sum(bit for bit in (2, 32, 512) if c & (7*bit) != 7*bit) for c in expected]
+				assert current == expected, (remaining, current, expected)
+				assert (current == [0xEEE]*64) == (elapsed >= 58)
+				if remaining == 1:
+					assert all(lo == hi and lo >= 224 for lo, hi in g.video.getextrema()), 'Shadow at whiteout'
 				if remaining in (first, 30, 2) and not already_paused:
 					g.video.save(g.output/f'debug-exit-{remaining:02}.png')
 				g.run()
@@ -461,7 +477,7 @@ def check_debug_fade(g):
 			assert g.read('v_bsph_entry') == 0
 	finally:
 		g.restore(saved)
-	print('Blue Spheres pause shortcuts render the 60-frame white exit and return to title', flush=True)
+	print('Blue Spheres pause shortcuts reach white on frame 58 of 60 and return to title', flush=True)
 
 
 def check_continue_pixels(g, x, y, tile):
@@ -486,7 +502,7 @@ def check_continue_pixels(g, x, y, tile):
 	assert actual == expected, ('Continue pixels', tile, len(actual), len(expected))
 
 
-def check_campaign_tally(g, rom, mode):
+def check_campaign_tally(g, rom, mode, opening_stage=None):
 	"""Resolve real final-blue/red contacts and follow the tally into the next act."""
 	from import_ehz2_pp_background import nemesis
 
@@ -511,9 +527,15 @@ def check_campaign_tally(g, rom, mode):
 			for root in range(start, start+8*g.read('v_spritecount'), 8)}
 
 	try:
-		for label, clear, rings, rings_left, owned in (
-				('clear', True, 50, 0, 0), ('miss', False, 49, 10, 0),
-				('seventh', True, 32, 12, 6)):
+		cases = [('clear', True, 50, 0, 0), ('miss', False, 49, 10, 0)]
+		if opening_stage is None:
+			cases.append(('seventh', True, 32, 12, 6))
+		else:
+			assert g.read('Current_ZoneAndAct', 2) == s['id_GHZ'] << 8
+			assert not read('StandaloneRules', 1) and read('StageIndex', 1) == opening_stage
+			assert g.read('v_lives') == 3 and not g.read('v_score', 4)
+			assert not g.read('v_emeralds') and not g.read('v_continues') and not g.read('BSph_CompletedCount', 2)
+		for label, clear, rings, rings_left, owned in cases:
 			g.restore(saved)
 			assert not g.read('v_bsph_entry')
 			g.write('f_vramclear', int(not clear))
@@ -537,7 +559,9 @@ def check_campaign_tally(g, rom, mode):
 			emeralds = g.read('v_emeralds')
 			reward = read('Reward', 1)
 			next_act = g.read('Current_ZoneAndAct', 2)
-			assert reward == owned+1, ('Blue Spheres reward stage', reward, owned)
+			expected_reward = owned+1 if opening_stage is None else opening_stage%7+1
+			assert reward == expected_reward, ('Blue Spheres reward stage', reward, expected_reward)
+			level_id = read('LevelNumber', 4)
 			color = (3,1,2,0,5,4,6)[reward-1]
 			for _ in range(1000):
 				g.run()
@@ -617,10 +641,10 @@ def check_campaign_tally(g, rom, mode):
 						assert text(s[row], value_column, digits) == '0'.rjust(digits)
 					seen = set()
 					for _ in range(20):
+						g.run()  # Compare the displayed frame with its own hardware SAT.
 						poses = [(x, y, tile) for x, y, tile in sprites() if tile in (base, base+6)]
 						assert len(poses) == 1, ('Continue sprite', poses)
 						x, y, tile = poses[0]
-						g.run()  # GX presents the previous SAT on this frame.
 						if tile not in seen:
 							check_continue_pixels(g, x, y, tile)
 							seen.add(tile)
@@ -650,6 +674,20 @@ def check_campaign_tally(g, rom, mode):
 				raise AssertionError(('Next act did not load', label, snapshot(g)))
 			assert g.read('Current_ZoneAndAct', 2) == next_act
 			assert g.read('v_emeralds') == emeralds+int(clear)
+			if opening_stage is not None:
+				assert g.read('Player_mode', 2) == mode and not g.read('v_bsph_entry')
+				assert g.read('v_score', 4) == initial+rings*10+(5000 if not rings_left else 0)
+				assert not g.read('v_bsph_super_mask')
+				if clear:
+					assert g.read('v_emldlist') == color
+				retired = clear and opening_stage == s['BSph_StageCount']
+				assert g.read('BSph_CompletedCount', 2) == int(retired)
+				if retired:
+					assert g.read('BSph_CompletedIDs', 4) == level_id
+				g.run(75)
+				assert g.read('v_gamemode', 2) == s['Level'] and not g.read('v_errortype')
+				assert g.read('v_emeralds') == int(clear)
+				g.video.save(g.output/f'opening-{label}-act1.png')
 			for source, bank in (('Nem_HUD', 'ArtTile_HUD'), ('Nem_Sparkles', 'ArtTile_Sparkles')):
 				raw = nemesis(rom[s[source]:])
 				start = s[bank]*32
@@ -703,6 +741,11 @@ def main():
             g.write('Player_mode', a.player, 2)
         g.write('v_levselitem', g.s['LevelSelect_BlueItem'], 2)
         g.write('v_bsph_select', a.stage)
+        # A new run must reset a previous campaign before loading the board.
+        g.write('v_emeralds', 4)
+        g.write('v_score', 123, 4)
+        g.write('v_continues', 2)
+        g.write('BSph_CompletedCount', 1, 2)
         g.run(5)
         g.buttons = {3}
         g.run(2)
@@ -718,8 +761,7 @@ def main():
         if a.stage == 0:
             check_continue_award(g)
             check_life_awards(g)
-        if a.stage == 14:
-            check_results_loader(g, rom)
+        check_campaign_tally(g, rom, a.player, opening_stage=a.stage)
     finally:
         g.close()
 

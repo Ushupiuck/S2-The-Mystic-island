@@ -29,23 +29,26 @@ a random number in that range can select a procedural stage. No random
 placement of individual spheres is needed. Original stage-number sequence:
 [reference generator](https://github.com/Sazpaimon/bluesphere-generator/blob/master/bsgen.js).
 
-The perspective scene is entered by the giant ring at the existing next-act
-transition; checkpoint stars still enter the rotating bonus stage. The level
-select has a separate Blue Spheres row: left/right chooses Chaos C1-C7,
-Super S1-S7 or RANDOM; A/B/Start launches. Debug entry does not grant
-persistent rewards. Campaign giant rings select the first missing Chaos Emerald
-independently of layout. The campaign policy byte (future difficulty setting)
-defaults to procedural; official policy uses the corresponding fixed layout,
-or a random official Chaos layout after all seven are owned. All fourteen
-official layouts remain selectable in debug. Procedural campaign attempts choose
-a canonical 27-bit random ID and reject IDs retired by successful campaign
-clears; failures and debug attempts do not retire IDs. The history holds one
-ID per campaign act and its count is reset on new game. The displayed emerald
-palette and actual award use the same explicit reward. With all seven Chaos
-Emeralds owned, random attempts continue without requiring a new reward.
-Super Emerald progression is deferred until Hidden Palace. Campaign
-entries advance to the next act after the Blue Spheres tally. Procedural
-debug can preview the standalone congratulations screen.
+### Starting a run in Blue Spheres
+
+Level Select's Blue Spheres row starts a new campaign. Left and right select
+C1–C7, S1–S7 or RANDOM. A, B or Start launches the chosen board with the
+selected party. This shares the ordinary new-game reset and runs it once,
+before the board. Both a clear and a miss pay the campaign tally and enter
+Twilight Hill Act 1 with the score, lives, Continues and earned emerald intact.
+
+C1–C7 and S1–S7 award the corresponding Chaos Emerald color on a clear.
+The S layouts provide the second set of boards. Super Emerald progression
+remains reserved for Hidden Palace. RANDOM starts with green. The opening
+board choice expires as soon as the stage loads.
+
+Later giant rings use the next act selected at the end of the current act.
+They award the first missing Chaos Emerald in Blue Spheres order. Easy and
+Normal use its official layout, or any of the fourteen fixed layouts once
+all seven emeralds are owned. Hard picks a 27-bit procedural ID. A successful
+procedural clear, including a RANDOM opener, retires that ID for this run.
+A miss leaves it eligible. Checkpoint stars still enter the rotating bonus
+stage. The separate Options password game keeps its own progression.
 
 The private board/DFS/BFS state and nine floor tilemaps overlay the CD chunk
 table while terrain is stopped. The decoded perspective records are ROM data:
@@ -74,14 +77,14 @@ and all four original mappings (including the arrows). Fixed private slots
 replace the upstream allocator; the scene's SAT pass replaces Draw_Sprite.
 Blue Spheres uses the original S3&K Special Stage song plus original
 Blue Sphere, All Spheres Collected and Perfect effects; the previous S2
-song and tally blip remain available for their own callers. Procedural debug
-clears enter the standalone congratulations presentation with its logo
+song and tally blip remain available for their own callers. Clearing a board
+in the standalone password game opens its congratulations screen with the logo
 background, heading, level number, Sonic's victory pose and seven orbiting
 emeralds. It uses the shared Mystic Island results emerald maps, art and
 palette lines 2 and 3. The standalone 12-digit password codec is ported
 independently of the scene, including normal and progress flags, checksum and
-digit conversion. The title/password UI, difficulty celebration and
-progression rules remain separate work.
+digit conversion. Options opens the password menu. Progress codes advance
+by one level on a clear or ten on a Perfect, wrapping at 27 bits.
 
 `build_tools/check_blue_spheres.py` exercises assembled board generation,
 original contact timing, projection, companion jumps, emerald clear timing,
@@ -106,9 +109,13 @@ that digit at X=252. Knuckles uses a two-pixel downward offset to center the
 visible part of his shorter poses on the text. These positions belong to
 `_inc/Blue Spheres Tally.asm` and leave the rotating stage's results unchanged.
 
-With debug unlocked, A+Start or A while paused requests the title. The board
-and actors keep rendering during the 60-frame fade to white, which updates
-the palette every third frame. The shortcut skips scoring and emerald awards.
+With debug unlocked, A+Start or A while paused requests the title and skips
+scoring and emerald awards. All Blue Spheres exits keep the board and actors
+moving for 60 frames. The fixed shadow sprites drop out during the exit
+because they would still darken a white screen. The seven simultaneous RGB
+steps run on frames 4, 13, 22, 31, 40, 49 and 58. V-int displays the final
+white palette on frame 59. This matches the last S3&K palette update while
+retaining Mystic Island's shared `Pal_ToWhite` routine.
 
 [Testing](Testing.md#blue-spheres) lists the live emulator
 fixtures for both paths. See the S3&K disassembly for the
