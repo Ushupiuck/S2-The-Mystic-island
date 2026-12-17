@@ -243,7 +243,7 @@ MCD_CompressedAssets:
 	dc.l BMap16_EHZ,BMap16_EHZ+$C8C	; mappings/16x16/EHZ.kosp
 	endif
 	if defined(BMap16_GHZ)
-	dc.l BMap16_GHZ,BMap16_GHZ+$B08	; mappings/16x16/GHZ.kosp
+	dc.l BMap16_GHZ,BMap16_GHZ+$B06	; mappings/16x16/GHZ.kosp
 	endif
 	if defined(BMap16_HPZ)
 	dc.l BMap16_HPZ,BMap16_HPZ+$EEE	; mappings/16x16/HPZ.kosp
@@ -579,7 +579,7 @@ MCD_CompressedAssets:
 	dc.l GMap16_EHZ,GMap16_EHZ+$C8C	; mappings/16x16/EHZ.kosp
 	endif
 	if defined(GMap16_GHZ)
-	dc.l GMap16_GHZ,GMap16_GHZ+$B08	; mappings/16x16/GHZ.kosp
+	dc.l GMap16_GHZ,GMap16_GHZ+$B06	; mappings/16x16/GHZ.kosp
 	endif
 	if defined(GMap16_HPZ)
 	dc.l GMap16_HPZ,GMap16_HPZ+$EEE	; mappings/16x16/HPZ.kosp
@@ -878,9 +878,6 @@ MCD_CompressedAssets:
 	if defined(Kospm_SSUpDown)
 	dc.l Kospm_SSUpDown,Kospm_SSUpDown+$1A4	; art/Bonus & Special Stage/Bonus Stage UP-DOWN.kospm
 	endif
-	if defined(Kospm_SpinPlatform)
-	dc.l Kospm_SpinPlatform,Kospm_SpinPlatform+$2AE	; art/moduled kosinski/Spinning Platform.kospm
-	endif
 	if defined(Kospm_Splats)
 	dc.l Kospm_Splats,Kospm_Splats+$190	; art/moduled kosinski/Enemy Splats.kospm
 	endif
@@ -1167,7 +1164,7 @@ MCD_CompressedAssets:
 	dc.l Map16_EHZ2,Map16_EHZ2+$D6E	; mappings/16x16/EHZ2.kosp
 	endif
 	if defined(Map16_GHZ)
-	dc.l Map16_GHZ,Map16_GHZ+$B08	; mappings/16x16/GHZ.kosp
+	dc.l Map16_GHZ,Map16_GHZ+$B06	; mappings/16x16/GHZ.kosp
 	endif
 	if defined(Map16_HPZ)
 	dc.l Map16_HPZ,Map16_HPZ+$EEE	; mappings/16x16/HPZ.kosp
@@ -1399,6 +1396,9 @@ MCD_CompressedAssets:
 	endif
 	if defined(Nem_Bear)
 	dc.l Nem_Bear,Nem_Bear+$13A	; art/nemesis/Flicky/Bear.nem
+	endif
+	if defined(Nem_BlueBalls)
+	dc.l Nem_BlueBalls,Nem_BlueBalls+$71	; art/nemesis/Blue Balls.nem
 	endif
 	if defined(Nem_Bubbler)
 	dc.l Nem_Bubbler,Nem_Bubbler+$202	; art/nemesis/Enemy Bubbler.nem
@@ -1866,7 +1866,7 @@ MCD_CompressedAssets:
 	dc.l PMap16_EHZ,PMap16_EHZ+$C8C	; mappings/16x16/EHZ.kosp
 	endif
 	if defined(PMap16_GHZ)
-	dc.l PMap16_GHZ,PMap16_GHZ+$B08	; mappings/16x16/GHZ.kosp
+	dc.l PMap16_GHZ,PMap16_GHZ+$B06	; mappings/16x16/GHZ.kosp
 	endif
 	if defined(PMap16_HPZ)
 	dc.l PMap16_HPZ,PMap16_HPZ+$EEE	; mappings/16x16/HPZ.kosp

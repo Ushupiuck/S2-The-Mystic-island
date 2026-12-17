@@ -160,6 +160,19 @@ namespace MysticIsland.ObjectDefinitions
 					Bits("Movement", 0, 15, "Low-nibble movement routine. X flip reverses oscillation phase and fast-slide direction.", "Stationary", "Horizontal (96 px)", "Move right when stood on", "Move right, stop at wall (internal)", "Move right when stood on, then fall at wall", "Move right, fall at wall (internal)", "Falling (internal)", "Switch 2 raft (LZ1)", "Vertical (128 px)", "Fast slide when stood on", "Fast sliding (internal)");
 					Bits("Shape", 4, 15, "Mapping / collision configuration. Only frames 0 to 4 have configuration entries.", Enumerable.Range(0, Math.Min(5, frames.Length)).Select(i => "Frame " + i).ToArray());
 					break;
+				case "BlueBalls":
+					Bits("Droplets", 0, 15, "Total including the lead droplet. Each following droplet starts three frames later.",
+						Enumerable.Range(1, 16).Select(n => n.ToString()).ToArray());
+					properties.Add(new PropertySpec("Motion", typeof(int), "Object settings", "X flip reverses travel. Two-pipe outlets are 96 pixels apart.", null,
+						Choices("Arc", "Two pipes"), obj => (Subtype(obj) & 0xF0) == 0 ? 0 : 1,
+						(obj, value) =>
+						{
+							// All nonzero upper nibbles mean pipes. Preserve the authored one on round trips.
+							int subtype = Subtype(obj);
+							if ((int)value == 0) SetSubtype(obj, (ushort)(subtype & ~0xF0));
+							else if ((subtype & 0xF0) == 0) SetSubtype(obj, (ushort)(subtype | 0x10));
+						}));
+					break;
 				case "BallHog":
 					alternate = Load("../art/moduled kosinski/Enemy Ballhog (Vertical).kospm", CompressionType.KosinskiPlusM, "Vertical Ballhog.bin", 1);
 					properties.Add(new PropertySpec("Behavior", typeof(int), "Ballhog", "$00-$0F horizontal; $10 timed vertical; $11-$1E and $801F-$FFFF moving vertical; $1F-$801E stationary vertical. Comparisons and timer wrap use words.", null,
@@ -920,6 +933,8 @@ namespace MysticIsland.ObjectDefinitions
 		public override Sprite GetSprite(ObjectEntry obj)
 		{
 			Sprite sprite = new Sprite(Preview(Subtype(obj), obj.X, obj.Y, obj.YFlip, obj.XFlip, behavior == "Platform" || behavior == "Swing" ? MountSettings(obj) : 0, SwingArt(obj.ID)));
+			// The droplet keeps its highlight on the same side in both directions.
+			if (behavior == "BlueBalls") return sprite;
 			if (behavior == "Teleporter") sprite.Flip(obj.XFlip, false);
 			else if (behavior == "Saw")
 			{
@@ -931,6 +946,8 @@ namespace MysticIsland.ObjectDefinitions
 		}
 		public override Sprite GetDebugOverlay(ObjectEntry obj)
 		{
+			if (behavior == "BlueBalls" && (Subtype(obj) & 0xF0) != 0)
+				return Travel(0, 0, obj.XFlip ? -96 : 96, 0);
 			if (behavior == "SpinGroup" || behavior == "MMZSpin")
 			{
 				bool rectangle = behavior == "SpinGroup" && (Subtype(obj) & 0x100) == 0;
@@ -1089,6 +1106,7 @@ namespace MysticIsland.ObjectDefinitions
 	public sealed class Scenery : RuntimeObject { }
 	public sealed class Bridge : RuntimeObject { }
 	public sealed class HiddenPalaceWaterfall : RuntimeObject { }
+	public sealed class BlueBalls : RuntimeObject { }
 	public sealed class Ballhog : RuntimeObject { }
 	public sealed class Chopper : RuntimeObject { }
 	public sealed class FireballSpawner : RuntimeObject { }

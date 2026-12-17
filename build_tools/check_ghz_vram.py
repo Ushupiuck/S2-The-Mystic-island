@@ -16,7 +16,7 @@ def check_boss(rom, symbols, cues):
 	assert [source for source, _, _ in boss] == [symbols[name] for name in (
 		'Kospm_OldEggPod', 'Kospm_Weapons', 'Kospm_Exhaust', 'Kospm_Prison', 'Kospm_BossExplosion')]
 	protected = [(symbols['ArtTile_GHZ_Big_Flower_1']*32,
-				  (symbols['ArtTile_GHZ_Flower_Stalk']+4)*32),
+				  (symbols['ArtTile_GHZ_Waterfall']+4)*32),
 				 (symbols['ArtTile_Shield_2'] * 32, symbols['ArtTile_Shield_2_End'] * 32),
 				 (symbols['vram_fg'], 0x10000),
 				 (symbols['ArtTile_Monitor']*32, symbols['ArtTile_Monitor_End']*32)]
@@ -130,15 +130,15 @@ def main():
 
 	level_end = len((ROOT / 'art/kosinski/level/8x8 - GHZ.unc').read_bytes())
 	assert level_end <= symbols['ArtTile_GHZ_Bridge'] * 32
-	flowers = (symbols['ArtTile_GHZ_Big_Flower_1']*32,
-			   (symbols['ArtTile_GHZ_Flower_Stalk']+4)*32)
-	assert flowers == (0x7020,0x7420)
-	assert flowers[1] <= symbols['ArtTile_Giant_Ring']*32
+	animated = (symbols['ArtTile_GHZ_Big_Flower_1']*32,
+			   (symbols['ArtTile_GHZ_Waterfall']+4)*32)
+	assert animated == (0x7020,0x74A0)
+	assert animated[1] <= symbols['ArtTile_Giant_Ring']*32
 	for act in range(1, 5):
 		loaded = (common + cues(f'PLC_GHZ{act}_Main') + cues(f'PLC_GHZ{act}_Extra')
 				  + cues(f'PLCKosM_THZ{act}'))
 		for i, (source, low, high) in enumerate(loaded):
-			assert high <= flowers[0] or low >= flowers[1], ('flower bank overwritten', act, hex(low))
+			assert high <= animated[0] or low >= animated[1], ('GHZ animated bank overwritten', act, hex(low))
 			# Dry GHZ acts intentionally lend the surface bank to the wall.
 			# check_ghz_boss executes the real water initializer for all acts;
 			# enabling water requires relocating this borrowed allocation.

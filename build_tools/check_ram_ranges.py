@@ -162,7 +162,11 @@ def main():
 	assert address('Decompressed_Art_End') == address('BossFace_RAM_End')
 	assert address('Render_Sprites_RAM_Start') == address('Decompressed_Art_End')
 	assert address('Render_Sprites_RAM_End') == address('Render_Sprites_RAM_Start') + 0xA00
-	assert address('Free_RAM_Start') == address('Render_Sprites_RAM_End')
+	# Three persistent bytes and the even alignment follow the renderer.
+	assert address('f_twintailscheat') == address('Render_Sprites_RAM_End')
+	assert address('v_twintailscheat_count') == address('f_twintailscheat') + 1
+	assert address('RingSoundToggle') == address('v_twintailscheat_count') + 1
+	assert address('Free_RAM_Start') == (address('RingSoundToggle') + 2) & ~1
 	assert address('Render_Sprites_RAM_Start') < 0xFF8000 < address('Render_Sprites_RAM_End')
 	if 'v_sscontact_count' in symbols:
 		assert address('v_sscontact_count') == address('v_ssitembuffer_end')

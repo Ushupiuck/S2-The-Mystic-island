@@ -279,6 +279,30 @@ class CheckSonLVLObjects
 		}
 	}
 
+	static void CheckBlueBalls()
+	{
+		ObjectDefinition definition = LevelData.ObjTypes[0x24];
+		var entry = NewEntry(0x24, 0xA50F);
+		Sprite drop = definition.GetSprite(entry);
+		if (drop.Width != 16 || drop.Height != 16 || definition.GetDebugOverlay(entry) != null)
+			Fail("Incorrect Blue Balls arc preview.");
+		PropertySpec motion = definition.CustomProperties.Single(p => p.Name == "Motion");
+		motion.SetValue(entry, 1);
+		if (ByteConverter.ToUInt16(entry.GetBytes(), 6) != 0xA51F) Fail("Blue Balls motion changed the count or upper byte.");
+		entry = NewEntry(0x24, 0xA5F5);
+		foreach (bool flip in new[] { false, true })
+		{
+			entry.XFlip = flip;
+			if (!definition.GetSprite(entry).GetBitmap().Bits.SequenceEqual(drop.GetBitmap().Bits))
+				Fail("Blue Balls travel changed the droplet highlight.");
+			Sprite guide = definition.GetDebugOverlay(entry);
+			if (guide == null || guide.Width != 101 || guide.X != (flip ? -98 : -2))
+				Fail("Incorrect Blue Balls pipe displacement.");
+		}
+		motion.SetValue(entry, 0);
+		if (ByteConverter.ToUInt16(entry.GetBytes(), 6) != 0xA505) Fail("Blue Balls kept a nonzero pipe selector in arc mode.");
+	}
+
 	static void CheckBallhog()
 	{
 		ObjectDefinition definition = LevelData.ObjTypes[0x21];
@@ -399,6 +423,7 @@ class CheckSonLVLObjects
 		if (!LevelData.ObjectFormat.WriteLayout(entries, terminator).SequenceEqual(original)) Fail("Object placement bytes did not round trip.");
 		CheckSignpost();
 		CheckSwitcher();
+		CheckBlueBalls();
 		CheckBallhog();
 		CheckConveyor();
 		CheckSpinPlatforms();

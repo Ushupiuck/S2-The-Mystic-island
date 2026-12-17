@@ -151,7 +151,8 @@ def main():
 	assert symbols['MCD_MainWorkEnd'] == symbols['Player_Art_Buffer_Start'] == symbols['Decompressed_Art_Start']
 	assert symbols['Player_Art_Buffer_End'] == symbols['BossFace_ArtReady']
 	assert symbols['BossFace_RAM_End'] == symbols['Decompressed_Art_End'] == symbols['Render_Sprites_RAM_Start']
-	assert symbols['Render_Sprites_RAM_End'] == symbols['Free_RAM_Start']
+	assert symbols['Render_Sprites_RAM_End'] == symbols['f_twintailscheat']
+	assert symbols['RingSoundToggle'] + 2 == symbols['Free_RAM_Start']
 	assert symbols['Free_RAM_End'] == symbols['Main_RAM_Start']
 	assert symbols['Main_RAM_Start'] & 0xFFFFFF >= 0xFF8000
 	assert symbols['Main_RAM_End'] == 0

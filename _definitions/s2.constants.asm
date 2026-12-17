@@ -1941,11 +1941,11 @@ ArtTile_Bumper:			equ $380
 ; Green Hill Zone
 ArtTile_GHZ_Flower_4:		equ ArtTile_Level+$340
 ; Retired Ballhog ground-explosion art frees $381-$3A4 (36 tiles),
-; below the giant-ring/boss banks. Flowers use 32; $3A1-$3A4 stay free.
+; below the giant-ring/boss banks. Flowers use 32, waterfall crests use four.
 ArtTile_GHZ_Big_Flower_1:	equ $381 ; 16 tiles
 ArtTile_GHZ_Small_Flower:	equ $391 ; 12 tiles
 ArtTile_GHZ_Flower_Stalk:	equ $39D ; four tiles, through $3A0
-ArtTile_GHZ_Waterfall:		equ ArtTile_Level+$378
+ArtTile_GHZ_Waterfall:		equ ArtTile_GHZ_Flower_Stalk+4 ; $3A1-$3A4
 ArtTile_GHZ_Flower_3:		equ ArtTile_Level+$380
 ArtTile_GHZ_Big_Flower_2:	equ ArtTile_Level+$390
 ArtTile_GHZ_Spike_Pole:		equ $398

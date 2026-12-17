@@ -86,7 +86,8 @@ def main():
 			assert 0xFF0000 <= symbols[label] & 0xFFFFFF < symbols['Main_RAM_Start'] & 0xFFFFFF
 		assert symbols['Player_Art_Buffer_End'] == symbols['BossFace_ArtReady']
 		assert symbols['BossFace_ArtReady'] < symbols['BossFace_RAM_End'] == symbols['Render_Sprites_RAM_Start']
-		assert symbols['Render_Sprites_RAM_End'] == symbols['Free_RAM_Start']
+		assert symbols['Render_Sprites_RAM_End'] == symbols['f_twintailscheat']
+		assert symbols['RingSoundToggle'] + 2 == symbols['Free_RAM_Start']
 		assert symbols['Free_RAM_Start'] <= symbols['Free_RAM_End'] == symbols['Main_RAM_Start']
 	assert symbols['code'] == 0 and symbols['height_pixels'] == 6
 	assert symbols['object_size'] == 0x50
@@ -95,6 +96,10 @@ def main():
 	assert symbols['ArtTile_HUD'] == symbols['ArtTile_Sparkles'] + 4
 	assert symbols['ArtTile_SS_Rings'] == symbols['ArtTile_SS_Emerald'] + 24
 	assert symbols['ArtTile_SS_Sparkles'] == symbols['ArtTile_SS_Rings'] + 4
+
+	# The $24 preview and runtime share a single four-tile frame at the origin.
+	assert frames(rom, symbols['Map_BlueBalls'], symbols['Map_BlueBalls_frames']) == [[(-8, 5, 0, -8)]]
+	assert struct.unpack_from('>H', rom, symbols['Nem_BlueBalls'])[0] & 0x7FFF == 4
 
 	# The selected life monitor icon reuses the HUD, outside the monitor bank.
 	monitor_frames = frames(rom, symbols['Map_MonitorHUD'], symbols['Map_Obj26_frames'])

@@ -10220,6 +10220,10 @@ AnimCue_GHZ:	zoneanimstart
 		zoneanimdecl -1, Art_GHZFlowerStalk, ArtTile_GHZ_Flower_Stalk, 1, 4
 		dc.b 0,255
 		even
+		; Only the 32x8 crest changes. The rows below use the cycling water tiles.
+		zoneanimdecl 5, Art_GHZWaterfallTop, ArtTile_GHZ_Waterfall, 2, 4
+		dc.b 0,4
+		even
 		zoneanimend
 
 ; EHZ uses its grouped P3 ramp; HTZ keeps the original pixel encodings.
@@ -11405,6 +11409,8 @@ Art_GHZFlowerLarge:	binclude	"art/uncompressed/GHZ Flower Large.unc"
 Art_GHZFlowerSmall:	binclude	"art/uncompressed/GHZ Flower Small.unc"
 		even
 Art_GHZFlowerStalk:	binclude	"art/uncompressed/GHZ Flower Stalk.unc"
+		even
+Art_GHZWaterfallTop:	binclude	"art/uncompressed/GHZ Waterfall Top.unc"
 		even
 Art_EHZFlowers1:	binclude	"art/uncompressed/EHZ flowers - 1.bin"
 Art_EHZFlowers2:	binclude	"art/uncompressed/EHZ flowers - 2.bin"

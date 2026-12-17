@@ -41,6 +41,9 @@ property selects the displayed head without changing other subtype bits.
 
 ## Terrain layouts
 
+The four Twilight Hill sections overlay the flower heads, stalk and waterfall crest
+from the [animated terrain sources](../docs/Levels.md#terrain-and-tile-animation).
+
 `Common/LevelLayout.cs` supports the current Mode 1 independent-plane format.
 Resize FG and BG separately, up to 256 by 32 chunks each within a combined
 32-KiB file. IDs are words, with 1,024 chunks in the CD allocation. Saving
@@ -110,6 +113,7 @@ the complete serialized word, including when calculating movement overlays.
 | `$1E` | HPZ waterfall | Full byte: height; `$10` and above add a second stream. |
 | `$1F` | LZ conveyor | `$80-$87`: complete relative groups; `$C0-$C7`: the same groups with harmful undersides. `$00-$7E`: individual route/corner; `$7F`: wheel. X flip reverses travel; switch E reverses normal/spiked groups permanently. The property grid exposes mode, route/group, spikes and individual corner. Previews/route overlays read the live ASM tables. |
 | `$21` | Ballhog | `$0000–000F`: horizontal; `$0010`: timed vertical; `$0011–001E` and `$801F–FFFF`: moving vertical; `$001F–801E`: stationary vertical. The handler's signed comparison and delay arithmetic now use words. The editor reports actual delay after 16-bit frame-timer wrap, including `$001F`. |
+| `$24` | Blue Balls (chemical droplets) | Low nibble plus one gives 1–16 droplets. A zero high nibble selects an arc. Any other value selects two pipes. X flip reverses travel. The guide marks outlets 96 pixels apart. |
 | `$2B` | Chopper / Masher | Eight jump velocities, `$00–07`. |
 | `$2C` | Jaws | Full byte: turning interval in 64-frame units. |
 | `$30` | Vertical door | The placement marks the center of the closed doorway. Bit 7 selects MMZ2 art. Low bits select the lamp style and the default sensor side. X flip reverses the approach side. See [vertical doors](../docs/Objects.md#vertical-doors). |
