@@ -128,13 +128,13 @@ the complete serialized word, including when calculating movement overlays.
 | `$A0` | Junction | Low nibble: reversing switch number. |
 | `$A1` | Running disc | Independent width/height in 16-pixel steps (16–256 px), signed rotation speed in bits 12–15, and hidden-spot bit 8. The overlay shows the actual capture ellipse. See [runtime settings](../docs/Objects.md#running-discs). |
 | `$A2` | Terrain conveyor | Low nibble: full width / 16 minus one (16–256 px); bits 4–6: speed magnitude (0–7 px/frame); bit 7: 48/112 px height. X flip selects leftward travel. The rectangle extends upward from its origin; adjacent rectangles can cover uneven terrain. |
-| `$A3` | Spinning platform / trapdoor | Bit 7: object type; low nibble: spin phase / trapdoor delay; bits 4–6: spin synchronization period. |
+| `$A3` | Spinning platform / trapdoor | Set bit 7 for a synchronized MMZ flipper. Bits 4–6 select its period mask. The low nibble sets the phase in six-update steps or the wide trapdoor delay in seconds. |
 | `$A4` | Saw | Movement in bits 8–11, speed or timer value in bits 0–3, timer on bit 4 and far start on bit 7. Select vertical, diagonal and clocked/crossing presets via the word properties. See [shared saws](../docs/Objects.md#shared-saws). |
 | `$A5` | Stomper / door | Bits 4–6: shape; bit 7: switch control; low nibble: movement / switch number. |
 | `$A6` | Vanishing platform | SBZ/SMZ uses a duration and phase nibble. MMZ uses the low byte for its first delay in 30-update steps. |
 | `$A7` | Flamethrower | Low/high nibbles: off/on duration; Y flip selects valve art. |
 | `$A8` | Electrocuter | Full byte: synchronization mask; regular intervals use powers of two. |
-| `$A9` | Conveyor platform group | X/Y: relative loop origin. Bit 7: eight-platform group; clear it for one platform, with bits 0-2 selecting its initial phase. Preview reads the runtime's signed offsets. |
+| `$A9` | Conveyor platform group | Choose Rectangle for a single phase (0–7) or enable Group spawner for eight. Choose MMZ fixed or curved (bit 8) and set form 0 for a single, 1 for the five-platform curve or 2 for a pair. MMZ levels use these forms directly. X/Y flips mirror the artwork, starting positions and route overlay around the placement. |
 | `$AB` | Transport pipe | Low three bits: route; route 7 requires 50 rings. Route points are read from the ASM table. |
 | `$84` | Rolling tunnel entrance | Bits 0–1 select a 64/128/256/512px line. Bit 2 selects vertical travel and bit 5 requires a grounded crossing. The arrow shows the inward crossing. X flip reverses it. |
 | `$54` | Typed invisible hurt region | Word `TTSS`: TT 00 legacy / 01 water / 02 fire / 03 thunder; higher values use legacy. SS width/height nibbles size each axis from 16 to 256 px. Matching shield grants immunity; other shields absorb the hit. No solidity. |
@@ -178,7 +178,9 @@ the grid shows any-Y loading, sets the flag on save even for legacy signs
 and edits **Multiple exits** independently of other settings.
 Running-disc checks cover every width/height pair, elliptical overlays and
 property edits that preserve speed, visibility, reserved bits and placement flags.
-Optional contact sheets show each zone's object picker previews.
+Spin-platform checks exercise group spacing, route overlays and all mirrors
+for both SMZ and MMZ forms. Optional contact sheets show each zone's object
+picker previews.
 
 Compile the checker beside `SonLVLAPI.dll` and its dependencies, then run:
 

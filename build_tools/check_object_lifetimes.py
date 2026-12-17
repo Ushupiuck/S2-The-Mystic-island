@@ -17,6 +17,7 @@ p.add_argument('--output', type=Path)
 p.add_argument('--previous-rom', type=Path, help='Compare all S1 loop phases against an earlier build')
 p.add_argument('--previous-listing', type=Path)
 p.add_argument('--core', type=Path, help='Also check real in-game camera travel with Genesis Plus GX')
+p.add_argument('--system-directory', type=Path, help='Genesis Plus GX BIOS directory')
 p.add_argument('--game-zone', type=int, choices=(0, 8), help=argparse.SUPPRESS)
 args = p.parse_args()
 checks = []
@@ -385,9 +386,8 @@ if args.game_zone is None:
 
 	# Moving a placement must translate every member and target by the same
 	# amount, retaining the original timing/rounding in both directions.
-	motion_fields = (('obX',4),('obY',4),('obVelX',4),('obAnim',1),
-					 ('obPrevAni',1),('obAniFrame',1),('obTimeFrame',1),
-					 ('obFrame',1),('obRender',1),('obStatus',1))
+	route_fields = (('obX', 4), ('obY', 4), ('obVelX', 2), ('obVelY', 2), ('obAnim', 1))
+	motion_fields = route_fields + (('spin_accum', 2), ('obFrame', 2), ('obRender', 1), ('obStatus', 1))
 	for reverse in (0,1):
 		original, pointer = group_fixture(0)
 		m.write('f_conveyrev',reverse)
@@ -397,6 +397,13 @@ if args.game_zone is None:
 		for tick in range(600):
 			for obj in members:m.act('PlatformGroup_Run',obj)
 			reference.append([[m.get(obj,f,z) for f,z in motion_fields] for obj in members])
+		# The MMZ return run wraps after pose 5. A flat-looking frame on
+		# that run still belongs to the spinning phase.
+		for member in zip(*reference):
+			spin = 0
+			for row in member:
+				spin = 0 if row[4] else (spin + 1) % 11
+				assert row[6] == spin // 2 and row[7] & 3 == 0, (reverse, spin, row, member.index(row))
 		for x,y in ((1024,512),(6144,1472),(320,1200)):
 			m.fixture([(x,y|0x8000,0xA9,0x80)])
 			m.cam(max(0,x-384),y)
@@ -414,6 +421,31 @@ if args.game_zone is None:
 					row[1]=(row[1]-((y-bases[0][1])<<16))&0xFFFFFFFF
 				assert actual==reference[tick],('translated loop',reverse,x,y,tick)
 			checks.append(['relative loop translation',reverse,x,y,600])
+		# A mirror reflects the integer pixel and complements the fractional
+		# word. Negating just the velocity loses a pixel at sloping corners.
+		for flip in (1, 2, 3):
+			x, y = bases[0]
+			m.fixture([(x, y | 0x8000 | flip << 13, 0xA9, 0x80)])
+			m.cam(x-384, y)
+			m.act('ObjectsManager')
+			parent = next(iter(m.live().values()))
+			m.write('f_conveyrev', reverse)
+			m.act('SMZ_SpinConvey', parent)
+			members = owners()
+			assert len(members) == 8 and m.get(parent, 'platgroup_count') == 7
+			for tick, frame in enumerate(reference):
+				for obj, base in zip(members, frame):
+					m.act('PlatformGroup_Run', obj)
+					expected = base.copy()
+					for axis, origin in enumerate((x, y)):
+						if flip & (1 << axis):
+							expected[axis] = (origin << 17) + 65535 - base[axis]
+							expected[2+axis] = -base[2+axis] & 65535
+					expected[-1] |= flip
+					expected[-2] |= flip
+					actual = [m.get(obj, f, z) for f, z in motion_fields]
+					assert actual == expected, ('mirror', reverse, flip, tick, obj, actual, expected)
+			checks.append(['mirrored rectangle through all corners', reverse, flip, len(reference)])
 		# Individual phases also work when no helper slot is available.
 		for phase,(dx,dy,target) in enumerate(offsets):
 			m.fixture([(1024,512|0x8000,0xA9,phase)])
@@ -430,6 +462,9 @@ if args.game_zone is None:
 			checks.append(['individual phase in full pool',reverse,phase])
 		if args.previous_rom:
 			previous=m68k.Manager(args.previous_rom,args.previous_listing)
+			# Legacy builds animate S1 mappings. Compare the complete state
+			# when both builds use the new shared MMZ animation.
+			fields = motion_fields if 'spin_accum' in previous.s else route_fields
 			for group,(x,y) in enumerate(bases):
 				samples=[]
 				for machine in (previous,m):
@@ -444,15 +479,95 @@ if args.game_zone is None:
 					trace=[]
 					for tick in range(600):
 						for obj in members:machine.act(state,obj)
-						trace.append([[machine.get(obj,f,z) for f,z in motion_fields] for obj in members])
+						trace.append([[machine.get(obj,f,z) for f,z in fields] for obj in members])
 					samples.append(trace)
 				assert samples[0]==samples[1],('reference loop motion changed',reverse,group)
-				checks.append(['original loop subpixels, velocities, animation and contact flags',reverse,group,600])
+				checks.append(['original loop subpixels, velocities and support phase',reverse,group,600])
+
+	# Fixed spinners use the same MMZ poses under either clock. Loading a
+	# synchronized row mid-turn must also recover the correct pose and dwell.
+	def spinner(oid, sub, flip, clock=0):
+		m.fixture([(1024, 512 | 0x8000 | flip << 13, oid, sub)])
+		m.cam(640, 512)
+		m.act('ObjectsManager')
+		root = next(iter(m.live().values()))
+		m.write('v_framecount', clock, 2)
+		m.act('SMZ_SpinPlatform' if oid == 0xA3 else 'SMZ_SpinConvey', root)
+		for obj in owners():
+			assert m.get(obj, 'layout_id') == oid
+			assert m.get(obj, 'obMap', 4) == m.s['Map_MMZ_Spin']
+			assert m.get(obj, 'obGfx', 2) == m.s['ArtTile_SMZ_Spin']
+			assert m.get(obj, 'obHeight', 2) == 0x0610
+			assert m.get(obj, 'obRender') & 3 == flip
+		return root
+
+
+	turn = [0] + [pose for pose in (1, 2, 3, 4, 5, 6, 1, 2, 3, 4, 5) for _ in range(2)]
+	for sub in (0x80, 0x81, 0x9E):
+		period, delay = ((sub >> 4 & 7) + 1) * 64, (sub & 15) * 6
+		for start in (0, 1, 12, 21, 23):
+			root = spinner(0xA3, sub, 3, delay + start)
+			for elapsed in range(start, period + len(turn) + 2):
+				if elapsed != start:
+					m.write('v_framecount', delay + elapsed, 2)
+					m.act('PlatformGroup_Run', root)
+				t = elapsed % period
+				state = 'SpinPlatform_Turn' if t < len(turn) else 'SpinPlatform_Fixed'
+				assert m.get(root, 'platgroup_state', 4) == m.s[state], (sub, start, elapsed)
+				assert m.get(root, 'obFrame') == (turn[t] if t < len(turn) else 0)
+				assert m.get(root, 'obRender') & 3 == 3
+		checks.append(['synchronized MMZ turn, stagger and reload', sub])
+
+	# Land both players, follow the supporting segment, then try to land on
+	# every passing pose (including the two visually flat poses) after release.
+	for oid, sub, release in ((0xA3, 0x80, 64), (0xA9, 3, 69)):
+		for flip in range(4):
+			root = spinner(oid, sub, flip, 60)
+			actors = (('v_player', 19), ('v_player2', 15))
+			for tick in range(61, 87):
+				if tick == 61 or tick > release:
+					for actor, radius in actors:
+						m.put(actor, 'obHeight', radius)
+						m.put(actor, 'default_y_radius', radius)
+						m.put(actor, 'obX', m.get(root, 'obX', 2), 2)
+						m.put(actor, 'obY', m.get(root, 'obY', 2) - radius - 6, 2)
+						m.put(actor, 'obStatus', 2)
+						m.put(actor, 'obVelY', 0x80, 2)
+				m.write('v_framecount', tick, 2)
+				m.act('PlatformGroup_Run', root)
+				assert m.get(root, 'obStatus') == flip | (24 if tick < release else 0)
+				for actor, radius in actors:
+					assert m.get(actor, 'obStatus') & 10 == (8 if tick < release else 2)
+					if tick < release:
+						assert m.get(root, 'obY', 2) - m.get(actor, 'obY', 2) == radius + 6
+		checks.append(['both riders, MMZ top, release and pass-through', oid, sub])
+
+	for sub, count, duration in ((0x100, 1, 150), (0x102, 2, 150), (0x101, 5, 447)):
+		reference = []
+		for flip in range(4):
+			root = spinner(0xA9, sub, flip)
+			members = owners()
+			assert len(members) == count
+			for tick in range(duration):
+				frame = []
+				for obj in members:
+					if tick:
+						m.act('PlatformGroup_Run', obj)
+					dx, dy = m.get(obj, 'obX', 2) - 1024, m.get(obj, 'obY', 2) - 512
+					pose = m.get(obj, 'obFrame')
+					if count <= 2:
+						assert pose == (turn[tick-120] if 120 <= tick < 120 + len(turn) else 0)
+					frame.append((-dx if flip & 1 else dx, -dy if flip & 2 else dy, pose))
+				if flip:
+					assert frame == reference[tick], ('mirrored MMZ group', sub, flip, tick)
+				else:
+					reference.append(frame)
+		checks.append(['MMZ placement in SMZ, all mirrors', sub, count, duration])
 
 	# Place the parent first, halfway through and last in a nearly full pool.
 	# Zero through six free helper slots must produce no partial group. Making
 	# the seventh available must recover without clearing/reloading the parent.
-	for parent_index in (0, 45, 89):
+	for parent_index in (0, len(pool)//2, len(pool)-1):
 		for free_count in range(7):
 			original, pointer = group_fixture(3)
 			parent = pool[parent_index]
@@ -497,7 +612,8 @@ if args.core:
 			result = subprocess.check_output([
 				sys.executable, str(Path(__file__).resolve()),
 				'--rom', str(args.rom), '--listing', str(args.listing),
-				'--core', str(args.core), '--game-zone', str(zone)], text=True)
+				'--core', str(args.core), '--game-zone', str(zone)] + (
+				['--system-directory', str(args.system_directory)] if args.system_directory else []), text=True)
 			checks.extend(json.loads(result)['checks'])
 	else:
 		import tempfile
@@ -506,7 +622,7 @@ if args.core:
 
 		with tempfile.TemporaryDirectory(prefix='object-lifetimes-') as directory:
 			for zone in ((args.game_zone,) if args.game_zone is not None else (0, 8)):
-				g = Genesis(args.core, args.rom, args.listing, Path(directory))
+				g = Genesis(args.core, args.rom, args.listing, Path(directory), system_directory=args.system_directory)
 				boot_level(g, zone=zone, act=0)
 				g.write('Debug_mode_flag', 1)
 				g.buttons = {0}
@@ -525,17 +641,17 @@ if args.core:
 					assert g.read('v_gamemode', 2) == g.s['Level']
 
 				if zone == 0:
-					# Wait at the start long enough for the old right-edge
-					# omission, then approach without killing any of the hogs.
+					# GHZ1 retired its temporary Ballhogs. Follow the three
+					# monitors and spring now occupying its opening stretch.
 					g.run(120)
-					travel(600, 944)
+					travel(600, 1360)
 					table = g.placement_handle(0)
-					expected = {table+i for i in (0, 2, 3, 4)}
+					expected = {(table+i, oid) for i, oid in enumerate((0x12, 0x12, 0x12, 0x14))}
 					for x in (600, 2000, 600):
-						travel(x, 944)
+						travel(x, 1360)
 						if x == 600:
-							present = {g.get(a, 'respawn_addr', 2) for a in objects(g, 0x21)}
-							assert expected <= present, ('GHZ missing Ball Hog', expected-present)
+							present = {(g.get(a, 'respawn_addr', 2), g.get(a, 'layout_id')) for a in objects(g)}
+							assert expected <= present, ('GHZ missing placement', expected-present)
 					checks.append(['in-game GHZ wait, approach and horizontal return'])
 				else:
 					def loop_members():

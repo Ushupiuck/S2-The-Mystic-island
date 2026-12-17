@@ -486,8 +486,8 @@ Every `$A6` placement uses one phase update for animation, top support and
 release. The SBZ/SMZ subtype sets its level-clock phase and visible duration.
 The MMZ variant sets its first delay from its own load and keeps a 120-update
 solid hold. Adjacent placements can use separate delays to build a staircase.
-Rectangle and curve motion use the same spin contact routine with full and
-top support respectively.
+The [spinning platforms](#scrap-madness-spinning-conveyor) share MMZ top
+support in every configuration.
 
 The stomper advances its pose before the single shared contact pass. Riders
 and ceiling clearance use the same position as the displayed body. The
@@ -1329,31 +1329,42 @@ with [the worked example](Importing-objects.md); for checks, use [Testing](Testi
 
 ## Scrap Madness spinning conveyor
 
-Placement `$A9` uses X/Y as a relative loop origin. Bit 7 creates all eight
-platforms; with bit 7 clear, bits 0-2 choose one of the eight initial positions.
-The six SMZ1 placements now store their true origins. Their displayed positions,
-subpixels, velocities and animation timing retain the original S1 trajectories.
-Use any-Y loading for complete groups so camera height does not split a loop.
+The small `$A3` flipper and all `$A9` platforms use the same MMZ implementation
+in `objects/Scrap Madness/A9 Spin Conveyor.asm`. `$A3` with bit 7 clear still
+selects the wide red door with its own closure handling and full solidity.
 
-`SMZ_SpinC_Placements` supplies signed X/Y offsets and initial target corners.
-One four-corner table serves every placement. The initial/corner motion tables
-retain S1's exact signed division results and fractional remainders in both
-directions; changing the route requires updating those tables too. The global
-conveyor-reversal flag selects the initial direction, as in the previous object.
+| Placement | Result |
+| --- | --- |
+| `$A3`, bit 7 set | Synchronized fixed platform. Bits 4–6 select the clock mask and bits 0–3 delay the turn by six updates per step. |
+| SMZ `$A9`, `$000–$007` | One moving platform at the selected rectangular phase. |
+| SMZ `$A9`, `$080` | All eight platforms on the rectangular route. Use any-Y loading. |
+| SMZ `$A9`, `$100 / $102` | One fixed platform or a pair spaced 32 px apart, with a local 120-update timer. |
+| SMZ `$A9`, `$101` | Five platforms on the rounded MMZ route. |
+| MMZ `$A9` | Use `$00` for one, `$02` for a pair or `$01` for the five-platform curve. |
 
-The constructor preflights seven helpers, then allocates them in one forward
-scan. A full pool retries without partial groups. Only the original SST retains
-the placement handle. Members install `SMZ_SpinC_Move` directly, without subtype
-dispatch or per-corner division. Spinning members release both riders before
-moving; upright members use the shared solid-object service. The small `$A3`
-spinner also calls `SpinPlatform_Contact` for its solid pose and rider release;
-its wide trapdoor retains separate closing-edge overlap handling. Both `$A3`
-spinners and `$A9`'s SBZ rectangles use MMZ spin mappings and the same 38-tile
-platform artwork at SBZ's `$41D` bank. The MMZ variants still load that art
-at `ArtTile_MMZ_Atlas`. Original path timing and geometry remain specific
-to each version. Private fields are
-origin X/Y `$30/$32`, target X/Y `$34/$36`, corner byte `$38`, signed corner step
-`$3A`, and corner-motion pointer `$3C`. SonLVL reads the same relative offsets.
+The zone selects the [art bank](Sprites-and-VRAM.md), regardless of route.
+All forms use `Map_MMZ_Spin` and `PlatformGroup_TopSupport` with a 16 px
+half-width and 6 px standing offset. The flat artwork starts at Y−5. Both
+players lose support when the turn starts. Passing through a visually flat
+pose during a turn cannot catch them again. Fixed platforms play frames
+`1–6, 1–5, 0`, holding each turning pose for two updates. The synchronized
+form uses `(level clock − delay) & (((period field + 1) * 64) − 1)` and
+resumes mid-turn on reload. Use period fields 0, 1, 3 or 7 for even intervals.
+
+X and Y flips mirror the artwork and every route point about the placement.
+X flip places the second fixed platform left of the first. The five moving
+platforms start 89 samples apart on the 446-update curve. The rectangular loop
+preserves the six SMZ1 origins and S1 motion. `f_conveyrev` selects the
+initial travel direction independently of the placement flips.
+
+`SMZ_SpinC_Placements` supplies signed X/Y offsets and initial targets.
+When changing `SMZ_SpinC_Corners`, update `SMZ_SpinC_InitialMotion` and
+`SMZ_SpinC_CornerMotion` for both directions. These tables store the signed
+velocities and fractional remainders. A mirrored axis negates the velocity
+and complements the fractional word so integer positions reflect exactly.
+The rectangle uses all seven child links. Keep its spin accumulator in
+`obTimeFrame`, outside the links. SonLVL reads the same corners, curve and
+start positions for the group preview and travel overlay.
 
 ## Labyrinth conveyor
 

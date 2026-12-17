@@ -10,9 +10,8 @@ platgroup_owner:	equ objoff_3C	; word, zero for root
 platgroup_link:		equ objoff_3E	; word, offset of reciprocal root field
 platgroup_members:	equ objoff_40	; up to seven word child links
 platgroup_count:	equ objoff_4E	; root only, after the seven member words
-platgroup_sequence:	equ objoff_44	; timed fixtures: return script (up to two links)
+platgroup_sequence:	equ objoff_44	; private sequence data for groups with up to two links
 platgroup_phase:	equ objoff_48	; curved platforms (up to four links)
-platgroup_spin:		equ objoff_4A	; curved platform's 8.8 animation accumulator
 platgroup_dwell:	equ obTimeFrame	; timed animation updates remaining
 
 ; d6 = child count. Z and a3 = start of allocation scan on success.
@@ -68,6 +67,18 @@ PlatformGroup_InitMember:
 		ori.b	#4,obRender(a1)
 		rts
 
+; d0.b = placement flags, d1/d2 = signed offsets about the route origin.
+PlatformGroup_Mirror:
+		btst	#status.npc.x_flip,d0
+		beq.s	.y
+		neg.w	d1
+.y:
+		btst	#status.npc.y_flip,d0
+		beq.s	.return
+		neg.w	d2
+.return:
+		rts
+
 ; a2 = records (timer,dx,dy,phase), d6 = helpers, a4/a5 as above.
 ; Used by timed groups and curves. The eight-member rectangle has its own
 ; spawn-phase records and uses the same allocator and member initializer.
@@ -79,14 +90,15 @@ PlatformGroup_Create:
 		move.b	obStatus(a0),obStatus(a1)
 		bsr.s	PlatformGroup_InitMember
 		move.w	(a2)+,platgroup_timer(a1)
-		move.w	platgroup_x(a0),d0
-		move.w	d0,platgroup_x(a1)
-		add.w	(a2)+,d0
-		move.w	d0,obX(a1)
-		move.w	platgroup_y(a0),d0
-		move.w	d0,platgroup_y(a1)
-		add.w	(a2)+,d0
-		move.w	d0,obY(a1)
+		move.l	platgroup_x(a0),platgroup_x(a1)
+		move.w	(a2)+,d1
+		move.w	(a2)+,d2
+		move.b	obStatus(a1),d0
+		bsr.s	PlatformGroup_Mirror
+		add.w	platgroup_x(a1),d1
+		add.w	platgroup_y(a1),d2
+		move.w	d1,obX(a1)
+		move.w	d2,obY(a1)
 		move.w	(a2)+,platgroup_phase(a1)
 		dbf	d6,.allocate
 		moveq	#0,d0
@@ -183,24 +195,3 @@ PlatformGroup_TopSupport:
 		move.b	obWidth(a0),d1
 		move.b	obHeight(a0),d3
 		jmp	(PlatformObject).l
-
-; Timed vanishing blocks and fixed rotating platforms share this cycle.
-PlatformGroup_TimedSolid:
-		move.w	obX(a0),d4
-		bsr.s	PlatformGroup_TopSupport
-		subq.w	#1,platgroup_timer(a0)
-		bne.s	.return
-		move.l	#PlatformGroup_TimedTransition,platgroup_state(a0)
-		move.l	platgroup_sequence(a0),platgroup_script(a0)
-		clr.b	platgroup_dwell(a0)
-		bra.w	ReleaseObjectRiders
-.return:
-		rts
-
-PlatformGroup_TimedTransition:
-		bsr.s	PlatformGroup_Animate
-		bne.s	.return
-		move.w	#120,platgroup_timer(a0)
-		move.l	#PlatformGroup_TimedSolid,platgroup_state(a0)
-.return:
-		rts

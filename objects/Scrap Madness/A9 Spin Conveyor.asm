@@ -1,37 +1,239 @@
 ; ===========================================================================
-; Object A9 - spinning conveyor platforms (SBZ and MMZ)
-;
-; SBZ: placement-relative rectangular path with direct movement states.
-;   Bit 7: create the full eight-platform loop; clear for one platform.
-;   Bits 0-2: initial phase when creating a single platform.
-;   X/Y: center of the rectangle (not a fixed group/level selector).
-;   f_conveyrev reverses the direction without changing the path.
-;   Initial velocities AND fractional positions preserve Sonic 1's timing.
-;
-; MMZ: subtype bit 8 (or MMZ zone) selects fixed/timed or curved platforms.
-;   Bit 0: five-member curved conveyor; clear for fixed/timed platforms.
-;   Bit 1: two fixed platforms instead of one, when bit 0 is clear.
-;
-; Both variants use the shared platform-group and contact infrastructure.
+; MD CPU. Metallic Madness flippers and spinning conveyors ($A3 / $A9).
+; $A3 bit 7 selects the synchronized single. Wide trapdoors stay in $A3.
+; $A9 in MMZ or with bit 8 set selects fixed, paired or curved platforms.
+; Other $A9 placements select a rectangular loop or one of its eight phases.
 ; ===========================================================================
-; ---------------------------------------------------------------------------
-; Object fields shared by the conveyor implementations
-; ---------------------------------------------------------------------------
-SMZ_spinc_nextX:		equ objoff_38
-SMZ_spinc_nextY:		equ objoff_3A
-SMZ_spinc_posindex:	equ obAngle		; target corner offset: 0,4,8,12
-SMZ_spinc_increment:	equ obAngle+1	; +4 or -4, wrapped modulo 16
-spin_top_only:		equ objoff_2B	; zero: full solidity (A3/SBZ); set: MMZ curve top-only
+; Fixed groups use at most one link. The rectangle needs all seven and keeps
+; its spin accumulator in the animation bytes, outside the link array.
+spin_syncmask:		equ platgroup_sequence		; fixed only, zero for the local timer
+spin_delay:		equ platgroup_sequence+2	; fixed only, phase in level updates
+spin_accum:		equ obTimeFrame			; moving only, 8.8 frame index
+SMZ_spinc_nextX:	equ platgroup_script		; rectangle only, next corner
+SMZ_spinc_nextY:	equ platgroup_script+2
+SMZ_spinc_posindex:	equ obAngle			; corner byte offset (0,4,8,12)
+SMZ_spinc_increment:	equ obAngle+1			; signed corner step
+SpinPlatform_Radii:	equ (6<<8)|16			; first opaque row Y-5, last foot pixel Y-6
 
-; ===========================================================================
-; Entry point - choose SBZ rectangular loop or MMZ variant
-; ===========================================================================
+; $A3 uses the level clock to stagger adjacent flippers, even after a reload.
+SpinPlatform_SyncInit:
+		move.w	obSubtype(a0),d0
+		move.w	d0,d1
+		andi.w	#$F,d1
+		mulu.w	#6,d1
+		move.w	d1,spin_delay(a0)
+		andi.w	#$70,d0
+		addi.w	#$10,d0
+		lsl.w	#2,d0
+		subq.w	#1,d0
+		move.w	d0,spin_syncmask(a0)
+		move.w	#$100,d0		; same constructor as an MMZ single
+		bra.s	SpinPlatform_Init
+
 SMZ_SpinConvey:
 		move.w	obSubtype(a0),d0
-		btst	#8,d0	; subtype bit 8: MMZ curve/fixed variant
-		bne.w	MMZ_SpinC_Init
+SpinPlatform_Init:
+		; The level owns the VRAM bank, independently of the selected path.
+		lea	Spin_SMZProfile(pc),a5
 		cmpi.b	#id_MMZ,(v_zone).w
-		beq.w	MMZ_SpinC_Init
+		beq.s	.mmz
+		btst	#8,d0
+		beq.w	SMZ_SpinC_Rectangle
+		bra.s	.group
+.mmz:
+		lea	Spin_MMZProfile(pc),a5
+.group:
+		lea	MMZ_SpinC_FixedOne(pc),a2
+		lea	SpinPlatform_Fixed(pc),a4
+		moveq	#0,d6
+		btst	#0,d0
+		bne.s	.loop
+		btst	#1,d0
+		beq.s	.fixed
+		lea	MMZ_SpinC_FixedTwo(pc),a2
+		moveq	#1,d6
+.fixed:
+		bsr.w	PlatformGroup_Create
+		bne.s	.return
+		; A synchronized row can enter the loaded area during its turn.
+		tst.w	spin_syncmask(a0)
+		beq.s	.draw
+		bsr.w	SpinPlatform_Elapsed
+		cmpi.w	#SpinPlatform_Frames_End-SpinPlatform_Frames-1,d0
+		bhs.s	.draw
+		bsr.w	SpinPlatform_BeginTurn
+		; Resume the script at the same pose and dwell as adjacent members.
+		move.w	d0,d2
+		bra.s	.catchUp
+.advance:
+		bsr.w	PlatformGroup_Animate
+.catchUp:
+		dbf	d2,.advance
+.draw:
+		bra.w	PlatformGroup_Draw
+.return:
+		rts
+.loop:
+		lea	MMZ_SpinC_Loop(pc),a2
+		lea	MMZ_SpinC_MoveSolid(pc),a4
+		moveq	#4,d6
+		bsr.w	PlatformGroup_Create
+		bne.s	.return
+		; Draw each member at its own point without a birth velocity.
+		movea.l	a0,a5
+		lea	platgroup_members(a0),a3
+		moveq	#4,d5
+.position:
+		bsr.w	MMZ_SpinC_Move
+		subq.w	#1,platgroup_phase(a0)
+		clr.w	obVelX(a0)
+		dbf	d5,.next
+		movea.l	a5,a0
+		bra.s	.draw
+.next:
+		movea.w	(a3)+,a0
+		bra.s	.position
+
+Spin_SMZProfile:
+		dc.l	Map_MMZ_Spin
+		dc.w	ArtTile_SMZ_Spin,$200
+		dc.b	Map_MMZ_Spin_height,Map_MMZ_Spin_width
+		dc.w	SpinPlatform_Radii
+Spin_MMZProfile:
+		dc.l	Map_MMZ_Spin
+		dc.w	ArtTile_MMZ_Atlas,$180
+		dc.b	Map_MMZ_Spin_height,Map_MMZ_Spin_width
+		dc.w	SpinPlatform_Radii
+
+; Records are timer, relative X/Y and curve phase.
+MMZ_SpinC_FixedTwo:	dc.w 120,0,0,0,120,32,0,0
+MMZ_SpinC_FixedOne:	dc.w 120,0,0,0
+MMZ_SpinC_Loop:
+		dc.w 0,0,0,0,0,0,0,89,0,0,0,178,0,0,0,267,0,0,0,356
+
+; ---------------------------------------------------------------------------
+; Fixed platforms share one MMZ turn. Frame 6 looks flat halfway through
+; the turn, but only the return to frame 0 restores the supporting state.
+SpinPlatform_Fixed:
+		move.w	obX(a0),d4
+		bsr.w	PlatformGroup_TopSupport
+		tst.w	spin_syncmask(a0)
+		beq.s	.timed
+		bsr.s	SpinPlatform_Elapsed
+		bne.s	.return
+		bra.s	.start
+.timed:
+		subq.w	#1,platgroup_timer(a0)
+		bne.s	.return
+.start:
+		bsr.s	SpinPlatform_BeginTurn
+		jmp	(ReleaseObjectRiders).l
+.return:
+		rts
+
+SpinPlatform_Elapsed:
+		move.w	(v_framecount).w,d0
+		sub.w	spin_delay(a0),d0
+		and.w	spin_syncmask(a0),d0
+		rts
+
+SpinPlatform_BeginTurn:
+		move.l	#SpinPlatform_Turn,platgroup_state(a0)
+		move.l	#SpinPlatform_Frames,platgroup_script(a0)
+		clr.b	platgroup_dwell(a0)
+		rts
+
+SpinPlatform_Turn:
+		bsr.w	PlatformGroup_Animate
+		bne.s	.return
+		move.w	#120,platgroup_timer(a0)
+		move.l	#SpinPlatform_Fixed,platgroup_state(a0)
+.return:
+		rts
+
+; Two updates per two-byte pose. The final zero restores support.
+SpinPlatform_Frames:
+		dc.b	1,1,1,2,1,3,1,4,1,5,1,6,1,1,1,2,1,3,1,4,1,5,1,0
+SpinPlatform_Frames_End:
+
+; ---------------------------------------------------------------------------
+; ---------------------------------------------------------------------------
+; Curved conveyor. The 446-update route keeps its original 344/216 trigger.
+MMZ_SpinC_MoveSolid:
+		bsr.s	MMZ_SpinC_Move
+		bsr.w	PlatformGroup_TopSupport
+		cmpi.w	#344,platgroup_phase(a0)
+		bne.s	.return
+		move.w	#216,platgroup_timer(a0)
+		move.l	#MMZ_SpinC_MoveSpin,platgroup_state(a0)
+		clr.w	spin_accum(a0)
+		jmp	(ReleaseObjectRiders).l
+.return:
+		rts
+
+MMZ_SpinC_MoveSpin:
+		bsr.s	MMZ_SpinC_Move
+		subq.w	#1,platgroup_timer(a0)
+		bpl.s	SpinPlatform_Rotate
+		clr.w	obFrame(a0)
+		move.l	#MMZ_SpinC_MoveSolid,platgroup_state(a0)
+		rts
+
+; Both return paths advance by half a mapping frame per update. The
+; accumulator wraps after pose 5. Passing pose 0 never enables contact.
+SpinPlatform_Rotate:
+		move.w	spin_accum(a0),d0
+		addi.w	#$80,d0
+		cmpi.w	#$500,d0
+		bls.s	.frame
+		moveq	#0,d0
+.frame:
+		move.w	d0,spin_accum(a0)
+		lsr.w	#8,d0
+		move.w	d0,obFrame(a0)
+		rts
+
+; Sample the second half by negating the first. d4 retains the previous X.
+MMZ_SpinC_Move:
+		move.w	obX(a0),d4
+		move.w	platgroup_phase(a0),d0
+		moveq	#0,d3
+		cmpi.w	#223,d0		; second half mirrors the first
+		blo.s	.index
+		subi.w	#223,d0
+		moveq	#-1,d3
+.index:
+		add.w	d0,d0
+		lea	MMZ_SpinC_Path(pc),a1
+		move.b	(a1,d0.w),d1
+		ext.w	d1
+		move.b	1(a1,d0.w),d2
+		ext.w	d2
+		tst.w	d3
+		beq.s	.position
+		neg.w	d1
+		neg.w	d2
+.position:
+		move.b	obStatus(a0),d0
+		bsr.w	PlatformGroup_Mirror
+		add.w	platgroup_x(a0),d1
+		add.w	platgroup_y(a0),d2
+		move.w	d1,obX(a0)
+		move.w	d2,obY(a0)
+		sub.w	d4,d1
+		lsl.w	#8,d1
+		move.w	d1,obVelX(a0)
+		addq.w	#1,platgroup_phase(a0)
+		cmpi.w	#446,platgroup_phase(a0)
+		blo.s	.return
+		clr.w	platgroup_phase(a0)
+.return:
+		rts
+
+; ---------------------------------------------------------------------------
+; Rectangular conveyor. Bit 7 spawns eight members, otherwise bits 0-2
+; choose one phase. Direction and placement mirrors are independent.
+SMZ_SpinC_Rectangle:
 		out_of_range2	UnloadObject
 		moveq	#0,d6		; no children for a single-platform placement
 		move.w	obSubtype(a0),d0
@@ -43,7 +245,6 @@ SMZ_SpinConvey:
 		bne.w	.return
 		lea	SMZ_SpinC_Placements(pc),a2
 		lea	SMZ_SpinC_InitialMotion(pc),a4
-		lea	Spin_RectangleProfile(pc),a5
 		moveq	#4,d5		; advance one corner per turn
 		tst.b	(f_conveyrev).w
 		beq.s	.phase
@@ -64,14 +265,18 @@ SMZ_SpinConvey:
 .first:
 		movea.l	a0,a1		; root is the first member of either configuration
 .make_platform:
-		; Convert center-relative placement into a live position and target.
+		move.b	obStatus(a0),obStatus(a1)
+		move.w	(a2)+,d1
+		move.w	(a2)+,d2
+		move.b	obStatus(a1),d0
+		bsr.w	PlatformGroup_Mirror
 		move.w	platgroup_x(a0),d0
 		move.w	d0,platgroup_x(a1)
-		add.w	(a2)+,d0
+		add.w	d1,d0
 		move.w	d0,obX(a1)
 		move.w	platgroup_y(a0),d0
 		move.w	d0,platgroup_y(a1)
-		add.w	(a2)+,d0
+		add.w	d2,d0
 		move.w	d0,obY(a1)
 		move.w	(a2)+,d1
 		move.w	d1,obSubtype(a1)
@@ -84,22 +289,13 @@ SMZ_SpinConvey:
 		; d1 is a byte offset into four X/Y corner pairs (modulo 16).
 		move.b	d1,SMZ_spinc_posindex(a1)
 		move.b	d5,SMZ_spinc_increment(a1)
-		lea	SMZ_SpinC_Corners(pc),a6
-		move.w	platgroup_x(a1),d0
-		add.w	(a6,d1.w),d0
-		move.w	d0,SMZ_spinc_nextX(a1)
-		move.w	platgroup_y(a1),d0
-		add.w	2(a6,d1.w),d0
-		move.w	d0,SMZ_spinc_nextY(a1)
-		move.l	(a4)+,obVelX(a1)	; initial X/Y velocities
-		move.w	(a4)+,obX+2(a1)	; X fractional position
-		move.w	(a4)+,obY+2(a1)	; Y fractional position
+		bsr.s	SMZ_SpinC_Segment
 		move.b	#1,obAnim(a1)
 		cmpi.b	#8,d1
 		blo.s	.art
 		clr.b	obAnim(a1)
 .art:
-		move.l	a4,-(sp)		; preserve the initial-motion cursor
+		move.l	a4,-(sp)
 		lea	SMZ_SpinC_Move(pc),a4
 		bsr.w	PlatformGroup_InitMember
 		movea.l	(sp)+,a4
@@ -110,86 +306,74 @@ SMZ_SpinConvey:
 		bsr.w	PlatformGroup_Allocate
 		bra.w	.make_platform
 
-; ---------------------------------------------------------------------------
-; SBZ - common platform profile (mapping / art / bounds)
-; ---------------------------------------------------------------------------
-Spin_RectangleProfile:
-		dc.l Map_MMZ_Spin
-		dc.w ArtTile_SMZ_Spin,$200
-		dc.b Map_MMZ_Spin_height,16,6,16
+; a1 = member, d1 = corner offset, a4 = next precomputed motion record.
+; Complement the fractional word on mirrored axes. This reflects each
+; displayed pixel exactly, including the tick that reaches the next corner.
+SMZ_SpinC_Segment:
+		lea	SMZ_SpinC_Corners(pc),a6
+		move.w	(a6,d1.w),d0
+		move.w	2(a6,d1.w),d2
+		move.l	(a4)+,obVelX(a1)
+		move.w	(a4)+,obX+2(a1)
+		move.w	(a4)+,obY+2(a1)
+		btst	#status.npc.x_flip,obStatus(a1)
+		beq.s	.y
+		neg.w	d0
+		neg.w	obVelX(a1)
+		not.w	obX+2(a1)
+.y:
+		btst	#status.npc.y_flip,obStatus(a1)
+		beq.s	.target
+		neg.w	d2
+		neg.w	obVelY(a1)
+		not.w	obY+2(a1)
+.target:
+		add.w	platgroup_x(a1),d0
+		add.w	platgroup_y(a1),d2
+		move.w	d0,SMZ_spinc_nextX(a1)
+		move.w	d2,SMZ_spinc_nextY(a1)
+		rts
 
-; ---------------------------------------------------------------------------
-; SBZ - per-frame animation, movement and rider contact
-; ---------------------------------------------------------------------------
+; Contact follows the active run, never the orientation of a single pose.
 SMZ_SpinC_Move:
-		lea	(SMZ_Ani_SpinConvey).l,a1
-		jsr	(AnimateSprite).l
-		move.w	obX(a0),-(sp)
-		bsr.s	SMZ_SpinC_Platform_Update
-		move.w	(sp)+,d4
-		move.w	obFrame(a0),d0
-		bra.w	SpinPlatform_Contact
-
-; ---------------------------------------------------------------------------
-; SBZ - advance along the current segment; turn at its endpoint
-; ---------------------------------------------------------------------------
-SMZ_SpinC_Platform_Update:
-		move.w	obX(a0),d0
-		cmp.w	SMZ_spinc_nextX(a0),d0
-		bne.s	.updatePos
+		move.w	obX(a0),d4
+		cmp.w	SMZ_spinc_nextX(a0),d4
+		bne.s	.move
 		move.w	obY(a0),d0
 		cmp.w	SMZ_spinc_nextY(a0),d0
-		bne.s	.updatePos
-		; At the corner: select the next target, wrapping every four corners.
+		bne.s	.move
 		moveq	#0,d1
 		move.b	SMZ_spinc_posindex(a0),d1
 		add.b	SMZ_spinc_increment(a0),d1
 		andi.w	#$F,d1
 		move.b	d1,SMZ_spinc_posindex(a0)
-		lea	SMZ_SpinC_Corners(pc),a1
-		move.w	platgroup_x(a0),d0
-		add.w	(a1,d1.w),d0
-		move.w	d0,SMZ_spinc_nextX(a0)
-		move.w	platgroup_y(a0),d0
-		add.w	2(a1,d1.w),d0
-		move.w	d0,SMZ_spinc_nextY(a0)
-		tst.w	d1
-		bne.s	.checkSpinning
-		move.b	#1,obAnim(a0)
-.checkSpinning:
-		cmpi.w	#8,d1
-		bne.s	.motion
-		clr.b	obAnim(a0)
-.motion:
-		; Swap velocity and subpixel remainders together, or timing drifts.
-		lea	SMZ_SpinC_CornerMotion(pc),a1
+		lea	SMZ_SpinC_CornerMotion(pc),a4
 		tst.b	SMZ_spinc_increment(a0)
 		bpl.s	.forward
-		lea	4*8(a1),a1
+		lea	4*8(a4),a4
 .forward:
-		add.w	d1,d1
-		move.l	(a1,d1.w),obVelX(a0)
-		move.w	4(a1,d1.w),obX+2(a0)
-		move.w	6(a1,d1.w),obY+2(a0)
-.updatePos:
-		jmp	(SpeedToPos).l
-
-; ---------------------------------------------------------------------------
-; SBZ - animation scripts (spinning and stationary frames)
-; ---------------------------------------------------------------------------
-SMZ_Ani_SpinConvey:
-		dc.w	SMZ_Ani_SpinConvey_spin-SMZ_Ani_SpinConvey
-		dc.w	SMZ_Ani_SpinConvey_still-SMZ_Ani_SpinConvey
-SMZ_Ani_SpinConvey_spin:
-		dc.b	0
-		dc.b	0,1,2,3,4
-		dc.b	3|$40,2|$40,1|$40,0|$40
-		dc.b	1|$20|$40,2|$20|$40,3|$20|$40,4|$20|$40
-		dc.b	3|$20,2|$20,1|$20,0,afEnd
-		even
-SMZ_Ani_SpinConvey_still:
-		dc.b	15,0,afEnd
-		even
+		move.w	d1,d0
+		add.w	d0,d0
+		adda.w	d0,a4
+		movea.l	a0,a1
+		bsr.w	SMZ_SpinC_Segment
+		tst.w	d1
+		bne.s	.checkSpin
+		move.b	#1,obAnim(a0)
+		clr.w	obFrame(a0)
+		bra.s	.move
+.checkSpin:
+		cmpi.w	#8,d1
+		bne.s	.move
+		bclr	#0,obAnim(a0)
+		beq.s	.move			; a reversed start can already be spinning
+		clr.w	spin_accum(a0)
+		jsr	(ReleaseObjectRiders).l
+.move:
+		jsr	(SpeedToPos).l
+		tst.b	obAnim(a0)
+		beq.w	SpinPlatform_Rotate
+		bra.w	PlatformGroup_TopSupport
 
 ; ---------------------------------------------------------------------------
 ; SBZ - phase/placement records
@@ -246,173 +430,6 @@ SMZ_SpinC_CornerMotion:
 		dc.w	$0100,$FF80,$0000,$0080
 		dc.w	$0000,$0100,$0000,$0000
 
-; ===========================================================================
-; MMZ - fixed flippers and five-member curved conveyor
-; Both use the platform-group service. SBZ's rectangle above remains separate.
-; ===========================================================================
-MMZ_SpinC_Init:
-		lea	MMZ_SpinC_FixedOne(pc),a2
-		lea	PlatformGroup_TimedSolid(pc),a4
-		moveq	#0,d6
-		move.w	obSubtype(a0),d0
-		btst	#0,d0
-		bne.s	.loop
-		btst	#1,d0
-		beq.s	.make
-		lea	MMZ_SpinC_FixedTwo(pc),a2
-		moveq	#1,d6
-		bra.s	.make
-.loop:
-		; Curved loop uses five platform members, each with its own phase.
-		lea	MMZ_SpinC_Loop(pc),a2
-		lea	MMZ_SpinC_MoveSolid(pc),a4
-		moveq	#4,d6
-.make:
-		lea	Spin_TimedProfile(pc),a5
-		bsr.w	PlatformGroup_Create
-		bne.s	.return
-		move.w	obSubtype(a0),d0
-		btst	#0,d0
-		beq.s	.fixed
-; Start each member at its own curve point, without a one-frame pile-up or
-; a spurious birth velocity. Keep its phase for the first ordinary update.
-		movea.l	a0,a5
-		lea	platgroup_members(a0),a3
-		moveq	#4,d5
-.position:
-		bsr.w	MMZ_SpinC_Move
-		st	spin_top_only(a0)
-		subq.w	#1,platgroup_phase(a0)
-		clr.w	obVelX(a0)
-		dbf	d5,.next
-		movea.l	a5,a0
-.draw:
-		bra.w	PlatformGroup_Draw
-.next:
-		movea.w	(a3)+,a0
-		bra.s	.position
-.fixed:
-		; Timed fixed flippers share the same frame sequence.
-		move.l	#MMZ_SpinC_Frames,platgroup_sequence(a0)
-		move.w	platgroup_members(a0),d0
-		beq.s	.draw
-		movea.w	d0,a1
-		move.l	#MMZ_SpinC_Frames,platgroup_sequence(a1)
-		bra.s	.draw
-.return:
-		rts
-
-; ---------------------------------------------------------------------------
-; MMZ - shared fixed/curved platform display and collision profile
-; ---------------------------------------------------------------------------
-Spin_TimedProfile:
-		dc.l Map_MMZ_Spin
-		dc.w ArtTile_MMZ_Atlas,$180
-		dc.b Map_MMZ_Spin_height,16,6,16
-
-; ---------------------------------------------------------------------------
-; Shared A3/A9 contact handler - nonzero frame releases riders.
-; d0.b is zero for the solid pose; d4 contains the previous X.
-; Rectangular platforms are fully solid; MMZ curves use top-only support.
-SpinPlatform_Contact:
-		tst.b	d0
-		jne	(ReleaseObjectRiders).l
-		tst.b	spin_top_only(a0)
-		jne	(PlatformGroup_TopSupport).l
-		moveq	#16+sonic_solid_width,d1
-		moveq	#7,d2
-		moveq	#8,d3
-		jmp	(SolidObject).l
-
-; ---------------------------------------------------------------------------
-; MMZ - curve travel while solid; arm spin at phase 344
-; ---------------------------------------------------------------------------
-MMZ_SpinC_MoveSolid:
-		bsr.s	MMZ_SpinC_Move
-		moveq	#0,d0
-		bsr.s	SpinPlatform_Contact
-		cmpi.w	#344,platgroup_phase(a0)
-		bne.s	.return
-		move.w	#216,platgroup_timer(a0)
-		move.l	#MMZ_SpinC_MoveSpin,platgroup_state(a0)
-		clr.w	platgroup_spin(a0)
-		jmp	(ReleaseObjectRiders).l
-.return:
-		rts
-
-; ---------------------------------------------------------------------------
-; MMZ - timed rotating/non-solid phase, then resume solidity
-; ---------------------------------------------------------------------------
-MMZ_SpinC_MoveSpin:
-		bsr.s	MMZ_SpinC_Move
-		subq.w	#1,platgroup_timer(a0)
-		bmi.s	.done
-		move.w	platgroup_spin(a0),d0
-		addi.w	#$80,d0
-		cmpi.w	#$500,d0
-		bls.s	.frame
-		moveq	#0,d0
-.frame:
-		move.w	d0,platgroup_spin(a0)
-		lsr.w	#8,d0
-		move.w	d0,obFrame(a0)
-		rts
-.done:
-		clr.w	obFrame(a0)
-		move.l	#MMZ_SpinC_MoveSolid,platgroup_state(a0)
-		rts
-
-; ---------------------------------------------------------------------------
-; MMZ - sample the shared 446-frame curve
-; The source curve is antisymmetric: 223 signed X/Y byte pairs represent both
-; halves by negating the second half. This saves 446 ROM bytes without division.
-; d4 returns the previous X for the rider-displacement calculation.
-MMZ_SpinC_Move:
-		move.w	obX(a0),d4
-		move.w	platgroup_phase(a0),d0
-		moveq	#0,d3
-		cmpi.w	#223,d0		; second half mirrors the first
-		blo.s	.index
-		subi.w	#223,d0
-		moveq	#-1,d3
-.index:
-		add.w	d0,d0
-		lea	MMZ_SpinC_Path(pc),a1
-		move.b	(a1,d0.w),d1
-		ext.w	d1
-		move.b	1(a1,d0.w),d2
-		ext.w	d2
-		tst.w	d3
-		beq.s	.position
-		neg.w	d1
-		neg.w	d2
-.position:
-		add.w	platgroup_x(a0),d1
-		add.w	platgroup_y(a0),d2
-		move.w	d1,obX(a0)
-		move.w	d2,obY(a0)
-		sub.w	d4,d1
-		lsl.w	#8,d1
-		move.w	d1,obVelX(a0)
-		addq.w	#1,platgroup_phase(a0)
-		cmpi.w	#446,platgroup_phase(a0)
-		blo.s	.return
-		clr.w	platgroup_phase(a0)
-.return:
-		rts
-
-; ---------------------------------------------------------------------------
-; MMZ - platform-group spawn records: fixed one, fixed two, curved five
-; ---------------------------------------------------------------------------
-MMZ_SpinC_FixedOne:	dc.w 120,0,0,0
-MMZ_SpinC_FixedTwo:	dc.w 120,0,0,0,120,32,0,0
-MMZ_SpinC_Loop:
-		dc.w 0,0,0,0,0,0,0,89,0,0,0,178,0,0,0,267,0,0,0,356
-; ---------------------------------------------------------------------------
-; MMZ - timed flipper animation sequence
-; ---------------------------------------------------------------------------
-MMZ_SpinC_Frames:
-		dc.b 1,1,1,2,1,3,1,4,1,5,1,6,1,1,1,2,1,3,1,4,1,5,1,0
 ; ---------------------------------------------------------------------------
 ; MMZ - 223 signed X/Y byte pairs for the mirrored curve
 ; ---------------------------------------------------------------------------

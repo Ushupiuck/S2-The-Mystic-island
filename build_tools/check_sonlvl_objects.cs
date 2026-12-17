@@ -242,6 +242,43 @@ class CheckSonLVLObjects
 		if (!entry.XFlip || !entry.YFlip || !entry.LoadAtAnyYPos || entry.SubType != 0xA6) Fail("Conveyor direction changed unrelated flags.");
 	}
 
+	static void CheckSpinPlatforms()
+	{
+		if (!LevelData.ObjTypes.ContainsKey(0xA9)) return;
+		ObjectDefinition definition = LevelData.ObjTypes[0xA9];
+		bool smz = definition.DefaultSubtype == 0x80;
+		ushort single = (ushort)(smz ? 0x100 : 0);
+		Sprite flat = definition.GetSprite(NewEntry(0xA9, single));
+		int[] forms = smz ? new[] { 0, 2, 7, 0x80, 0x100, 0x101, 0x102 } : new[] { 0, 1, 2 };
+		foreach (ushort form in forms)
+		{
+			Sprite original = definition.GetSprite(NewEntry(0xA9, form));
+			Sprite guide = definition.GetDebugOverlay(NewEntry(0xA9, form));
+			bool fixedForm = form == single || form == single + 2;
+			if ((guide == null) != fixedForm) Fail("Incorrect route overlay for $" + form.ToString("X3"));
+			if (form == 0x80 && guide.Bounds != new Rectangle(-108, -86, 220, 173)) Fail("Incorrect rectangle corners.");
+			if (form == single + 2 && original.Width != flat.Width + 32) Fail("Incorrect fixed pair spacing.");
+			if (form == single + 1 && original.Height <= flat.Height) Fail("Missing curved conveyor.");
+			if (form == 0x80 && original.Width != flat.Width + 219) Fail("Missing rectangular conveyor.");
+			for (int flip = 1; flip < 4; flip++)
+			{
+				bool x = (flip & 1) != 0, y = (flip & 2) != 0;
+				Sprite expected = new Sprite(original);
+				expected.Flip(x, y);
+				ObjectEntry entry = NewEntry(0xA9, form, x, y);
+				Sprite actual = definition.GetSprite(entry);
+				if (guide != null)
+				{
+					Sprite path = definition.GetDebugOverlay(entry);
+					int left = x ? 1 - guide.Bounds.Right : guide.X, top = y ? 1 - guide.Bounds.Bottom : guide.Y;
+					if (path.X != left || path.Y != top || path.Size != guide.Size) Fail("Incorrect mirrored route origin.");
+				}
+				if (actual.Bounds != expected.Bounds || !actual.GetBitmap().Bits.SequenceEqual(expected.GetBitmap().Bits))
+					Fail("Incorrect mirrored conveyor $" + form.ToString("X3") + " flags " + flip);
+			}
+		}
+	}
+
 	static void CheckBallhog()
 	{
 		ObjectDefinition definition = LevelData.ObjTypes[0x21];
@@ -364,6 +401,7 @@ class CheckSonLVLObjects
 		CheckSwitcher();
 		CheckBallhog();
 		CheckConveyor();
+		CheckSpinPlatforms();
 		CheckPlatform();
 		CheckWordLayout();
 		CheckTerrainLayout();

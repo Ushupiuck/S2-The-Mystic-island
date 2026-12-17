@@ -985,7 +985,7 @@ def platform_game(args):
 		for bank,file in [('ArtTile_MMZ_HVPlatform','Morphing Orbs'),('ArtTile_MMZ_Propeller','MM Propeller'),('ArtTile_Wheel','Wheel carrier')]:raw_vram(g.s[bank],nemesis((R/f'art/nemesis/{file}.nem').read_bytes()))
 		# Full authored timings already have native source comparisons. Here actors
 		# land through the real frame executor and independently release from a group.
-		for code,sub,state,height in [('SMZ_VanishPlatform',0x103,'Vanish_Cycle',17),('SMZ_SpinConvey',0x100,'PlatformGroup_TimedSolid',6),('SMZ_SpinConvey',0x101,'MMZ_SpinC_MoveSolid',6)]:
+		for code,sub,state,height in [('SMZ_VanishPlatform',0x103,'Vanish_Cycle',17),('SMZ_SpinConvey',0x100,'SpinPlatform_Fixed',6),('SMZ_SpinConvey',0x101,'MMZ_SpinC_MoveSolid',6)]:
 			a=setup(code,sub)
 			for _ in range(450):
 				state_ready=g.get(a,'platgroup_state',4)==g.s[state]

@@ -16,6 +16,8 @@ namespace MysticIsland.ObjectDefinitions
 		private string behavior;
 		private Sprite[] frames, alternate, scenery, platformBodies, doorPreviews;
 		private byte[] groups, routes, swingSine, swingPresets;
+		private Point[] spinCurve;
+		private Sprite curveGuide, rectangleGuide;
 		private readonly List<PropertySpec> properties = new List<PropertySpec>();
 
 		public override void Init(ObjectData definition)
@@ -321,18 +323,37 @@ namespace MysticIsland.ObjectDefinitions
 					Bits("Wave", 0, 255, "Wave zero controls the full five-wave sequence. Waves 1-4 are later panels; each adds 24 pixels of probe depth. Invalid values use wave zero.",
 						"Full sequence", "Wave 2: narrow left panel", "Wave 3: narrow right panel", "Wave 4: narrow left panel", "Wave 5: wide end panels");
 					break;
+				case "SpinGroup":
 				case "MMZSpin":
-					groups = ReadByteTable("../objects/Scrap Madness/A9 Spin Conveyor.asm", "MMZ_SpinC_Path", "MMZ_SpinC_Path_End");
-					Bits("Movement", 0, 1, "The moving form creates five independently phased platforms on a rounded relative path.", "Fixed flipper", "Five-platform conveyor");
-					Bits("Fixed group", 1, 1, "Fixed form only; the second platform is 32 pixels to the right.", "Single", "Pair");
+					const string spinSource = "../objects/Scrap Madness/A9 Spin Conveyor.asm";
+					byte[] half = ReadByteTable(spinSource, "MMZ_SpinC_Path", "MMZ_SpinC_Path_End");
+					spinCurve = new Point[half.Length];
+					for (int i = 0; i < half.Length / 2; i++)
+					{
+						Point point = new Point(unchecked((sbyte)half[i * 2]), unchecked((sbyte)half[i * 2 + 1]));
+						spinCurve[i] = point;
+						spinCurve[i + half.Length / 2] = new Point(-point.X, -point.Y);
+					}
+					curveGuide = DrawRoute(spinCurve, true);
+					if (behavior == "SpinGroup")
+					{
+						groups = ReadWordTable(spinSource, "SMZ_SpinC_Placements", "SMZ_SpinC_Corners");
+						byte[] corners = ReadWordTable(spinSource, "SMZ_SpinC_Corners", "SMZ_SpinC_InitialMotion");
+						rectangleGuide = DrawRoute(Enumerable.Range(0, corners.Length / 4).Select(i =>
+							new Point(ByteConverter.ToInt16(corners, i * 4), ByteConverter.ToInt16(corners, i * 4 + 2))).ToArray(), true);
+						Bits("Initial phase / form", 0, 7, "Rectangle start point 0-7. In MMZ mode use 0 for a single, 1 for a curve or 2 for a pair.");
+						Bits("Group spawner", 7, 1, "Applies to the rectangular route only.", "Individual platform", "Eight-platform group");
+						Bits("Route", 8, 1, "X and Y flips mirror the platforms and their entire route about the placement.", "Rectangle", "MMZ fixed or curved");
+					}
+					else
+					{
+						Bits("Movement", 0, 1, "The conveyor creates five phased platforms. X and Y flips mirror the whole route.", "Fixed flipper", "Five-platform conveyor");
+						Bits("Fixed group", 1, 1, "The second platform sits 32 pixels to the right, or to the left with X flip.", "Single", "Pair");
+					}
 					break;
 				case "Vanish": Bits("Duration", 0, 15, "Visible duration = (value + 1) * 128 frames; invisible transition = 128 frames."); Bits("Phase", 4, 15, "Sync offset = phase * (duration + 2) * 8 frames."); break;
 				case "Flame": Bits("Off duration", 0, 15, "Low nibble * 32 frames."); Bits("On duration", 4, 15, "High nibble * 32 frames. Y flip selects the sideways flame mapping."); break;
 				case "Electro": Bits("Period mask", 0, 255, "Sync mask = subtype * 16 - 1; use a power of two for a regular interval."); break;
-				case "SpinGroup":
-					groups = ReadWordTable("../objects/Scrap Madness/A9 Spin Conveyor.asm", "SMZ_SpinC_Placements", "SMZ_SpinC_Corners");
-					Bits("Initial phase", 0, 7, "Initial position around the relative loop, used for individual platforms.");
-					Bits("Group spawner", 7, 1, "Set for level placements; clear is an individual moving child.", "Individual child", "Eight-platform group"); break;
 				case "LabyrinthConveyor":
 					groups = ReadWordTable("../objects/S1/1F LZ Conveyor.asm", "LCon_Placements");
 					routes = ReadWordTable("../objects/S1/1F LZ Conveyor.asm", "LCon_Data");
@@ -782,10 +803,8 @@ namespace MysticIsland.ObjectDefinitions
 					int mmzCount = moving ? 5 : (subtype & 2) == 0 ? 1 : 2;
 					for (int i = 0; i < mmzCount; i++)
 					{
-						int phase = i * 89, sign = phase >= 223 ? -1 : 1;
-						phase %= 223;
-						Sprite mmzPlatform = new Sprite(frames[0]); mmzPlatform.Flip(xflip, yflip);
-						pieces.Add(new Sprite(mmzPlatform, moving ? unchecked((sbyte)groups[phase * 2]) * sign : i * 32, moving ? unchecked((sbyte)groups[phase * 2 + 1]) * sign : 0));
+						Point position = moving ? spinCurve[i * 89] : new Point(i * 32, 0);
+						pieces.Add(new Sprite(frames[0], position.X, position.Y));
 					}
 					return new Sprite(pieces);
 				case "VerticalDoor":
@@ -835,6 +854,7 @@ namespace MysticIsland.ObjectDefinitions
 					Sprite trigger = Outline(16, 64); trigger.Offset(8, 0); return trigger;
 				case "Unused": return Outline(32, 32);
 				case "SpinGroup":
+					if ((subtype & 0x100) != 0) goto case "MMZSpin";
 					int first = (subtype & 0x80) != 0 ? 0 : subtype & 7, members = (subtype & 0x80) != 0 ? 8 : 1;
 					pieces = new List<Sprite>();
 					for (int i = 0; i < members; i++) { int entry = (first + i) * 6; pieces.Add(new Sprite(frames[0], (short)ByteConverter.ToUInt16(groups, entry), (short)ByteConverter.ToUInt16(groups, entry + 2))); }
@@ -906,11 +926,21 @@ namespace MysticIsland.ObjectDefinitions
 				int movement = SawMovement(Subtype(obj));
 				if (alternate != null || (movement >= 0 && movement <= 2)) sprite.Flip(obj.XFlip, obj.YFlip);
 			}
-			else if (behavior != "Staircase" && behavior != "MMZSpin" && behavior != "MMZSpikeCrusher" && behavior != "FireballSpawner" && behavior != "Fireball" && behavior != "Platform" && behavior != "Swing" && behavior != "SpinGroup" && behavior != "LabyrinthConveyor" && behavior != "InvisibleSolid" && behavior != "InvisibleHazard" && behavior != "Conveyor" && behavior != "PathSwapper" && behavior != "AutoSpin" && behavior != "Hanging" && behavior != "PullChain") sprite.Flip(obj.XFlip, obj.YFlip);
+			else if (behavior != "Staircase" && behavior != "MMZSpikeCrusher" && behavior != "FireballSpawner" && behavior != "Fireball" && behavior != "Platform" && behavior != "Swing" && behavior != "LabyrinthConveyor" && behavior != "InvisibleSolid" && behavior != "InvisibleHazard" && behavior != "Conveyor" && behavior != "PathSwapper" && behavior != "AutoSpin" && behavior != "Hanging" && behavior != "PullChain") sprite.Flip(obj.XFlip, obj.YFlip);
 			return sprite;
 		}
 		public override Sprite GetDebugOverlay(ObjectEntry obj)
 		{
+			if (behavior == "SpinGroup" || behavior == "MMZSpin")
+			{
+				bool rectangle = behavior == "SpinGroup" && (Subtype(obj) & 0x100) == 0;
+				if (!rectangle && (Subtype(obj) & 1) == 0) return null;
+				Sprite guide = new Sprite(rectangle ? rectangleGuide : curveGuide);
+				guide.Flip(obj.XFlip, obj.YFlip);
+				// Sprite flips reflect pixel edges. The path marks center coordinates.
+				guide.Offset(obj.XFlip ? 1 : 0, obj.YFlip ? 1 : 0);
+				return guide;
+			}
 			if (behavior == "LabyrinthConveyor")
 			{
 				if (Subtype(obj) == 0x7F) return null;
@@ -989,9 +1019,18 @@ namespace MysticIsland.ObjectDefinitions
 			int offset = ByteConverter.ToUInt16(routes, routeIndex * 2), count = ByteConverter.ToUInt16(routes, offset) / 4;
 			List<Point> points = new List<Point> { Point.Empty };
 			for (int i = 0; i < count; i++) points.Add(new Point(ByteConverter.ToUInt16(routes, offset + 2 + i * 4) - obj.X, ByteConverter.ToInt16(routes, offset + 4 + i * 4) - obj.Y));
+			return DrawRoute(points, false);
+		}
+
+		private static Sprite DrawRoute(IList<Point> points, bool closed)
+		{
 			int left = points.Min(p => p.X), top = points.Min(p => p.Y);
 			BitmapBits bitmap = new BitmapBits(points.Max(p => p.X) - left + 1, points.Max(p => p.Y) - top + 1);
-			for (int i = 1; i < points.Count; i++) bitmap.DrawLine(LevelData.ColorWhite, points[i - 1].X - left, points[i - 1].Y - top, points[i].X - left, points[i].Y - top);
+			for (int i = 1; i < points.Count + (closed ? 1 : 0); i++)
+			{
+				Point a = points[i - 1], b = points[i % points.Count];
+				bitmap.DrawLine(LevelData.ColorWhite, a.X - left, a.Y - top, b.X - left, b.Y - top);
+			}
 			return new Sprite(bitmap, left, top);
 		}
 		private static int SawMovement(int subtype)

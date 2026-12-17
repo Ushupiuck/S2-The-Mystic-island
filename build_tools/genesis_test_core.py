@@ -304,6 +304,11 @@ class Genesis:
 			return {0: 0x14, 2: 0x12}.get(kind, value)
 		if projected and value in (self.s.get('MMZ_Platform_Run'), self.s.get('PlatformGroup_Run')):
 			mapping = self.get(actor, 'obMap', 4)
+			# Only synchronized singles came from $A3. The same offsets hold
+			# member links in larger groups, so inspect the fixed states first.
+			if 'spin_syncmask' in self.s and self.get(actor, 'platgroup_state', 4) in (
+					self.s['SpinPlatform_Fixed'], self.s['SpinPlatform_Turn']) and self.get(actor, 'spin_syncmask', 2):
+				return 0xA3
 			return 0xA6 if mapping in (self.s.get('Map_MMZ_Vanish'), self.s.get('Map_SMZ_VanP')) else 0xA9
 		if projected and value == self.s.get('SwingingPtfm') and 'swing_body_shape' in self.s and self.get(actor, 'obRoutine'):
 			return {0: 0xDB, 1: 0xDC, 2: 0x17, 3: 0xDD, 4: 0xDE}[self.get(actor, 'swing_body_shape')]

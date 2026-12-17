@@ -602,13 +602,26 @@ monitors, enemies and boss suites exercise the same collision path in context.
 
 ## Runtime checks
 
-`check_object_lifetimes.py` covers complete SMZ1 conveyor loops, all-or-nothing
-helper allocation, late parent slots, vertical camera excursions, horizontal
-reloads, translated origins, and all eight individual phases with a full pool.
-`--previous-rom OLD --previous-listing OLD_LISTING` additionally compares all six
-original S1 loops in both directions for 600 frames each, including full fixed
-point positions, velocities, animation and contact flags. `--core CORE` adds
-actual camera travel through GHZ/SMZ; its game cases use separate processes.
+`check_object_lifetimes.py` covers all six SMZ1 conveyor loops, atomic helper
+allocation, late parent slots, vertical travel, horizontal reloads, translated
+origins and individual phases in a full pool. It checks all placement mirrors,
+both rectangular directions, fixed and curved MMZ forms in SMZ, synchronized
+reload during a turn, two-player contact height and release through the
+flat-looking poses. `--previous-rom OLD --previous-listing OLD_LISTING`
+compares 600 updates per loop and direction, including fixed-point positions,
+velocities and the supporting segment. Two builds with the shared MMZ
+animation also compare the spin accumulator, pose and flags.
+`--core CORE --system-directory BIOS_DIR` adds actual GHZ and SMZ camera
+travel in separate processes.
+
+`check_companion_sbz.py --core CORE --system-directory BIOS_DIR --output DIR`
+checks 64 conveyor transfer timings, a shared ride and the recorded catch-up
+flight. Use `--scene conveyor` for just the moving platforms. The fixture
+sets the coarse camera bound before spawning its own group, suppresses
+authored placements and advances complete level updates. In the game, check
+the SMZ1 fixed rows near X `$640`, the conveyor around (`$F80`, `$558`) and
+the SMZ2 row near X `$570`. On a supported frame the lowest shoe pixel should
+touch the next row of platform pixels. Check both axes and the return run.
 
 The native checks also cover all queue lengths in all eight priority tiers,
 both queue-aware deletion entries, full-SST boundaries, preserved registers,
@@ -1396,9 +1409,7 @@ fails; helper IDs infer no certification and W.I.P. remains inventoried only.
 
 Known limits:
 
-- `check_companion_sbz.py` can miss all platforms at its three-frame conveyor
-  assertion on the unchanged baseline. Its `--scene flight` remains useful.
-  It offers `--probe` and lacks a PAL flag.
+- `check_companion_sbz.py` offers `--probe` and lacks a PAL flag.
 - Full revised-AI low/normal/high routes and the rare solo-Tails/backtracking
   monitor route remain incomplete. Focused tests do not establish those outcomes.
 - Gator lifecycle/rendering does not certify its broken gameplay. The title

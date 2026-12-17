@@ -370,11 +370,11 @@ archive. All four acts load it via the existing module PLC; the three
 modules decompress to 4,096, 4,096 and 832 bytes.
 The reusable Caterkiller, horizontal Ballhog (42 deduplicated tiles), portable
 button, collapsing floor, spinning platform, swinging spikeball and industrial
-moving block use independent banks from `$3D3-$47C`. SBZ's `$A3` spinner and
-`$A9` rectangle load the same MMZ 38-tile spin-platform module, at
-`$41D-$442` instead of the older 48-tile S1 art. Both use `Map_MMZ_Spin`
-and the same compressed `Kospm_MMZ1_Platforms` archive; its MMZ load uses
-the separate `ArtTile_MMZ_Atlas` base. Ten tiles at `$443-$44C` are now free,
+moving block use independent banks from `$3D3-$47C`. SMZ's `$A3` spinner and
+every `$A9` form use the same 38-tile MMZ module at `$41D-$442`, including
+the fixed pair and curved conveyor. All use `Map_MMZ_Spin` and the shared
+`Kospm_MMZ1_Platforms` archive. MMZ loads this art at `ArtTile_MMZ_Atlas`
+(`$26D`). Ten tiles at `$443-$44C` are now free,
 along with the ten previously free tiles before Bomb. The red sliding floor
 stays in the atlas, and Junction edge DPLC tiles remain at `$4B0-$4BB`.
 The independent banks are eligible for reuse in other acts; only the SMZ-
