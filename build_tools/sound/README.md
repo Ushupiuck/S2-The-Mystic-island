@@ -23,6 +23,10 @@ The script supports Mono's `mcs`, the Windows .NET Framework C# compiler, and
 Roslyn `csc`. It targets .NET Framework 4 and uses the existing `IniFile.dll`.
 The retired KensSharp Saxman/Common DLLs are no longer required.
 
+Keep the explicit character array when splitting `ExportVoices`. With a lone
+comma character, Mono can emit a call to `Split(char, StringSplitOptions)`
+that Windows .NET Framework cannot resolve when writing music IDs.
+
 For a separately installed Roslyn compiler/reference set:
 
 ```sh

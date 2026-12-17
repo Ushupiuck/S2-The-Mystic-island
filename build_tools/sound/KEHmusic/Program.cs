@@ -273,7 +273,8 @@ namespace KEHmusic
 					if (string.IsNullOrWhiteSpace(song.ExportVoices))
 						continue;
 					var seen = new HashSet<byte>();
-					foreach (string token in song.ExportVoices.Split(','))
+					// Bind to the char[] overload supported by Windows .NET Framework.
+					foreach (string token in song.ExportVoices.Split(new[] { ',' }))
 					{
 						byte voice;
 						if (!byte.TryParse(token.Trim(), out voice) || !seen.Add(voice))
