@@ -81,3 +81,6 @@ RomCoordflagLookup:
 	Z80TableWord cfNoteFillS3K ; FA
 	Z80TableWord cfSetVolume ; FB, absolute loudness
 RomCoordflagLookup_End:
+	if (RomCoordflagLookup&$FF)+RomCoordflagLookup_End-RomCoordflagLookup>$100
+		fatal "Coordination pointers must fit one page."
+	endif

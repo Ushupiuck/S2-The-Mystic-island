@@ -3,7 +3,7 @@
 ; they are all in units of bytes
 Size_of_DAC_samples		= $2F00
 Size_of_SEGA_sound		= $6978
-Size_of_Snd_driver_guess	= $1040 ; ROM reservation for compressed Z80 driver (not its RAM limit)
+Size_of_Snd_driver_guess	= $1100 ; ROM reservation for compressed Z80 driver (not its RAM limit)
 ; ---------------------------------------------------------------------------
 ; Mode 1 independent planes. Editable files contain relative lookups, never RAM addresses.
 PlaneLayout_FG = 12

@@ -349,9 +349,8 @@ while KeH reads it.
 
 The restart/interrupt vector block is packed without alignment directives:
 all spare bytes hold existing driver state, and fixed addresses are asserted.
-The coordination dispatch table uses a full pointer lookup without page
-padding. The adjacent music/SFX channel tables keep their fast lookup and
-have a no-padding page assertion instead of alignment directives. Fade-in
+The coordination dispatch and channel tables use low-byte indexing in
+the SFX window. Assembly verifies that each table fits within a page. Fade-in
 and fade-out share a single melodic-track loop, with separate legacy FM/PSG
 limits. Speed-shoe commands share live/saved state selection. Music/SFX channel
 selection and override marking use shared helpers, as do the fixed-volume
@@ -364,7 +363,7 @@ assertion instead of page alignment.
 The 128 PSG periods and twelve FM F-numbers live in the existing SFX ROM
 bank, in little-endian order. No additional bank switch is needed in the
 normal sequencing path. This releases 280 bytes of uncompressed driver RAM;
-the compressed ROM reservation is independent of the $1400 RAM limit.
+the compressed ROM reservation is independent of the $1500 RAM limit.
 
 Phase 4 begins with one three-byte coordination command ($ED), shared by
 `smpsSetLFO` (YM $22), `smpsSetPanAMSFMS` ($B4), and `smpsFMCommand`
@@ -400,8 +399,7 @@ preserves AMS/FMS and supports looping and held final values. Modulation
 envelopes and pitch slides are alternative modes of the original modulation
 engine, not simultaneous effects. Slides are native frequency-unit bends,
 not semitone-target portamento. Four track bytes store FM and pan state;
-modulation modes reuse existing fields. The full loop/gosub region and
-all 30 cache pages remain allocated.
+modulation modes reuse existing fields. The ten-byte loop/gosub region is unchanged.
 
 Phase 3 starts with a shared ROM volume-envelope pointer lookup and interpreter.
 Existing PSG IDs 1–17 and `$80` hold semantics remain unchanged. `$81` restarts
@@ -437,16 +435,24 @@ only if the Z80 has finished its tick with time before the next VBlank or
 water-palette split. A hint held near the split remains pending until the
 split runs or a new tick replaces it. The MD follows a bounded number of
 upcoming commands and can preload up to six missing pages, including an
-instrument that crosses a page boundary.
+instrument that crosses a page boundary. A short PAL tick can finish in
+VBlank or on the preceding $FF scanline. Both leave the hint pending.
+The grant has a scanline deadline and a six-page cap. An unfinished sweep
+requests another pass after the next sound tick.
+
+For paged tracks with 1–16 ticks remaining the idle MD can advance up to
+eight leading F6 jumps, F7 counted loops, F8 calls and E3 returns. It holds
+the bus, checks the tick is idle, and updates the live cursor, loop counters
+and return stack using byte accesses. It stops before any musical command.
 Live modulation and cross-page instrument reads still use local Z80 state.
 
 Fresh starts are asynchronous. KeH retires the outgoing music without muting
 active SFX, requests its initial cache, and returns to the ordinary SFX/DAC
 update instead of waiting inside the IRQ. The MD batches the header, opening
 command spans and selected instruments after KeH has released the old cache.
-Header initialization and the first notes use separate music ticks; the new
-channels begin together on the next tick. SFX and their spindash counters keep
-updating while the cache is pending. Preparing an MD staging slot never writes
+The header tick can prime the leading pan and voice on FM1 and FM2,
+which have no SFX owners. All channels begin their first notes together on
+the next tick. SFX keep updating while the cache is pending. Preparing an MD staging slot never writes
 over the live Z80 cache. Saved 1-up restoration retains its existing refill path.
 
 Song requests and cache refills share the mailbox. Publishing a staged score
@@ -493,7 +499,7 @@ The build also stops for invalid or oversized music or DAC data.
 
 The FM and PSG note/coordination parser is shared, without adding a stack
 frame (stop commands unwind the parser directly). DAC parsing stays separate.
-FM carrier masks and PSG noise settings overlay one byte; the 41-byte track
+FM carrier masks and PSG noise settings overlay one byte; the 45-byte track
 retains the full ten-byte loop/subroutine region. Native checks cover both
 melodic parsers and verify the unchanged cache boundary.
 
@@ -708,11 +714,17 @@ bank, accept the existing generated largest-first compressed-art catalog;
 no asset has a fixed bank assignment. Audio takes precedence and placement
 flags prevent duplicate archives. The last bank still has no forced padding.
 
-Cache-sizing trial: 26 x 64 bytes ($680), with the same four voice slots,
-clock eviction and lookahead budgets. Compared with 30 pages, this releases
-$100 bytes before the cache. GHZ, EHZ and ALZ now require streaming; the
-other 38 previously resident non-placeholder scores remain resident.
-Validate playback, bus grants and DAC discontinuities before trying 24 slots.
+The cache stays at 26 × 64 bytes ($680) including four voice slots.
+GHZ, EHZ and ALZ stream at this size. The extra $100 bytes before the
+cache are available for driver code. Keep the $1500 boundary when adding
+commands.
+
+FM commands on the same event accumulate attenuation and patch changes.
+KeH commits them before key-off or a direct operator write. A patch upload
+contains the final total levels. Repeating a clean EF skips the upload.
+Direct operator writes and deferred negative attenuation force the next
+EF to reload. Bits 4–5 of the FM carrier byte mark pending writes and
+bit 7 marks a modified patch. PSG uses this byte only for noise.
 
 Phase 5: ordinary SFX may use FM6 (music DAC yields, explicit DAC SFX
 retain existing priority), and special SFX use FM4/FM5/PSG3-noise. The

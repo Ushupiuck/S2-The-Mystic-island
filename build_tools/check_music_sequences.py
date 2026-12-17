@@ -16,7 +16,7 @@ from check_ehz_boss import symbols
 from check_sound_tools import saxman,kosinski_plus
 
 ROOT=Path(__file__).resolve().parents[1]
-LENGTHS=(2,2,2,1,1,2,2,1,2,2,2,2,2,1,1,2,5,1,1,2,1,2,3,5,3,1,2,2)
+LENGTHS=(2,2,2,1,1,2,2,1,2,2,2,2,2,3,1,2,5,1,1,2,1,2,3,5,3,1,2,2)
 
 
 def music(rom,listing,ini):
@@ -137,8 +137,16 @@ def musical_events(result,divider):
 		else:yield event
 
 
-def compare(before,after):
+def universal_voices(rom,listing):
+	s=symbols(listing)
+	if 'UniversalVoiceBank' not in s:return b''
+	return rom.read_bytes()[s['UniversalVoiceBank']:s['UniversalVoiceBank_End']]
+
+
+def compare(before,after,old_bank=b'',new_bank=b''):
 	bh,bt,bv=header(before);ah,at,av=header(after)
+	if before[:2]==bytes(2):bv=old_bank
+	if after[:2]==bytes(2):av=new_bank
 	assert bh==ah and bv[:25]==av[:25],'Header or initial instrument changed'
 	assert [(n,p) for n,_,p in bt]==[(n,p) for n,_,p in at],'Channel header changed'
 	report=[]
@@ -228,6 +236,8 @@ def playback(a,before,after):
 			g.restore(menu);g.write('v_levselsound',list(before if reference else after).index(name)+1,2);g.run(2)
 			g.buttons={0};g.run(2);g.buttons=set();g.run(1)
 			raw=(before if reference else after)[name][0];voices=header(raw)[2]
+			if raw[:2]==bytes(2):
+				voices=universal_voices(a.reference_rom,a.reference_listing) if reference else universal_voices(a.rom,a.listing)
 			patches=[hashlib.sha256(voices[i:i+25]).digest()[:4] for i in range(0,len(voices),25)]
 			frames=playback_frames(before[name][0]);frames=a.frames or frames
 			states=bytearray();energy=nonzero=samples=0
@@ -286,11 +296,12 @@ def main():
 	before=music(a.reference_rom,a.reference_listing,a.reference_ini)
 	after=music(a.rom,a.listing,a.ini)
 	assert list(before)==list(after),'Song order/IDs changed'
+	banks=universal_voices(a.reference_rom,a.reference_listing),universal_voices(a.rom,a.listing)
 	report=[]
 	for name,(raw,size,flags) in after.items():
 		original,old_size,old_flags=before[name]
 		assert flags==old_flags,(name,'Playlist behavior flags changed')
-		try:channels=compare(original,raw)
+		try:channels=compare(original,raw,*banks)
 		except AssertionError as error:raise AssertionError((name,*error.args)) from error
 		row={'song':name,'sequence_before':len(original),'sequence_after':len(raw),'stored_before':old_size,'stored_after':size,'channels':channels}
 		report.append(row)

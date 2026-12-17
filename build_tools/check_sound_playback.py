@@ -26,6 +26,7 @@ p.add_argument('--jingles', action='store_true')
 p.add_argument('--priority', action='store_true', help='Check bumper/Continue SFX arbitration and priority release.')
 p.add_argument('--startup', action='store_true', help='Check cold/cached starts and the 1,3,5,7 confirmation ring cadence.')
 p.add_argument('--switches', action='store_true', help='Trace DPCM continuity while rapidly selecting different songs.')
+p.add_argument('--timing', action='store_true', help='Trace Z80 IRQ completion through two loops of selected songs (default: every paged song).')
 p.add_argument('--pal', action='store_true')
 p.add_argument('--system-directory', type=Path)
 p.add_argument('--songs', nargs='*')
@@ -143,6 +144,55 @@ def play(sound_id):
 	g.buttons = set()
 	step(1)
 
+
+if args.timing:
+	# Sampling the busy bit only at frame end can miss an entire IRQ.
+	# Count the actual entry and exit stores, including the first note.
+	from check_music_sequences import music, playback_frames, current_music
+	from check_z80_kosinski_plus import Registers
+	scores = music(args.rom, args.listing, source/'sound/music/music.ini')
+	selected = args.songs or [name for name,(raw,_,_) in scores.items()
+		if len(raw) > g.s['Music_CacheSlots'] * g.s['Music_PageSize']]
+	assert selected and set(selected) <= scores.keys(), ('Invalid timing selection', selected)
+	report['timing'] = {}
+	regs = Registers.in_dll(g.core, 'Z80')
+	busy, page = g.s['zMusicTickBusy'], g.s['zMusicPageRequest']
+	Write = C.CFUNCTYPE(None, C.c_uint, C.c_uint8)
+	writer_slot = C.c_void_p.in_dll(g.core, 'z80_writemem')
+	original_address = writer_slot.value
+	original_writer = Write(original_address)
+	def trace_tick(address, value):
+		if address == busy:
+			edges.append((bool(value), regs.cycles))
+		elif address == page:
+			requests.append(value)
+		original_writer(address, value)
+	watcher = Write(trace_tick)
+	for name in selected:
+		g.restore(menu)
+		song_id = list(scores).index(name)+1
+		play(song_id)
+		frames = playback_frames(scores[name][0])+8
+		edges, requests = [], []
+		longest = request_count = burst = 0
+		writer_slot.value = C.cast(watcher,C.c_void_p).value
+		try:
+			for frame in range(frames):
+				edges.clear()
+				requests.clear()
+				step()
+				assert [active for active,_ in edges] == [True,False], (name,'IRQ overrun or missed tick',frame,edges,requests)
+				longest = max(longest, edges[1][1]-edges[0][1])
+				request_count += len(requests)
+				burst = max(burst, len(requests))
+				if frame == 8:
+					assert current_music(g,rom,zram) == song_id, (name,'Wrong timing target')
+		finally:
+			writer_slot.value = original_address
+		report['timing'][name] = dict(frames=frames, longest_master_clocks=longest,
+			page_requests=request_count, max_requests_per_frame=burst)
+		print(f'{name} passed {frames} consecutive Z80 IRQs, peak {longest} master clocks.', flush=True)
+		(output / 'report.json').write_text(json.dumps(report, indent=2) + '\n')
 
 if args.startup:
 	from check_music_sequences import current_music

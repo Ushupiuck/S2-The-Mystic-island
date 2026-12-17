@@ -32,7 +32,7 @@ def native(core, rom, listing):
 	m.ram[0x8000:0x10000] = image[bank:bank+0x8000]
 	m.ram[0x3000] = 0x76
 
-	def call(label, a=0, hl=0x3100, de=0, iy=0, bc=0):
+	def call(label, a=0, hl=0x3100, de=0, iy=0, bc=0, ix=None):
 		C.memset(C.addressof(m.regs), 0, C.sizeof(m.regs))
 		m.regs.pc.d = s[label]
 		m.regs.sp.d = 0x3F00
@@ -42,7 +42,7 @@ def native(core, rom, listing):
 		m.regs.de.d = de
 		m.regs.bc.d = bc
 		m.regs.iy.d = iy
-		m.regs.ix.d = s['zSongFM1']
+		m.regs.ix.d = s[ix or 'zSongFM1']
 		while not m.regs.halt and m.regs.cycles < 100000:
 			m.core.z80_run(m.regs.cycles+32)
 		assert m.regs.halt and m.regs.pc.d == 0x3000, (label, hex(m.regs.pc.d))
@@ -90,7 +90,8 @@ def native(core, rom, listing):
 			('zPSGDistortionIndex',0x2F),('zBankSwitch',0x30),
 			('zMusicLookahead',0x37),('zVInt',0x38)):
 		assert s[name] == address, (name,s[name])
-	# Coordination dispatch now uses a full pointer and can cross a page.
+	# The self-modifying low byte may not carry into the page above.
+	assert s['RomCoordflagLookup'] >> 8 == (s['RomCoordflagLookup_End']-1) >> 8
 	assert s['zDACDecodeTbl'] == 0x100
 	assert bytes(m.ram[0x100:0x110]) == bytes((0,1,2,4,8,16,32,64,128,255,254,252,248,240,224,192))
 	for name in ('zGetROMVoice','zVolTLMaskTbl','zMusicPageRequest','zMusicCacheValid','zMusicSongRequest','zMusicSlotBusy','zMusicStarting'):
@@ -371,6 +372,95 @@ def native(core, rom, listing):
 				'zAbsVar.1upPlaying','zPALUpdTick','zMusicTickBusy'):
 			m.ram[s[label]] = 0
 
+	# Exercise the actual bus writes. The effects area aliases the saved
+	# song during 1-up, so its high bits must not suppress jingle drums.
+	baseline = bytes(m.ram)
+	slot.value = C.cast(trace,C.c_void_p).value
+	try:
+		m.ram[track_start:track_end] = bytes(track_end-track_start)
+		# Feed real one-channel headers through the SFX loader.
+		def load_effect(voice, special=False):
+			entry = 0x8000+(s['SoundIndex']&0x7FFF)
+			m.ram[entry:entry+2] = bytes((0,0x34))
+			m.ram[0x3400:0x3409] = bytes((0,0,1,0x81 if special else 1,voice,9,0x34,0,3))
+			call('zPlaySound',bc=s['SndID__First'],iy=0x4000)
+		field('zSongDAC','VoiceControl',6)
+		load_effect(6)
+		assert m.ram[s['zSFX_FM6']] == 0x80 and m.ram[s['zSongFM6']] == 4
+		load_effect(0xC0)
+		writes.clear()
+		load_effect(0xE0,special=True)
+		assert not writes and m.ram[s['zSpecial_PSG3']] == 0x84
+		assert m.ram[s['zSFX_PSG3']] == 0x80 and m.ram[s['zSongPSG3']] == 4
+		m.ram[s['zAbsVar.DACUpdating']] = 1
+		m.ram[s['zDACPan']] = 0x80
+		m.ram[s['zCurDAC']] = 0
+		writes.clear()
+		call('zStoreTrackPan',0x40,ix='zSongDAC',iy=0x4000)
+		call('zPlayDAC',bc=0x8140,iy=0x4000)
+		assert not writes and not m.ram[s['zCurDAC']] and m.ram[s['zDACPan']] == 0x80
+		assert m.ram[s['zSongDAC']+s['zTrack.AMSFMSPan']] == 0x40
+		m.ram[s['zAbsVar.1upPlaying']] = 1
+		call('zStoreTrackPan',0x40,ix='zSongDAC',iy=0x4000)
+		assert writes == [(0x4002,0xB6),(0x4003,0x40)], writes
+		m.ram[s['zAbsVar.1upPlaying']] = m.ram[s['zAbsVar.DACUpdating']] = 0
+		writes.clear()
+		call('zPlayDAC',bc=0x8180,de=0x8000,iy=0x4000)
+		assert writes[:2] == [(0x4002,0xB6),(0x4003,0x80)] and m.ram[s['zCurDAC']] == 0x81
+
+		# Normal PSG3 overrides special noise, which overrides music.
+		for label, voice, period, level in (('zSFX_PSG3',0xC0,1,1),
+				('zSpecial_PSG3',0xE0,0x56,3),('zSongPSG3',0xC0,0x34,6)):
+			field(label,'PlaybackControl',0x84)
+			field(label,'VoiceControl',voice)
+			field(label,'FreqLow',period)
+			field(label,'DurationTimeout',9)
+			field(label,'Volume',level)
+		field('zSpecial_PSG3','PSGNoise',0xE7)
+		writes.clear()
+		call('zRestoreEffectOwner',ix='zSpecial_PSG3')
+		assert not writes
+		field('zSFX_PSG3','PlaybackControl',0)
+		call('zRestoreEffectOwner',ix='zSFX_PSG3')
+		assert writes == [(0x7F11,v) for v in (0xE7,0xC6,5,0xF3)], writes
+		assert m.ram[s['zSpecial_PSG3']] == 0x80 and m.ram[s['zSongPSG3']] == 0x84
+		field('zSpecial_PSG3','PlaybackControl',0)
+		writes.clear()
+		call('zRestoreEffectOwner',ix='zSpecial_PSG3')
+		assert writes == [(0x7F11,v) for v in (0xC4,3,0xD6)], writes
+		assert m.ram[s['zSongPSG3']] == 0x80 and m.ram[s['zSongPSG3']+s['zTrack.DurationTimeout']] == 9
+
+		# One upload for a run of signed volume deltas and EF. Verify
+		# every operator, TL, profile and pan byte on both YM ports.
+		m.ram[0x3300:0x3319] = bytes([7]+list(range(1,25)))
+		for voice in (0,5):
+			m.ram[track:track+s['zTrack.len']] = bytes(s['zTrack.len'])
+			field('zSongFM1','VoiceControl',voice)
+			field('zSongFM1','VoicePtrHigh',0x33)
+			field('zSongFM1','AMSFMSPan',0xC0)
+			port = 0x4002 if voice & 4 else 0x4000
+			def event(code):
+				writes.clear()
+				m.ram[0x3100:0x3100+len(code)] = bytes(code)
+				field('zSongFM1','DataPointerLow',0)
+				field('zSongFM1','DataPointerHigh',0x31)
+				field('zSongFM1','TempoDivider',1)
+				call('zFMDoNext',iy=0x4000)
+				assert m.ram[track+s['zTrack.DataPointerLow']] == len(code)
+				assert writes[-2:] == [(0x4000,0x28),(0x4001,voice)]
+				return writes[:-2]
+			regs = [0xB0]+list(range(0x30,0x40,4))+list(range(0x50,0xA0,4))+list(range(0x40,0x50,4))+[0xB4]
+			values = [7]+list(range(1,21))+[0]*4+[0x80+v+3 for v in range(21,25)]+[0xC0]
+			expected = []
+			for reg, value in zip(regs,values):
+				expected.extend(((port,reg+(voice&3)),(port+1,value)))
+			assert event([0xE6,1,0xEF,0,0xE6,2,0xA5,7]) == expected, writes
+			assert not event([0xEF,0,0xA5,7])
+			assert event([0xED,0x30,0x64,0xEF,0,0xA5,7]) == [(port,0x30+(voice&3)),(port+1,0x64)]+expected
+	finally:
+		slot.value = original_writer
+		m.ram[:] = baseline
+
 	# Count real PAL update dispatches, independently of music parsing.
 	at = s['zUpdateMusic']
 	stub = bytes((0x21,0x00,0x31,0x34,0xC9))  # INC (3100h); RET
@@ -543,6 +633,7 @@ def native(core, rom, listing):
 		volume_envelope_cases=envelope_cases, extended_volume_envelopes=3,
 		absolute_volume_values=512, legacy_carrier_levels=512,
 		absolute_carrier_levels=512, unaffected_modulator_levels=1024,
+		fm6_dac_ownership=True, psg_effect_restoration=True, fm_patch_ports=2,
 		sega_pcm_and_word_interrupt=True, pause_irq_dispatch=True, pal_music_ticks=60, psg_noise_period=0x303,
 		universal_voices=s['UniversalVoice_Count'], onchi_music_notes=22,
 		unaffected_sfx_notes=22, onchi_psg_note_cases=cases, fm_hardware_command_cases=fm_command_cases, music_owned_lfo=True)
@@ -723,7 +814,7 @@ def live(a, d, production=False):
 		assert g.read('v_levselsound', 2) == expected
 		at=g.s['vram_fg']+24*128+2+24
 		glyphs=[int.from_bytes(bytes(g.vram[(at+i*2+j)^1] for j in range(2)), 'big') & 0x7FF for i in range(3)]
-		wanted=[16+n+(4 if n>=10 else 0) for n in ((expected>>8)&15, (expected>>4)&15, expected&15)]
+		wanted=[g.s['ArtTile_LevelSelect_MenuFont']+16+n+(7 if n>=10 else 0) for n in ((expected>>8)&15, (expected>>4)&15, expected&15)]
 		assert glyphs == wanted, (glyphs, wanted)
 	if production:
 		# Compare tick-boundary occupancy while repeatedly queuing effects
@@ -749,7 +840,7 @@ def live(a, d, production=False):
 				consecutive = consecutive+1 if zr('zMusicTickBusy') else 0
 				busy += bool(consecutive)
 				longest = max(longest, consecutive)
-				active_frames += any(zr(g.s['zTracksSFXStart']+i*g.s['zTrack.len']) & 128 for i in range(6))
+				active_frames += any(zr(g.s['zTracksSFXStart']+i*g.s['zTrack.len']) & 128 for i in range(g.s['SFX_TRACK_COUNT']))
 			results['with_sfx' if stress else 'without_sfx'] = dict(busy_frames=busy,
 				longest_busy_run=longest, sfx_active_frames=active_frames)
 		assert results['with_sfx']['sfx_active_frames'] > 0
@@ -785,7 +876,7 @@ def live(a, d, production=False):
 	assert seen == {0, 34} and not zr('zSFX_FM5') & 128
 	assert not zr('zSongFM5') & 4, 'Special stop left music overridden'
 	play(0x100);run(90);play(g.s['SndID_Ring']);play(g.s['CmdID_StopSFX'])
-	assert not any(zr(g.s['zTracksSFXStart']+i*g.s['zTrack.len']) & 128 for i in range(6))
+	assert not any(zr(g.s['zTracksSFXStart']+i*g.s['zTrack.len']) & 128 for i in range(g.s['SFX_TRACK_COUNT']))
 	assert zr('zSongFM1') & 128
 	play(g.s['CmdID_FadeOut']);run(180)
 	assert not zr('zSongFM1') & 128

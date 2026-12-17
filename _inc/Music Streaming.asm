@@ -219,6 +219,16 @@ Music_Service:
 		lea	(Music_BusSignal).l,a4
 		tst.b	(a4)
 		beq.s	.return
+		; A short PAL tick can post its hint before active display.
+		; Keep polling the mailbox without repeatedly freezing the DAC.
+		cmpi.b	#Music_LookaheadSignal,(a4)
+		bne.s	.takeBus
+		btst	#3,(vdp_control_port+1).l
+		bne.s	.return
+		; VBlank can clear one line before the counter wraps to zero.
+		cmpi.b	#$FF,(vdp_control_port+4).l
+		beq.s	.return
+.takeBus:
 		stopZ80
 		waitZ80
 		moveq	#0,d0
@@ -251,9 +261,6 @@ Music_Service:
 
 .lookahead:
 		; Leave the next Z80 VBlank IRQ room even if all six pages miss.
-		; VBlank itself is reserved for the VDP and mandatory refills.
-		btst	#3,(vdp_control_port+1).l
-		bne.w	.release
 		moveq	#0,d0
 		move.b	(vdp_control_port+4).l,d0
 		cmpi.b	#168,d0
@@ -284,6 +291,7 @@ Music_Service:
 ; the old cache. Do not overwrite a playing score while preparing MD slots.
 Music_PrefetchStart:
 		movem.l	d5-d7/a5-a6,-(sp)
+		moveq	#-1,d4			; no active-display deadline during startup
 		movea.l	a0,a5
 		moveq	#0,d7
 		move.b	2(a5),d7
@@ -302,7 +310,7 @@ Music_PrefetchStart:
 		addq.w	#2,d1
 		add.w	d1,d0			; relative to the end of the pointer
 		moveq	#31,d5
-		bsr.s	Music_PrefetchTrack
+		bsr.w	Music_PrefetchTrack
 		tst.w	d6
 		beq.s	.done
 		lea	4(a6),a6
@@ -322,6 +330,10 @@ Music_PrefetchStart:
 Music_Prefetch:
 		movem.l	d5-d7/a5-a6,-(sp)
 		bsr.w	Music_GetStage
+		; Leave room in the 56-line window for a final cache miss
+		; (including a complete clock sweep), then release the bus.
+		move.b	(vdp_control_port+4).l,d4
+		addi.b	#43,d4
 		movea.l	a0,a5
 		lea	(Z80_RAM+zTracksStart).l,a6
 		moveq	#MUSIC_TRACK_COUNT-1,d7
@@ -339,9 +351,17 @@ Music_Prefetch:
 		move.b	zTrack.DataPointerLow(a6),d0
 		subi.w	#Music_ScoreBase,d0
 		moveq	#7,d5
-		bsr.s	Music_PrefetchTrack
+		bsr.w	Music_AdvanceBranches
+		bsr.w	Music_PrefetchTrack
 		tst.w	d6
-		beq.s	.done
+		beq.s	.defer
+		cmp.b	(vdp_control_port+4).l,d4
+		bhi.s	.next
+.defer:
+		; A simultaneous return can consume the whole grant before
+		; reaching the last tracks. Continue after the next sound tick.
+		move.b	#Music_LookaheadSignal,(Z80_RAM+zMusicLookahead).l
+		bra.s	.done
 .next:
 		lea	zTrack.len(a6),a6
 		dbf	d7,.track
@@ -353,6 +373,8 @@ Music_Prefetch:
 ; d6 bounds missing pages. a5 is the immutable decoded score.
 Music_PrefetchTrack:
 .command:
+		cmp.b	(vdp_control_port+4).l,d4
+		blo.s	.done
 		cmpi.w	#Music_StageCapacity-5,d0
 		bhs.s	.done
 		bsr.w	Music_PrefetchPage
@@ -428,6 +450,8 @@ Music_PrefetchPage:
 		lea	(Z80_RAM+zMusicPageMap).l,a1
 		tst.b	(a1,d1.w)
 		bne.s	.return
+		cmp.b	(vdp_control_port+4).l,d4
+		blo.s	.defer
 		move.w	d0,-(sp)
 		move.w	d1,d0
 		movea.l	a5,a0
@@ -438,11 +462,103 @@ Music_PrefetchPage:
 		subq.w	#1,d6
 .return:
 		rts
+.defer:
+		moveq	#0,d6
+		rts
 
 Music_PrefetchLengths:
 		dc.b	2,2,2,0,0,2,2,1,2,2,2,2,2,3,0,2
 		dc.b	5,1,0,2,1,2,3,0,3,1,2,2
 		even
+
+; While a paged track is holding a note, consume only its leading
+; cursor operations. No tempo, note, envelope or hardware command can
+; run early. The bus is held and zMusicTickBusy was checked above.
+; d0 = score offset, a5 = staged song, a6 = live track. Use the same
+; eight-command budget as lookahead. Stack words in Z80 RAM are bytewise.
+Music_AdvanceBranches:
+		cmpi.w	#Music_StageCapacity-5,d0
+		bhs.s	.done
+		lea	(a5,d0.w),a3
+		move.b	(a3)+,d1
+		cmpi.b	#$F6,d1
+		beq.s	.jump
+		cmpi.b	#$F7,d1
+		beq.s	.loop
+		cmpi.b	#$F8,d1
+		beq.w	.call
+		cmpi.b	#$E3,d1
+		beq.w	.return
+.done:
+		rts
+
+.loop:
+		moveq	#zTrack.LoopCounters,d2
+		add.b	(a3)+,d2
+		bcs.s	.done
+		cmpi.b	#zTrack.GoSubStack,d2
+		bhs.s	.done
+		cmp.b	zTrack.StackPointer(a6),d2
+		bhs.s	.done
+		move.b	(a6,d2.w),d3
+		bne.s	.counting
+		move.b	(a3),d3
+.counting:
+		addq.w	#1,a3
+		addq.w	#2,d0
+		subq.b	#1,d3
+		move.b	d3,(a6,d2.w)
+		bne.s	.jump
+		addq.w	#3,d0			; last repetition falls through
+		bra.s	.commit
+.jump:
+		addq.w	#2,d0			; F6/F7 relative to high operand byte
+.relative:
+		move.b	1(a3),d1
+		lsl.w	#8,d1
+		move.b	(a3),d1
+		add.w	d1,d0
+.commit:
+		move.w	d0,d1
+		addi.w	#Music_ScoreBase,d1
+		move.b	d1,zTrack.DataPointerLow(a6)
+		lsr.w	#8,d1
+		move.b	d1,zTrack.DataPointerHigh(a6)
+		dbf	d5,Music_AdvanceBranches
+		moveq	#0,d5
+		rts
+
+.call:
+		moveq	#0,d2
+		move.b	zTrack.StackPointer(a6),d2
+		cmpi.w	#zTrack.GoSubStack,d2
+		bhi.s	.done
+		cmpi.w	#zTrack.LoopCounters+2,d2
+		blo.s	.done
+		subq.w	#2,d2
+		addq.w	#3,d0			; F8 relative to the return address
+		move.w	d0,d1
+		addi.w	#Music_ScoreBase,d1
+		move.b	d1,(a6,d2.w)
+		lsr.w	#8,d1
+		move.b	d1,1(a6,d2.w)
+		move.b	d2,zTrack.StackPointer(a6)
+		bra.s	.relative
+
+.return:
+		moveq	#0,d2
+		move.b	zTrack.StackPointer(a6),d2
+		cmpi.w	#zTrack.LoopCounters,d2
+		blo.w	.done
+		cmpi.w	#zTrack.GoSubStack-2,d2
+		bhi.w	.done
+		move.b	1(a6,d2.w),d0
+		lsl.w	#8,d0
+		move.b	(a6,d2.w),d0
+		subi.w	#Music_ScoreBase,d0
+		addq.w	#2,d2
+		move.b	d2,zTrack.StackPointer(a6)
+		bra.s	.commit
 
 ; The foreground and CD waits retain their live registers across a refill.
 Music_ServiceSave:

@@ -56,6 +56,15 @@ playlist is built in a disposable project copy. Existing-song regression checks
 compare actual musical states, while the final Hydrocity 1 import exercises
 the UVB through a complete score.
 
+For streaming changes, add `--timing` to `check_sound_playback.py` and run
+again with `--pal`. With no song filter it traces every score larger than
+the cache. For a focused run use `--songs GHZ EHZ ALZ GRGZ1 GRGZ2 GGZ1 RRZ1 Credits`.
+It watches the real Z80 busy stores and requires one IRQ entry and exit
+per video frame over an introduction and two loop lengths. It reports peak
+master clocks and page requests. This checks the sound-test scene. Level
+reloads and real hardware need separate testing. The native driver test
+also verifies both YM ports, FM6 drum arbitration and PSG owner restoration.
+
 Use a fresh process for each ROM/region: this core cannot reliably unload and
 reload different cartridges in one process. Give every run its own output
 folder. Runners have different interfaces; inspect `--help` before copying
