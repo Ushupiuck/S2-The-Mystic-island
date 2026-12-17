@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Exercise Object 01, contact responses and the two assembled terrain CPUs.
 
-Player and input setup is staged. Emerald Hill uses the actual foreground,
+Player and input setup is staged. Emerald Hill and Scrap Madness use real layouts,
 chunks and interleaved collision indices without patching either path.
 Run after assembling the release ROM and its matching listing.
 """
@@ -58,14 +58,17 @@ class Fixture(Native):
 			assert self.get(PLAYER, 'obHeight', 2) == self.get(PLAYER, 'default_y_radius', 2)
 		return state
 
-	def emerald_hill(self, act):
-		self.write('Current_Zone', self.s['id_EHZ'])
-		self.write('Camera_Min_Y_pos', 0x300, 2)
-		layout = (ROOT/f'level/layout/EHZ_{act}.kosp').read_bytes()
-		chunks = 'EHZ' if act == 1 else 'EHZ2'
+	def terrain(self, zone, act, chunks):
+		self.write('Current_Zone', self.s[f'id_{zone}'])
+		self.write('Current_Act', act-1)
+		layout = (ROOT/f'level/layout/{zone}_{act}.kosp').read_bytes()
 		self.sub.mem_write(self.s['MCD_TerrainLayout_Sub'], kosinski_plus_decode(layout)[0])
 		self.sub.mem_write(self.s['MCD_ChunkTable_SubStart'], (ROOT/f'mappings/128x128/{chunks}.unc').read_bytes())
-		self.cpu.mem_write(0x3E0000, (ROOT/f'collision/present/EHZ{act}.bin').read_bytes())
+		self.cpu.mem_write(0x3E0000, (ROOT/f'collision/present/{zone}{act}.bin').read_bytes())
+
+	def emerald_hill(self, act):
+		self.write('Camera_Min_Y_pos', 0x300, 2)
+		self.terrain('EHZ', act, 'EHZ' if act == 1 else 'EHZ2')
 
 
 def movement(n):
@@ -122,6 +125,69 @@ def movement(n):
 		else:
 			assert n.step(0) == 0 and n.get(PLAYER, 'obFrame') == 0x82
 			assert n.get(PLAYER, 'obY', 2) == 556
+
+
+def glide_release(n):
+	def approach():
+		n.put(PLAYER, 'obXSub', 0x8000, 2)
+		n.put(PLAYER, 'obVelY', 0x60-0x200, 2)	# glide at $80, release at $60
+		assert n.step(press=JUMP) == n.s['Knuckles_Gliding']
+
+	# The invisible barriers at the first two SMZ1 doors stop a glider 43px
+	# from each edge. Leave all objects out so only the terrain can catch us.
+	for door, direction, path, gap in product((576, 832), (-1, 1), (12, 14), (0, 1, 2)):
+		x = door - direction * (64 + 43)
+		n.setup(left=direction < 0, x=x-8*direction, y=1183-10-gap, path=path)
+		n.terrain('SMZ', 1, 'SMZ1')
+		approach()
+		state = n.step(0)
+		assert n.get(PLAYER, 'obX', 2) == x
+		assert n.get(PLAYER, 'obY', 2) == 1164, (x, path, gap, state)
+		assert state == 0 and not n.get(PLAYER, 'obStatus') & 0x0A
+		assert n.get(PLAYER, 'obAnim') == n.s['KnucklesAni_Land']
+		assert n.get(PLAYER, 'move_lock') == 15
+		assert n.get(PLAYER, 'obVelX', 4) == 0 and n.get(PLAYER, 'obInertia', 2) == 0
+
+	# Only ground crossed while unfolding should end the drop.
+	for mini, path in product((False, True), (12, 14)):
+		h, compact = (10, 5) if mini else (19, 10)
+		for gap in range(h-compact+2):
+			y = 575-compact-gap
+			n.setup(lambda x, y: y >= 4, y=y, mini=mini, path=path)
+			approach()
+			state = n.step(0)
+			if gap < h-compact:
+				assert state == 0 and n.get(PLAYER, 'obY', 2) == 575-h
+			else:
+				assert state == n.s['Knuckles_Dropping'] and n.get(PLAYER, 'obY', 2) == y
+				assert n.get(PLAYER, 'obVelX', 2) == 0x408 >> 2
+
+	# The last supported standing foot is at X=575. One pixel farther,
+	# only the wider glide sensor is still over the ledge.
+	for x in (584, 585):
+		n.setup(lambda x, y: x < 4 and y >= 4, x=x-8, y=564)
+		approach()
+		assert n.step(0) == (0 if x == 584 else n.s['Knuckles_Dropping'])
+		assert n.get(PLAYER, 'obY', 2) == (556 if x == 584 else 564)
+
+	# A 32px tunnel fits the skid but not an upright landing.
+	n.setup(lambda x, y: y == 1 or y >= 4, y=564)
+	approach()
+	for _ in range(3):
+		assert n.step(0) == n.s['Knuckles_Sliding']
+		assert n.get(PLAYER, 'obY', 2) == 565
+	n.sub.mem_write(n.s['MCD_ChunkTable_SubStart']+128+16, bytes(16))
+	assert n.step(0) == 0 and n.get(PLAYER, 'obY', 2) == 556
+
+	# Preserve an upward rebound and ignore a one-way floor above both feet.
+	n.setup(lambda x, y: y >= 4, y=564)
+	approach()
+	n.put(PLAYER, 'obVelY', -0x100, 2)
+	assert n.step(0) == n.s['Knuckles_Dropping'] and n.get(PLAYER, 'obVelY', 2) == 0xFF20
+	n.setup(y=574)
+	n.sub.mem_write(n.s['MCD_ChunkTable_SubStart']+128+4*16, struct.pack('>H', 0x1001)*8)
+	approach()
+	assert n.step(0) == n.s['Knuckles_Dropping'] and n.get(PLAYER, 'obY', 2) == 574
 
 
 def walls(n):
@@ -669,6 +735,7 @@ def switch_lifetimes(n):
 
 if __name__ == '__main__':
 	machine = Fixture()
-	for check in (switch_lifetimes, movement, walls, climb_pixels, contacts, interruptions, launches, dust, metallic_madness, graphics):
+	for check in (switch_lifetimes, movement, glide_release, walls, climb_pixels, contacts,
+			interruptions, launches, dust, metallic_madness, graphics):
 		check(machine)
 		print(f'Knuckles {check.__name__} passed.')

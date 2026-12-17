@@ -1720,22 +1720,43 @@ Knuckles_Steer:
 		lsr.w	obInertia(a0)
 .return:	rts
 
+Knuckles_Release:
+		bsr.s	Knuckles_FaceMotion
+		move.w	obVelX(a0),d0
+		asr.w	#2,d0
+		move.w	d0,obVelX(a0)
+
+		; Unfolding can put both feet past the next air check's landing
+		; tolerance. Probe from the glide height at the new foot positions.
+		; Only catch a floor crossed by the change in radius.
+		tst.w	obVelY(a0)
+		bmi.s	Knuckles_LetGo		; keep an upward enemy rebound
+		move.b	default_x_radius(a0),obWidth(a0)
+		bsr.w	loc_13146
+		moveq	#0,d0
+		move.b	default_y_radius(a0),d0
+		sub.b	obHeight(a0),d0
+		cmp.w	d0,d1
+		bhs.s	Knuckles_LetGo		; negative distance or clear of the floor
+		add.w	d1,obY(a0)
+		move.b	d3,obAngle(a0)
+		bsr.w	Player_StandingRoom
+		bmi.s	Knuckles_GlideLand.slide	; stay compact under a low roof
+		move.w	default_y_radius(a0),d0
+		bsr.w	Player_Resize
+		bra.s	Knuckles_Drop.landed
+
+Knuckles_LetGo:
+		move.b	#Knuckles_Dropping,knuckles_glide_flag(a0)
+		move.b	#KnucklesAni_Drop,obAnim(a0)
+		bra.w	Knuckles_RestoreShape
+
 Knuckles_FaceMotion:
 		bclr	#status.player.x_flip,obStatus(a0)
 		tst.w	obVelX(a0)
 		bpl.s	.return
 		bset	#status.player.x_flip,obStatus(a0)
 .return:	rts
-
-Knuckles_Release:
-		bsr.s	Knuckles_FaceMotion
-		move.w	obVelX(a0),d0
-		asr.w	#2,d0
-		move.w	d0,obVelX(a0)
-Knuckles_LetGo:
-		move.b	#Knuckles_Dropping,knuckles_glide_flag(a0)
-		move.b	#KnucklesAni_Drop,obAnim(a0)
-		bra.w	Knuckles_RestoreShape
 
 Knuckles_Drop:
 		bsr.w	Sonic_JumpDirection
@@ -1760,6 +1781,7 @@ Knuckles_GlideLand:
 		addi.b	#$20,d0
 		andi.b	#$C0,d0
 		bne.w	Knuckles_Land
+.slide:
 		move.b	#Knuckles_Sliding,knuckles_glide_flag(a0)
 		move.w	#KnucklesFrame_Slide,obFrame(a0)
 		clr.w	obVelY(a0)

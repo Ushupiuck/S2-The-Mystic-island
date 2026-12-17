@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regress character-specific tumble poses, sloped pushing and two-player walls.
+"""Regress tumble poses, sloped pushing, two-player walls and glide landings.
 
 Native checks cover all angles and animation-delay returns. Optional libretro
 scenes stage the initial actors/objects, then use ordinary movement and controller
@@ -283,6 +283,34 @@ def spiral(g, act, mode, direction, output):
 	return dict(act=act+1, mode=mode, direction=direction, tumble_poses=sorted(poses), spiral_centers=sorted(visited), frames=len(trace))
 
 
+def smz_glide_release(g):
+	from check_object_course import boot_level, objects
+	boot_level(g, zone=g.s['id_SMZ'], act=0, player=3)
+	start = g.save()
+	cases = []
+	right, jump = 7, 0
+	for wait, frame in ((0, 2), (30, 0)):
+		# Same approach from spawn with the first trapdoor open and closed.
+		g.restore(start)
+		g.run_level_updates(wait)
+		for duration, buttons in ((64, {right}), (6, {right, jump}), (7, {right}), (69, {right, jump})):
+			g.buttons = buttons
+			g.run_level_updates(duration)
+		door = next(a for a in objects(g, 0xA3) if g.get(a, 'obX', 2) == 576)
+		assert g.get(door, 'obFrame') == frame
+		assert g.get('v_player', 'knuckles_glide_flag') == g.s['Knuckles_Gliding']
+		x, y = (g.get('v_player', field, 2) for field in ('obX', 'obY'))
+		assert (x, y) == (469, 1172), ('Missed the SMZ1 ledge', x, y)
+		g.buttons = {right}
+		for tick in range(16):
+			g.run_level_updates()
+			height = g.get('v_player', 'obY', 2)
+			assert height == 1164, ('SMZ1 glide release', frame, tick, height)
+			assert not g.get('v_player', 'obStatus') & 0x0A
+		cases.append(dict(door_frame=frame, release_x=x, release_y=y, landing_y=height))
+	return cases
+
+
 def live_checks(args):
 	from genesis_test_core import Genesis
 	from check_object_course import boot_level
@@ -303,6 +331,9 @@ def live_checks(args):
 					g.restore(state)
 					report['spindashes'].append(spindash_wall(g, rom, act, mode, actor, direction, args.output))
 			print(f'Act {act+1}, mode {mode}: corkscrews, slopes and controller spindashes pass.', flush=True)
+	g.buttons, g.buttons2 = set(), set()
+	g.core.retro_reset()
+	report['smz_glide_release'] = smz_glide_release(g)
 	g.close()
 	return report
 

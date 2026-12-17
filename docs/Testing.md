@@ -320,6 +320,18 @@ and touch, bosses, projectiles, breakable walls, Dango, time generators,
 overhead grips, launch and tunnel interruptions, dust and the full and mini
 DPLC sequences. DMA is recorded at the queue boundary.
 
+The glide release test loads the actual SMZ1 terrain on both paths with
+objects omitted. It checks both sides of the first two trapdoors. Separate
+fixtures cover both sizes, the last supported foot, a low tunnel, an upward
+rebound and a one-way floor above the feet.
+
+For a controller replay, run `check_player_interactions.py` with `--core`.
+After `boot_level` starts Knuckles alone in SMZ1 Present, hold Right for the
+entire approach. Run 64 level updates, hold B for 6, release B for 7, then
+hold B for 69. Release B at X=469, Y=1172. Knuckles should land on terrain
+at Y=1164 and stay there throughout recovery. Waiting 30 updates before
+moving repeats the approach with the first door closed instead of open.
+
 For hardware output use the existing core runners. `check_level_pages.py`
 selects both new modes and starts a glide. Its 64 act boots use the default
 party. `check_special_stage_players.py --player 3` and `--player 4` cover
@@ -643,7 +655,7 @@ its subtype/VRAM tables here.
 | Checkpoint bonus entry | `check_starpost_bonus.py` | Four-tile DPLCs, S3&K motion/touch, actual stage round trip, consumption retained until death |
 | Shared poles | `check_checkpoint.py` | Both actors, checkpoint snapshot and red/yellow cadence, time-post consumption/spin, pool/reuse safety, path filtering, editor/runtime pixels and real NTSC/PAL SAT/VRAM |
 | Monitors | `check_monitor_state.py`, `check_monitor_edges.py`, `check_monitor_art.py` | Rider/collector ownership, held charge, contact boundaries, exact blink/break timing, in-slot rewards with a full or fragmented pool, 4,032 four-slot cache cases, queue deferral, timestamp wrap, selected HUD/opposite cached portraits and real SAT/VRAM checks |
-| Player interactions | `check_player_interactions.py` | All ground angles/held-frame delays for pushing, character tumble ranges and independent wall speeds/contacts; `--core` adds EHZ corkscrews and controller-2 Tails wall breaks in both acts |
+| Player interactions | `check_player_interactions.py` | All ground angles/held-frame delays for pushing, character tumble ranges and independent wall speeds/contacts; `--core` adds EHZ corkscrews, controller-2 Tails wall breaks in both acts and the SMZ1 glide release replay |
 | Top-only platforms | `check_smz_vanishing.py` | Rise/side pass-through, landing/ride height, disappearing support and adjacent-platform transfers for Sonic, primary Tails and sidekick Tails. Both slot orders/directions and rolling radii; shared flat/alternate/sloped support entries. `--core` checks actual foot and camera Y through the seam; repeat with `--pal`. |
 | Companion | `check_companion_followup.py`, `check_companion_hpz.py`, `check_companion_sbz.py` | Ledges/bridges/collapse, manual takeover, real HPZ routes, SMZ carrier transfer/captured catch-up; see fixture limits below |
 | Carrying Sonic or Knuckles | `check_tails_carry.py` | Knuckles pickup, grip poses sampled once per level update and jump-off. Real electrocuter hurt/death, carried-player release/landing, independent MMZ paths, movement locks `$01/$03/$81` and resumed gravity; `--probe` records old failures |

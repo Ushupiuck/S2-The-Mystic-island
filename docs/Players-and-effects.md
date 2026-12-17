@@ -40,6 +40,13 @@ miniature Knuckles). Ordinary object handlers see the configured standing
 radii. A slide retains airborne control and emits skid dust at Y+6 every four
 ticks while full size, dry, with sufficient air and a free dust bank.
 
+When jump is released during a descending glide, `Knuckles_Release` probes
+both standing foot positions at glide height. If the change in radius would
+carry a foot through the floor, anchor it there before unfolding. This covers
+gaps of 0–8 pixels at full size and 0–4 when miniature. A clear ceiling gives
+the normal drop landing. A low ceiling keeps Knuckles in the compact skid.
+Upward rebounds and floors already above the feet bypass this check.
+
 While climbing, the first solid wall pixel lies 12 pixels from the center
 (7 when miniature). Object 01 selects the [climb mappings](Sprites-and-VRAM.md#knuckles-player-assets-experimental)
 for the wall face on grab and every fourth movement update. `obAniFrame`
