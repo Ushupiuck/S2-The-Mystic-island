@@ -11,9 +11,11 @@ from collections import Counter
 import json
 from pathlib import Path
 import platform
-import re
 import struct
 import subprocess
+import asm_listing
+
+from convert_s1_ss_background import unpack_bank
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -85,8 +87,7 @@ def s1_reference_motion(args):
              str(asm.with_suffix('.bin'))]):
         result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
         assert result.returncode == 0, result.stdout + result.stderr
-    labels = {name: int(value, 16) for name, value in re.findall(
-        r'\*?([A-Za-z_][\w.]*)\s*:\s*([0-9A-F]+)\s+[C-]', asm.with_suffix('.lst').read_text())}
+    labels = asm_listing.symbols(asm.with_suffix('.lst'))
     reference.s.update(labels)
     reference.cpu.mem_write(0x300000, asm.with_suffix('.bin').read_bytes())
     for machine in (actual, reference):
@@ -604,12 +605,7 @@ def native_checks(args):
     decoded = {}
     for label in ('Kospm_Explosion', 'Kospm_BossExplosion', 'Nem_Bunny', 'Nem_Flicky'):
         if label.startswith('Kospm_'):
-            from convert_s1_ss_background import kosinski_plus_decode
-            count=struct.unpack_from('>H',rom,s[label])[0]
-            output=bytearray();offset=s[label]+2
-            while len(output)<count:
-                block,offset=kosinski_plus_decode(rom,offset);output+=block
-            decoded[label]=bytes(output)
+            decoded[label] = unpack_bank(rom, s[label])
             continue
         count = (struct.unpack_from('>H', rom, s[label])[0] & 0x7FFF) * 32
         if hasattr(m, 'sub'):

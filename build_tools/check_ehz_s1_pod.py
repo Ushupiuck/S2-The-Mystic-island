@@ -9,7 +9,7 @@ import argparse,json,struct
 from PIL import Image
 from check_boss_shared_art import raster,unpack,face_banks
 from check_sprite_assets import frames
-from check_ehz_boss import symbols
+from asm_listing import symbols
 from check_ehz_boss_palette import environment,LivePalette
 ROOT=Path(__file__).resolve().parents[1]
 

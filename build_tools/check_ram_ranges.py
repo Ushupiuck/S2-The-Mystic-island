@@ -6,6 +6,7 @@ import platform
 import re
 import subprocess
 import struct
+import asm_listing
 
 from native_test_core import Native, UC_M68K_REG_D2
 
@@ -117,8 +118,7 @@ def main():
 	p.add_argument('--system-directory', type=Path)
 	p.add_argument('--pal', action='store_true')
 	args = p.parse_args()
-	symbols = {name: int(value, 16) for name, value in re.findall(
-		r'\*?([A-Za-z_][\w.]*)\s*:\s*([0-9A-F]+)\s+[C-]', args.listing.read_text())}
+	symbols = asm_listing.symbols(args.listing)
 	address = lambda name: symbols[name] & 0xFFFFFF
 	assert address('Collision_response_list') == 0xFF0000
 	assert address('Music_StageData') == address('Collision_response_list_end')

@@ -663,10 +663,10 @@ possible DMA entries; a full queue preserves the cached art and retries on the
 next frame. Level entry invalidates the cache. Its six global bytes replace
 the obsolete six-byte conveyor group flags; no extra RAM is allocated.
 
-Edit the complete 80-tile source `art/moduled kosinski/LZ conveyor.unc`, then
-run `python build_tools/build_lz_conveyor_art.py`. It generates the 32-tile
-moduled Kosinski+ seed/resident archive and the four raw wheel frames in
-`art/uncompressed/LZ conveyor wheels.unc`. The raw ROM source trades ROM space
+Edit the four wheel frames in `art/uncompressed/LZ conveyor wheels.unc` and
+the two platforms in tiles 16–31 of `art/moduled kosinski/LZ conveyor.unc`.
+Run `python build_tools/build_end_art.py` to copy wheel frame zero into the
+first 16 resident tiles and pack the 32-tile bank. The raw ROM source trades ROM space
 and periodic DMA for reduced VRAM. It uses the ordinary DMA queue, with no
 decoder or CD wait in an interrupt.
 `mappings/sprite/LZ conveyor.asm` aliases wheel frames 0-3 to one mapping;
@@ -757,7 +757,9 @@ jaw. The head therefore joins the torso inside the cockpit, leaving the orange
 backrest behind it. EHZ applies its existing four-pixel upward mapping offset
 to glass, head and torso together.
 
-`python build_tools/build_end_art.py` packs the editable banks. The explicit
+`python build_tools/build_end_art.py` packs the editable banks. It keeps an
+existing archive when it decodes to the same bytes and is no larger than
+the new encoding. The explicit
 `build_boss_shared_art.py --rom PRE_DPLC_ROM --listing PRE_DPLC_LISTING --write`
 migration accepts pre-sharing revision `21c233e` or the split-bank revision
 `c13db77`, then emits both cockpit mappings and the shared DPLCs. Add

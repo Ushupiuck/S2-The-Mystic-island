@@ -8,6 +8,7 @@ from argparse import ArgumentParser
 from pathlib import Path
 import re
 import struct
+import asm_listing
 
 ROOT = Path(__file__).resolve().parents[1]
 from sprite_palette import PLAYER_FROM_SK as TAILS_PALETTE_REMAP
@@ -63,9 +64,7 @@ def main():
 		frames(path.read_bytes())
 
 	rom = (ROOT / 's2built.bin').read_bytes()
-	symbols = {name: int(value, 16) for name, value in re.findall(
-		r'\*?([A-Za-z_][\w.]*)\s*:\s*([0-9A-F]+)\s+[C-]',
-		(ROOT / 'md-main.lst').read_text())}
+	symbols = asm_listing.symbols(ROOT / 'md-main.lst')
 	module_sources = {value for name,value in symbols.items() if name.startswith("Kospm_")}
 	# The VDP DMA source is a word address; an odd ROM pointer silently
 	# uploads the preceding byte and shifts every pixel in the frame.

@@ -12,6 +12,7 @@ on:
       - s2.sounddriver.asm
       - mcd-main.asm
       - build_tools/lua/**
+      - build_tools/asm_listing.py
       - build_tools/sound/build.py
       - build_tools/sound/**/*.cs
       - build_tools/check_sound_tools.py

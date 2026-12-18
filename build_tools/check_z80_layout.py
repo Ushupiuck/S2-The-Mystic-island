@@ -2,13 +2,13 @@
 """Report the actual assembled Z80 addresses, rather than source estimates."""
 from pathlib import Path
 import re
+import asm_listing
 from convert_s1_ss_background import kosinski_plus_decode
 
 ROOT = Path(__file__).resolve().parents[1]
 listing = (ROOT / 'md-main.lst').read_text()
 assert 'Symbol Table' in listing, 'Assembler listing is incomplete'
-s = {name: int(value, 16) for name, value in re.findall(
-    r'\*?([A-Za-z_][\w.]*)\s*:\s*([0-9A-F]+)\s+[C-]', listing)}
+s = asm_listing.parse_symbols(listing)
 rom = (ROOT / 's2built.bin').read_bytes()
 driver, _ = kosinski_plus_decode(rom[s['Snd_Driver']:s['Snd_Driver_End']])
 fixed = {

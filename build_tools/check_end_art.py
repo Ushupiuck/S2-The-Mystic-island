@@ -3,7 +3,7 @@
 from pathlib import Path
 import argparse,json,struct
 from build_end_art import BANKS
-from convert_s1_ss_background import kosinski_plus_decode
+from convert_s1_ss_background import unpack_bank
 ROOT=Path(__file__).resolve().parents[1]
 LISTS=('Explode','Boss','MechaSonic','GHZBoss','Capsule','ExplosionWall','Signpost')
 
@@ -68,10 +68,7 @@ def native(a):
 	checks.append('raw untagged tail entry retains its caller-saved A1/A2 and D1 stack ABI')
 	for label,name,_ in BANKS:
 		raw=(ROOT/f'art/uncompressed/{name}.unc').read_bytes();data=(ROOT/f'art/moduled kosinski/{name}.kospm').read_bytes()
-		output=bytearray();pos=2
-		while len(output)<len(raw):
-			block,used=kosinski_plus_decode(data,pos);output+=block;pos=used
-		assert bytes(output)==raw and struct.unpack_from('>H',data)[0]==len(raw)
+		assert unpack_bank(data) == raw
 		assert rom[s['Kospm_'+label]:s['Kospm_'+label]+len(data)]==data
 		assert not s['Kospm_'+label]&1
 	return checks

@@ -14,20 +14,42 @@ import os
 import shutil
 import subprocess
 
-from check_ehz_boss import symbols
+from asm_listing import symbols
 from check_music_sequences import current_music
-from check_z80_kosinski_plus import Native
 from convert_s1_ss_background import kosinski_plus_decode
-from genesis_test_core import Genesis
+from genesis_test_core import Genesis, Z80Registers
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+class NativeZ80:
+	"""Run the production driver on the core's Z80 with fixture-backed memory."""
+	def __init__(self, core, program):
+		self.core = C.CDLL(str(core))
+		self.core.z80_init.argtypes = [C.c_void_p, C.c_void_p]
+		self.core.z80_run.argtypes = [C.c_uint]
+		self.core.z80_init(None, None)
+		self.core.z80_reset()
+		self.regs = Z80Registers.in_dll(self.core, 'Z80')
+		self.ram = (C.c_uint8 * 65536)()
+		for name in ('z80_readmap', 'z80_writemap'):
+			mapping = (C.c_void_p * 64).in_dll(self.core, name)
+			for i in range(64):
+				mapping[i] = C.addressof(self.ram) + i * 1024
+		read = C.CFUNCTYPE(C.c_uint8, C.c_uint)
+		write = C.CFUNCTYPE(None, C.c_uint, C.c_uint8)
+		self.reader = read(lambda addr: self.ram[addr & 65535])
+		self.writer = write(lambda addr, value: self.ram.__setitem__(addr & 65535, value))
+		C.c_void_p.in_dll(self.core, 'z80_readmem').value = C.cast(self.reader, C.c_void_p).value
+		C.c_void_p.in_dll(self.core, 'z80_writemem').value = C.cast(self.writer, C.c_void_p).value
+		self.ram[:len(program)] = program
 
 
 def native(core, rom, listing):
 	s = symbols(listing)
 	image = rom.read_bytes()
 	program, _ = kosinski_plus_decode(image[s['Snd_Driver']:s['Snd_Driver_End']])
-	m = Native(core, bytes(program), s)
+	m = NativeZ80(core, bytes(program))
 	bank = s['SoundIndex'] & ~0x7FFF
 	m.ram[0x8000:0x10000] = image[bank:bank+0x8000]
 	m.ram[0x3000] = 0x76
@@ -669,7 +691,7 @@ def sfx_index_native(core, rom, listing):
 	s = symbols(listing)
 	image = rom.read_bytes()
 	program, _ = kosinski_plus_decode(image[s['Snd_Driver']:s['Snd_Driver_End']])
-	m = Native(core, bytes(program), s)
+	m = NativeZ80(core, bytes(program))
 	bank = s['SoundIndex'] & ~0x7FFF
 	m.ram[0x8000:0x10000] = image[bank:bank+0x8000]
 	m.ram[0x3000] = 0x76

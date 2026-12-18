@@ -4,6 +4,7 @@ import argparse
 import json
 import struct
 from pathlib import Path
+import asm_listing
 
 from genesis_test_core import Genesis
 from check_object_course import boot_level
@@ -18,8 +19,7 @@ p.add_argument('--spiked', action='store_true', help='Change the first real grou
 args = p.parse_args()
 rom = args.rom
 if args.spiked:
-    import re
-    symbols = {n: int(v, 16) for n, v in re.findall(r'\*?([A-Za-z_][\w.]*)\s*:\s*([0-9A-F]+)\s+[C-]', args.listing.read_text())}
+    symbols = asm_listing.symbols(args.listing)
     data = bytearray(rom.read_bytes())
     pos = symbols['ObjPos_LZ1']
     while struct.unpack_from('>H', data, pos)[0] != 0xFFFF:
@@ -40,10 +40,8 @@ pool = range(g.s['v_lvlobjspace'] & 65535, g.s['v_lvlobjend'] & 65535, g.s['obje
 actors = ['v_player', 'v_player2'] if args.player == 0 else ['v_player']
 
 
-def run(frames=1):
-    for _ in range(frames):
-        g.run()
-        assert not g.read('v_errortype'), ('CPU exception', g.frame)
+# A CD query can span multiple video frames during one object pass.
+run = g.run_level_updates
 
 
 def platforms():
@@ -90,11 +88,13 @@ offsets = {a: (g.get(a, 'obX', 2) - g.get(platform, 'obX', 2),
                g.get(a, 'obY', 2) - g.get(platform, 'obY', 2)) for a in actors}
 # Verify the resident platforms and one complete shared wheel frame. All
 # four source wheel frames use the same physical 16-tile VRAM allocation.
-raw = (Path(__file__).resolve().parents[1] / 'art/moduled kosinski/LZ conveyor.unc').read_bytes()
+art = Path(__file__).resolve().parents[1] / 'art'
+raw = (art / 'moduled kosinski/LZ conveyor.unc').read_bytes()
+wheels = (art / 'uncompressed/LZ conveyor wheels.unc').read_bytes()
 bank = g.s['ArtTile_LZ_Conveyor_Belt'] * 32
-assert bytes(g.vram[(bank + 512 + i) ^ 1] for i in range(512)) == raw[2048:]
+assert bytes(g.vram[(bank + 512 + i) ^ 1] for i in range(512)) == raw[512:]
 wheel = bytes(g.vram[(bank + i) ^ 1] for i in range(512))
-wheel_art = [raw[i * 512:(i + 1) * 512] for i in range(4)]
+wheel_art = [wheels[i * 512:(i + 1) * 512] for i in range(4)]
 assert wheel in wheel_art
 wheel_changes = [wheel_art.index(wheel)]
 g.video.save(args.output / 'boarding.png')

@@ -667,10 +667,9 @@ word values on D0/even and D7/odd, and checks exact byte accesses, byte order,
 source/upper-word preservation, other registers and stack guards. This is a CPU
 and access-width check; it does not emulate Z80 bus arbitration or wait states.
 
-The historical `check_z80_kosinski_plus.py` fixture can still execute an older
-Z80 decoder given its source, ROM, listing and INI. Run it with
-`--driver-source` pointing to that checkout's `s2.sounddriver.asm`.
-For the streaming path, use the CD codec checks and live playback checks.
+For streamed music, use `check_cd_decompression.py` for the codec and
+`check_sound_playback.py --timing` for live playback. The Z80 driver consumes
+the pages delivered by the streaming service.
 
 Scheduling validation also needs active gameplay. Queue dense scores such as
 `GRGZ2`, `DDZ2`, `S3Menu`, `LBZ2_S3` and `Credits` in Scrap Madness acts 1/2,

@@ -245,7 +245,7 @@ def time_warp_game(a):
 	from check_companion_followup import place
 	from check_object_course import boot_level, objects
 	from check_rising_crushers import seek
-	from convert_s1_ss_background import kosinski_plus_decode
+	from convert_s1_ss_background import unpack_bank
 	from genesis_test_core import Genesis
 
 	g = Genesis(a.core, a.rom, a.listing, a.output.with_suffix('')/'travel', a.pal,
@@ -278,13 +278,7 @@ def time_warp_game(a):
 		for source, destination in requests:
 			source &= 0xFFFFFF
 			if source in module_sources:
-				size = struct.unpack_from('>H', rom, source)[0]
-				data, offset = bytearray(), source+2
-				while len(data) < size:
-					module, offset = kosinski_plus_decode(rom, offset)
-					data.extend(module)
-				assert len(data) == size
-				data = bytes(data)
+				data = unpack_bank(rom, source)
 			else:
 				data = nemesis(rom[source:])
 			result.append((source, destination, data))

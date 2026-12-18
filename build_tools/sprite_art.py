@@ -19,6 +19,24 @@ def offset_table(rows):
 	return bytes(result)
 
 
+def sprite_pixels(row, bank, gfx=0):
+	"""Composite indexed SMZ pieces, preserving palette, priority and flips."""
+	pixels = {}
+	for y, size, tile, x in row:
+		word = (tile + gfx) & 0xffff
+		w, h = (size >> 2) + 1, (size & 3) + 1
+		for px in range(w * 8):
+			for py in range(h * 8):
+				xx = w * 8 - 1 - px if word & 0x800 else px
+				yy = h * 8 - 1 - py if word & 0x1000 else py
+				cell = bank[(word & 2047) + (xx // 8) * h + yy // 8]
+				pair = cell[(yy & 7) * 4 + (xx & 7) // 2]
+				color = pair & 15 if xx & 1 else pair >> 4
+				if color:
+					pixels[x + px, y + py] = (word & 0xe000, color)
+	return pixels
+
+
 def find_tiles(sequence, pattern):
 	"""Find an entire column-major sprite rectangle at a tile boundary."""
 	return next((i for i in range(len(sequence)-len(pattern)+1)

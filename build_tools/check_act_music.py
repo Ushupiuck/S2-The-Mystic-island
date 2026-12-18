@@ -8,6 +8,7 @@ from pathlib import Path
 import argparse
 import ctypes as C
 import json
+import asm_listing
 
 from genesis_test_core import Genesis
 from check_object_course import boot_level
@@ -29,9 +30,7 @@ def main():
     args = p.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     # Read symbols without creating another emulator instance.
-    import re
-    symbols = {name: int(value, 16) for name, value in re.findall(
-        r'\*?([A-Za-z_][\w.]*)\s*:\s*([0-9A-F]+)\s+[C-]', args.listing.read_text())}
+    symbols = asm_listing.symbols(args.listing)
     count = symbols['LevelActCount']
     assert symbols['MusicList_End'] - symbols['MusicList'] == count * 2
     ids = list(range(1, count + 1))

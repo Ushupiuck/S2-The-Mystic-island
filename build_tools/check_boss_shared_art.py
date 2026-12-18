@@ -10,21 +10,11 @@ import argparse
 import json
 import struct
 
-from check_ehz_boss import symbols
+from asm_listing import symbols
 from check_sprite_assets import frames
-from convert_s1_ss_background import kosinski_plus_decode
+from convert_s1_ss_background import unpack_bank as unpack
 
 ROOT = Path(__file__).resolve().parents[1]
-
-
-def unpack(rom, address):
-	count = struct.unpack_from('>H', rom, address)[0]
-	out, address = bytearray(), address+2
-	while len(out) < count:
-		block, address = kosinski_plus_decode(rom, address)
-		out += block
-	assert len(out) == count
-	return bytes(out)
 
 
 def raster(row, banks, origin=0):

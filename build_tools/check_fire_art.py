@@ -3,7 +3,7 @@
 from pathlib import Path
 import argparse,json,struct,subprocess
 from check_sprite_assets import frames
-from check_ehz_boss import symbols
+from asm_listing import symbols
 from import_ehz2_pp_background import nemesis
 from import_scrap_madness import mapping
 from check_boss_shared_art import unpack, raster

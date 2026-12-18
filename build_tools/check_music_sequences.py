@@ -12,7 +12,7 @@ import configparser
 import itertools
 import json
 import math
-from check_ehz_boss import symbols
+from asm_listing import symbols
 from check_sound_tools import saxman,kosinski_plus
 
 ROOT=Path(__file__).resolve().parents[1]

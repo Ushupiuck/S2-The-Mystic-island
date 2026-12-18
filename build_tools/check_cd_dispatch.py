@@ -9,8 +9,8 @@ Full hardware scheduling remains check_mode1.py's responsibility.
 from pathlib import Path
 import argparse
 import json
-import re
 import struct
+import asm_listing
 from unicorn import (Uc, UC_ARCH_M68K, UC_MODE_BIG_ENDIAN, UC_HOOK_CODE,
                      UC_HOOK_MEM_READ, UC_HOOK_MEM_WRITE)
 from unicorn import m68k_const as reg
@@ -111,8 +111,7 @@ def main():
         p.error('Baseline timing requires --core')
     listing = a.listing.read_text()
     assert 'Symbol Table' in listing, 'Build must finish before testing its listing'
-    s = {n: int(v, 16) for n, v in re.findall(
-        r'\*?([A-Za-z_][\w.]*)\s*:\s*([0-9A-F]+)\s+[C-]', listing)}
+    s = asm_listing.parse_symbols(listing)
     rom = a.rom.read_bytes()
     program = rom[s['MCD_SubProgram']:s['MCD_SubProgramEnd']]
     assert len(program) == s['MCD_SubProgramEnd'] - s['MCD_SubProgram']

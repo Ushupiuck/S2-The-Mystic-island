@@ -10,11 +10,12 @@ import argparse
 import json
 import re
 import struct
+import asm_listing
 
 from check_sprite_assets import frames
 from sprite_palette import PLAYER_FROM_SK, remap_pixels
 from import_scrap_madness import classic_kosinski
-from convert_s1_ss_background import kosinski_plus_decode
+from convert_s1_ss_background import unpack_bank
 
 ROOT = Path(__file__).resolve().parents[1]
 S1_SEAT_COLORS = {10:4,11:3,12:2}
@@ -254,19 +255,9 @@ def pack_pixels(pixels, bank):
 	return best[2]
 
 
-def unpack_bank(rom, address):
-	count = struct.unpack_from('>H',rom,address)[0]
-	out,address = bytearray(),address+2
-	while len(out)<count:
-		block,address = kosinski_plus_decode(rom,address)
-		out += block
-	assert len(out)==count
-	return bytes(out)
-
-
 def extract(rom_path, listing_path):
 	rom = rom_path.read_bytes()
-	s = {name:int(value,16) for name,value in re.findall(r'\*?([A-Za-z_][\w.]*)\s*:\s*([0-9A-F]+)\s+[C-]',listing_path.read_text())}
+	s = asm_listing.symbols(listing_path)
 	def unpack(label):
 		return unpack_bank(rom,s[label])
 	old = unpack('Kospm_OldEggPod')

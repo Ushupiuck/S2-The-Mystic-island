@@ -6,9 +6,9 @@ Sound/DMA/VDP boundaries are stubbed. CD terrain requests execute the assembled
 executor in a second 68000; hardware scheduling is covered by libretro checks.
 """
 from pathlib import Path
-import re
 import struct
-from object_layout import decode, encode, with_timezones, SIZE, TERMINATOR
+import asm_listing
+from object_layout import layout_id, object_index, decode, encode, with_timezones, SIZE, TERMINATOR
 
 try:
 	from unicorn import (Uc, UC_ARCH_M68K, UC_MODE_BIG_ENDIAN, UC_HOOK_CODE,
@@ -41,8 +41,7 @@ class Native:
 		data = rom.read_bytes()
 		listing = listing.read_text()
 		assert 'Symbol Table' in listing, 'Build must finish before testing its listing'
-		self.s = {name: int(value, 16) for name, value in re.findall(
-			r'\*?([A-Za-z_][\w.]*)\s*:\s*([0-9A-F]+)\s+[C-]', listing)}
+		self.s = asm_listing.parse_symbols(listing)
 		self.respawn_base = 1
 		self.stack = (self.s['v_systemstack'] & 0xFFFFFF) - 4
 		self.cpu = Uc(UC_ARCH_M68K, UC_MODE_BIG_ENDIAN)
@@ -69,45 +68,7 @@ class Native:
 		self.cpu.mem_write(0, data)
 		# layout_id is a test-only projection through the placement pointer table.
 		# The engine stores and tests the full code pointer, never that byte ID.
-		self.object_codes = list(struct.unpack_from(
-			'>256I', data, self.s['Obj_Index']))
-		self.ids_by_code = {pointer: oid for oid, pointer in
-							enumerate(self.object_codes)}
-		# A null SST pointer remains distinct from the ObjNull constructor.
-		self.ids_by_code[0] = 0
-		# Ordinary platforms replace their constructor pointer after spawning.
-		# Keep the fixture-only ID projection useful throughout their lifetime.
-		for constructor, states in (
-				('Wanderer', ('Wanderer_Place', 'Wanderer_Start', 'Wanderer_Patrol', 'Wanderer_Pause')),
-				('Springs', ('Springs_Up', 'Springs_Horizontal', 'Springs_Down',
-				             'Springs_DiagonallyUp', 'Springs_DiagonallyDown')),
-				('SMZ_RunningDisc', ('SMZ_Disc_Action', 'SMZ_Disc_Hidden')),
-				('Ring', ('Ring_Animate', 'Ring_Collect', 'Ring_Sparkle')),
-				('Monitor', ('Monitor_Active', 'Monitor_Break', 'Monitor_Broken', 'Monitor_ShellAndIcon',
-					'Monitor_DrawShell', 'Monitor_Carried', 'Monitor_Retired')),
-				('CollisionSwitcher', ('CollisionSwitcher_Line', 'CollisionSwitcher_Revolve')),
-				('Obj79', ('Checkpoint_Main','Checkpoint_WaitBall','Pole_Active','TimePole_Main','TimePole_Spin')),
-				('LostRings', ('LostRing_Move', 'LostRing_Collect')),
-				('TwistingPathway', ('TwistingPathway_Main', 'TwistingPathway_Cage')),
-				('SMZ_SpinConvey', ('SMZ_SpinC_Move',)),
-				('MorphingPlatform', ('MorphingPlatform_Run',)),
-				('Obj1B', ('Obj1B_Dispatch','MMZ_Floor_Idle','MMZ_Floor_Delay','MMZ_Floor_Break','MMZ_Floor_Static',
-					'Floor_Wait','Floor_Delay','Floor_BreakSlab','Floor_BreakColumn','Floor_Static','FloorPiece_Run')),
-				('WheelCarrier', ('MMZ_Wheel_Fall','MMZ_Wheel_Roll')),
-				('MMZ_MechaBu', ('MMZ_MechaBu_Fall','MMZ_MechaBu_Walk')),
-				('Bomb', ('Bomb_Fall','Bomb_SmallWait','Bomb_SmallWalk','Bomb_SmallBurn','Bomb_BigWalk','Bomb_BigWaitCharge','Bomb_BigCharge','Bomb_BigWaitTarget','Bomb_BigPreFuse','Bomb_BigBurn','Bomb_BigDetonate','Bomb_BigScatter','Bomb_BigRemove')),
-				('SMZ_Saws', ('SMZ_Saw_Action','MMZ_Saw_HoldIn','MMZ_Saw_Extend','MMZ_Saw_HoldOut','MMZ_Saw_Retract',
-					'Saw_Draw','Saw_OscillateX','Saw_OscillateY','Saw_WaitLeft','Saw_WaitRight','Saw_Projectile','Saw_DiagonalHold','Saw_DiagonalTravel',
-					'Saw_ClockSweep','Saw_Hold','Saw_Travel')),
-				('SMZ_ScrapStomp', ('SMZ_Sto_Action','MMZ_Crusher_Run','Stomper_Run')),
-				('SMZ_Teleport', ('SMZ_Teleport_Main',))):
-			if constructor in self.s:
-				for label in states:
-					if label in self.s:
-						self.ids_by_code[self.s[label]] = self.ids_by_code[self.s[constructor]]
-		for label in ('Plat_Top', 'Plat_Full', 'Plat_FallingIntangible', 'Platform_SuspendedBody'):
-			if label in self.s:
-				self.ids_by_code[self.s[label]] = self.ids_by_code[self.s['Obj18']]
+		self.object_codes, self.ids_by_code = object_index(data, self.s)
 		for label in ('QueueDMATransfer', 'PlayMusic', 'PlaySound', 'PlaySound_Special'):
 			self.cpu.mem_write(self.s[label], bytes.fromhex('4E75'))
 		self.cpu.hook_add(UC_HOOK_MEM_READ | UC_HOOK_MEM_WRITE, self.bus)
@@ -306,21 +267,7 @@ class Native:
 		if isinstance(obj, str):
 			obj = self.s[obj]
 		value = int.from_bytes(self.cpu.mem_read((obj + self.s[field]) & 0xFFFFFF, size), 'big')
-		# Mounted springs and monitors share the ownership-only manager entry.
-		if projected and value == self.s.get('PlatformMount_Child'):
-			kind = self.get(obj, 'Mount_kind', 2)
-			return {0: 0x14, 2: 0x12}.get(kind, value)
-		if projected and value in (self.s.get('MMZ_Platform_Run'), self.s.get('PlatformGroup_Run')):
-			mapping = self.get(obj, 'obMap', 4)
-			# Only synchronized singles came from $A3. The same offsets hold
-			# member links in larger groups, so inspect the fixed states first.
-			if 'spin_syncmask' in self.s and self.get(obj, 'platgroup_state', 4) in (
-					self.s['SpinPlatform_Fixed'], self.s['SpinPlatform_Turn']) and self.get(obj, 'spin_syncmask', 2):
-				return 0xA3
-			return 0xA6 if mapping in (self.s.get('Map_MMZ_Vanish'), self.s.get('Map_SMZ_VanP')) else 0xA9
-		if projected and value == self.s.get('SwingingPtfm') and 'swing_body_shape' in self.s and self.get(obj, 'obRoutine'):
-			return {0: 0xDB, 1: 0xDC, 2: 0x17, 3: 0xDD, 4: 0xDE}[self.get(obj, 'swing_body_shape')]
-		return self.ids_by_code.get(value, value) if projected else value
+		return layout_id(self, obj, value) if projected else value
 
 	def act(self, routine, obj=None, regs=None, limit=100000):
 		self.cpu.reg_write(UC_M68K_REG_SR, 0x2000)

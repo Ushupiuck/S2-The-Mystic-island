@@ -4,6 +4,7 @@ import argparse
 from pathlib import Path
 import re
 import struct
+import asm_listing
 
 from check_sprite_assets import frames, plc_span
 from convert_s1_ss_background import kosinski_plus_decode
@@ -50,9 +51,7 @@ def main():
 	parser.add_argument('--listing', type=Path, default=ROOT / 'md-main.lst')
 	args = parser.parse_args()
 	rom = args.rom.read_bytes()
-	symbols = {name: int(value, 16) for name, value in re.findall(
-		r'\*?([A-Za-z_][\w.]*)\s*:\s*([0-9A-F]+)\s+[C-]',
-		args.listing.read_text())}
+	symbols = asm_listing.symbols(args.listing)
 
 	module_sources = {value for name,value in symbols.items() if name.startswith("Kospm_")}
 

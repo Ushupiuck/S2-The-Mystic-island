@@ -152,15 +152,19 @@ def kosinski_plus_decode(data, position=0):
             output.append(output[offset])
 
 
+def unpack_bank(data, address=0):
+	"""Decode a size-prefixed Kosinski+ bank in a file or at a ROM offset."""
+	size = struct.unpack_from('>H', data, address)[0]
+	art, position = bytearray(), address + 2
+	while len(art) < size:
+		module, position = kosinski_plus_decode(data, position)
+		art.extend(module)
+	assert len(art) == size
+	return bytes(art)
+
+
 def moduled_art(path):
-    data = path.read_bytes()
-    size = struct.unpack_from('>H', data)[0]
-    art, position = bytearray(), 2
-    while len(art) < size:
-        module, position = kosinski_plus_decode(data, position)
-        art.extend(module)
-    assert len(art) == size
-    return bytes(art)
+	return unpack_bank(path.read_bytes())
 
 
 def convert():

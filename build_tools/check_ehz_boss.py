@@ -6,8 +6,8 @@ Sonic 2 final ROM and listing. No emulator or additional packages are required.
 """
 from argparse import ArgumentParser
 from pathlib import Path
-import re
 import struct
+import asm_listing
 
 ROOT = Path(__file__).resolve().parents[1]
 MAPS = (
@@ -16,11 +16,6 @@ MAPS = (
 	('Map_BossExplosion', 'Kospm_BossExplosion', 'Obj58_MapUnc_2D50A'),
 	('Map_BossExhaust', 'Kospm_Exhaust', None),
 )
-
-
-def symbols(path):
-	return {name: int(value, 16) for name, value in re.findall(
-		r'\*?([A-Za-z_][\w.]*)\s*:\s*([0-9A-F]+)\s+[C-]', path.read_text())}
 
 
 def pieces(rom, base, count, stride=6):
@@ -45,7 +40,7 @@ def main():
 	parser.add_argument('--s2disasm', type=Path)
 	args = parser.parse_args()
 	rom = (ROOT / 's2built.bin').read_bytes()
-	sym = symbols(ROOT / 'md-main.lst')
+	sym = asm_listing.symbols(ROOT / 'md-main.lst')
 	art_tiles = lambda name: struct.unpack_from('>H', rom, sym[name])[0] // 32
 	cues = []
 	for label in ('PLC_Boss', 'PLC_Capsule'):
@@ -85,7 +80,7 @@ def main():
 
 	total = 0
 	stock = (args.s2disasm / 's2built.bin').read_bytes() if args.s2disasm else None
-	stock_sym = symbols(args.s2disasm / 's2.lst') if stock else None
+	stock_sym = asm_listing.symbols(args.s2disasm / 's2.lst') if stock else None
 	for label, art, original in MAPS:
 		frames = pieces(rom, sym[label], sym[label + '_frames'])
 		for frame, row in enumerate(frames):

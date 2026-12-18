@@ -172,6 +172,7 @@ python build_tools/check_object_manager.py
 | `check_ghz_vram.py` | All 64 act PLC selections, sprite-bank overlap, spring/support/spike order, seesaws, boss banks and optional mounted-button art |
 | `check_sprite_palettes.py` | Shared slots, spring attributes, underwater regeneration, private stage/results art and emeralds; `--reference REV` is a migration-specific RGB comparison |
 | `check_card_art.py` | Card/signpost glyphs and DPLCs, queue backpressure, all 600 finish times, secret-bonus tally and Mecha's masked palette load |
+| `check_raw_plc.py` | Raw PLC size and address boundaries, DMA queue backpressure, ordered transfers and queue drain |
 | `check_end_art.py` | Typed resident PLC admission, codec tags, register preservation, yield/retry and final-DMA ownership; `--native` or `--core CORE` |
 | `check_fire_art.py` | Source masks, warm slots, six mappings, pipe/atlas isolation and eight EHZ/HTZ module lists; optional `--s1disasm SOURCE` and `--reference REV` |
 
@@ -845,6 +846,7 @@ python build_tools/check_hanging_game.py --rom s2built.bin --listing md-main.lst
 | `check_hanging.py`, `check_hanging_game.py` | D9 grips and DA chain/lift: both players, grab/release, clipped mapping coordinates, pool/ownership/retry, standing/hanging combinations, terrain and moving support, live art/DMA |
 | `check_platform_mounts.py`, `check_platform_mounts_game.py` | Six platform constructors, 64 mount values, eras/flags, both allocation orders, partial/full pools, rider/payload rewards, persistent broken monitors, button state across unload, mount cleanup and detach, empty display queues on ordinary/released-body cull frames, suspension queue retirement in both SST orders |
 | `check_lz_conveyor.py`, `check_lz_conveyor_game.py` | All eight routes, reversal, construction/unload/reload, fragmented pools, both riders and live wheels/platforms; `--spiked` uses an output-only ROM fixture |
+| `check_harpoon.py` | Labyrinth harpoon art, four animation modes, delay encodings, hitboxes and the shared damage gate |
 | `check_lz_wheel_dplc.py` | One/70 wheels, exact DMA records and registers, reversal, queue pressure/retry, timestamp wrap and level-entry invalidation |
 | `check_ghz4_loops.py` | Act-3 loop recipe/pathswappers, controller traversal through all quadrants and both paths to grounded exit |
 | `check_ghz4_playtest.py` | Authored entrance route, carried button into water; positioned visits to placed springs, monitor, spikes and both-player detach; water palettes/cycle |

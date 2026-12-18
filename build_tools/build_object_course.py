@@ -14,6 +14,7 @@ import shutil
 import struct
 import subprocess
 import tempfile
+import asm_listing
 
 ROOT = Path(__file__).resolve().parent.parent
 COURSE = ROOT / 'build_tools/object_course.json'
@@ -250,7 +251,7 @@ def main():
 	(output/'build.log').write_text(result.stdout+result.stderr, newline='\r\n')
 	if result.returncode or not (root/'object-course.lst').exists() or 'Symbol Table' not in (root/'object-course.lst').read_text():
 		raise SystemExit(f'Build failed; see {output}/build.log')
-	symbols={n:int(v,16) for n,v in re.findall(r'\*?([A-Za-z_][\w.]*)\s*:\s*([0-9A-F]+)\s+[C-]',(root/'object-course.lst').read_text())}
+	symbols=asm_listing.symbols(root/'object-course.lst')
 	image=(root/'object-course.bin').read_bytes()
 	expected=b''.join(struct.pack('>HHBBH',o['world_x'],o.get('y',0x4C0)|o.get('flags',0),
 						int(o['id'],16),0xE0,o.get('subtype',0)) for b in banks for o in b['objects'])+bytes.fromhex('FFFF000000000000')

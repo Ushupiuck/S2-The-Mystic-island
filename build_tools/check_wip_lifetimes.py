@@ -13,6 +13,7 @@ import re
 import subprocess
 
 import native_test_core as c
+import asm_listing
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -63,8 +64,7 @@ def assemble(n, out):
 		result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
 		(out/f'assembler-{index}.log').write_text(result.stdout+result.stderr)
 		assert result.returncode == 0, result.stdout+result.stderr
-	labels = {name: int(value, 16) for name, value in re.findall(
-		r'\*?([A-Za-z_][\w.]*)\s*:\s*([0-9A-F]+)\s+[C-]', asm.with_suffix('.lst').read_text())}
+	labels = asm_listing.symbols(asm.with_suffix('.lst'))
 	n.cpu.mem_write(0x300000, asm.with_suffix('.bin').read_bytes())
 	n.s.update(labels)
 	return [str(p.relative_to(ROOT)) for p in files]

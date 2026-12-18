@@ -17,7 +17,7 @@ args=p.parse_args();S=args.source
 from check_sprite_assets import frames
 from import_scrap_madness import mapping
 from build_end_art import pack_moduled
-from check_ehz_boss import symbols
+from asm_listing import symbols
 from import_ehz2_pp_background import nemesis
 from types import SimpleNamespace
 m = SimpleNamespace(s=symbols(args.listing))
@@ -42,7 +42,7 @@ inputs['Stomp']=(inputs['Stomp'][0][:4]+[inputs['Stomp'][0][0]],0x22c0)
 mb=frames(mapping((S/'_maps/Moving Blocks (MZ and SBZ).asm').read_text()))
 inputs['MBlock']=([[],[],[],mb[3],[]],0x4460)
 inputs['Door']=(frames((R/'mappings/sprite/SBZ Door.bin').read_bytes()),0x42e8)
-from sprite_art import find_tiles, pack_rectangles
+from sprite_art import find_tiles, pack_rectangles, sprite_pixels
 
 
 def rectangle(tile, size, gfx):
@@ -112,16 +112,6 @@ for name, (rs, base) in inputs.items():
 		data += b''.join(struct.pack('>bBHh', *piece) for piece in pieces)
 	out[name] = data
 # Independently compare visible indexed pixels, flags and positions in every frame.
-def pixels(row,get,gfx):
-	result={}
-	for y,size,tile,x in row:
-		total=(tile+gfx)&65535;t=total&2047;w,h=(size>>2)+1,(size&3)+1
-		for px in range(w*8):
-			for py in range(h*8):
-				xx=w*8-1-px if total&0x800 else px;yy=h*8-1-py if total&0x1000 else py
-				cell=get(t+(xx//8)*h+yy//8);b=cell[(yy&7)*4+(xx&7)//2];colour=b>>4 if xx%2==0 else b&15
-				if colour:result[x+px,y+py]=(total&0xe000,colour)
-	return result
 for name,(rs,base) in inputs.items():
 	packed=frames(out[name]);assert len(rs)==len(packed),(name,len(rs),len(packed))
 	for i,(old,new) in enumerate(zip(rs,packed)):
@@ -131,8 +121,8 @@ for name,(rs,base) in inputs.items():
 			first, count = gap_runs[i]
 			resident.update((gap_offset+t, gap_art[(first+t)*32:(first+t+1)*32])
 				for t in range(count))
-		assert pixels(old,lambda t:bank[t],base(i) if callable(base) else base)==pixels(new,lambda t:resident[t],0),(name,i,'pixel mismatch')
 		gfx = base(i) if callable(base) else base
+		assert sprite_pixels(old, bank, gfx) == sprite_pixels(new, resident), (name, i, 'pixel mismatch')
 		assert [(y,s,(t+gfx)&0xF800,x) for y,s,t,x in old] == [
 			(y,s,t&0xF800,x) for y,s,t,x in new], (name,i,'piece layout changed')
 

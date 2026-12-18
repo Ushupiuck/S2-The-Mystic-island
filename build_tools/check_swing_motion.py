@@ -8,11 +8,11 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
-import re
 import struct
 import subprocess
 import sys
 import native_test_core as c
+import asm_listing
 from object_layout import decode
 
 
@@ -492,7 +492,7 @@ Play_SFX equ ${origin+0x1000:X}
     asl=c.ROOT/'build_tools/Linux-x86_64/asl';p2bin=c.ROOT/'build_tools/Linux-x86_64/p2bin'
     subprocess.run([str(asl),'-xx','-n','-q','-A','-L','-U','-E','-i','.',str(path)],check=True)
     subprocess.run([str(p2bin),str(path.with_suffix('.p')),str(path.with_suffix('.bin'))],check=True)
-    symbols={n:int(v,16) for n,v in re.findall(r'\*?([A-Za-z_][\w.]*)\s*:\s*([0-9A-F]+)\s+[C-]',path.with_suffix('.lst').read_text())}
+    symbols=asm_listing.symbols(path.with_suffix('.lst'))
     m.s.update({'Ref_'+n:v for n,v in symbols.items()})
     m.cpu.mem_write(origin,path.with_suffix('.bin').read_bytes()[origin:])
     samples=0

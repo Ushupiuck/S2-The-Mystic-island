@@ -4,6 +4,7 @@ import argparse
 from pathlib import Path
 import re
 import struct
+import asm_listing
 
 ROOT = Path(__file__).resolve().parent.parent
 BOUNDS = ROOT / '_definitions/Sprite Bounds.asm'
@@ -37,8 +38,7 @@ def main():
         expected.setdefault(label, {})[dimension] = int(value, 16)
     for label, value in re.findall(r'^(Map\w*)_frames = (\d+)$', source, re.M):
         expected.setdefault(label, {})['frames'] = int(value)
-    symbols = {name: int(value, 16) for name, value in re.findall(
-        r'\*?([A-Za-z_][\w.]*)\s*:\s*([0-9A-F]+)\s+[C-]', args.listing.read_text())}
+    symbols = asm_listing.symbols(args.listing)
     rom = args.rom.read_bytes()
     frames = 0
     for label, dimensions in expected.items():

@@ -13,7 +13,7 @@ import numpy as np
 
 project = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(project / 'build_tools'))
-from genesis_test_core import Genesis
+from genesis_test_core import Genesis, Z80Registers
 from check_music_sequences import current_music
 
 p = argparse.ArgumentParser(description='Play music, effects and 1-up restoration on a Genesis Plus GX libretro core.')
@@ -149,13 +149,12 @@ if args.timing:
 	# Sampling the busy bit only at frame end can miss an entire IRQ.
 	# Count the actual entry and exit stores, including the first note.
 	from check_music_sequences import music, playback_frames, current_music
-	from check_z80_kosinski_plus import Registers
 	scores = music(args.rom, args.listing, source/'sound/music/music.ini')
 	selected = args.songs or [name for name,(raw,_,_) in scores.items()
 		if len(raw) > g.s['Music_CacheSlots'] * g.s['Music_PageSize']]
 	assert selected and set(selected) <= scores.keys(), ('Invalid timing selection', selected)
 	report['timing'] = {}
-	regs = Registers.in_dll(g.core, 'Z80')
+	regs = Z80Registers.in_dll(g.core, 'Z80')
 	busy, page = g.s['zMusicTickBusy'], g.s['zMusicPageRequest']
 	Write = C.CFUNCTYPE(None, C.c_uint, C.c_uint8)
 	writer_slot = C.c_void_p.in_dll(g.core, 'z80_writemem')
@@ -281,9 +280,8 @@ if args.switches:
 	# AF' is the running DPCM accumulator between interrupts. Check each real
 	# DAC write against the previous accumulator plus the current delta-table
 	# byte; a newly queued sample explicitly resets the accumulator to $80.
-	from check_z80_kosinski_plus import Registers
 	g.restore(menu)
-	regs = Registers.in_dll(g.core, 'Z80')
+	regs = Z80Registers.in_dll(g.core, 'Z80')
 	Write = C.CFUNCTYPE(None, C.c_uint, C.c_uint8)
 	writer_slot = C.c_void_p.in_dll(g.core, 'z80_writemem')
 	original_address = writer_slot.value

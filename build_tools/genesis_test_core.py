@@ -6,10 +6,22 @@ explicit test-fixture positioning/state setup, never replacements for code.
 from pathlib import Path
 import ctypes as C
 import hashlib
-import re
 import json
 import numpy as np
+import asm_listing
 from PIL import Image
+from object_layout import layout_id, object_index
+
+
+# Genesis Plus GX exports the Z80 state for native and live sound checks.
+class Z80Pair(C.Union):
+	_fields_=[('d',C.c_uint32),('w',C.c_uint16*2),('b',C.c_uint8*4)]
+
+
+class Z80Registers(C.Structure):
+	_fields_=[(name,Z80Pair) for name in ('pc','sp','af','bc','de','hl','ix','iy','wz','af2','bc2','de2','hl2')]+[
+		(name,C.c_uint8) for name in ('r','r2','iff1','iff2','halt','im','i','nmi_state','nmi_pending','irq_state','after_ei')]+[
+		('cycles',C.c_uint32),('daisy',C.c_void_p),('irq_callback',C.c_void_p)]
 
 
 class GameInfo(C.Structure):
@@ -79,8 +91,7 @@ class WordSwappedVRAM:
 
 class Genesis:
 	def __init__(self, core, rom, listing, output, pal=False, core_options=None, system_directory=None, check_exceptions=True):
-		self.s = {name:int(value,16) for name,value in re.findall(
-			r'\*?([A-Za-z_][\w.]*)\s*:\s*([0-9A-F]+)\s+[C-]',listing.read_text())}
+		self.s = asm_listing.symbols(listing)
 		# Current builds put mappings and the live object loop after the debugger.
 		# Older listings have either the mapping bank or ROM end immediately after it.
 		if self.s.get('AdvancedHandler'):
@@ -175,45 +186,7 @@ class Genesis:
 		self.rom = C.create_string_buffer(rom.read_bytes())
 		# Fixtures name objects by their placement byte IDs. Resolve
 		# those IDs at the fixture boundary; real RAM contains code pointers.
-		import struct
-		self.object_codes = list(struct.unpack_from(
-			'>256I', rom.read_bytes(), self.s['Obj_Index']))
-		self.ids_by_code = {pointer: oid for oid, pointer in
-							enumerate(self.object_codes)}
-		# A null SST pointer remains distinct from the ObjNull constructor.
-		self.ids_by_code[0] = 0
-		# Test-only identity survives the platform's direct update transitions.
-		for constructor, states in (
-					('Wanderer', ('Wanderer_Place', 'Wanderer_Start', 'Wanderer_Patrol', 'Wanderer_Pause')),
-				('Springs', ('Springs_Up', 'Springs_Horizontal', 'Springs_Down',
-					             'Springs_DiagonallyUp', 'Springs_DiagonallyDown')),
-					('SMZ_RunningDisc', ('SMZ_Disc_Action', 'SMZ_Disc_Hidden')),
-				('Ring', ('Ring_Animate', 'Ring_Collect', 'Ring_Sparkle')),
-				('Monitor', ('Monitor_Active', 'Monitor_Break', 'Monitor_Broken', 'Monitor_ShellAndIcon',
-					'Monitor_DrawShell', 'Monitor_Carried', 'Monitor_Retired')),
-				('CollisionSwitcher', ('CollisionSwitcher_Line', 'CollisionSwitcher_Revolve')),
-				('Obj79', ('Checkpoint_Main','Checkpoint_WaitBall','Pole_Active','TimePole_Main','TimePole_Spin')),
-				('LostRings', ('LostRing_Move', 'LostRing_Collect')),
-				('TwistingPathway', ('TwistingPathway_Main', 'TwistingPathway_Cage')),
-				('SMZ_SpinConvey', ('SMZ_SpinC_Move',)),
-				('MorphingPlatform', ('MorphingPlatform_Run',)),
-				('Obj1B', ('Obj1B_Dispatch','MMZ_Floor_Idle','MMZ_Floor_Delay','MMZ_Floor_Break','MMZ_Floor_Static',
-					'Floor_Wait','Floor_Delay','Floor_BreakSlab','Floor_BreakColumn','Floor_Static','FloorPiece_Run')),
-				('WheelCarrier', ('MMZ_Wheel_Fall','MMZ_Wheel_Roll')),
-				('MMZ_MechaBu', ('MMZ_MechaBu_Fall','MMZ_MechaBu_Walk')),
-				('Bomb', ('Bomb_Fall','Bomb_SmallWait','Bomb_SmallWalk','Bomb_SmallBurn','Bomb_BigWalk','Bomb_BigWaitCharge','Bomb_BigCharge','Bomb_BigWaitTarget','Bomb_BigPreFuse','Bomb_BigBurn','Bomb_BigDetonate','Bomb_BigScatter','Bomb_BigRemove')),
-				('SMZ_Saws', ('SMZ_Saw_Action','MMZ_Saw_HoldIn','MMZ_Saw_Extend','MMZ_Saw_HoldOut','MMZ_Saw_Retract',
-					'Saw_Draw','Saw_OscillateX','Saw_OscillateY','Saw_WaitLeft','Saw_WaitRight','Saw_Projectile','Saw_DiagonalHold','Saw_DiagonalTravel',
-					'Saw_ClockSweep','Saw_Hold','Saw_Travel')),
-				('SMZ_ScrapStomp', ('SMZ_Sto_Action','MMZ_Crusher_Run','Stomper_Run')),
-				('SMZ_Teleport', ('SMZ_Teleport_Main',))):
-			if constructor in self.s:
-				for label in states:
-					if label in self.s:
-						self.ids_by_code[self.s[label]] = self.ids_by_code[self.s[constructor]]
-		for label in ('Plat_Top', 'Plat_Full', 'Plat_FallingIntangible', 'Platform_SuspendedBody'):
-			if label in self.s:
-				self.ids_by_code[self.s[label]] = self.ids_by_code[self.s['Obj18']]
+		self.object_codes, self.ids_by_code = object_index(self.rom, self.s)
 		info = GameInfo(str(rom).encode(),C.cast(self.rom,C.c_void_p),len(self.rom)-1,None)
 		assert self.core.retro_load_game(C.byref(info))
 		if clown:
@@ -298,21 +271,7 @@ class Genesis:
 		elif field=='obSubtype' or (field in ('obFrame','mapping_frame') and self.s['obFrame']==0x24): size=2
 		elif field in ('code','obID'): size=4
 		value=self.read((self.s[actor] if isinstance(actor,str) else actor)+self.s[field],size)
-		# Mounted springs and monitors share the ownership-only manager entry.
-		if projected and value == self.s.get('PlatformMount_Child'):
-			kind = self.get(actor, 'Mount_kind', 2)
-			return {0: 0x14, 2: 0x12}.get(kind, value)
-		if projected and value in (self.s.get('MMZ_Platform_Run'), self.s.get('PlatformGroup_Run')):
-			mapping = self.get(actor, 'obMap', 4)
-			# Only synchronized singles came from $A3. The same offsets hold
-			# member links in larger groups, so inspect the fixed states first.
-			if 'spin_syncmask' in self.s and self.get(actor, 'platgroup_state', 4) in (
-					self.s['SpinPlatform_Fixed'], self.s['SpinPlatform_Turn']) and self.get(actor, 'spin_syncmask', 2):
-				return 0xA3
-			return 0xA6 if mapping in (self.s.get('Map_MMZ_Vanish'), self.s.get('Map_SMZ_VanP')) else 0xA9
-		if projected and value == self.s.get('SwingingPtfm') and 'swing_body_shape' in self.s and self.get(actor, 'obRoutine'):
-			return {0: 0xDB, 1: 0xDC, 2: 0x17, 3: 0xDD, 4: 0xDE}[self.get(actor, 'swing_body_shape')]
-		return self.ids_by_code.get(value,value) if projected else value
+		return layout_id(self, actor, value) if projected else value
 
 	def put(self,actor,field,value,size=1):
 		if field=='layout_id':

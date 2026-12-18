@@ -4,6 +4,7 @@ import argparse
 from pathlib import Path
 import re
 import struct
+import asm_listing
 
 ROOT = Path(__file__).resolve().parent.parent
 from object_layout import decode, SIZE, TERMINATOR as SENTINEL
@@ -77,8 +78,7 @@ def main():
 	args = parser.parse_args()
 	listing = args.listing.read_text()
 	assert 'Symbol Table' in listing, 'Build must finish before checking its listing'
-	symbols = {name: int(value, 16) & 0xFFFFFF for name, value in re.findall(
-		r'\*?([A-Za-z_][\w.]*)\s*:\s*([0-9A-F]+)\s+[C-]', listing)}
+	symbols = {name: value & 0xFFFFFF for name, value in asm_listing.parse_symbols(listing).items()}
 	capacity = symbols['MCD_ObjectPlacementCount']
 	assert capacity == 0x300
 	# Match the live four-act index; this directory also holds MMZ waypoints.

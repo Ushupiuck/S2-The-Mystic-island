@@ -7,8 +7,8 @@ Optional --skdisasm points at that source checkout for pixel and table compariso
 """
 from argparse import ArgumentParser
 from pathlib import Path
-import re
 import struct
+import asm_listing
 from sprite_palette import KNUCKLES_FROM_SK, PLAYER_TO_S1_STAGE_TAILS, remap_pixels
 from reorder_knuckles_assets import import_assets, cue_tiles, FRAME_ORDER
 from check_sprite_assets import frames
@@ -53,8 +53,7 @@ def main():
 	assert FRAME_ORDER[0x2D:0x3D] == tuple(range(0x21, 0x31))
 	assert (ROOT / 'animations/Knuckles.asm').is_file()
 	rom = (ROOT/'s2built.bin').read_bytes()
-	symbols = {name: int(value,16) for name,value in re.findall(
-		r'\*?([A-Za-z_][\w.]*)\s*:\s*([0-9A-F]+)\s+[C-]', (ROOT/'md-main.lst').read_text())}
+	symbols = asm_listing.symbols(ROOT/'md-main.lst')
 	assert symbols['Knuckles_FrameCount'] == len(poses)
 	assert maximum <= symbols['ArtTile_Tails']-symbols['ArtTile_Sonic']
 	assert symbols['EndOfRom'] <= 0x400000

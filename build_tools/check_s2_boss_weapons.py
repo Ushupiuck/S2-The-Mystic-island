@@ -11,7 +11,7 @@ import struct
 
 from PIL import Image,ImageDraw
 from check_boss_shared_art import raster,unpack,face_banks,head_frame,display_color,queue_fixture
-from check_ehz_boss import symbols
+from asm_listing import symbols
 from check_sprite_assets import frames
 from convert_s1_ss_background import kosinski_plus_decode
 from import_s2_boss_weapons import BOSSES,MCZ_DRILL_FRAMES,CPZ_CHEMICAL_FRAMES,CNZ_BODY_Y,CNZ_BODY_FRAMES,source_boss,extras,scanlines

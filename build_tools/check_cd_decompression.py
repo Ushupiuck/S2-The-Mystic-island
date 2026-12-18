@@ -10,14 +10,12 @@ import hashlib
 import json
 import re
 import struct
+import asm_listing
 from unicorn import Uc, UC_ARCH_M68K, UC_MODE_BIG_ENDIAN, UC_HOOK_MEM_WRITE, UC_HOOK_MEM_READ
 from unicorn.m68k_const import *
 
 ROOT = Path(__file__).resolve().parents[1]
 RUNTIME_ART = ('Nem_MM_Propeller', 'Kospm_MonitorBodies', 'Nem_HUD')
-
-def symbols(path):
-    return {n:int(v,16) for n,v in re.findall(r'\*?([A-Za-z_][\w.]*)\s*:\s*([0-9A-F]+)\s+[C-]',path.read_text())}
 
 def cpu():
     c=Uc(UC_ARCH_M68K,UC_MODE_BIG_ENDIAN)
@@ -87,7 +85,7 @@ def main():
     p.add_argument('--core',type=Path,help='Also exercise actual HPZ water/PLC/DMA scheduling')
     p.add_argument('--system-directory',type=Path)
     p.add_argument('--pal',action='store_true')
-    a=p.parse_args(); s,b=symbols(a.listing),symbols(a.baseline_listing)
+    a=p.parse_args(); s,b=asm_listing.symbols(a.listing),asm_listing.symbols(a.baseline_listing)
     if a.core and not a.system_directory:p.error('--core requires --system-directory')
     rom=a.rom.read_bytes(); old=cpu(); sub=cpu()
     old.mem_map(0,0x400000); old.mem_write(0,a.baseline.read_bytes())

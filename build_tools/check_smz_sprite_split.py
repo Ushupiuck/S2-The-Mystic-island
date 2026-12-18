@@ -5,8 +5,8 @@ import subprocess
 from pathlib import Path
 from check_sprite_assets import frames
 from import_ehz2_pp_background import nemesis
-from check_sprite_palettes import moduled_art
-from optimize_smz_ballhog import render
+from convert_s1_ss_background import moduled_art
+from sprite_art import sprite_pixels
 
 ROOT = Path(__file__).resolve().parents[1]
 EXCLUSIVE = ('Disc','Door','Elec','Flame','Gird','Jun','Saw','Stomp','Trap','VanP')
@@ -42,8 +42,7 @@ def check(reference):
         nonlocal count
         assert len(before_rows)==len(after_rows)
         for a,b in zip(before_rows,after_rows):
-            b=[(y,s,(t+gfx)&65535,x) for y,s,t,x in b]
-            assert render(a,before if old_bank is None else old_bank)==render(b,bank)
+            assert sprite_pixels(a, before if old_bank is None else old_bank) == sprite_pixels(b, bank, gfx)
             count+=1
     for name in EXCLUSIVE:
         a,b=mapping('SMZ '+name,True),mapping('SMZ '+name)

@@ -11,7 +11,8 @@ import json
 import struct
 
 from check_boss_shared_art import raster, unpack
-from check_ehz_boss import symbols, pieces
+from check_ehz_boss import pieces
+from asm_listing import symbols
 from import_ehz2_pp_background import nemesis
 
 ROOT = Path(__file__).resolve().parents[1]

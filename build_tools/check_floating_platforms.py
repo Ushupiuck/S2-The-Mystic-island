@@ -9,11 +9,11 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
-import re
 import struct
 import subprocess
 
 import native_test_core as c
+import asm_listing
 from object_layout import decode
 
 
@@ -490,7 +490,7 @@ status equ $2A
 	subprocess.run([str(asl), '-xx', '-n', '-q', '-A', '-L', '-U', '-E', '-i', '.', str(path)], check=True)
 	subprocess.run([str(converter), str(path.with_suffix('.p')), str(path.with_suffix('.bin'))], check=True)
 	listing = path.with_suffix('.lst').read_text()
-	symbols = {n: int(v, 16) for n, v in re.findall(r'\*?([A-Za-z_][\w.]*)\s*:\s*([0-9A-F]+)\s+[C-]', listing)}
+	symbols = asm_listing.parse_symbols(listing)
 	m.s.update({'Ref_' + n: v for n, v in symbols.items()})
 	m.cpu.mem_write(origin, path.with_suffix('.bin').read_bytes()[origin:])
 	pairs = [(1, 'Horizontal64'), (2, 'Horizontal128'), (3, 'Vertical64'),

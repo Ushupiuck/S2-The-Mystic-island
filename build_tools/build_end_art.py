@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pack editable resident end-of-act banks as padding-free moduled Kosinski+.
+"""Pack resident object and end-of-act art from the editable sources.
 
 --import-nemesis imports untouched legacy banks; shared boss art comes from
 build_boss_shared_art.py. Ordinary packing reads the editable .unc files.
@@ -8,7 +8,7 @@ from pathlib import Path
 import argparse
 import json
 import struct
-from convert_s1_ss_background import kosinski_plus, kosinski_plus_decode
+from convert_s1_ss_background import kosinski_plus, kosinski_plus_decode, unpack_bank
 
 ROOT = Path(__file__).resolve().parents[1]
 BANKS = (
@@ -32,7 +32,6 @@ BANKS = (
 	('Explosion', 'Explosion', 'Nem_Explosion'),
 	('Bomb', 'Enemy Bomb', None),
 	('BallhogH', 'Enemy Ballhog (Horizontal)', None),
-	('SpinPlatform', 'Spinning Platform', None),
 	('IndustrialFloor', 'Collapsing Floor (Industrial)', None),
 	('SwingSpikeball', 'Swinging Spikeball', None),
 	('IndustrialBlock', 'Moving Block (Industrial)', None),
@@ -66,6 +65,21 @@ def pack_moduled(raw):
 	return bytes(packed)
 
 
+def write_packed(path, raw, packed):
+	"""Keep an optimized archive only if it still decodes to the editable art."""
+	if path.exists() and path.stat().st_size <= len(packed):
+		current = path.read_bytes()
+		try:
+			decoded = unpack_bank(current) if path.suffix == '.kospm' else kosinski_plus_decode(current)[0]
+		except (IndexError, struct.error, AssertionError):
+			pass  # Replace an incomplete or damaged archive.
+		else:
+			if decoded == raw:
+				return current
+	path.write_bytes(packed)
+	return packed
+
+
 def main():
 	p = argparse.ArgumentParser(description=__doc__)
 	p.add_argument('--import-nemesis', action='store_true')
@@ -89,6 +103,12 @@ def main():
 		return cache[original]
 
 	report = []
+
+	def pack(name, raw, label):
+		path = ROOT / f'art/moduled kosinski/{name}.kospm'
+		packed = write_packed(path, raw, pack_moduled(raw))
+		report.append(dict(label=label, raw=len(raw), packed=len(packed), odd=bool(len(packed) & 1)))
+
 	for label, name, original in BANKS:
 		source = ROOT / f'art/uncompressed/{name}.unc'
 		if a.import_nemesis and original is not None and label not in ('OldEggPod','EggmanFace','Exhaust'):
@@ -98,28 +118,32 @@ def main():
 			else:
 				source.write_bytes(raw)
 		raw = source.read_bytes()
-		packed = pack_moduled(raw)
-		(ROOT / f'art/moduled kosinski/{name}.kospm').write_bytes(packed)
-		report.append(dict(label='Kospm_'+label, raw=len(raw),
-			packed=len(packed), odd=bool(len(packed) & 1)))
+		pack(name, raw, 'Kospm_'+label)
+
+	# The wheel DPLC streams four frames. Only frame zero seeds the resident bank.
+	path = ROOT / 'art/moduled kosinski/LZ conveyor.unc'
+	resident = path.read_bytes()
+	wheels = (ROOT / 'art/uncompressed/LZ conveyor wheels.unc').read_bytes()
+	assert len(resident) == 32 * 32 and len(wheels) == 64 * 32
+	if resident[:512] != wheels[:512]:
+		resident = wheels[:512] + resident[512:]
+		path.write_bytes(resident)
+	pack('LZ conveyor', resident, 'Kospm_LzWheel')
+
 	# One immutable source contains every MCZ drill phase. A plain archive
 	# lets the ordinary RAM decoder prepare it without a one-module limit.
 	drills = (ROOT/'art/uncompressed/MCZ boss drills.unc').read_bytes()
 	packed = bytes(kosinski_plus(drills))
 	assert kosinski_plus_decode(packed)[0]==drills
-	(ROOT/'art/kosinski/MCZ boss drills.kosp').write_bytes(packed)
+	packed = write_packed(ROOT/'art/kosinski/MCZ boss drills.kosp', drills, packed)
 	report.append(dict(label='Kos_MCZBossDrills',raw=len(drills),packed=len(packed),odd=bool(len(packed)&1)))
 	for name,master,start,count in MMZ_BANKS:
 		raw=(ROOT/f'art/uncompressed/{master}.unc').read_bytes()[start*32:(start+count)*32]
 		assert len(raw)==count*32,(name,'master range')
-		packed=pack_moduled(raw)
-		(ROOT/f'art/moduled kosinski/{name}.kospm').write_bytes(packed)
-		report.append(dict(label=name,raw=len(raw),packed=len(packed),odd=bool(len(packed)&1)))
+		pack(name, raw, name)
 	good=(ROOT/'art/uncompressed/MMZ1 Saw Good Future.unc').read_bytes()+(ROOT/'art/uncompressed/MMZ1 Seesaw Good Future.unc').read_bytes()
 	assert len(good)==160*32
-	packed=pack_moduled(good)
-	(ROOT/'art/moduled kosinski/MMZ1 Saws and seesaw Good Future.kospm').write_bytes(packed)
-	report.append(dict(label='MMZ1 Good Future saws/seesaw',raw=len(good),packed=len(packed),odd=bool(len(packed)&1)))
+	pack('MMZ1 Saws and seesaw Good Future', good, 'MMZ1 Good Future saws/seesaw')
 	# Editor-only composite: edit the ordinary shared master or private sources,
 	# then rebuild. The common 165 tiles are never duplicated in the ROM.
 	preview=bytearray((ROOT/'art/uncompressed/MMZ1 Sprite Atlas.unc').read_bytes())
@@ -129,7 +153,7 @@ def main():
 	# Final Zone's already-converted reserved banks are retained as authored.
 	if a.report:
 		a.report.write_text(json.dumps(report, indent=2)+'\n')
-	print(f'{len(report)} end-of-act banks: {sum(x["raw"] for x in report)} raw '
+	print(f'{len(report)} art banks: {sum(x["raw"] for x in report)} raw '
 		f'-> {sum(x["packed"] for x in report)} Kosinski+ bytes.')
 
 

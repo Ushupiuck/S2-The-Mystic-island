@@ -480,7 +480,7 @@ def main():
     from build_smz2_mecha_arena import build as build_mecha_arena
     report['arena_chunks']=build_mecha_arena()
     maps={'Rotating Junction':'Jun','Running Disc':'Disc','Trapdoor':'Trap',
-          'SBZ Spinning Platforms':'Spin','Saws and Pizza Cutters':'Saw',
+          'Saws and Pizza Cutters':'Saw',
           'SBZ Stomper and Door':'Stomp','SBZ Vanishing Platforms':'VanP',
           'Flamethrower':'Flame','Electrocuter':'Elec','Girder Block':'Gird',
           'Invisible Barriers':'Invis','Moving Blocks (MZ and SBZ)':'MBlock',
@@ -488,10 +488,11 @@ def main():
     for filename,label in maps.items():
         (ROOT/f'mappings/sprite/SMZ {label}.bin').write_bytes(mapping((source/f'_maps/{filename}.asm').read_text(),
                     frame_count=2 if label == 'But' else None))
+    # Spinners and conveyors share MMZ1's platform art and mappings.
     # Bomb and Flaming Pipe use independent authored UNC sheets. Do not
     # overwrite them or recreate old Nemesis intermediaries on re-import.
     art_names=('SBZ Running Disc','SBZ Junction Wheel','SBZ Pizza Cutter',
-               'SBZ Stomper','SBZ Spinning Platform','SBZ Trapdoor',
+               'SBZ Stomper','SBZ Trapdoor',
                'SBZ Collapsing Floor','SBZ Electrocuter','SBZ Vanishing Block',
                'SBZ Small Vertical Door','SBZ Sliding Floor Trap',
                'SBZ Large Horizontal Door','SBZ Crushing Girder','SBZ Giant Spikeball',
@@ -501,7 +502,7 @@ def main():
                     'SBZ Button': 'Switch'}.get(name, name)
         path=source/f'artnem/{filename}.nem'
         data = path.read_bytes()
-        if name in ('SBZ Electrocuter', 'SBZ Spinning Platform', 'SBZ Button'):
+        if name in ('SBZ Electrocuter', 'SBZ Button'):
             original = struct.unpack('>16H', (source/'palette/Sonic.bin').read_bytes())
             target = struct.unpack('>16H', (ROOT/'palette/SonicAndTails.bin').read_bytes()[:32])
             data = nemesis_inline(remap_player_art(name, nemesis(path),

@@ -9,6 +9,7 @@ live audio checks observe the restored jet sound through the actual Z80/YM path.
 """
 from pathlib import Path
 import argparse,json,re,struct,subprocess,sys
+import asm_listing
 ROOT=Path(__file__).resolve().parents[1]
 
 def reference(m,args):
@@ -34,7 +35,7 @@ def reference(m,args):
 	r=subprocess.run([str(tool/'asl'),'-xx','-n','-q','-A','-L','-U',str(path.resolve())],cwd=ROOT,capture_output=True,text=True)
 	assert r.returncode==0,r.stdout+r.stderr
 	subprocess.run([str(tool/'p2bin'),'-p=FF',str(path.with_suffix('.p')),str(path.with_suffix('.bin'))],check=True)
-	labels={k:int(v,16) for k,v in re.findall(r'\*?([A-Za-z_][\w.]*)\s*:\s*([0-9A-F]+)\s+[C-]',path.with_suffix('.lst').read_text())}
+	labels=asm_listing.symbols(path.with_suffix('.lst'))
 	return labels,path.with_suffix('.bin').read_bytes()
 
 def native(args):

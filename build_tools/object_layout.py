@@ -13,6 +13,67 @@ ALL_TIMEZONES = 0xE0  # Sonic CD: Past=$20, Present=$40, Future=$80
 TERMINATOR = bytes.fromhex('FFFF000000000000')
 
 
+def object_index(data, symbols):
+	"""Resolve placement IDs across constructor and update routines in both test runners."""
+	codes = list(struct.unpack_from('>256I', data, symbols['Obj_Index']))
+	ids_by_code = {pointer: oid for oid, pointer in enumerate(codes)}
+	# A null SST pointer remains distinct from the ObjNull constructor.
+	ids_by_code[0] = 0
+	# Ordinary platforms replace their constructor pointer after spawning.
+	# Keep the fixture-only ID projection useful throughout their lifetime.
+	for constructor, states in (
+			('Wanderer', ('Wanderer_Place', 'Wanderer_Start', 'Wanderer_Patrol', 'Wanderer_Pause')),
+			('Springs', ('Springs_Up', 'Springs_Horizontal', 'Springs_Down',
+				'Springs_DiagonallyUp', 'Springs_DiagonallyDown')),
+			('SMZ_RunningDisc', ('SMZ_Disc_Action', 'SMZ_Disc_Hidden')),
+			('Ring', ('Ring_Animate', 'Ring_Collect', 'Ring_Sparkle')),
+			('Monitor', ('Monitor_Active', 'Monitor_Break', 'Monitor_Broken', 'Monitor_ShellAndIcon',
+				'Monitor_DrawShell', 'Monitor_Carried', 'Monitor_Retired')),
+			('CollisionSwitcher', ('CollisionSwitcher_Line', 'CollisionSwitcher_Revolve')),
+			('Obj79', ('Checkpoint_Main','Checkpoint_WaitBall','Pole_Active','TimePole_Main','TimePole_Spin')),
+			('LostRings', ('LostRing_Move', 'LostRing_Collect')),
+			('TwistingPathway', ('TwistingPathway_Main', 'TwistingPathway_Cage')),
+			('SMZ_SpinConvey', ('SMZ_SpinC_Move',)),
+			('MorphingPlatform', ('MorphingPlatform_Run',)),
+			('Obj1B', ('Obj1B_Dispatch','MMZ_Floor_Idle','MMZ_Floor_Delay','MMZ_Floor_Break','MMZ_Floor_Static',
+				'Floor_Wait','Floor_Delay','Floor_BreakSlab','Floor_BreakColumn','Floor_Static','FloorPiece_Run')),
+			('WheelCarrier', ('MMZ_Wheel_Fall','MMZ_Wheel_Roll')),
+			('MMZ_MechaBu', ('MMZ_MechaBu_Fall','MMZ_MechaBu_Walk')),
+			('Bomb', ('Bomb_Fall','Bomb_SmallWait','Bomb_SmallWalk','Bomb_SmallBurn','Bomb_BigWalk','Bomb_BigWaitCharge','Bomb_BigCharge','Bomb_BigWaitTarget','Bomb_BigPreFuse','Bomb_BigBurn','Bomb_BigDetonate','Bomb_BigScatter','Bomb_BigRemove')),
+			('SMZ_Saws', ('SMZ_Saw_Action','MMZ_Saw_HoldIn','MMZ_Saw_Extend','MMZ_Saw_HoldOut','MMZ_Saw_Retract',
+				'Saw_Draw','Saw_OscillateX','Saw_OscillateY','Saw_WaitLeft','Saw_WaitRight','Saw_Projectile','Saw_DiagonalHold','Saw_DiagonalTravel',
+				'Saw_ClockSweep','Saw_Hold','Saw_Travel')),
+			('SMZ_ScrapStomp', ('SMZ_Sto_Action','MMZ_Crusher_Run','Stomper_Run')),
+			('SMZ_Teleport', ('SMZ_Teleport_Main',))):
+		if constructor in symbols:
+			for label in states:
+				if label in symbols:
+					ids_by_code[symbols[label]] = ids_by_code[symbols[constructor]]
+	for label in ('Plat_Top', 'Plat_Full', 'Plat_FallingIntangible', 'Platform_SuspendedBody'):
+		if label in symbols:
+			ids_by_code[symbols[label]] = ids_by_code[symbols['Obj18']]
+	return codes, ids_by_code
+
+
+def layout_id(runner, obj, value):
+	"""Recover the placed object type when several objects share a routine."""
+	# Mounted springs and monitors share the ownership-only manager entry.
+	if value == runner.s.get('PlatformMount_Child'):
+		kind = runner.get(obj, 'Mount_kind', 2)
+		return {0: 0x14, 2: 0x12}.get(kind, value)
+	if value in (runner.s.get('MMZ_Platform_Run'), runner.s.get('PlatformGroup_Run')):
+		mapping = runner.get(obj, 'obMap', 4)
+		# Only synchronized singles came from $A3. The same offsets hold
+		# member links in larger groups, so inspect the fixed states first.
+		if 'spin_syncmask' in runner.s and runner.get(obj, 'platgroup_state', 4) in (
+				runner.s['SpinPlatform_Fixed'], runner.s['SpinPlatform_Turn']) and runner.get(obj, 'spin_syncmask', 2):
+			return 0xA3
+		return 0xA6 if mapping in (runner.s.get('Map_MMZ_Vanish'), runner.s.get('Map_SMZ_VanP')) else 0xA9
+	if value == runner.s.get('SwingingPtfm') and 'swing_body_shape' in runner.s and runner.get(obj, 'obRoutine'):
+		return {0: 0xDB, 1: 0xDC, 2: 0x17, 3: 0xDD, 4: 0xDE}[runner.get(obj, 'swing_body_shape')]
+	return runner.ids_by_code.get(value, value)
+
+
 def decode(data):
     if len(data) < SIZE or len(data) % SIZE or data[-SIZE:] != TERMINATOR:
         raise ValueError('Object layout needs complete eight-byte records and a final terminator')

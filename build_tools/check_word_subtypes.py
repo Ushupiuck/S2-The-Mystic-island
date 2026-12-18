@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 import struct
 import subprocess
+import asm_listing
 
 from native_test_core import Manager, UC_M68K_REG_A2, upper_ram_fields
 from object_layout import decode, convert_s3k
@@ -21,8 +22,7 @@ args = parser.parse_args()
 m = Manager(args.rom, args.listing)
 fixed = []
 if args.before_listing:
-	before = {n: int(v, 16) for n, v in re.findall(
-		r'\*?([A-Za-z_][\w.]*)\s*:\s*([0-9A-F]+)\s+[C-]', args.before_listing.read_text())}
+	before = asm_listing.symbols(args.before_listing)
 	# Compare data allocations and both boundaries of the executable RAM image.
 	fixed = [n for n in upper_ram_fields(before) if n in m.s]
 	if 'Render_Sprites_RAM_Start' in before:

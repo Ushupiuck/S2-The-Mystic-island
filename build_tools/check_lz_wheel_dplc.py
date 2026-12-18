@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 
 import native_test_core as c
-from convert_s1_ss_background import kosinski_plus_decode
+from convert_s1_ss_background import moduled_art
 
 p = argparse.ArgumentParser(description=__doc__)
 p.add_argument('--rom', type=Path)
@@ -14,11 +14,12 @@ p.add_argument('--output', type=Path)
 args = p.parse_args()
 m = c.Manager(args.rom, args.listing)
 sheet = (c.ROOT / 'art/moduled kosinski/LZ conveyor.unc').read_bytes()
-resident = kosinski_plus_decode((c.ROOT / 'art/moduled kosinski/LZ conveyor.kospm').read_bytes(), 2)[0]
-assert resident == sheet[:512] + sheet[2048:]
-assert len(resident) == 32 * 32
+wheels = (c.ROOT / 'art/uncompressed/LZ conveyor wheels.unc').read_bytes()
+resident = moduled_art(c.ROOT / 'art/moduled kosinski/LZ conveyor.kospm')
+assert len(wheels) == 4 * 512 and len(sheet) == 32 * 32
+assert resident == sheet and sheet[:512] == wheels[:512]
 assert m.s['ArtTile_LZ_Conveyor_Belt_End'] - m.s['ArtTile_LZ_Conveyor_Belt'] == 32
-assert bytes(m.cpu.mem_read(m.s['Art_LConWheels'], 2048)) == sheet[:2048]
+assert bytes(m.cpu.mem_read(m.s['Art_LConWheels'], 2048)) == wheels
 destination = m.s['ArtTile_LZ_Conveyor_Belt'] * 32
 checks = []
 

@@ -229,6 +229,10 @@ Madness Act 2 placements. Traversal tests compare each moving-belt frame with an
 otherwise identical zero-speed frame and require complete rectangle coverage.
 Use `--before-ref <commit-before-migration>` to also verify the layout conversion.
 
+To regenerate Kemusi's art and four mapping frames, run
+`python build_tools/import_kemusi.py --source path/to/scddisasm` with a built
+ROM, listing and Unicorn. The script header identifies the source revision.
+
 Caterkiller and both Kemusi variants have real-core regression fixtures:
 
 ```text

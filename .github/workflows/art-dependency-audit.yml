@@ -6,9 +6,12 @@ on:
     paths:
       - 'art/**'
       - 'build_tools/audit_art_dependencies.py'
-      - 'build_tools/optimize_smz_ballhog.py'
+      - 'build_tools/asm_listing.py'
       - 'mappings/sprite/**'
       - 'build_tools/check_smz_sprite_split.py'
+      - 'build_tools/sprite_art.py'
+      - 'build_tools/pack_scrap_sprites.py'
+      - 'build_tools/convert_s1_ss_background.py'
       - 'build_tools/check_title_palette_isolation.py'
       - 'palette/Title*.bin'
       - 'tilemaps/Title*'
