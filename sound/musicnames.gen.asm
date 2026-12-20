@@ -35,7 +35,7 @@ SongNames:	offsetTable
 	offsetTableEntry.w	MusNam_ShadowDancerStage
 	offsetTableEntry.w	MusNam_CrystalEgg
 	offsetTableEntry.w	MusNam_SLZ
-	offsetTableEntry.w	MusNam_ReservedStage24
+	offsetTableEntry.w	MusNam_SLZ2
 	offsetTableEntry.w	MusNam_ReservedStage25
 	offsetTableEntry.w	MusNam_ReservedStage26
 	offsetTableEntry.w	MusNam_ReservedStage27
@@ -128,7 +128,7 @@ MusNam_HCZ1:	songtext	"HYDROCITY ACT 1 (FINAL)"
 MusNam_ShadowDancerStage:	songtext	"SHADOW DANCER 1-1, 3-1"
 MusNam_CrystalEgg:	songtext	"CRYSTAL EGG ZONE"
 MusNam_SLZ:	songtext	"STAR LIGHT ZONE"
-MusNam_ReservedStage24:	songtext	"RESERVED STAGE 24"
+MusNam_SLZ2:	songtext	"STAR LIGHT ACT 2"
 MusNam_ReservedStage25:	songtext	"RESERVED STAGE 25"
 MusNam_ReservedStage26:	songtext	"RESERVED STAGE 26"
 MusNam_ReservedStage27:	songtext	"RESERVED STAGE 27"

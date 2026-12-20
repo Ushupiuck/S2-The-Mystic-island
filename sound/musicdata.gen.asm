@@ -68,36 +68,37 @@ Mus_CrystalEgg:	MusicPacked "sound/music/../generated/CrystalEgg_cmp.bin" ; $374
 	even
 Mus_SLZ:	MusicPacked "sound/music/../generated/SLZ_cmp.bin" ; $2EF bytes
 	even
-Mus_ReservedStage24:	include "sound/music/Reserved Stage.asm" ; $B bytes
+Mus_SLZ2:	MusicPacked "sound/music/../generated/SLZ2_cmp.bin" ; $5FC bytes
 	even
-Mus_ReservedStage25 = Mus_ReservedStage24
-Mus_ReservedStage26 = Mus_ReservedStage24
-Mus_ReservedStage27 = Mus_ReservedStage24
-Mus_ReservedStage28 = Mus_ReservedStage24
-Mus_ReservedStage29 = Mus_ReservedStage24
-Mus_ReservedStage2A = Mus_ReservedStage24
-Mus_ReservedStage2B = Mus_ReservedStage24
-Mus_ReservedStage2C = Mus_ReservedStage24
-Mus_ReservedStage2D = Mus_ReservedStage24
-Mus_ReservedStage2E = Mus_ReservedStage24
-Mus_ReservedStage2F = Mus_ReservedStage24
-Mus_ReservedStage30 = Mus_ReservedStage24
-Mus_ReservedStage31 = Mus_ReservedStage24
-Mus_ReservedStage32 = Mus_ReservedStage24
-Mus_ReservedStage33 = Mus_ReservedStage24
-Mus_ReservedStage34 = Mus_ReservedStage24
-Mus_ReservedStage35 = Mus_ReservedStage24
-Mus_ReservedStage36 = Mus_ReservedStage24
-Mus_ReservedStage37 = Mus_ReservedStage24
-Mus_ReservedStage38 = Mus_ReservedStage24
-Mus_ReservedStage39 = Mus_ReservedStage24
-Mus_ReservedStage3A = Mus_ReservedStage24
-Mus_ReservedStage3B = Mus_ReservedStage24
-Mus_ReservedStage3C = Mus_ReservedStage24
-Mus_ReservedStage3D = Mus_ReservedStage24
-Mus_ReservedStage3E = Mus_ReservedStage24
-Mus_ReservedStage3F = Mus_ReservedStage24
-Mus_ReservedStage40 = Mus_ReservedStage24
+Mus_ReservedStage25:	include "sound/music/Reserved Stage.asm" ; $B bytes
+	even
+Mus_ReservedStage26 = Mus_ReservedStage25
+Mus_ReservedStage27 = Mus_ReservedStage25
+Mus_ReservedStage28 = Mus_ReservedStage25
+Mus_ReservedStage29 = Mus_ReservedStage25
+Mus_ReservedStage2A = Mus_ReservedStage25
+Mus_ReservedStage2B = Mus_ReservedStage25
+Mus_ReservedStage2C = Mus_ReservedStage25
+Mus_ReservedStage2D = Mus_ReservedStage25
+Mus_ReservedStage2E = Mus_ReservedStage25
+Mus_ReservedStage2F = Mus_ReservedStage25
+Mus_ReservedStage30 = Mus_ReservedStage25
+Mus_ReservedStage31 = Mus_ReservedStage25
+Mus_ReservedStage32 = Mus_ReservedStage25
+Mus_ReservedStage33 = Mus_ReservedStage25
+Mus_ReservedStage34 = Mus_ReservedStage25
+Mus_ReservedStage35 = Mus_ReservedStage25
+Mus_ReservedStage36 = Mus_ReservedStage25
+Mus_ReservedStage37 = Mus_ReservedStage25
+Mus_ReservedStage38 = Mus_ReservedStage25
+Mus_ReservedStage39 = Mus_ReservedStage25
+Mus_ReservedStage3A = Mus_ReservedStage25
+Mus_ReservedStage3B = Mus_ReservedStage25
+Mus_ReservedStage3C = Mus_ReservedStage25
+Mus_ReservedStage3D = Mus_ReservedStage25
+Mus_ReservedStage3E = Mus_ReservedStage25
+Mus_ReservedStage3F = Mus_ReservedStage25
+Mus_ReservedStage40 = Mus_ReservedStage25
 Mus_Title:	MusicPacked "sound/music/../generated/Title_cmp.bin" ; $19A bytes
 	even
 Mus_2PResult:	MusicPacked "sound/music/../generated/2PResult_cmp.bin" ; $35B bytes

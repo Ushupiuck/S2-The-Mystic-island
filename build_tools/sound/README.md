@@ -109,8 +109,9 @@ with `Title` at `$041`; `MusicList` selects songs independently for every act.
 Final-release Hydrocity act 1 (`HCZ1`, `$020`) uses the universal bank.
 Shadow Dancer stage 1-1 and 3-1 (`ShadowDancerStage`, `$021`) is available
 through Sound Test alongside [Crystal Egg Zone](#nineko-pack) (`CrystalEgg`,
-`$022`) and [Star Light Zone](#star-light-zone) (`SLZ`, `$023`). `LBZ1_S3` and
-`LBZ2_S3` are prototype arrangements.
+`$022`), [Star Light Zone](#star-light-zone) (`SLZ`, `$023`) and
+[Star Light Zone Act 2](#star-light-zone-act-2) (`SLZ2`, `$024`).
+`LBZ1_S3` and `LBZ2_S3` are prototype arrangements.
 The old waterfall request had no SFX entry; its callers now explicitly queue
 `SoundID_None` until an actual effect is supplied.
 
@@ -368,6 +369,26 @@ the inner verse call until the long E ends reduce work at the loop boundary.
 Check both wraps with `--songs SLZ --timing` in NTSC and PAL. Compare FM and
 PSG writes by frame and each kick's onset and sample values. The Z80 can
 write individual samples at different points within a tick.
+
+### Star Light Zone Act 2
+
+[Night Shift](../../sound/music/SLZ2.asm) (`SLZ2`, Sound Test `$024`) combines
+the Star Light pickup and descending bell calls with the A–B–D–E figure
+and low D pedal from the supplied *Robotic Emergence* track *Twilight Fields*.
+Edit the notes in the score. The build uses the universal FM bank and existing
+DAC samples. It has no dependency on a recording.
+
+The two-bar intro takes 256 NTSC frames. Each 32-bar repeat takes 4096
+frames at normal speed. Each bar is 48 duration units. FM2 uses the last
+bar as its pickup, so its repeat starts at unit 48. PSG1 enters its repeat
+at unit 99 to keep the sixteenth-note echo. The other tracks loop from
+unit 96. All nine repeat every 1536 units.
+
+Keep the shared note phrases free of FM commands where PSG1 calls them.
+The FM5 whistle slides through B and D before settling on E. Its pitch
+increments use native FM frequency units and depend on the divider.
+For playback checks, use `--songs SLZ2 --timing` in both regions, then
+check the whistle and the return from the half-time passage after a 1-up.
 
 ### Optimizing music sequences
 

@@ -1379,6 +1379,9 @@ MCD_CompressedAssets:
 	if defined(Mus_SLZ)
 	dc.l Mus_SLZ,Mus_SLZ+$2EF	; sound/music/../generated/SLZ_cmp.bin
 	endif
+	if defined(Mus_SLZ2)
+	dc.l Mus_SLZ2,Mus_SLZ2+$5FC	; sound/music/../generated/SLZ2_cmp.bin
+	endif
 	if defined(Mus_SW_HPZ)
 	dc.l Mus_SW_HPZ,Mus_SW_HPZ+$2D4	; sound/music/../generated/SW_HPZ_cmp.bin
 	endif
