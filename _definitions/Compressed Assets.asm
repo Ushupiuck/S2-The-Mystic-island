@@ -1256,6 +1256,9 @@ MCD_CompressedAssets:
 	if defined(Mus_Credits_2)
 	dc.l Mus_Credits_2,Mus_Credits_2+$5E3	; sound/music/../generated/Credits_2_cmp.bin
 	endif
+	if defined(Mus_CrystalEgg)
+	dc.l Mus_CrystalEgg,Mus_CrystalEgg+$374	; sound/music/../generated/CrystalEgg_cmp.bin
+	endif
 	if defined(Mus_DDZ1)
 	dc.l Mus_DDZ1,Mus_DDZ1+$668	; sound/music/../generated/DDZ1_cmp.bin
 	endif

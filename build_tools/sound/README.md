@@ -108,7 +108,8 @@ Replace a placeholder in place to fill its stage slot. Shared themes begin
 with `Title` at `$041`; `MusicList` selects songs independently for every act.
 Final-release Hydrocity act 1 (`HCZ1`, `$020`) uses the universal bank.
 Shadow Dancer stage 1-1 and 3-1 (`ShadowDancerStage`, `$021`) is available
-through Sound Test. `LBZ1_S3` and `LBZ2_S3` are prototype arrangements.
+through Sound Test, as is [Crystal Egg Zone](#nineko-pack) (`CrystalEgg`,
+`$022`). `LBZ1_S3` and `LBZ2_S3` are prototype arrangements.
 The old waterfall request had no SFX entry; its callers now explicitly queue
 `SoundID_None` until an actual effect is supplied.
 
@@ -312,6 +313,36 @@ file at the faster rate. The four voice DAC exports in the source INI's
 `dShadowDancerVoice3`. The voice entries have priority over music drums.
 In a song's DAC track, source notes `$88`–`$8F` are pitch overrides for
 `$85`. Their delay values are listed in `DefDrum.txt`.
+
+### Nineko Pack
+
+For soniNeko imports, use the original Sonic 1 SMPS sequence in the
+[Nineko Pack](https://www.dropbox.com/s/o4paup9camdgwq6/Nineko%20Pack.zip?dl=1)
+as the source of truth. The [Free Assets Thread](https://board.mddc.dev/threads/the-free-assets-thread.31/)
+links the archive. Its SHA-256 is
+`bcd6d89eb3c852b1828a63c20562b409bcd0557d9faab0c771aafe2c56e6ee89`.
+Keep the source files intact. Use VGZ captures for listening checks. Their
+loop cuts can omit a note or shorten a release. Check each member's header
+before importing it. The archive also uses the `.smp` extension for driver
+and sample data.
+
+Crystal Egg Zone (`CrystalEgg`, Sound Test `$022`) comes from `crystal.smp`.
+Its editable KeH score is [Crystal Egg.asm](../../sound/music/Crystal%20Egg.asm).
+The score keeps the original channel settings and instrument indices.
+Use `smpsHeaderStartSong 1, 1` with the S1 tempo arguments. Convert the
+big-endian S1 pointers to KeH labels and swap the middle two operators
+of each four-byte group when comparing the assembled voice bank with S1.
+Keep carrier total levels literal, including the `$7F` values that wrap when
+the channel attenuation is added. FM6 plays all three drums. The DAC stops.
+
+Compare the expanded loops of all six FM and three PSG parts with the SMP.
+Each duration unit takes four music updates. The intro lasts 512 updates
+and the loop lasts 3584. FM4 follows FM3 by 12 updates during their shared
+phrases, so its own loop starts at 524. Check the four-update G on FM2 at
+512 and the low D on FM4 at 4100. The HD VGZ cuts the G short and
+misses that D.
+Use `--songs CrystalEgg --timing` with the [playback check](#validation)
+in both regions to trace the intro and two repeats.
 
 ### Optimizing music sequences
 
