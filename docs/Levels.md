@@ -285,8 +285,14 @@ banks, but level-specific/shared object art can occupy the available space.
 
 The [revolving door variant of `$0A`](Objects.md#collision-path-switches-and-doors)
 uses the resident Act-2 door sprites and the shared per-actor path and priority
-switch. The six authored entries hold either player through a half-turn on
-the bottom plate, then change that player's path, priority and facing. The source route pairs and three steering junctions
+switch. Each CD `$3E` record anchors the bottom plate. One `$0A` placement
+with subtype `$8030` sits 88 pixels above it at the assembly center. There
+are six Act 2 records and five doors per era. At X `$0A48`, the Past uses
+center Y `$0691` and the other eras use `$0790`. An individual turn changes
+the rider’s path, priority and facing together. CD’s moving spike wall is a
+separate Act 3 placement.
+
+The source route pairs and three steering junctions
 use the shared [automatic pipe](Objects.md#automatic-transport-paths).
 Pressure buttons and passage from below open the pipe covers.
 

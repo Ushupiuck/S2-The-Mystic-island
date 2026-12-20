@@ -47,8 +47,7 @@ MM_Propeller:
 		andi.b	#1,obRender(a0)	; Y flip does not invert the mast
 		ori.b	#4,obRender(a0)
 		move.w	#$200,obPriority(a0)
-		move.b	#Map_MM_PropellerBase_width,width_pixels(a0)
-		move.b	#Map_MM_PropellerBase_height,height_pixels(a0)
+		move.w	#Map_MM_PropellerBase_height<<8|Map_MM_PropellerBase_width,height_pixels(a0)
 		move.b	#8,obWidth(a0)
 		move.b	#$2E,obHeight(a0)
 		move.l	#$10000,prop_x_step(a0)
@@ -115,8 +114,7 @@ MM_Propeller:
 		move.w	#$180,obPriority(a1)
 		move.l	#Map_MM_PropellerBlade,obMap(a1)
 		move.w	obGfx(a0),obGfx(a1)
-		move.b	#Map_MM_PropellerBlade_width,width_pixels(a1)
-		move.b	#Map_MM_PropellerBlade_height,height_pixels(a1)
+		move.w	#Map_MM_PropellerBlade_height<<8|Map_MM_PropellerBlade_width,height_pixels(a1)
 		move.w	obX(a0),obX(a1)
 		move.w	obY(a0),d0
 		add.w	prop_y_offset(a1),d0
@@ -139,26 +137,27 @@ MM_PropellerBlade:
 		move.w	obY(a1),d0
 		add.w	prop_y_offset(a0),d0
 		move.w	d0,obY(a0)
-.timer:
 		subq.w	#1,prop_timer(a0)
 		bne.s	.animate
-		addq.b	#4,prop_phase(a0)
-		andi.b	#15,prop_phase(a0)
 		moveq	#0,d0
 		move.b	prop_phase(a0),d0
+		addq.b	#4,d0
+		andi.b	#15,d0
+		move.b	d0,prop_phase(a0)
 		lea	.phases(pc,d0.w),a1
-		moveq	#0,d0
-		move.b	(a1)+,d0
-		move.w	d0,obFrame(a0)
+		moveq	#0,d1
+		move.b	(a1)+,d1
+		move.w	d1,obFrame(a0)
 		move.b	(a1)+,obColType(a0)
 		move.w	(a1),prop_timer(a0)
 		cmpi.b	#12,d0
-		bne.s	.timer
+		bne.s	.draw
 		move.w	#$FF,obAnim(a0)	; restart the six spinning frames
-		bra.s	.timer
+		bra.s	.spin
 .animate:
 		cmpi.b	#12,prop_phase(a0)
 		bne.s	.draw
+.spin:
 		lea	Ani_MM_PropellerBlade(pc),a1
 		jsr	(AnimateSprite).l
 .draw:
@@ -166,16 +165,15 @@ MM_PropellerBlade:
 .delete:
 		jmp	(DeleteObject).l
 .phases:
-		; Frame, touch response, timer. Like CD, the next phase ticks on
-		; the transition frame: 4-frame folds and 72-frame held phases.
+		; Frame, touch response, duration including the transition update.
 		dc.b	6,0
-		dc.w	5
+		dc.w	4
 		dc.b	7,0
-		dc.w	$49
+		dc.w	72
 		dc.b	6,0
-		dc.w	5
+		dc.w	4
 		dc.b	0,$80+(Touch_Size_Propeller-Touch_Sizes)/2+1
-		dc.w	$49
+		dc.w	72
 
 MM_Propeller_Unload:
 		movea.w	prop_upper(a0),a1

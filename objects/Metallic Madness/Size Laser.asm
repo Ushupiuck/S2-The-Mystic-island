@@ -14,10 +14,12 @@ MMZ_Laser:
 		tst.b	obRoutine(a0)
 		bne.s	.fire
 		move.b	#2,obRoutine(a0)
+		btst	#0,obSubtype+1(a0)
+		bne.s	.grow
 		move.l	#Map_MMZ_Laser1,obMap(a0)
 		move.w	#1,obFrame(a0)
-		btst	#0,obSubtype+1(a0)
-		beq.s	.init
+		bra.s	.init
+.grow:
 		move.l	#Map_MMZ_Laser2,obMap(a0)
 		move.w	#2,obFrame(a0)
 .init:
@@ -158,21 +160,11 @@ Ani_MMZ_Laser:
 .seven:		dc.b 2,11,19,$FF
 .spark:		dc.b 2,3,4,$FF
 
+; Reject an absent or horizontally distant player before testing the pulse,
+; animation and size. Both players must have completely free controls here.
 MMZ_LaserContact:
-		jsr	(Player_CanInteract).l
-		bcc.s	.return
-		tst.b	obControl(a1)
-		bne.s	.return
-		cmpi.b	#AniIDSonAni_Blank,obAnim(a1)
+		tst.l	code(a1)
 		beq.s	.return
-		moveq	#0,d0
-		move.b	default_y_radius(a1),d0
-		cmpi.b	#Player_MiniHeight,d0
-		seq	d0
-		move.b	obSubtype+1(a0),d1
-		eor.b	d1,d0
-		btst	#0,d0
-		bne.s	.return		; already the requested size
 		moveq	#0,d1
 		move.b	obWidth(a1),d1
 		addq.w	#4,d1
@@ -182,6 +174,12 @@ MMZ_LaserContact:
 		add.w	d1,d1
 		cmp.w	d1,d0
 		bhs.s	.return
+		tst.b	obControl(a1)
+		bne.s	.return
+		cmpi.b	#6,obRoutine(a1)
+		bhs.s	.return
+		cmpi.b	#AniIDSonAni_Blank,obAnim(a1)
+		beq.s	.return
 		moveq	#0,d1
 		move.b	obHeight(a1),d1
 		move.w	obY(a1),d0
@@ -194,8 +192,14 @@ MMZ_LaserContact:
 		addq.w	#4,d1
 		cmp.w	d1,d0
 		bhs.s	.return
+		; Subtype 0 shrinks and 1 grows. Player_ChangeSize takes 1 for mini.
 		moveq	#1,d0
 		and.b	obSubtype+1(a0),d0
+		cmpi.b	#Player_MiniHeight,default_y_radius(a1)
+		seq	d1
+		eor.b	d0,d1
+		btst	#0,d1
+		bne.s	.return			; already the requested size
 		eori.b	#1,d0
 		move.l	a0,-(sp)
 		movea.l	a1,a0

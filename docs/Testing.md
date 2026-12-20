@@ -447,11 +447,15 @@ compares all authored source-quadrant pixels and both collision paths, then
 executes the real Act-2 headers, parallax providers and palette/tile animation.
 Both MMZ runners also decode the linked terrain archives, require exact equality
 with the editable sheets and reject any span crossing the object-art boundary.
-It checks the shared invisible/MMZ switch settings across all 256 low bytes,
-both actors and destination sides (2,048 cases). Native turns cover both axes,
-facings, collision paths and normal/miniature bodies, plus opposed riders,
-allocation/DMA backpressure and unload/recycled-helper cleanup. The composite
-maps must retain both source plates 176 pixels apart. SonLVL edits must preserve
+It checks all 256 low bytes for both switch variants, actors, incoming paths
+and destination sides (4,096 cases). The six imported door records must match
+CD’s bottom anchors and era masks after centering, with five doors in each era.
+Native turns check every player frame, facing, lamp pose and pole position
+and priority for both axes, paths, facings and body sizes. The idle budget
+traces the root with no riders, including the support probe and three pole
+queue calls. It excludes the individual helper updates. The size check ends
+at `CollisionSwitcher_End`. The composite maps must retain both source plates
+176 pixels apart and the three idle pole offsets. SonLVL edits must preserve
 `$8000` independently of every low-byte setting and preview the full assembly.
 `--core CORE --system-directory BIOS` adds 24 actual era/camera scenes;
 `--pal` selects PAL. Bad Future's full 621-tile bank must remain contiguous.
@@ -738,13 +742,16 @@ closed, hold the door open from the exit side and reopen it while it closes.
 The same checks cover both approach directions, paired unloading and slot
 allocation retry. Authored visits exercise each revolving door and automatic
 pipe in its available eras and both characters. Revolving-door visits cover
-both collision paths and both body sizes, the held turning poses and delayed
-path/priority handoff. Native door cases also cover simultaneous riders, DMA
-backpressure, all-or-nothing rail allocation, recycled helpers and unload release. The pipe visits verify path and sprite
+both facings on each path at both sizes, held poses and the delayed path and
+priority change. Native cases also cover simultaneous and staggered boarding,
+DMA backpressure, atomic pole allocation, recycled helpers and unload release.
+The pipe visits verify path and sprite
 priority changes, exact exit points, handoffs at adjacent entrances, steering
 junctions and cover opening. The pipe switch visits check every live `$AF`
 placement in all four eras and place a switch with the Debug controls to verify
 that it keeps the cursor's Y.
+`check_sbz_doors.py` reads the actual panel travel and partner handle in the
+shared door fixture. It checks the approach and hold windows from both sides.
 Twin Walker checks cover pool retry and recycled helpers in native 68000 code.
 They verify the object loop returns on the root
 and the shared DPLC retries without a partial upload. Core visits at

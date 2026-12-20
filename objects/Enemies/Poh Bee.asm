@@ -60,8 +60,7 @@ MMZ_PohBee:
 .tip:
 		bsr.s	.part
 		move.w	#$100,obPriority(a1)
-		move.b	#12,width_pixels(a1)
-		move.b	#12,height_pixels(a1)
+		move.w	#12<<8|12,height_pixels(a1)
 		move.w	#3,obFrame(a1)
 		move.b	#$8B,obColType(a1)	; $08 x $08 harmful half-size
 		move.w	#8,poh_tip_accel(a1)
@@ -70,11 +69,17 @@ MMZ_PohBee:
 .links:
 		bsr.s	.part
 		move.w	#$180,obPriority(a1)
-		move.b	#40,mainspr_width(a1)
-		move.b	#40,mainspr_height(a1)
+		move.w	#40<<8|40,mainspr_height(a1)
 		move.b	#4,mainspr_childsprites(a1)
 		move.b	#2,mainspr_mapframe(a1)
 		move.b	#$44,obRender(a1)
+		; Link art is constant. The pendulum only updates X and Y.
+		lea	subspr_data+4(a1),a2
+		moveq	#3,d0
+.frame:
+		move.w	#2,(a2)
+		lea	next_subspr(a2),a2
+		dbf	d0,.frame
 		rts
 .part:
 		move.l	#PlatformGroup_Run,code(a1)
@@ -112,7 +117,6 @@ MMZ_PohBee_Move:
 .bob:
 		move.w	poh_bob_step(a0),d0
 		add.w	d0,poh_bob_phase(a0)
-		moveq	#0,d0
 		move.b	poh_bob_phase(a0),d0
 		jsr	(CalcSine).w
 		swap	d0
@@ -162,7 +166,6 @@ MMZ_PohBee_Pendulum:
 		bpl.s	.angle
 		neg.w	poh_tip_accel(a4)
 .angle:
-		moveq	#0,d0
 		move.b	poh_tip_angle(a4),d0
 		jsr	(CalcSine).w
 		move.w	d1,d2
@@ -198,7 +201,7 @@ MMZ_PohBee_Links:
 		swap	d1
 		move.w	d0,(a3)+
 		move.w	d1,(a3)+
-		move.w	#2,(a3)+
+		addq.l	#2,a3			; keep the frame set at spawn
 		dbf	d6,.link
 		rts
 

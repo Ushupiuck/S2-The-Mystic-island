@@ -22,10 +22,12 @@ MMZ_Dango:
 		move.l	#MMZ_Dango_Run,code(a0)
 		move.b	#2,obRoutine(a0)
 		clr.b	MMZ_dango_roll_delay(a0)
+		btst	#0,obSubtype+1(a0)
+		bne.s	.slow
 		move.l	#Map_MMZ_Dango,obMap(a0)
 		lea	Ani_MMZ_Dango(pc),a1
-		btst	#0,obSubtype+1(a0)
-		beq.s	.art
+		bra.s	.art
+.slow:
 		move.l	#Map_MMZ_DangoSlow,obMap(a0)
 		lea	Ani_MMZ_DangoSlow(pc),a1
 .art:
@@ -34,8 +36,7 @@ MMZ_Dango:
 		move.w	#$200,obPriority(a0)
 		move.b	#sprite_bound(Map_MMZ_Dango_width,Map_MMZ_DangoSlow_width),width_pixels(a0)
 		move.b	#sprite_bound(Map_MMZ_Dango_height,Map_MMZ_DangoSlow_height),height_pixels(a0)
-		move.b	#14,obWidth(a0)
-		move.b	#9,obHeight(a0)
+		move.w	#9<<8|14,obHeight(a0)
 		move.b	#Touch_Size_DangoBody_ID,obColType(a0)
 		ori.b	#4,obRender(a0)
 		st	obPrevAni(a0)

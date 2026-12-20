@@ -1,8 +1,6 @@
 ; ---------------------------------------------------------------------------
 ; Morphing Platform
 ; ---------------------------------------------------------------------------
-mplat_origin_x	= objoff_34
-mplat_origin_y	= objoff_36
 mplat_timer	= objoff_38
 mplat_state	= objoff_39
 ; ---------------------------------------------------------------------------
@@ -18,23 +16,13 @@ MorphingPlatform_Init:
 .art_ready:
 		ori.b	#4,obRender(a0)
 		move.w	#$180,obPriority(a0)
-		move.w	obX(a0),mplat_origin_x(a0)
-		move.w	obY(a0),mplat_origin_y(a0)
-		; fall through
-; ---------------------------------------------------------------------------
+		bra.s	MorphingPlatform_Run.load_state
 
 MorphingPlatform_Run:
-		bsr.s	MorphingPlatform_Main
-		out_of_range.w	UnloadObject,mplat_origin_x(a0)
-		jmp	(DisplaySprite).l
-
-MorphingPlatform_Main:
-		tst.b	mplat_timer(a0)
-		beq.s	.load_state
 		subq.b	#1,mplat_timer(a0)
 		bne.s	.solid
 		addq.b	#1,mplat_state(a0)
-		cmpi.b	#$C,mplat_state(a0)
+		cmpi.b	#(HVPlat_StateTable_End-HVPlat_StateTable)/4,mplat_state(a0)
 		bcs.s	.load_state
 		clr.b	mplat_state(a0)
 ; ---------------------------------------------------------------------------
@@ -62,7 +50,9 @@ MorphingPlatform_Main:
 		move.b	obHeight(a0),d2		; half-height / Y radius
 		move.w	d2,d3			; top-standing offset
 		move.w	obX(a0),d4
-		jmp	(SolidObject_MorphPlatform).l
+		jsr	(SolidObject_MorphPlatform).l
+		out_of_range.w	UnloadObject
+		jmp	(DisplaySprite).l
 ; ---------------------------------------------------------------------------
 
 ; ---------------------------------------------------------------------------
@@ -94,4 +84,5 @@ HVPlat_StateTable:
 		dc.b 2,   4, $18,   8	; vertical expanding, near orb
 		dc.b 1,   4, $28,   8	; vertical expanding
 	endif
+HVPlat_StateTable_End:
 		even

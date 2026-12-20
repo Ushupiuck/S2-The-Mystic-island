@@ -60,7 +60,7 @@ MMZ_Seesaw_Base:
 MMZ_Seesaw_Cycle:
 		movea.w	platgroup_members+2(a0),a1
 		move.b	obStatus(a1),d0
-		andi.b	#$18,d0
+		andi.b	#standing_mask,d0
 		bne.s	.loaded
 		subq.b	#1,platgroup_dwell(a0)
 		bcc.s	.return
@@ -68,9 +68,8 @@ MMZ_Seesaw_Cycle:
 		move.b	platgroup_sequence(a0),d0
 		addq.b	#1,platgroup_sequence(a0)
 		andi.b	#3,platgroup_sequence(a0)
-		moveq	#0,d1
-		move.b	.poses(pc,d0.w),d1
-		move.w	d1,obFrame(a0)
+		move.b	.poses(pc,d0.w),d0
+		move.w	d0,obFrame(a0)
 		move.b	#10,platgroup_dwell(a0)
 .return:	rts
 .loaded:
@@ -89,7 +88,7 @@ MMZ_Seesaw_Cap:
 		add.w	obY(a2),d0
 		move.w	d0,d1
 		sub.w	obY(a0),d1
-		lsl.w	#8,d1
+		lsl.w	#8,d1			; cap displacement in 8.8 for rider collision
 		move.w	d1,obVelY(a0)
 		move.w	d0,obY(a0)
 		moveq	#40+sonic_solid_width,d1
@@ -98,7 +97,7 @@ MMZ_Seesaw_Cap:
 		move.w	obX(a0),d4
 		jsr	(SolidObject).l
 		move.b	obStatus(a0),d0
-		andi.b	#$18,d0
+		andi.b	#standing_mask,d0
 		bne.s	.activate
 		swap	d6
 		andi.w	#$C,d6

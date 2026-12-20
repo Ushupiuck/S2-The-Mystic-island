@@ -100,8 +100,10 @@ def sonic_rows():
 	repeats(rows, 0xD1, 4, 2, 13, available=2)
 	repeats(rows, 0xDA, 5, 2, 8)
 	repeats(rows, 0xE2, 4, 1, 18, available=2, foot=10)
-	# Existing full-size CD turning IDs use the supplied vertical twirl poses.
-	for frame, column in ((0xF4, 10), (0xF5, 11), (0xF6, 12), (0xF8, 8)):
+	# The rear arc has two twirl cells. Hold the first through the midpoint.
+	# The front arc includes a distinct, camera-facing center pose.
+	for frame, column in ((0xF4, 12), (0xF5, 12), (0xF6, 11),
+			(0xF7, 10), (0xF8, 9), (0xF9, 8)):
 		rows[frame] = (2, column, None, 0, 10)
 	return rows
 
@@ -135,7 +137,8 @@ def knuckles_rows():
 	for index in range(12):
 		rows[0x8A+index] = (3, 17+index%5, 30, index*30)
 	repeats(rows, 0xE8, 7, 3, 6, available=4)
-	for frame, column in ((0xF1, 17), (0xF2, 18), (0xF3, 19), (0xF7, 19), (0xF8, 20), (0xF9, 17)):
+	for frame, column in ((0xF1, 17), (0xF2, 18), (0xF3, 19),
+			(0xF7, 20), (0xF8, 21), (0xF9, 21)):
 		rows[frame] = (3, column, None, 0, 10)
 	return rows
 
@@ -174,8 +177,8 @@ def tails_rows():
 	repeats(rows, 0xEE, 2, 2, 0)
 	repeats(rows, 0xF0, 2, 2, 6)
 	repeats(rows, 0xF2, 4, 2, 2)
-	# Door-only miniature turning IDs leave the existing tumble frames intact.
-	for frame, column in ((0xF6, 14), (0xF7, 13), (0xF8, 15), (0xF9, 16)):
+	# Door-only twirls become $F4-$F8 after reordering Tails's body frames.
+	for frame, column in ((0xF6, 14), (0xF7, 13), (0xF8, 15), (0xF9, 16), (0xFA, 12)):
 		rows[frame] = (2, column, None, 0, 10)
 	return rows
 

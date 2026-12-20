@@ -202,7 +202,8 @@ def vertical_doors(n):
 
 
 def revolving_doors(n):
-	"""All low-byte settings select the same paths/priorities in either variant."""
+	"""Check both profiles, including two-path doors boarded facing either way."""
+	from itertools import product
 	from native_test_core import UC_M68K_REG_A1, UC_M68K_REG_D0, UC_M68K_REG_D1, UC_M68K_REG_D6
 	s, root = n.s, n.s['v_lvlobjspace']
 	n.start()
@@ -210,14 +211,14 @@ def revolving_doors(n):
 	n.put(root, 'obY', 512, 2)
 	for settings in range(256):
 		for actor, bit in (('v_player', 7), ('v_player2', 6)):
-			for positive in (False, True):
+			for incoming, positive in product((0x0C0D, 0x0E0F), (False, True)):
 				path_bit, priority_bit = ((3, 5) if positive else (4, 6))
 				expected_path = 0x0C0D+((settings >> path_bit) & 1)*0x202
 				expected_gfx = 0x2345 | (((settings >> priority_bit) & 1) << 15)
 				for metal in (False, True):
 					n.put(root, 'obSubtype', settings | (s['PathSwitch_Door'] if metal else 0))
 					n.put(root, 'switch_riders', 1 << bit)
-					n.put(actor, 'obTopSolidBit', 0x0E0F, 2)
+					n.put(actor, 'obTopSolidBit', incoming, 2)
 					n.put(actor, 'obGfx', 0xA345, 2)
 					n.put(actor, 'obStatus', int(positive))
 					n.put(actor, 'obY', 512+s['PathSwitch_DoorBaseY']+(16 if positive else -16), 2)
@@ -225,8 +226,14 @@ def revolving_doors(n):
 					n.act(entry, root, regs={UC_M68K_REG_A1:s[actor], UC_M68K_REG_D6:bit,
 						UC_M68K_REG_D0:settings, UC_M68K_REG_D1:255 if positive else 0,
 						UC_M68K_REG_D7:0x3579006F})
-					assert n.get(actor, 'obTopSolidBit', 2) == expected_path, (settings, actor, positive, metal)
-					assert n.get(actor, 'obGfx', 2) == expected_gfx, (settings, actor, positive, metal)
+					path, gfx = expected_path, expected_gfx
+					if metal and not settings & 4 and (settings & 0x18) in (8, 16):
+						path = 0x0E0F if incoming == 0x0C0D else 0x0C0D
+						right_path = 0x0E0F if settings & 8 else 0x0C0D
+						high = settings & (0x20 if right_path == path else 0x40)
+						gfx = 0xA345 if high else 0x2345
+					assert n.get(actor, 'obTopSolidBit', 2) == path, (settings, actor, incoming, positive, metal)
+					assert n.get(actor, 'obGfx', 2) == gfx, (settings, actor, incoming, positive, metal)
 					assert n.cpu.reg_read(UC_M68K_REG_D7) == 0x3579006F
 
 
@@ -240,6 +247,23 @@ def revolving_turns(n):
 	for pose in range(2):
 		assert door_frames[3+pose] == [(y+offset, size, tile, x)
 			for offset in (-88, 88) for y, size, tile, x in door_frames[pose]]
+	assert door_frames[5] == door_frames[3] + [(y, size, tile, x+offset)
+		for offset in (0, 20, -21) for y, size, tile, x in door_frames[2]]
+	sine = struct.unpack('>320h', bytes(n.cpu.mem_read(s['Sine_Data'], 640)))
+	def check_rails(rails, phase):
+		for rail, start in zip(rails, (0xC0, 0x15, 0x6A)):
+			angle = (start+phase) & 255
+			x = 512 + (sine[angle+64]*24 >> 8)
+			assert n.get(rail, 'obX', 2) == x, (angle, x, rail)
+			assert n.get(rail, 'obY', 2) == 512
+			assert n.get(rail, 'obPriority', 2) == (0x80 if angle >= 128 else 0x300)
+	# Entering from the primary path shows the back. Returning shows the face.
+	turns = {
+		'Sonic': ((1, 0xF4, 0xF5, 0xF6, 1), (1, 0xF9, 0xF8, 0xF7, 1)),
+		'Knuckles': ((1, 0xF9, 0xF8, 0xF7, 1), (1, 0xF1, 0xF2, 0xF3, 1)),
+		'Tails': ((0x8E, 0x93, 0x94, 0x92, 0x8E), (0x8E, 0x90, 0x91, 0x90, 0x8E)),
+		'MiniTails': ((1, 0xF7, 0xF7, 0xF6, 1), (1, 0xF8, 0xF5, 0xF4, 1)),
+	}
 	actors = ('v_player', 'v_player2')
 	profiles = (('v_player', 'Sonic'), ('v_player2', 'Tails'), ('v_player', 'Knuckles'))
 	for (actor, name), path, flip, mini, axis in product(profiles, range(2), range(2), range(2), (0, 4)):
@@ -260,8 +284,7 @@ def revolving_turns(n):
 			n.get(root+4, 'platgroup_members', 2)]
 		rails = [rail | 0xFFFF0000 for rail in rails]
 		assert len(set(rails)) == 3 and all(n.get(rail, 'code') == s['CollisionSwitcher_Rail'] for rail in rails)
-		assert [n.get(rail, 'obX', 2) for rail in rails] == [512, 484, 539]
-		assert all(n.get(rail, 'obY', 2) == 512 for rail in rails)
+		check_rails(rails, 0)
 		companion = actor == 'v_player2'
 		character = s['CharacterID_'+name]
 		radius = 10 if mini else (15 if companion else 19)
@@ -273,20 +296,23 @@ def revolving_turns(n):
 				('obTopSolidBit', 0xC0D+path*0x202, 2)):
 			n.put(actor, field, value, size)
 		n.put(root, 'obStatus', 16 if companion else 8)
-		frames, caps = [], set()
-		for tick in range(32):
+		profile = 'MiniTails' if mini and name == 'Tails' else name
+		sequence = [frame for frame, duration in zip(turns[profile][path], (4, 8, 8, 8, 4))
+			for _ in range(duration)]
+		mirror_at = 20 if profile == 'Tails' and path else 28
+		step = -4 if path ^ flip else 4
+		for tick, frame in enumerate(sequence):
 			n.act('CollisionSwitcher_Revolve', root)
-			frames.append(n.get(actor, 'obFrame'))
-			caps.add(n.get(root, 'obFrame'))
+			assert n.get(actor, 'obFrame') == frame, (profile, path, flip, tick)
+			assert n.get(actor, 'obRender') & 1 == flip ^ (tick >= mirror_at)
+			assert n.get(root, 'obFrame') == 3 + (tick//3 % 2)
+			phase = ((tick+1)*step) & 255
+			assert n.get(root, 'switch_phase') == phase
+			check_rails(rails, phase)
 			assert n.get(actor, 'obX', 2) == 512
 			assert n.get(actor, 'obTopSolidBit', 2) == (0xC0D+path*0x202 if tick<31 else 0xE0F-path*0x202)
 			assert n.get(actor, 'obControl') == (0x83 if tick<31 else 0)
-		assert caps == {3, 4}
-		assert len(set(frames)) >= 3 and n.get(root, 'switch_phase') == 128
-		if name == 'Knuckles':
-			poses = (1,0xF9,0xF8,0xF7,1) if path else (1,0xF1,0xF2,0xF3,1)
-			assert frames[::4] == [poses[i] for i in (0,1,1,2,2,3,3,4)], frames
-			assert n.get(actor, 'obMap', 4) == s[mapping]
+		assert n.get(actor, 'obMap', 4) == s[mapping]
 		assert n.get(actor, 'obStatus') & 1 == flip^1
 		assert n.get(actor, 'obGfx', 2)>>15 == path
 		for _ in range(8): n.act('CollisionSwitcher_Revolve', root)
@@ -351,6 +377,25 @@ def revolving_turns(n):
 	for _ in range(32): n.act('CollisionSwitcher_Revolve', root)
 	assert [n.get(actor, 'obTopSolidBit', 2) for actor in actors] == [0xE0F, 0xC0D]
 	assert not n.get(root, 'switch_riders') and n.get(root, 'switch_phase') == 128
+	# Both leave the center but stay on the base. The companion returns a
+	# tick late and gets a full turn after the leader, never a partial one.
+	for actor in actors:
+		n.put(actor, 'obX', 492, 2)
+	n.act('CollisionSwitcher_Revolve', root)
+	assert not n.get(root, 'switch_inside')
+	n.write('VDP_Command_Buffer_Slot', s['VDP_Command_Buffer'] & 0xFFFF, 2)
+	n.put('v_player', 'obX', 512, 2)
+	for tick in range(64):
+		if tick == 1:
+			n.put('v_player2', 'obX', 512, 2)
+		n.act('CollisionSwitcher_Revolve', root)
+		assert n.get(root, 'switch_turn') == 31-tick%32, tick
+		assert n.get('v_player', 'obControl') == (0x83 if tick < 31 else 0)
+		assert n.get('v_player2', 'obControl') == (0x83 if 32 <= tick < 63 else 0)
+	assert [n.get(actor, 'obTopSolidBit', 2) for actor in actors] == [0xC0D, 0xE0F]
+	n.act('CollisionSwitcher_Revolve', root)
+	assert not n.get(root, 'switch_turn')
+
 	# Retry atomically when only two of the three rail slots are available.
 	n.start()
 	pool = list(range(s['v_lvlobjspace'], s['v_lvlobjend'], s['object_size']))
@@ -397,9 +442,49 @@ def switcher_budget(a):
 		assert len(trace) <= budget, ('Plain switcher added steady-state work', paired, len(trace))
 		assert n.cpu.reg_read(UC_M68K_REG_D7) == 0x3579006F
 		results['paired' if paired else 'solo'] = len(trace)
-	results['code_bytes'] = s['Map_MMZ_RevolveDoor']-s['CollisionSwitcher']
+	# An empty door still checks support and queues all three rails.
+	n.start()
+	for actor in ('v_player', 'v_player2'):
+		n.put(actor, 'obX', 450, 2)
+		n.put(actor, 'obY', 450, 2)
+	n.write('Camera_X_pos_coarse_back', 256, 2)
+	n.put(root, 'code', s['CollisionSwitcher'])
+	n.put(root, 'obX', 512, 2)
+	n.put(root, 'obY', 512, 2)
+	n.put(root, 'obSubtype', s['PathSwitch_Door'] | 0x30)
+	n.act('CollisionSwitcher', root)
+	trace = []
+	hook = n.cpu.hook_add(UC_HOOK_CODE, lambda cpu, at, size, unused: trace.append(at))
+	n.act('CollisionSwitcher_Revolve', root, regs={UC_M68K_REG_D7:0x3579006F})
+	n.cpu.hook_del(hook)
+	assert n.get(root, 'code') == s['CollisionSwitcher_Revolve']
+	assert n.cpu.reg_read(UC_M68K_REG_D7) == 0x3579006F
+	assert s['CalcSine'] not in trace and len(trace) <= 150, len(trace)
+	assert trace.count(s['DisplaySprite2']) == 3
+	results['idle_door'] = len(trace)
+	results['code_bytes'] = s['CollisionSwitcher_End']-s['CollisionSwitcher']
 	assert results['code_bytes'] < 1654, 'Consolidation did not reduce the original handler'
 	return results
+
+
+def source_doors(a):
+	"""CD places one bottom cap per assembly. The MMZ switcher is centered."""
+	from object_layout import decode
+	source = (a.source/'src/maps/r8/objects_2.bin').read_bytes()
+	expected = []
+	for x, y, oid, subtype, eras, variant in struct.iter_unpack('>HHBBBB', source):
+		if x == 0xFFFF:
+			break
+		if oid & 0x7F == 0x3E:
+			assert not subtype and not variant
+			expected.append((x, y-88, 0x0A, eras & 0xE0, 0x8030))
+	doors = [row for row in decode((ROOT/'level/objects/LV0F_2.bin').read_bytes())
+		if row[2] == 0x0A and row[4] & 0x8000]
+	assert len(expected) == 6 and sorted(doors) == sorted(expected)
+	for mask in (0x40, 0x20, 0x80):
+		visible = [(x, y) for x, y, _, eras, _ in doors if eras & mask]
+		assert len(visible) == len(set(visible)) == 5
+	return dict(records=len(doors), assemblies_per_era=5)
 
 
 def source_geometry(a):
@@ -687,7 +772,21 @@ def spike_crusher_native(args):
 	n.act('PlatformGroup_Unload', root)
 	n.act('MMZ_SpikeCrusher_Touch', children[3])
 	assert all(not n.get(part, 'code') for part in (root, *children))
-	return dict(launch_updates=list(launches.values()), atomic_group=True, landed_hitbox_removed=True)
+	# A different platform group reusing the end panel cannot keep its teeth.
+	n.start()
+	n.write('Camera_X_pos_coarse_back', 384, 2)
+	n.put(root, 'code', s['MMZ_SpikeCrusher'])
+	n.put(root, 'obX', x, 2)
+	n.put(root, 'obY', y, 2)
+	n.act('MMZ_SpikeCrusher', root)
+	panel = n.get(root+2, 'platgroup_members', 2) | 0xFF0000
+	teeth = n.get(root+6, 'platgroup_members', 2) | 0xFF0000
+	n.put(panel, 'platgroup_owner', slots[-1], 2)
+	n.act('MMZ_SpikeCrusher_Touch', teeth)
+	assert not n.get(teeth, 'code') and not n.get(root+6, 'platgroup_members', 2)
+	assert n.get(panel, 'code') == s['PlatformGroup_Run']
+	return dict(launch_updates=list(launches.values()), atomic_group=True,
+		landed_hitbox_removed=True, recycled_panel_detached=True)
 
 
 def spike_crusher_game(g, era, output):
@@ -1000,7 +1099,7 @@ def transport_game(args):
 				door, scene = visit(x, y, 'CollisionSwitcher_Revolve')
 				for actor in ACTORS:
 					for mini in (False, True):
-						for path in (0, 1):
+						for path, facing in ((0, 0), (0, 1), (1, 0), (1, 1)):
 							g.restore(scene)
 							g.buttons, g.buttons2 = set(), {4}
 							camera_y = max(0, y-112)
@@ -1013,7 +1112,7 @@ def transport_game(args):
 								g.write('Sonic_LastLoadedDPLC' if actor==ACTORS[0] else 'Tails_LastLoadedDPLC', 0xFF)
 							place(g, actor, x-2, y+78-g.get(actor, 'default_y_radius'))
 							g.put(actor, 'obVelY', 0x100, 2)
-							g.put(actor, 'obStatus', 2|path)
+							g.put(actor, 'obStatus', 2|facing)
 							g.put(actor, 'obTopSolidBit', 0xC0D+path*0x202, 2)
 							for _ in range(16):
 								g.run()
@@ -1024,7 +1123,7 @@ def transport_game(args):
 							for tick in range(90):
 								poses.add(g.get(actor, 'obFrame'))
 								g.run()
-								if era==0 and doors==0 and path==0 and tick in (5,13,21):
+								if era==0 and doors==0 and path==facing==0 and tick in (5,13,21):
 									g.video.save(args.output/'transport'/f'door-{actor}-mini{int(mini)}-{tick}.png')
 								if not g.get(actor, 'obControl'): break
 							else: raise AssertionError((title, 'door exit', x, y, actor, path))
@@ -1446,6 +1545,7 @@ def main():
 	p.add_argument('--output',type=Path,required=True);p.add_argument('--core',type=Path);p.add_argument('--system-directory',type=Path);p.add_argument('--pal',action='store_true');a=p.parse_args()
 	a.output.mkdir(parents=True,exist_ok=True)
 	report={'native':native(a),'switcher_budget':switcher_budget(a),'twin_walker':twin_allocation(a),'spike_crusher':spike_crusher_native(a),'source_geometry':source_geometry(a),'animations':animation_checks(a,2)}
+	report['source_doors'] = source_doors(a)
 	report['size_laser']=size_laser_native(a)
 	if a.core:
 		report['game']=game(a)

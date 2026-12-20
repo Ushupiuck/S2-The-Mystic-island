@@ -430,7 +430,7 @@ def sprites2(source):
 					rows.append([(y + dy, size, tile, x) for dy in (-88, 88)
 						for y, size, tile, x in cap])
 				rows.append(rows[3] + [(y, size, tile, x + dx)
-					for dx in (0, -28, 27) for y, size, tile, x in rows[2]])
+					for dx in (0, 20, -21) for y, size, tile, x in rows[2]])
 			outputs[f'mappings/sprite/MMZ {filename}.bin']=encode(rows)
 			for fi,(before,after) in enumerate(zip(original,rows)):
 				expected={(x,y):((basepal+pal)&3,lookup[(basepal+pal)&3][c]) for (x,y),(pal,c) in raster(before,[(0,raw)]).items()}

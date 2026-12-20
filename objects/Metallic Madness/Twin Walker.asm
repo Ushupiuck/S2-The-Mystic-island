@@ -36,8 +36,7 @@ MMZ_TwinWalker:
 		move.w	obGfx(a0),obGfx(a1)
 		move.w	#$280,obPriority(a1)
 		move.b	#$44,obRender(a1)
-		move.b	#twin_radius,mainspr_width(a1)
-		move.b	#twin_radius,mainspr_height(a1)
+		move.w	#twin_radius<<8|twin_radius,mainspr_height(a1)
 		move.b	#1,mainspr_mapframe(a1)
 		move.b	#6,mainspr_childsprites(a1)
 		movea.l	a1,a5
@@ -51,8 +50,7 @@ MMZ_TwinWalker:
 		move.w	#ArtTile_MMZ2_TwinWalker,obGfx(a1)
 		move.w	#$200,obPriority(a1)
 		move.b	#4,obRender(a1)
-		move.b	#twin_foot_width,width_pixels(a1)
-		move.b	#twin_foot_height,height_pixels(a1)
+		move.w	#twin_foot_height<<8|twin_foot_width,height_pixels(a1)
 		move.b	#twin_foot_height,obHeight(a1)
 		rts
 
@@ -79,7 +77,7 @@ MMZ_TwinWalker_Run:
 		cmpi.b	#4,obRoutine(a0)
 		beq.s	.swing
 		move.b	obStatus(a2),d0
-		andi.b	#$18,d0
+		andi.b	#standing_mask,d0
 		beq.s	.draw
 		tst.b	twin_steps(a0)
 		beq.s	.draw
@@ -117,15 +115,15 @@ MMZ_TwinWalker_Run:
 ; a2 swings from a4. Its floor probe can land only on the descending half.
 MMZ_TwinWalker_Arc:
 		addi.w	#twin_stride,twin_angle(a0)
-		moveq	#0,d0
 		move.b	twin_angle(a0),d0
 		jsr	(CalcSine).w
-		asl.w	#6,d0
-		asl.w	#6,d1
-		ext.l	d0
-		ext.l	d1
-		asl.l	#8,d0
-		asl.l	#8,d1
+		; 8.8 unit vector times the 64px arm, in 16.16 coordinates.
+		swap	d0
+		swap	d1
+		clr.w	d0
+		clr.w	d1
+		asr.l	#2,d0
+		asr.l	#2,d1
 		add.l	obX(a4),d1
 		add.l	obY(a4),d0
 		move.l	d1,d2

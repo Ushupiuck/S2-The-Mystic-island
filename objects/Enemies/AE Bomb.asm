@@ -16,10 +16,9 @@ Bomb:
 		cmpi.w	#$10,d0
 		beq.s	.big
 		move.l	#Map_SMZ_Bomb,obMap(a0)
-		move.b	#Map_SMZ_Bomb_height,height_pixels(a0)
-		move.b	#Map_SMZ_Bomb_width,width_pixels(a0)
+		move.w	#Map_SMZ_Bomb_height<<8|Map_SMZ_Bomb_width,height_pixels(a0)
 		move.w	#ArtTile_Bomb,obGfx(a0)
-		cmpi.b	#$F,(Current_Zone).w
+		cmpi.b	#id_MMZ,(Current_Zone).w
 		bne.s	.small
 		move.w	#ArtTile_Bomb_MMZ,obGfx(a0)
 .small:
@@ -30,8 +29,7 @@ Bomb:
 		bra.s	.setup
 .big:
 		move.l	#Map_Bigbom,obMap(a0)
-		move.b	#Map_Bigbom_height,height_pixels(a0)
-		move.b	#Map_Bigbom_width,width_pixels(a0)
+		move.w	#Map_Bigbom_height<<8|Map_Bigbom_width,height_pixels(a0)
 		move.w	#ArtTile_MMZ_Atlas|$8000,obGfx(a0)
 		move.b	#26,obHeight(a0)
 		move.b	#20,obWidth(a0)
@@ -241,8 +239,7 @@ Bomb_BigDetonate:
 		move.w	obY(a0),obY(a1)
 		move.l	#Map_FExplosion,obMap(a1)
 		move.w	#ArtTile_Explosion|$8000,obGfx(a1)
-		move.b	#Map_FExplosion_height,height_pixels(a1)
-		move.b	#Map_FExplosion_width,width_pixels(a1)
+		move.w	#Map_FExplosion_height<<8|Map_FExplosion_width,height_pixels(a1)
 		move.w	#$80,obPriority(a1)
 		move.b	#4,obRender(a1)
 		move.w	#40,Bomb_timer(a1)
@@ -293,22 +290,18 @@ Bomb_SpawnFuse:
 		move.b	obStatus(a0),obRender(a1)
 		ori.b	#4,obRender(a1)
 		move.w	#$200,obPriority(a1)	; both fuses pass behind their $180-priority bodies
-		move.l	#Map_SMZ_Bomb,obMap(a1)
-		move.b	#Map_SMZ_Bomb_height,height_pixels(a1)
-		move.b	#Map_SMZ_Bomb_width,width_pixels(a1)
-		move.b	#3,obAnim(a1)
 		cmpi.l	#Map_Bigbom,obMap(a0)
-		bne.s	.pose
+		beq.s	.big
+		move.l	#Map_SMZ_Bomb,obMap(a1)
+		move.w	#Map_SMZ_Bomb_height<<8|Map_SMZ_Bomb_width,height_pixels(a1)
+		move.b	#3,obAnim(a1)
+		rts
+.big:
 		move.l	#Map_BigbomFuse,obMap(a1)
-		move.b	#Map_BigbomFuse_height,height_pixels(a1)
-		move.b	#Map_BigbomFuse_width,width_pixels(a1)
+		move.w	#Map_BigbomFuse_height<<8|Map_BigbomFuse_width,height_pixels(a1)
 		clr.b	obAnim(a1)
-.pose:
-		movem.l	a0-a1,-(sp)
-		movea.l	a1,a0
-		bsr.s	Bomb_FusePose
-		movem.l	(sp)+,a0-a1
 .return:	rts
+
 Bomb_Fuse:
 		movea.w	Bomb_parent(a0),a1
 		cmpi.l	#Bomb_SmallBurn,code(a1)
@@ -319,7 +312,6 @@ Bomb_Fuse:
 		move.w	a0,d0
 		cmp.w	Bomb_child(a1),d0
 		bne.w	Bomb_BigRemove
-		bsr.s	Bomb_FusePose
 		lea	Ani_Bomb(pc),a1
 		cmpi.l	#Map_BigbomFuse,obMap(a0)
 		bne.s	.animate
@@ -327,35 +319,7 @@ Bomb_Fuse:
 .animate:
 		jsr	(AnimateSprite).l
 		jmp	(DisplaySprite).l
-Bomb_FusePose:
-		movea.w	Bomb_parent(a0),a1
-		move.l	obX(a1),obX(a0)
-		move.l	obY(a1),obY(a0)
-		move.w	#144,d0
-		sub.w	Bomb_timer(a1),d0
-		lsl.w	#4,d0
-		moveq	#0,d1
-		cmpi.l	#Map_BigbomFuse,obMap(a0)
-		bne.s	.offset
-		moveq	#78,d0
-		sub.w	Bomb_timer(a1),d0
-		bpl.s	.burning
-		moveq	#0,d0
-.burning:
-		mulu.w	#$50,d0
-		moveq	#-31,d1
-.offset:
-		ext.l	d0
-		lsl.l	#8,d0
-		swap	d1
-		clr.w	d1
-		add.l	d1,d0
-		btst	#1,obStatus(a0)
-		beq.s	.position
-		neg.l	d0
-.position:
-		add.l	d0,obY(a0)
-		rts
+
 Bomb_DeleteFuse:
 		move.w	Bomb_child(a0),d0
 		beq.s	.return
@@ -446,10 +410,32 @@ Bomb_Draw:
 		move.w	a0,d0
 		cmp.w	Bomb_parent(a1),d0
 		bne.s	.draw
-		movem.l	a0-a1,-(sp)
-		movea.l	a1,a0
-		bsr.w	Bomb_FusePose
-		movem.l	(sp)+,a0-a1
+		; Only the owner advances the timer. Position the fuse here once,
+		; including its birth update. Earlier slots queue a pointer to it.
+		move.l	obX(a0),obX(a1)
+		cmpi.l	#Map_BigbomFuse,obMap(a1)
+		beq.s	.big
+		move.w	#144,d0
+		sub.w	Bomb_timer(a0),d0
+		lsl.w	#4,d0			; small fuse burns at 1/16 pixel per update
+		bra.s	.offset
+.big:
+		moveq	#78,d0			; Bigbom holds at -31 for the first 60 updates
+		sub.w	Bomb_timer(a0),d0
+		bpl.s	.burning
+		moveq	#0,d0
+.burning:
+		mulu.w	#$50,d0
+		subi.w	#31<<8,d0
+.offset:
+		ext.l	d0			; signed 8.8 offset to world 16.16
+		lsl.l	#8,d0
+		btst	#1,obStatus(a1)
+		beq.s	.position
+		neg.l	d0
+.position:
+		add.l	obY(a0),d0
+		move.l	d0,obY(a1)
 .draw:
 		jmp	(DisplaySprite).l
 Bomb_Unload:

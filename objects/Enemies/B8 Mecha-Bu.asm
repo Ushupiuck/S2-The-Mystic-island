@@ -47,20 +47,15 @@ MMZ_MechaBu:
 		ori.b	#4,obRender(a0)
 		ori.b	#4,obRender(a1)
 		move.w	obSubtype(a0),obSubtype(a1)
-		move.w	obSubtype(a0),d0
-		btst	#0,d0
+		btst	#0,obSubtype+1(a0)
 		bne.s	.fixed
 		move.b	#1,obAnim(a1)
 		move.w	#61,MMZ_bu_timer(a1)
 .fixed:
-		move.w	obX(a0),obX(a1)
-		move.w	obY(a0),obY(a1)
-		; Initialize the actual blade pose now, including when its allocated
-		; slot precedes the root and will not execute until the next update.
-		movem.l	a0-a1,-(sp)
-		movea.l	a1,a0
-		bsr.w	MMZ_MechaBu_BladePose
-		movem.l	(sp)+,a0-a1
+		; The first floor step below anchors the blade even in an earlier slot.
+		exg	a0,a1
+		bsr.w	MMZ_MechaBu_SetReach
+		exg	a0,a1
 		bra.s	MMZ_MechaBu_Fall
 .return:	rts
 
@@ -111,10 +106,7 @@ MMZ_MechaBu_Draw:
 		move.w	a0,d0
 		cmp.w	MMZ_bu_parent(a1),d0
 		bne.s	.draw
-		movem.l	a0-a1,-(sp)
-		movea.l	a1,a0
-		bsr.w	MMZ_MechaBu_BladePose
-		movem.l	(sp)+,a0-a1
+		bsr.w	MMZ_MechaBu_Anchor
 .draw:
 		jmp	(DisplaySprite).l
 
@@ -152,44 +144,50 @@ MMZ_MechaBu_Blade:
 		move.w	a0,d0
 		cmp.w	MMZ_bu_child(a1),d0
 		bne.w	MMZ_MechaBu_Delete
-		bsr.s	MMZ_MechaBu_BladePosition
+		btst	#0,obSubtype+1(a0)
+		bne.s	.animate			; fixed blade
+		subq.w	#1,MMZ_bu_timer(a0)
+		bpl.s	.animate
+		move.w	#60,MMZ_bu_timer(a0)
+		eori.b	#1,obAnim(a0)
+		bsr.s	MMZ_MechaBu_SetReach
+		; A later blade changes reach after the body has already moved.
+		exg	a0,a1
+		bsr.s	MMZ_MechaBu_Anchor
+		exg	a0,a1
+.animate:
 		lea	Ani_MMZ_MechaBuSaw(pc),a1
 		jsr	(AnimateSprite).l
 		jmp	(DisplaySprite).l
 
-; ---------------------------------------------------------------------------
-; Subtype bit 0 selects a fixed blade; otherwise alternate reach poses.
-; ---------------------------------------------------------------------------
-MMZ_MechaBu_BladePosition:
-		move.w	obSubtype(a0),d2
-		btst	#0,d2
-		bne.s	MMZ_MechaBu_BladePose
-		subq.w	#1,MMZ_bu_timer(a0)
-		bpl.s	MMZ_MechaBu_BladePose
-		move.w	#60,MMZ_bu_timer(a0)
-		eori.b	#1,obAnim(a0)
-MMZ_MechaBu_BladePose:
-		movea.w	MMZ_bu_parent(a0),a1
+; a0 = blade. Facing and reach are constant between pose changes.
+MMZ_MechaBu_SetReach:
 		moveq	#-25,d0
 		moveq	#0,d1
 		tst.b	obAnim(a0)
-		beq.s	.position
+		beq.s	.facing
 		moveq	#-19,d0
 		moveq	#-15,d1
-.position:
+.facing:
 		btst	#0,obStatus(a0)
-		beq.s	.offset
+		beq.s	.store
 		neg.w	d0
-.offset:
+.store:
 		move.w	d0,MMZ_bu_dx(a0)
 		move.w	d1,MMZ_bu_dy(a0)
-		add.w	obX(a1),d0
-		add.w	obY(a1),d1
-		move.w	d0,obX(a0)
-		move.w	d1,obY(a0)
 		rts
 
-; The source's two reach poses share the ordinary two-frame spin cadence.
+; a0 = body, a1 = its validated blade. One translation per ordinary step.
+MMZ_MechaBu_Anchor:
+		move.w	obX(a0),d0
+		add.w	MMZ_bu_dx(a1),d0
+		move.w	d0,obX(a1)
+		move.w	obY(a0),d0
+		add.w	MMZ_bu_dy(a1),d0
+		move.w	d0,obY(a1)
+		rts
+
+; Both reach poses share the same two-frame spin cadence.
 Ani_MMZ_MechaBuSaw:
 		dc.w .low-Ani_MMZ_MechaBuSaw,.high-Ani_MMZ_MechaBuSaw
 .low:		dc.b 2,0,1,$FF

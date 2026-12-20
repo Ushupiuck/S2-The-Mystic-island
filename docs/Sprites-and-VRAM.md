@@ -1285,6 +1285,9 @@ VRAM destination. Miniature and full-size players can appear simultaneously.
 Mini Knuckles reuses the full-size frame numbers for gliding, sliding, wall
 movement, pull-ups, recoil and the revolving door. The supplied sheet lacks
 a separate overhead grip, so those IDs use hands-up climbing poses.
+The [revolving door](Objects.md#collision-path-switches-and-doors) uses
+foot-aligned twirl poses. Mini Tails’s door cells are assigned before frame
+reordering. Source IDs `$F6–$FA` become `$F4–$F8` at runtime, clear of flight.
 
 Grounded poses carry an explicit foot radius in the converter: ten pixels for
 the miniature standing/charging body and eight for the ball. It anchors the

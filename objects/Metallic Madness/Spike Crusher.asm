@@ -126,10 +126,12 @@ MMZ_SpikeCrusher_Controller:
 		add.w	platgroup_y(a0),d0
 		move.w	d0,obY(a1)
 		addq.b	#1,spikecrusher_next(a0)
-		move.w	#240,platgroup_timer(a0)
+		move.w	#240,d0
 		cmpi.b	#2,spikecrusher_next(a0)
-		bne.s	.drop
-		move.w	#300,platgroup_timer(a0)
+		bne.s	.delay
+		move.w	#300,d0			; longer pause after the first wave
+.delay:
+		move.w	d0,platgroup_timer(a0)
 .drop:
 		bsr.s	MMZ_SpikeCrusher_MovePanel
 		bra.s	MMZ_SpikeCrusher_Solid
@@ -165,10 +167,10 @@ MMZ_SpikeCrusher_MovePanel:
 ; Preserve the crusher's existing backing collision, independently of Spikes.
 MMZ_SpikeCrusher_Solid:
 		lea	(v_player).w,a1
-		moveq	#3,d6
+		moveq	#p1_standing_bit,d6
 		bsr.s	.backing
 		lea	(v_player2).w,a1
-		moveq	#4,d6
+		moveq	#p2_standing_bit,d6
 .backing:
 		tst.l	code(a1)
 		beq.s	.return
@@ -193,6 +195,8 @@ MMZ_SpikeCrusher_Solid:
 ; Carry means the active player or partner lies in [left,right) and below
 ; the threshold. Inactive, carried and placement-mode players cannot start it.
 MMZ_SpikeCrusher_CheckPlayers:
+		tst.w	(Debug_placement_mode).w
+		bne.s	.return			; TST already cleared carry
 		lea	(v_player).w,a1
 		bsr.s	.player
 		bcs.s	.return
@@ -204,8 +208,6 @@ MMZ_SpikeCrusher_CheckPlayers:
 		bmi.s	.miss
 		cmpi.b	#6,obRoutine(a1)
 		bhs.s	.miss
-		tst.w	(Debug_placement_mode).w
-		bne.s	.miss
 		move.w	obY(a1),d0
 		sub.w	obY(a0),d0
 		cmp.w	d2,d0
@@ -213,13 +215,12 @@ MMZ_SpikeCrusher_CheckPlayers:
 		move.w	obX(a1),d0
 		sub.w	platgroup_x(a0),d0
 		add.w	d1,d0
-		bmi.s	.miss
 		move.w	d1,d3
 		add.w	d3,d3
 		cmp.w	d3,d0
 .return:	rts
 .miss:
-		andi	#$FE,ccr
+		moveq	#0,d0			; clear carry
 		rts
 
 MMZ_SpikeCrusher_Touch:
@@ -232,9 +233,20 @@ MMZ_SpikeCrusher_Touch:
 		move.w	a0,d0
 		cmp.w	(a1,d1.w),d0
 		bne.s	.delete
+		; The left teeth follow the root. A recycled right panel slot
+		; must never give the old teeth a new position.
 		movea.w	spikecrusher_panel(a0),a2
+		cmpa.l	a1,a2
+		beq.s	.attached
 		cmpi.l	#PlatformGroup_Run,code(a2)
 		bne.s	.detach
+		move.w	a1,d0
+		cmp.w	platgroup_owner(a2),d0
+		bne.s	.detach
+		move.w	a2,d0
+		cmp.w	platgroup_members+2(a1),d0
+		bne.s	.detach
+.attached:
 		tst.b	spikecrusher_landed(a2)
 		bmi.s	.detach
 		move.w	obY(a2),d0

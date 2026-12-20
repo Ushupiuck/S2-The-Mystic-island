@@ -123,7 +123,8 @@ slides 33 pixels at 2 pixels per update. Both panels are solid only at zero
 travel; the first opening step disables collision and the final closing step
 restores it. Once either player trips the sensor, the door finishes opening.
 The wider crossing sensor keeps the panels apart until both players clear it
-and can reopen a closing door.
+and can reopen a closing door. Once an opening stroke starts, the panels
+finish it before polling either player again.
 
 Subtype bit 7 selects the resident MMZ2 art. `$80` is plain, `$81` has the
 right lamp and approaches from the right, and `$82` has the left lamp.
@@ -169,7 +170,7 @@ Bits 0–1 give the invisible length (64, 128, 256 or 512 pixels).
 Bit 2 selects a horizontal trigger crossed up/down. Bits 3 and 4 select
 the secondary path on the right/down and left/up sides, and bits 5 and 6
 select high sprite priority on the same sides. Bit 7 requires a grounded
-actor at the crossing (on exit for a door). Placement flips do not affect the test.
+actor at the crossing or when boarding a door. Placement flips do not affect the test.
 
 The same `$0A` object uses subtype `$00xx` for the invisible line and `$80xx`
 for MMZ's revolving assembly. Bit 15 selects only the MMZ extension; the low
@@ -178,25 +179,36 @@ axis/span and grounded-only checks, then the same per-side path/priority writer.
 The former 16-update door-band implementation and its second selector bit are
 removed. The ordinary no-crossing path adds no MMZ tests.
 
-The MMZ extension measures the shared interval around its solid base and adds
-boarding/held-player animation. At the end of a 32-update half-turn, the actor's
-new facing selects the left/right settings (or its position selects up/down for
-a horizontal trigger). It does not unconditionally XOR the current path.
-The imported preset `$8030` selects secondary/low priority on the left and
-primary/high priority on the right. A standing actor reaching the base's center
-is held for the turn; leaving the center permits another turn. Both players can
-turn together, retaining independent support and occupancy. Hurt/control/support
-loss releases the held actor even outside the shared trigger span.
+The MMZ extension measures the shared interval at the bottom plate. A rider
+standing in its central 16 pixels starts a 32-update half-turn. An airborne
+crossing, including a glide, leaves the path unchanged. Two riders can board
+together. A late arrival waits for the next complete turn. Each rider must
+leave the center to rearm. Losing support or control, taking damage or
+entering Debug releases the affected rider.
 
-The source is [Ushupiuck/scddisasm `test-1`](https://github.com/Ushupiuck/scddisasm/blob/791253ba1922d7c4142a40975860d1b3bb37b9f7/src/objects/r8/revolve_door.asm).
-Both plates are retained, separated by 176 pixels, in one composite root mapping.
-Three independently queued rails orbit between them at the source phase offsets.
-The plates alternate their source poses every three updates. Sonic uses his
-existing CD front/back turning poses; Tails uses his existing S3&K poses.
-Miniature forms reuse the supplied spring-twirl art. A full DMA queue waits for
-the whole player pose before advancing. The rail slots allocate atomically and
-validate reciprocal ownership; unloading, recycled helpers and Debug release
-any still-owned players. Debug and SonLVL show the complete assembly.
+The turn reverses facing. When the left and right settings select different
+paths, each rider exits on the path opposite their incoming one, even if they
+turned around while boarding. The exit side supplies its configured priority.
+For the imported `$8030` preset this means secondary/low on the left and
+primary/high on the right. If both sides select the same path, the new facing
+chooses the priority. Horizontal triggers retain the up/down test at the base.
+
+The [CD controller](https://github.com/Ushupiuck/scddisasm/blob/791253ba1922d7c4142a40975860d1b3bb37b9f7/src/objects/r8/revolve_door.asm)
+uses a bottom plate, an upper plate and three poles. One composite mapping here
+draws both plates 176 pixels apart. The three poles have independent queue
+priorities so they can pass in front of or behind the player. The middle pole
+starts in front. All three use a 24-pixel radius from spawn, avoiding the
+original change of radius on first use. Only a change in angle requires new
+positions and priorities. Both plates change their lamp pose every three updates.
+
+The primary path turns the character away from the camera. The secondary
+path turns them toward it. The five views last 4, 8, 8, 8 and 4 updates.
+Sonic, Tails and Knuckles use their own frame tables. Miniature forms use
+the supplied twirl views, holding one of the two rear views through the
+midpoint. A full DMA queue stalls the turn at the pending pose. All three
+pole slots allocate together and validate reciprocal ownership. Unloading
+or recycling a helper releases the riders. Debug and SonLVL preview the
+same assembly at rest.
 
 ## Twisting pathway and wire cage
 
@@ -500,7 +512,8 @@ Both bodies use the [shared upward rider clearance](Players-and-effects.md#upwar
 
 Obj20 retains the owner's existing morphing-platform rewrite, seven CD poses,
 palette-adapted eight-tile CD art, phase table and standing helper. Its direct
-running entry removes the old routine dispatch. The constructor's MMZ check
+running entry counts down the current pose and derives the wrap point from
+the end of the table. The constructor's MMZ check
 only selects the relocated `$478` bank: the original `$3C0` slot is occupied by
 MMZ's resident enemy atlas. No alternate artwork is selected or imported.
 
@@ -509,7 +522,8 @@ Approach collision always includes the original sixteen-pixel character reach.
 so standing bounds stay at the visible radius. A global standing-mask check
 incorrectly made one rider narrow the other character's new side contacts;
 removing that check retains each actor's own standing-edge behavior. Propeller
-blades likewise inherit their parent's act-selected art base without copying art.
+blades inherit their parent’s act-selected art base. Their four phases last
+4, 72, 4 and 72 updates. Entering the damaging phase restarts the six-frame spin.
 
 The `$1B` floor shares the rider trigger, delay and top contact for slab and
 column breakup. Both use the ledge's single-piece initializer and standard
@@ -566,7 +580,7 @@ for an SMZ layout or use `metal` for an MMZ1 layout.
 
 `$B8` selects Mecha-Bu in either MMZ act. Low subtype bit 0 selects an
 alternating blade (61-update holds) or a fixed low blade; placement X flip
-mirrors its reach. `objects/Enemies/MMZ Enemies.asm` owns the named body
+mirrors its reach. `objects/Enemies/B8 Mecha-Bu.asm` owns the named body
 and blade fields and direct update entries. The body retains CD's 16.16
 `$5000` steps and 410-update reversals, one-pixel initial fall, floor following,
 and 32-visible-update buzzing cadence. Its normal hitbox is 16 by 14 half-size;
@@ -577,8 +591,8 @@ pool leaves the untouched constructor and placement handle ready to retry.
 Only the body owns a placement; unload deletes a child only when both handles
 agree. The blade accepts the body's full fall/walk entries and validates the
 reciprocal child field, so a destroyed or recycled same-family parent cannot
-adopt it. Body updates synchronize the final attachment position even when
-allocation put the blade earlier in the execution order. Both actors can
+adopt it. The blade caches its signed reach until its pose changes. The body
+applies that offset after moving, including when the blade ran first. Both actors can
 break the body and are hurt by the blade through ordinary touch response.
 
 Good Future currently suppresses this enemy. CD's generator-dependent seed
@@ -618,7 +632,8 @@ The compound crusher (`$BD`) at `$1A80,$010C` remains overhead until
 either actor reaches the shaft below it. The panels lower half a pixel per
 update and each stops against the terrain on its own floor probe. The two
 end panels retain their dedicated backing collision. Their
-undersides have separate damage boxes that retire when their panel lands.
+undersides have separate damage boxes that retire when their panel lands
+or another group takes its slot.
 
 The main placement releases four more groups at 300, 600, 840 and 1080
 eligible updates, waiting when both players leave the shaft. Each group uses
@@ -642,7 +657,8 @@ existing seesaw art overlay at the same tile indices.
 Poh Bee (`$BE`) patrols and bobs at two rates. The fast variant carries two
 pendulums and the slow variant carries one. Each spiked tip uses the shared
 touch response for both players. The links are sprite composites, drawn from
-the same resident atlas and animated from their tip's angle. The five authored
+the same resident atlas. Each link keeps its frame from construction. Only its
+position changes with the tip’s angle. The five authored
 placements retain their era masks. Good Future suppresses the enemy itself.
 
 ### Dango and Twin Walker
@@ -708,7 +724,8 @@ this uses the engine's existing effect artwork rather than CD's explosion sheet.
 The visible body also owns CD's former invisible controller state, saving one
 SST per Bigbom. It owns its countdown even if a visual fuse cannot allocate.
 Both sizes use body priority `$180` and fuse priority `$200`, placing the lit
-fuse behind its body. Both sides validate reciprocal handles.
+fuse behind its body. Both sides validate reciprocal handles. The body places
+the fuse once per update from the current timer, regardless of slot order.
 Unloading the body also removes its fuse.
 A full pool skips unavailable effects/fragments without invalid writes or a
 stalled detonation. Debris and flash effects own no placement and outlive the body.

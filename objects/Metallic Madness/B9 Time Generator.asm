@@ -17,8 +17,7 @@ TimeGenerator:
 		move.l	#Map_TimeGenerator,obMap(a0)
 		move.w	#ArtTile_MMZ_Atlas,obGfx(a0)
 		move.w	#$200,obPriority(a0)
-		move.b	#Map_TimeGenerator_height,height_pixels(a0)
-		move.b	#Map_TimeGenerator_width,width_pixels(a0)
+		move.w	#Map_TimeGenerator_height<<8|Map_TimeGenerator_width,height_pixels(a0)
 		ori.b	#4,obRender(a0)
 		move.l	#TimeGenerator_Dormant,code(a0)
 		cmpi.b	#1,(Current_Timezone).w
@@ -92,7 +91,7 @@ TimeGenerator_Break:
 ; Use elapsed global frames to schedule bursts; restore the broken Past pose.
 ; ---------------------------------------------------------------------------
 TimeGenerator_Explode:
-		move.w	timegen_break_frame(a0),d0
+		move.w	timegen_break_frame(a0),d0	; start frame for BossExplosion_StartPattern
 		move.w	(Timer_frames).w,d1
 		sub.w	d0,d1
 		cmpi.w	#TimeGenerator_BurstEnd,d1
@@ -133,7 +132,7 @@ TimeGenerator_Bursts:
 		even
 
 ; ---------------------------------------------------------------------------
-; Working-machine animation and sprite mappings.
+; Working-machine animation.
 ; ---------------------------------------------------------------------------
 Ani_TimeGenerator:
 		dc.w .on-Ani_TimeGenerator

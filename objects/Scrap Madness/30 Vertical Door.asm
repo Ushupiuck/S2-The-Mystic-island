@@ -95,8 +95,12 @@ ADoor_Update:
 		bne.w	UnloadObject
 		out_of_range.w	ADoor_UnloadPair
 
+		; Once triggered, complete the opening stroke before polling again.
+		move.w	door_travel(a0),d0
+		tst.b	door_opening(a0)
+		bne.s	.open
 		movea.l	door_range(a0),a2
-		tst.w	door_travel(a0)
+		tst.w	d0
 		beq.s	.closed
 		addq.l	#4,a2
 .closed:
@@ -106,59 +110,40 @@ ADoor_Update:
 		move.w	door_center_y(a0),d4
 		subi.w	#$30,d4
 		moveq	#$60,d5
-		moveq	#0,d6
+		; d2/d3 are the horizontal bounds, d4/d5 the top and height.
 		lea	(v_player).w,a1
-		bsr.s	ADoor_CheckPlayer
-		lea	(v_player2).w,a1
-		bsr.s	ADoor_CheckPlayer
-		bra.s	ADoor_MovePanels
-
-; d2/d3: horizontal bounds. d4/d5: top Y and height.
-ADoor_CheckPlayer:
-		tst.l	code(a1)
-		beq.s	.return
-		cmpi.b	#6,obRoutine(a1)
-		bhs.s	.return
-		tst.b	obControl(a1)
-		bmi.s	.return
-		move.w	obX(a1),d0
-		cmp.w	d2,d0
-		blt.s	.return
-		cmp.w	d3,d0
-		bge.s	.return
-		move.w	obY(a1),d0
-		sub.w	d4,d0
-		cmp.w	d5,d0
-		bhs.s	.return
 		moveq	#1,d6
-.return:
-		rts
-
-ADoor_Solid:
-		moveq	#$11,d1
-		move.w	d2,d3
-		addq.w	#1,d3
-		move.w	obX(a0),d4
-		bra.w	SolidObject
-
-ADoor_MovePanels:
-		tst.b	d6
-		beq.s	.target
+.check:
+		tst.l	code(a1)
+		beq.s	.next
+		cmpi.b	#6,obRoutine(a1)
+		bhs.s	.next
+		tst.b	obControl(a1)
+		bmi.s	.next
+		move.w	obX(a1),d1
+		cmp.w	d2,d1
+		blt.s	.next
+		cmp.w	d3,d1
+		bge.s	.next
+		move.w	obY(a1),d1
+		sub.w	d4,d1
+		cmp.w	d5,d1
+		blo.s	.trigger
+.next:
+		lea	(v_player2).w,a1
+		dbf	d6,.check
+		subq.w	#Door_PanelSpeed,d0
+		bcc.s	.place
+		moveq	#0,d0
+		bra.s	.place
+.trigger:
 		st	door_opening(a0)
-.target:
-		move.w	door_travel(a0),d0
-		tst.b	door_opening(a0)
-		beq.s	.close
+.open:
 		addq.w	#Door_PanelSpeed,d0
 		cmpi.w	#Door_PanelTravel,d0
 		blo.s	.place
 		moveq	#Door_PanelTravel,d0
 		clr.b	door_opening(a0)
-		bra.s	.place
-.close:
-		subq.w	#Door_PanelSpeed,d0
-		bcc.s	.place
-		moveq	#0,d0
 .place:
 		move.w	d0,door_travel(a0)
 		addi.w	#Door_PanelHalfHeight,d0
@@ -199,16 +184,23 @@ ADoor_MovePanels:
 		jsr	(DisplaySprite2).l
 		bra.w	DisplaySprite
 
+ADoor_Solid:
+		moveq	#$11,d1
+		move.w	d2,d3
+		addq.w	#1,d3
+		move.w	obX(a0),d4
+		bra.w	SolidObject
+
 ; Clear existing rider/push contacts without resolving any new collisions.
 ADoor_ReleaseContacts:
 		move.b	obStatus(a0),d0
 		andi.b	#$78,d0			; both rider and pushing flags
 		beq.s	.return
 		lea	(v_player).w,a1
-		moveq	#3,d6
+		moveq	#p1_standing_bit,d6
 		bsr.w	SolidObject_IgnoreActor
 		lea	(v_player2).w,a1
-		moveq	#4,d6
+		moveq	#p2_standing_bit,d6
 		bra.w	SolidObject_IgnoreActor
 .return:
 		rts
