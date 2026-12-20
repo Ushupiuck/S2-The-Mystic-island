@@ -108,8 +108,9 @@ Replace a placeholder in place to fill its stage slot. Shared themes begin
 with `Title` at `$041`; `MusicList` selects songs independently for every act.
 Final-release Hydrocity act 1 (`HCZ1`, `$020`) uses the universal bank.
 Shadow Dancer stage 1-1 and 3-1 (`ShadowDancerStage`, `$021`) is available
-through Sound Test, as is [Crystal Egg Zone](#nineko-pack) (`CrystalEgg`,
-`$022`). `LBZ1_S3` and `LBZ2_S3` are prototype arrangements.
+through Sound Test alongside [Crystal Egg Zone](#nineko-pack) (`CrystalEgg`,
+`$022`) and [Star Light Zone](#star-light-zone) (`SLZ`, `$023`). `LBZ1_S3` and
+`LBZ2_S3` are prototype arrangements.
 The old waterfall request had no SFX entry; its callers now explicitly queue
 `SoundID_None` until an actual effect is supplied.
 
@@ -343,6 +344,30 @@ phrases, so its own loop starts at 524. Check the four-update G on FM2 at
 misses that D.
 Use `--songs CrystalEgg --timing` with the [playback check](#validation)
 in both regions to trace the intro and two repeats.
+
+### Star Light Zone
+
+[SLZ.asm](../../sound/music/SLZ.asm) uses the Sonic 1 release sequence
+[04 Star Light Zone.smp](../../Music%20%26%20SFX%20from%20other%20games/Rips/68k/Sonic%20The%20Hedgehog/04%20Star%20Light%20Zone.smp).
+For a KeH reference build, assemble the archived
+[Mus84 - SLZ.asm](../../sound-NA-Old/music/Mus84%20-%20SLZ.asm) in the same
+slot in a separate checkout. Both scores use six local FM patches, the
+shared `dKick` sample and PSG tones 4, 5 and 8. The bass writes `$01` to the
+communication byte at startup and on each repeat.
+
+FM1 and FM5 share the verse. FM3/PSG1 and FM4/PSG2 each read one harmony
+part. The upper pair's header transposes the shared endings a minor third
+above the lower pair. The bass climbs C, D, E by adding two semitones twice
+and restoring its pitch before each fill. Compare the resulting pitches
+and durations when checking against the archive. The literal header pitches
+and `smpsAlterPitch` commands differ, so a direct command comparison will fail.
+
+The melody has a 48-unit intro and a 1056-unit loop with a divider of two.
+The kick repeats every 12 units. Grouping four kicks per jump and delaying
+the inner verse call until the long E ends reduce work at the loop boundary.
+Check both wraps with `--songs SLZ --timing` in NTSC and PAL. Compare FM and
+PSG writes by frame and each kick's onset and sample values. The Z80 can
+write individual samples at different points within a tick.
 
 ### Optimizing music sequences
 
