@@ -14,7 +14,7 @@ SLZ2_Header:
 	smpsHeaderFM	SLZ2_FM2,	$0C, $0B
 	smpsHeaderFM	SLZ2_FM3,	$00, $12
 	smpsHeaderFM	SLZ2_FM4,	$00, $12
-	smpsHeaderFM	SLZ2_FM5,	$F4, $17
+	smpsHeaderFM	SLZ2_FM5,	$00, $12
 	smpsHeaderPSG	SLZ2_PSG1,	$E8, $06, $00, fTone_04
 	smpsHeaderPSG	SLZ2_PSG2,	$DC, $06, $00, fTone_0C
 	smpsHeaderPSG	SLZ2_PSG3,	$00, $04, $00, fTone_04
@@ -24,9 +24,10 @@ SLZ2_Header:
 
 ; FM1 - three bells over a soft E and G on the electric pianos.
 SLZ2_Lights:
-	dc.b	nFs4, $24, nRst, $06, nFs4, $03, nG4
+	dc.b	nFs4, $1E, nRst, $06, nA4, $03, nB4, nFs4, nG4
 	dc.b	nA4, $09, nB4, nC5, $06, nB4, $0C, nA4
-	dc.b	nG4, $1E, nRst, $06, nFs4, nG4, $1E, nE4, $0C, nFs4
+	dc.b	nG4, $18, nRst, $06, nD4, nFs4, nG4, $12
+	dc.b	nE4, $06, nD4, nE4, $0C, nFs4
 	smpsReturn
 
 SLZ2_FM1:
@@ -48,7 +49,7 @@ SLZ2_Lead:
 	dc.b	nA4, $03, nB4, nD5, nE5, $0F, nFs5, $06, nRst, $03, nD5, $0F
 	dc.b	nB4, $12, nG4, $06, nRst, nA4, $03, nB4, nD5, $0C
 	dc.b	nB4, $06, nD5, $09, nE5, $03, nFs5, $0C, nA5, $06, nFs5, nD5
-	dc.b	nCs5, $0F, nRst, $03, nA4, $06, nCs5, nE5, $0C, nRst, $06
+	dc.b	nCs5, $0F, nRst, $03, nA4, $06, nCs5, nE5, $09, nRst, $03, nFs5, $06
 	dc.b	nA4, $03, nB4, nD5, nE5, $09, nFs5, $06, nD5, $0F, nRst, $03, nB4, $06
 	dc.b	nCs5, $12, nA4, $06, nE5, $0C, nRst, $06, nFs4
 	dc.b	nB4, $0C, nG4, $06, nFs4, $0C, nRst, $06, nB4, nD5
@@ -119,7 +120,7 @@ SLZ2_BassVerse:
 	smpsReturn
 
 ; FM3 - left electric piano
-; Rest before the FM3/FM4 calls and FM5 voice change to spread out page loads.
+; Rest before the FM3/FM4 calls to spread out page loads.
 SLZ2_FM3:
 	smpsPan	panLeft, $00
 	smpsSetvoice	$0E
@@ -227,32 +228,46 @@ SLZ2_RightVerse:
 	smpsCall	SLZ2_RightAnswer
 	smpsReturn
 
-; FM5 - the whistle answers the long bells. The piano carries it into the reprise.
+; FM5 - play the slide on the downbeat, then soften the answer under the bell.
+; B to D to E on one breath. Six ticks each, +19 then +15 F-number units per tick.
+SLZ2_Whistle:
+	dc.b	nA4, $03
+	smpsPitchSlide	$13
+	dc.b	nB4
+	smpsPitchSlide	$0F
+	dc.b	smpsNoAttack, nD5
+	smpsModOff
+	dc.b	smpsNoAttack, nE5, $06
+	smpsReturn
+
+; Load the whistle during the pickup to keep voice writes off the downbeat.
 SLZ2_FM5:
-	dc.b	nRst, $24
-SLZ2_Chimes:
-	dc.b	nRst, $0C
+	dc.b	nRst, $12
 	smpsSetvoice	$17
-	smpsAlterPitch	$0C
-	smpsAlterVol	$FB
+	dc.b	nRst, $12
+SLZ2_Chimes:
 	smpsCall	SLZ2_Whistle
-	dc.b	nD5, $06, nB4, nRst, $09
-	smpsCall	SLZ2_ChimeAnswer
 	smpsAlterVol	$05
+	dc.b	nA4, $03, nB4, nD5, $06, nA4, $03, nB4, $06, nD5, nA4
+	smpsCall	SLZ2_ChimeAnswer
 	smpsAlterPitch	$F4
 	smpsSetvoice	$12
-	dc.b	nRst, $06, nA4, $03, nB4, nD5, nE5, $09, nD5, $06, nB4, nRst, $0C
-	dc.b	nRst, nG4, $06, nB4, nCs5, $0C, nA4, $06, nRst
+	dc.b	nRst, $06, nA4, $03, nB4, nD5, nE5, $09, nFs5, $06, nE5, nD5, nB4
+	dc.b	nG4, nB4, $03, nD5, nE5, $06, nD5, nCs5, $09, nRst, $03, nA4, $06, nRst
 
-; Piano replies between brass phrases.
-	dc.b	nRst, $18, nA4, $06, nB4, nD5, $0C
-	dc.b	nRst, $06, nG4, nB4, nD5, $0C, nRst, $12
-	dc.b	nRst, nA4, $06, nD5, $0C, nRst
-	dc.b	nRst, nE5, $06, nCs5, nA4, $0C, nRst
-	dc.b	nRst, $18, nFs4, $06, nA4, nB4, $0C
-	dc.b	nRst, $06, nE4, nA4, nCs5, $0C, nRst, $12
-	dc.b	nRst, nG4, $06, nB4, nD5, $0C, nRst, $06
-	dc.b	nRst, $0C, nE5, $06, nCs5, nA4, $0C, nRst
+; Bring the piano forward under each brass call and back down for the reply.
+	smpsAlterVol	$FD
+	dc.b	nRst, $12, nA4, $03, nB4, nD5, $06, nFs5, $09, nE5, $03, nD5, $06
+	dc.b	nG4, nA4, $03, nB4, nD5, $0C, nRst, $06, nB4, nA4, nG4
+	smpsAlterVol	$03
+	dc.b	nA4, $03, nB4, nD5, nE5, $09, nRst, $06, nA4, nD5, $0C, nB4, $06
+	dc.b	nE5, nCs5, nA4, $09, nRst, $03, nA4, $06, nCs5, nE5, $0C
+	smpsAlterVol	$FD
+	dc.b	nRst, $0C, nFs4, $03, nA4, nB4, $06, nD5, $09, nCs5, $03, nB4, $06, nFs4
+	dc.b	nE4, nA4, $03, nB4, nCs5, $0C, nRst, $06, nE5, nCs5, nA4
+	smpsAlterVol	$03
+	dc.b	nG4, $03, nA4, nB4, nD5, $09, nRst, $06, nG4, nB4, nD5, nG5
+	dc.b	nE5, nCs5, nA4, $09, nRst, $03, nG4, $06, nB4, nCs5, nE5
 
 ; A flute answers the bells, then passes the figure back to the piano.
 	smpsSetvoice	$17
@@ -275,46 +290,49 @@ SLZ2_Chimes:
 	smpsSetvoice	$12
 	smpsAlterPitch	$F4
 	smpsAlterVol	$07
-	dc.b	nRst, $06, nD4, nG4, nB4, $0C, nRst, $06, nD5, nB4
-	dc.b	nRst, nD4, nG4, nBb4, $0C, nRst, $06, nD5, nE5
-	dc.b	nFs4, nA4, nCs5, $0C, nB4, $06, nD5, nFs5, $0C
-	dc.b	nG4, $06, nB4, nD5, $0C, nRst, $06, nE5, nCs5, nA4
+	dc.b	nD4, $03, nG4, nA4, nB4, $09, nD5, $06, nRst, $03, nG4, nA4, nB4, nD5, $06, nB4
+	dc.b	nD4, $03, nG4, nA4, nBb4, $09, nD5, $06, nRst, $03, nG4, nA4, nBb4, nD5, $06, nE5
+	dc.b	nFs4, $03, nA4, nCs5, nE5, $09, nA4, $06, nB4, $03, nD5, nFs5, nA5, $09, nD5, $06
+	dc.b	nG4, $03, nB4, nD5, nE5, $09, nG4, $06, nA4, $03, nB4, nCs5, nE5, $09, nCs5, $03, nA4
 
+; The piano takes the full figure back from PSG2.
 	smpsCall	SLZ2_Fields
 	smpsCall	SLZ2_ChimeAnswer
-	dc.b	nRst, $06, nG4, $03, nA4, nB4, nD5, $09, nRst, $06, nB4, nG4, $0C
-	dc.b	nE5, $06, nCs5, nA4, $09, nRst, $1B
+	dc.b	nG4, $03, nA4, nB4, nD5, $09, nB4, $06, nG4, $03, nB4, nD5, nE5, $09, nD5, $06
+	dc.b	nE5, nCs5, nA4, $09, nRst, $03, nE5, $06, nCs5, nA4
+; Set up the whistle in the last eighth before the loop.
+	smpsAlterPitch	$0C
+	smpsAlterVol	$FB
+	smpsSetvoice	$17
+	dc.b	nRst, $06
 	smpsJump	SLZ2_Chimes
 
+; Raise the whistle or piano under held notes. Return at the entry volume.
 SLZ2_ChimeAnswer:
-	dc.b	nRst, $1E, nG4, $06, nC5, $0C
-	dc.b	nRst, nG4, $03, nA4, nB4, nD5, $09, nB4, $06, nRst, $0C
-	dc.b	nRst, $06, nG4, nBb4, $0C, nA4, nRst
-	dc.b	nRst, nG4, $03, nB4, nD5, nE5, $09, nD5, $06, nB4, nRst
-	dc.b	nRst, $1E, nE5, $06, nCs5, $0C
+	dc.b	nG4, $03, nA4, nC5, nD5, $09, nG4, $06, nC5, nG4, nC5, nG4
+	smpsAlterVol	$FD
+	dc.b	nG4, $03, nA4, nB4, nD5, $06, nG4, $03, nA4, nB4, $06, nG4, $03, nA4, $06, nD5, nG4
+	smpsAlterVol	$03
+	dc.b	nG4, $03, nA4, nBb4, nD5, $09, nG4, $06, nE5, nCs5, nB4, nA4
+	smpsAlterVol	$FD
+	dc.b	nG4, $03, nB4, nD5, nE5, $06, nG4, $03, nB4, nD5, $06, nG4, $03, nB4, $06, nD5, nG4
+	smpsAlterVol	$03
+	dc.b	nA4, $03, nB4, nD5, nE5, $09, nA4, $06, nCs5, nA4, nCs5, nE5
 	smpsReturn
 
-; PSG2 plays the full figure at half time. FM5 takes it back in the reprise.
+; PSG2 plays this at half time. PSG1 echoes FM5 in the reprise.
 SLZ2_Fields:
 	dc.b	nA4, $03, nB4, nD5, nE5, $06, nA4, $03, nB4, nD5, $06, nA4, $03, nB4, $06, nD5, nA4
-	smpsReturn
-
-; B to D to E on one breath. Six ticks each, +19 then +15 F-number units per tick.
-SLZ2_Whistle:
-	dc.b	nA4, $03
-	smpsPitchSlide	$13
-	dc.b	nB4
-	smpsPitchSlide	$0F
-	dc.b	smpsNoAttack, nD5
-	smpsModOff
-	dc.b	smpsNoAttack, nE5, $06
 	smpsReturn
 
 ; PSG1 - echo selected bell and brass notes an octave up.
 SLZ2_PSG1:
 	dc.b	nRst, $24
 SLZ2_Shimmer:
-	smpsCall	SLZ2_Echo
+	dc.b	nRst, $03, nFs4, $15, nRst, $0F, nA4, $03, nB4, nFs4
+	dc.b	nRst, nA4, $09, nB4, nC5, $06, nB4, $0C, nA4, $09
+	dc.b	nRst, $03, nG4, $15, nRst, $09, nD4, $06, nFs4, nG4, $03
+	dc.b	nRst, $0F, nE4, $06, nD4, nE4, $0C, nFs4, $09
 	dc.b	nRst, $03, nG4, $0F, nRst, $1E
 	dc.b	nRst, $1B, nA4, $0C, nG4, $09
 	dc.b	nRst, $03, nFs4, $12, nRst, $1B
@@ -337,19 +355,20 @@ SLZ2_Shimmer:
 	dc.b	nRst, $03, nBb4, $12, nRst, $06, nG4, $0C, nRst, $09
 	dc.b	nRst, $1B, nD5, $0C, nRst, $09
 	dc.b	nRst, $1B, nCs5, $0C, nRst, $09
-	smpsCall	SLZ2_Echo
-	dc.b	nRst, $03, nG4, $12, nRst, $1B
-	dc.b	nRst, $03, nCs5, $0C, nRst, $06, nG4, $0C, nRst, $0F
+
+; A soft upper answer follows the piano through the reprise.
+	smpsPSGAlterVol	$02
+	dc.b	nRst, $03
+	smpsCall	SLZ2_Fields
+	dc.b	nRst, $06, nC5, nD5, $09, nG4, $03, nC5, $06, nG4, nC5, nG4
+	dc.b	nG4, $03, nA4, nB4, nD5, $09, nRst, $06, nB4, nA4, nD5, nG4
+	dc.b	nRst, nBb4, nD5, $0C, nE5, $06, nCs5, nB4, nA4
+	dc.b	nG4, $03, nB4, nD5, nE5, $09, nRst, $06, nD5, nB4, nD5, nG4
+	dc.b	nRst, nD5, nE5, $0C, nCs5, $06, nA4, nCs5, nE5, $03
+	smpsPSGAlterVol	$FE
 	dc.b	nRst, $15, nD5, $0C, nRst, $0F
 	dc.b	nRst, $30
 	smpsJump	SLZ2_Shimmer
-
-SLZ2_Echo:
-	dc.b	nRst, $03, nFs4, $15, nRst, $18
-	dc.b	nRst, $1B, nB4, $0C, nA4, $09
-	dc.b	nRst, $03, nG4, $15, nRst, $18
-	dc.b	nRst, $1B, nE4, $0C, nFs4, $09
-	smpsReturn
 
 ; PSG2 - hold the harmony, then pick up the piano figure at half time.
 SLZ2_PSG2:

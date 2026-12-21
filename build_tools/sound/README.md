@@ -382,10 +382,16 @@ The three bell notes over a held E and G take 36 duration units (96 NTSC
 frames). All nine tracks then loop together. Each bar takes 48 units, so
 the 32-bar loop lasts 1536 units (4096 NTSC frames at normal speed).
 
+FM5 loads the whistle during the pickup and again just before the loop.
+The A–B–D–E slide starts on the first downbeat. Its pitch increments use
+native FM frequency units and depend on the divider. `SLZ2_ChimeAnswer`
+shapes the volume of the whistle in the verse and the piano in the reprise.
+Its volume changes must balance before returning.
+
 PSG1 echoes selected notes a sixteenth late. Keep `SLZ2_Fields` free of FM
-commands. PSG2 plays it under the half-time replies and FM5 plays it in the
-reprise. The FM5 whistle slides through B and D before settling on E. Its pitch
-increments use native FM frequency units and depend on the divider.
+commands. PSG2 uses it in the half-time passage and PSG1 echoes FM5 with
+it in the reprise.
+
 For playback checks, use `--songs SLZ2 --timing` in both regions, then
 check the whistle and the return from the half-time passage after a 1-up.
 If you move the opening phrases, trigger the bumper sound on the first

@@ -34,7 +34,7 @@ Music_Index:
 	MusicEntry	Mus_ShadowDancerStage,$408,0
 	MusicEntry	Mus_CrystalEgg,$45C,0
 	MusicEntry	Mus_SLZ,$3FF,0
-	MusicEntry	Mus_SLZ2,$882,0
+	MusicEntry	Mus_SLZ2,$945,0
 	MusicEntry	Mus_ReservedStage25,$B,musprop_uncompressed|musprop_nospeedup
 	MusicEntry	Mus_ReservedStage26,$B,musprop_uncompressed|musprop_nospeedup
 	MusicEntry	Mus_ReservedStage27,$B,musprop_uncompressed|musprop_nospeedup

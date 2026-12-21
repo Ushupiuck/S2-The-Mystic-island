@@ -68,7 +68,7 @@ Mus_CrystalEgg:	MusicPacked "sound/music/../generated/CrystalEgg_cmp.bin" ; $374
 	even
 Mus_SLZ:	MusicPacked "sound/music/../generated/SLZ_cmp.bin" ; $2EF bytes
 	even
-Mus_SLZ2:	MusicPacked "sound/music/../generated/SLZ2_cmp.bin" ; $581 bytes
+Mus_SLZ2:	MusicPacked "sound/music/../generated/SLZ2_cmp.bin" ; $5EE bytes
 	even
 Mus_ReservedStage25:	include "sound/music/Reserved Stage.asm" ; $B bytes
 	even
