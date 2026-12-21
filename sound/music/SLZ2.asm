@@ -19,7 +19,16 @@ SLZ2_Header:
 	smpsHeaderPSG	SLZ2_PSG2,	$DC, $06, $00, fTone_0C
 	smpsHeaderPSG	SLZ2_PSG3,	$00, $04, $00, fTone_04
 
+; Keep the first bell, bass and drum phrases near their track starts.
+; Calling each directly leaves room for a bumper SFX on the first downbeat.
+
 ; FM1 - three bells over a soft E and G on the electric pianos.
+SLZ2_Lights:
+	dc.b	nFs4, $24, nRst, $06, nFs4, $03, nG4
+	dc.b	nA4, $09, nB4, nC5, $06, nB4, $0C, nA4
+	dc.b	nG4, $1E, nRst, $06, nFs4, nG4, $1E, nE4, $0C, nFs4
+	smpsReturn
+
 SLZ2_FM1:
 	smpsSetvoice	$05
 	smpsAlterVol	$02
@@ -66,17 +75,16 @@ SLZ2_Lead:
 	dc.b	nCs4, $09, nRst, $03, nA3, $0C, nB3, nA4
 	smpsJump	SLZ2_Lead
 
-SLZ2_Lights:
-	dc.b	nFs4, $24, nRst, $06, nFs4, $03, nG4
-	dc.b	nA4, $09, nB4, nC5, $06, nB4, $0C, nA4
-	dc.b	nG4, $1E, nRst, $06, nFs4, nG4, $1E, nE4, $0C, nFs4
+; FM2 - offbeat bass, then a D pedal under the refrain and bell calls.
+SLZ2_BassD:
+	dc.b	nD2, $06, nRst, $03, nD2, nA2, $06, nD3, nD2, $09, nRst, $03, nD3, $06, nA2
 	smpsReturn
 
-; FM2 - offbeat bass, then a D pedal under the refrain and bell calls.
 SLZ2_FM2:
 	smpsSetvoice	$00
 	dc.b	nRst, $24
 SLZ2_Bass:
+	smpsCall	SLZ2_BassD
 	smpsCall	SLZ2_BassVerse
 	dc.b	nFs2, $06, nRst, $03, nFs2, nA2, $06, nCs3, nB1, $09, nRst, $03, nB2, $06, nFs2
 	dc.b	nE2, nRst, $03, nE2, nB2, $06, nG2, nA1, $09, nRst, $03, nA2, $06, nCs3
@@ -96,22 +104,18 @@ SLZ2_HalfTimeBass:
 	dc.b	nG1, $09, nRst, $03, nD2, $06, nG2, nBb2, $09, nA2, $03, nG2, $06, nE2
 	dc.b	nFs2, nRst, $03, nFs2, nA2, $06, nCs3, nB1, $09, nRst, $03, nB2, $06, nFs2
 	dc.b	nE2, nRst, $03, nE2, nG2, $06, nB2, nA1, $09, nRst, $03, nE2, $06, nCs2
+	smpsCall	SLZ2_BassD
 	smpsCall	SLZ2_BassVerse
 	dc.b	nG1, $09, nD2, $03, nG2, $06, nRst, $03, nA2, nB2, $06, nD3, $09, nB2, $03, nA2, $06
 	dc.b	nA1, $09, nRst, $03, nA2, $06, nE2, nA1, $09, nA2, $03, nB2, $06, nCs3
 	smpsJump	SLZ2_Bass
 
 SLZ2_BassVerse:
-	smpsCall	SLZ2_BassD
 	dc.b	nC2, $06, nRst, $03, nC2, nG2, $06, nC3, nC2, $09, nRst, $03, nC3, $06, nG2
 	dc.b	nB1, nRst, $03, nB1, nD2, $06, nG2, nB2, $09, nRst, $03, nA2, $06, nG2
 	dc.b	nBb1, nRst, $03, nBb1, nD2, $06, nG2, nA1, $09, nE2, $03, nA2, $06, nCs3
 	dc.b	nE2, nRst, $03, nE2, nB2, $06, nE3, nE2, $09, nRst, $03, nD3, $06, nB2
 	dc.b	nA1, nRst, $03, nA1, nE2, $06, nA2, nA1, $09, nE2, $03, nG2, $06, nE2
-	smpsReturn
-
-SLZ2_BassD:
-	dc.b	nD2, $06, nRst, $03, nD2, nA2, $06, nD3, nD2, $09, nRst, $03, nD3, $06, nA2
 	smpsReturn
 
 ; FM3 - left electric piano
@@ -434,9 +438,14 @@ SLZ2_OpenHats:
 	smpsReturn
 
 ; DAC - syncopated kick and snare, handclaps on the half-time break.
+SLZ2_Backbeat:
+	dc.b	dKick, $0C, dSnare, $09, dKick, $03, dKick, $09, dKick, $03, dSnare, $0C
+	smpsReturn
+
 SLZ2_DAC:
 	dc.b	nRst, $24
 SLZ2_Drums:
+	smpsCall	SLZ2_Backbeat
 	smpsCall	SLZ2_VerseBeat
 	smpsCall	SLZ2_DrivingBeat
 	dc.b	dKick, $0C, dSnare, $06, dKick, $03, dKick, dHiTom, $06, dMidTom, dLowTom, $09, dHiTom, $03
@@ -454,22 +463,18 @@ SLZ2_QuietBeat:
 	smpsCall	SLZ2_Backbeat
 	dc.b	dKick, $06, dKick, dSnare, $09, dKick, $03, dKick, $06, dKick, dSnare, $09, dKick, $03
 	dc.b	dKick, $09, dKick, $03, dSnare, $06, dKick, dHiTom, $03, dMidTom, dLowTom, dHiTom, dMidTom, $06, dLowTom
+	smpsCall	SLZ2_Backbeat
 	smpsCall	SLZ2_VerseBeat
 	smpsCall	SLZ2_DrivingBeat
 	dc.b	dKick, $09, dKick, $03, dSnare, $06, dKick, dSnare, $03, dMidTom, dLowTom, $06, dSnare, nRst
 	smpsJump	SLZ2_Drums
 
 SLZ2_VerseBeat:
-	smpsCall	SLZ2_Backbeat
 	dc.b	dKick, $0C, dSnare, $06, dKick, $03, dKick, nRst, $06, dKick, dSnare, $09, dKick, $03
 	smpsCall	SLZ2_Backbeat
 	dc.b	dKick, $0C, dSnare, $06, dKick, dKick, dHiTom, dSnare, dLowTom
 	smpsCall	SLZ2_Backbeat
 	dc.b	dKick, $06, dKick, dSnare, $09, dKick, $03, dKick, $06, nRst, dSnare, dKick
-	smpsReturn
-
-SLZ2_Backbeat:
-	dc.b	dKick, $0C, dSnare, $09, dKick, $03, dKick, $09, dKick, $03, dSnare, $0C
 	smpsReturn
 
 SLZ2_DrivingBeat:

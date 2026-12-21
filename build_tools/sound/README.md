@@ -388,6 +388,9 @@ reprise. The FM5 whistle slides through B and D before settling on E. Its pitch
 increments use native FM frequency units and depend on the divider.
 For playback checks, use `--songs SLZ2 --timing` in both regions, then
 check the whistle and the return from the half-time passage after a 1-up.
+If you move the opening phrases, trigger the bumper sound on the first
+downbeat (96 NTSC frames or 80 PAL frames after the first bell). Check
+that the Z80 finishes the sound update within that frame.
 
 ### Optimizing music sequences
 
