@@ -2362,7 +2362,6 @@ Player_LandingPose:
 		btst	#status.player.rolling,obStatus(a0)
 		beq.s	.enter
 		move.b	#AniIDSonAni_Roll,obAnim(a0)
-.return:
 		rts
 .enter:
 		bsr.w	Player_EnterRoll
@@ -2370,7 +2369,7 @@ Player_LandingPose:
 		jmp	(PlaySound_Special).l
 .normal:
 		bsr.w	Player_RollLandingRoom
-		bmi.s	.return
+		bmi.s	Player_ApplyStandingShape.return
 		; Room is clear: fall straight into the normal unroll.
 Player_UnrollOnLanding:
 		move.b	#AniIDSonAni_Walk,obAnim(a0)
@@ -2379,6 +2378,7 @@ Player_ApplyStandingShape:
 		bclr	#status.player.rolling,obStatus(a0)
 		bne.w	Player_Resize
 		move.w	d0,obHeight(a0)
+.return:
 		rts
 
 Player_LandingInput:
