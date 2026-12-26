@@ -2349,8 +2349,8 @@ Player_LandingPose:
 		; Inertia alone is not enough: slope/vertical contacts can retain
 		; velocity. Select a stationary pose only at genuine rest.
 		move.w	obInertia(a0),d0
-		or.w	obVelX(a0),d0
-		or.w	obVelY(a0),d0
+		ext.l	d0
+		or.l	obVelX(a0),d0
 		beq.s	Player_LandingStandstill
 		bsr.s	Player_LandingInput
 		andi.b	#button_down_mask|button_left_mask|button_right_mask,d0
