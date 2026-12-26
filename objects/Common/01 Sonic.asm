@@ -2437,8 +2437,8 @@ Player_ResetOnFloor:
 		bne.s	.reset			; forced rolls retain their ball and animation
 		bsr.w	Player_LandingPose
 .reset:
-		bclr	#status.player.in_air,obStatus(a0)
-		bclr	#status.player.pushing,obStatus(a0)
+		; Clear airborne and pushing flags together, preserving all other status bits.
+		andi.b	#$FF-((1<<status.player.in_air)|(1<<status.player.pushing)),obStatus(a0)
 		; Roll-jump locking stays removed; rolling jumps retain air control.
 		clr.b	jumping(a0)
 		cmpa.w	#v_player,a0
