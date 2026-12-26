@@ -244,7 +244,7 @@ loc_12170:
 		move.l	a0,-(sp)
 		movea.l	a2,a0
 		jsr	(Player_ClearPowerUps).l
-		bsr.w	Sonic_ResetOnFloor
+		bsr.w	Player_ResetOnFloor
 		move.b	#AniIDSonAni_Drown,obAnim(a0)
 		bset	#1,obStatus(a0)
 		bset	#7,obGfx(a0)

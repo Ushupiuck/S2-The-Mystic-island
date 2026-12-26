@@ -471,7 +471,7 @@ Hanging_TerrainContact:
 		bsr.w	Hanging_ClearPlayer
 		movem.l	a0-a2,-(sp)
 		movea.l	a1,a0
-		jsr	(Player_ResetOnFloor).l
+		jsr	(Player_ResetOnFloor2).l
 		clr.w	obVelY(a0)
 		movem.l	(sp)+,a0-a2
 		bra.w	Hanging_NormalArt

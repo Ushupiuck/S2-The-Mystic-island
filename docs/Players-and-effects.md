@@ -16,7 +16,10 @@ The three characters share jump setup, roll sizing, gravity, landing, timed
 animation decoding and the terrain transport. The ordinary airborne paths push
 a landing callback with PC-relative `pea`. The transport invokes it on landing
 and discards it while airborne. Only the leader's landing clears the enemy
-combo. Object landings use the same identity check for Sonic's bubble bounce.
+combo. `Player_ResetOnFloor` checks for Sonic's bubble rebound on terrain
+and object tops. `Player_ResetOnFloor2` skips the shield check and goes straight
+to the shared reset for Tails, Knuckles's glide and climb exits, and landings
+from hanging surfaces.
 
 ## Knuckles
 

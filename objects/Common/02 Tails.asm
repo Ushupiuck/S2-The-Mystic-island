@@ -2296,7 +2296,7 @@ Tails_SpindashGround:
 
 
 Tails_DoLevelCollision:
-		pea	Tails_ResetOnFloor(pc)
+		pea	Player_ResetOnFloor2(pc)
 		bra.w	Player_AirCollision
 ; End of function Tails_DoLevelCollision
 

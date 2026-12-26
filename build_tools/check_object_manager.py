@@ -707,9 +707,9 @@ report['both_primary_characters_reserve_low_air_bank_for_numbers']=True
 # A held charge survives falling, but its dust must not. Exercise the actual
 # dust controller, player landing routines and entire splash animation together.
 for player,character,cache,destination,landing in [
-		('v_player',1,'v_splash',0xFC00,'Sonic_ResetOnFloor'),
-		('v_player',2,'v_splash',0xFC00,'Tails_ResetOnFloor'),
-		('v_player2',2,'v_tsplash',0xFE00,'Tails_ResetOnFloor')]:
+		('v_player',1,'v_splash',0xFC00,'Player_ResetOnFloor'),
+		('v_player',2,'v_splash',0xFC00,'Player_ResetOnFloor2'),
+		('v_player2',2,'v_tsplash',0xFE00,'Player_ResetOnFloor2')]:
 	m.start();m.uploads.clear()
 	m.put(player,'layout_id',character)
 	m.write('Player_mode',m.s['PlayerMode_Tails'] if character==2 and player=='v_player' else 0,2)

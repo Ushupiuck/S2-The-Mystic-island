@@ -1768,7 +1768,7 @@ Knuckles_Drop:
 		bne.s	.return
 		clr.l	obVelX(a0)
 		clr.w	obInertia(a0)
-		bsr.w	Player_ResetOnFloor
+		bsr.w	Player_ResetOnFloor2
 		move.b	#15,move_lock(a0)
 		move.b	#KnucklesAni_Land,obAnim(a0)
 		move.w	#SndID_Thump,d0
@@ -1830,7 +1830,7 @@ Knuckles_Slide:
 Knuckles_Land:
 		move.w	default_y_radius(a0),d0
 		bsr.w	Player_Resize
-		bra.w	Player_ResetOnFloor
+		bra.w	Player_ResetOnFloor2
 
 ; ---------------------------------------------------------------------------
 ; Both hand and foot must see the same wall. The airborne waist sensor
@@ -2067,7 +2067,7 @@ Knuckles_Ledge:
 		addq.b	#3,knuckles_glide_turn(a0)
 		cmpi.b	#.mini-.steps,knuckles_glide_turn(a0)
 		bne.s	.return
-		bsr.w	Player_ResetOnFloor
+		bsr.w	Player_ResetOnFloor2
 		move.b	#AniIDSonAni_Wait,obAnim(a0)
 .return:	rts
 ; Frame, horizontal step toward the wall, vertical step. End at the lip
@@ -2326,7 +2326,7 @@ loc_104F6:
 
 ; Sonic_Floor:
 Sonic_DoLevelCollision:
-		pea	Sonic_ResetOnFloor(pc)
+		pea	Player_ResetOnFloor(pc)
 		bra.w	Player_AirCollision
 ; End of function Sonic_DoLevelCollision
 
@@ -2334,8 +2334,42 @@ Sonic_DoLevelCollision:
 ; =============== S U B R O U T I N E =======================================
 
 
+; Let Sonic rebound from an active bubble dive before resetting the player.
+Player_ResetOnFloor:
+		cmpi.b	#4,obRoutine(a0)
+		bhs.s	Player_ResetOnFloor2
+		tst.b	character_id(a0)
+		bne.s	Player_ResetOnFloor2
+		tst.b	double_jump_flag(a0)
+		beq.s	Player_ResetOnFloor2
+		btst	#obStatusSecondary_hasBubbleShield,obStatusSecondary(a0)
+		beq.s	Player_ResetOnFloor2
+		btst	#obStatusSecondary_hasShield,obStatusSecondary(a0)
+		bne.w	Sonic_BubbleBounce
+
+; Reset on landing without triggering a shield ability.
+Player_ResetOnFloor2:
+		clr.b	double_jump_flag(a0)
+		tst.b	spindash_flag(a0)
+		bne.s	.reset			; forced rolls retain their ball and animation
+		bsr.s	Player_LandingPose
+.reset:
+		; Clear airborne and pushing flags together, preserving all other status bits.
+		andi.b	#$FF-((1<<status.player.in_air)|(1<<status.player.pushing)),obStatus(a0)
+		; Roll-jump locking stays removed; rolling jumps retain air control.
+		clr.b	jumping(a0)
+		cmpa.w	#v_player,a0
+		bne.s	.keep_combo		; a sidekick landing cannot end the leader's chain
+		clr.w	(v_itembonus).w
+.keep_combo:
+		clr.b	flip_angle(a0)
+		clr.b	flip_turned(a0)
+		clr.b	flips_remaining(a0)
+		clr.b	scroll_delay_counter(a0)
+		rts
+
 ; Choose the landing pose before expanding the player's collision shape.
-; Both characters use their own logical input (including companion AI).
+; Use the landing player's logical input, including companion AI.
 ; Do not repeat the roll sound when continuing an existing airborne roll.
 Player_LandingPose:
 		cmpi.b	#2,obRoutine(a0)
@@ -2417,39 +2451,6 @@ Player_LandingStandstill:
 .pose:
 		move.b	d1,obAnim(a0)
 		bra.s	Player_ApplyStandingShape
-
-Sonic_ResetOnFloor:
-		cmpi.b	#4,obRoutine(a0)
-		bhs.s	.clear_ability
-		tst.b	character_id(a0)
-		bne.s	.clear_ability
-		tst.b	double_jump_flag(a0)
-		beq.s	.clear_ability
-		btst	#obStatusSecondary_hasBubbleShield,obStatusSecondary(a0)
-		beq.s	.clear_ability
-		btst	#obStatusSecondary_hasShield,obStatusSecondary(a0)
-		bne.w	Sonic_BubbleBounce
-.clear_ability:
-Tails_ResetOnFloor:
-Player_ResetOnFloor:
-		clr.b	double_jump_flag(a0)
-		tst.b	spindash_flag(a0)
-		bne.s	.reset			; forced rolls retain their ball and animation
-		bsr.w	Player_LandingPose
-.reset:
-		; Clear airborne and pushing flags together, preserving all other status bits.
-		andi.b	#$FF-((1<<status.player.in_air)|(1<<status.player.pushing)),obStatus(a0)
-		; Roll-jump locking stays removed; rolling jumps retain air control.
-		clr.b	jumping(a0)
-		cmpa.w	#v_player,a0
-		bne.s	.keep_combo		; a sidekick landing cannot end the leader's chain
-		clr.w	(v_itembonus).w
-.keep_combo:
-		clr.b	flip_angle(a0)
-		clr.b	flip_turned(a0)
-		clr.b	flips_remaining(a0)
-		clr.b	scroll_delay_counter(a0)
-		rts
 
 ; S3&K slope-directed bubble bounce. Keep the rolling radius; no stand/unroll
 ; cycle, and do not inherit an object's on-top latch after bouncing away.

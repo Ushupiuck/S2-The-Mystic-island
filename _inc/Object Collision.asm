@@ -938,7 +938,7 @@ loc_F916:
 		beq.s	+
 		move.l	a0,-(sp)
 		movea.l	a1,a0
-		bsr.w	Sonic_ResetOnFloor	; checks character_id before a bubble bounce
+		bsr.w	Player_ResetOnFloor	; checks character_id before a bubble bounce
 		movea.l	(sp)+,a0
 		tst.w	obVelY(a1)
 		bmi.s	.return		; bubble bounce left the surface immediately

@@ -459,9 +459,9 @@ def interruptions(n):
 			n.put(PLAYER, 'character_id', n.s['CharacterID_Tails'])
 		n.put('v_player2', 'character_id', n.s['CharacterID_Tails'])
 		n.write('v_itembonus', 6, 2)
-		n.act('Player_ResetOnFloor', 'v_player2')
+		n.act('Player_ResetOnFloor2', 'v_player2')
 		assert n.read('v_itembonus', 2) == 6
-		n.act('Player_ResetOnFloor', PLAYER)
+		n.act('Player_ResetOnFloor2', PLAYER)
 		assert n.read('v_itembonus', 2) == 0
 
 	# A climber has zero velocity even when moving up a wall.

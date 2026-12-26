@@ -9154,7 +9154,7 @@ HurtSonic:
 HurtShield:
 		andi.b	#~PlayerShield_AllMask&$FF,obStatusSecondary(a0)
 		move.b	#4,obRoutine(a0)
-		jsr	(Sonic_ResetOnFloor).l
+		jsr	(Player_ResetOnFloor).l
 		bset	#1,obStatus(a0)
 	if obVelY<>obVelX+2
 		fatal "Packed hurt velocity requires adjacent X/Y words"
@@ -9202,7 +9202,7 @@ KillSonic:
 		bne.s	.exit
 		jsr	(Player_ClearPowerUps).l
 		move.b	#6,obRoutine(a0)
-		jsr	(Sonic_ResetOnFloor).l
+		jsr	(Player_ResetOnFloor).l
 		bset	#1,obStatus(a0)
 		move.l	#$0000F900,obVelX(a0)	; X=0, Y=-$700
 		clr.w	obInertia(a0)

@@ -200,11 +200,15 @@ def main():
 		for name in fixed:assert m.s[name]==old.s[name],(name,old.s[name],m.s[name])
 		checks.append(f'{compared} old/new size-edge/duck/actor comparisons; {len(fixed)} existing upper-RAM symbols preserved')
 	# No one-frame walking pose or standing-radius expansion when landing
-	# with a valid roll command. Test Sonic, solo Tails and partner Tails.
+	# with a valid roll command. Test all three leaders and partner Tails.
 	roll=m.s['AniIDSonAni_Roll'];walk=m.s['AniIDSonAni_Walk']
 	idle=m.s['AniIDSonAni_Wait'];duck=m.s['AniIDSonAni_Duck'];look=m.s['AniIDSonAni_LookUp']
 	down=m.s['button_down_mask'];left=m.s['button_left_mask'];up=m.s['button_up_mask']
-	for actor,routine,mode,channel in (('v_player','Sonic_ResetOnFloor',0,'v_jpadholdlogical'),('v_player','Tails_ResetOnFloor',2,'v_jpadholdlogical'),('v_player2','Tails_ResetOnFloor',0,'v_jpadholdlogical2')):
+	for actor,character,routine,mode,channel in (
+			('v_player',0,'Player_ResetOnFloor',0,'v_jpadholdlogical'),
+			('v_player',1,'Player_ResetOnFloor2',2,'v_jpadholdlogical'),
+			('v_player2',1,'Player_ResetOnFloor2',0,'v_jpadholdlogical2'),
+			('v_player',2,'Player_ResetOnFloor',3,'v_jpadholdlogical')):
 		for speed,vx,vy,angle,held,rolling,forced,expected_anim in (
 			(0x100,0x100,0,0,down,True,False,roll),(0xff00,0xff00,0,0,down,True,False,roll),
 			(0x200,0x200,0,0,down,False,False,roll),(0,0,0,0,down,True,False,duck),
@@ -226,7 +230,7 @@ def main():
 			if mode==2:m.write('v_jpadholdlogical2',held)
 			height,width=(14,7) if rolling else (19,9)
 			for field,value,size in (
-				('obRoutine',2,1),('character_id',int(routine.startswith('Tails')),1),
+				('obRoutine',2,1),('character_id',character,1),
 				('obStatus',0x22|(4 if rolling else 0),1),('obAnim',roll if rolling else walk,1),
 				('obHeight',height,1),('obWidth',width,1),('default_y_radius',19,1),('default_x_radius',9,1),
 				('obX',600,2),('obY',200,2),('obInertia',speed,2),
@@ -242,7 +246,7 @@ def main():
 			assert m.get(actor,'obY',2)+m.get(actor,'obHeight')==200+height
 			assert not m.get(actor,'obStatus')&0x22
 			assert all(not m.get(actor,f) for f in ('jumping','flip_angle','flip_turned','flips_remaining','scroll_delay_counter'))
-	checks.append('both characters: landing roll continuity, stationary idle/duck/look, logical input isolation, threshold, shape/support and reset cleanup')
+	checks.append('all three characters: landing roll continuity, stationary idle/duck/look, logical input isolation, threshold, shape/support and reset cleanup')
 	args.output.parent.mkdir(parents=True,exist_ok=True)
 	args.output.write_text(json.dumps({'passed':True,'checks':checks,'differential_cases':compared},indent=2)+'\n')
 	print(f'{len(checks)} collision-list groups passed; {compared} old/new rectangle comparisons')

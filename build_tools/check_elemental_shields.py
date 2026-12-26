@@ -130,10 +130,15 @@ def native(a):
 	for underwater,power in ((False,0x780),(True,0x400)):
 		reset();effect('v_player',0x41);m.put('v_player','double_jump_flag',1)
 		m.put('v_player','obStatus',6|(64 if underwater else 0));m.put('v_player','obHeight',14)
-		m.act('Sonic_ResetOnFloor','v_player')
+		m.act('Player_ResetOnFloor','v_player')
 		assert m.get('v_player','obVelY',2)==(-power)&65535
 		assert m.get('v_player','obStatus')&2 and not m.get('v_player','double_jump_flag')
 		assert m.get('v_player','obHeight')==14
+	# The direct reset must skip even an otherwise eligible bubble rebound.
+	reset();effect('v_player',0x41);m.put('v_player','double_jump_flag',1)
+	m.act('Player_ResetOnFloor2','v_player')
+	assert not m.get('v_player','obStatus')&2 and not m.get('v_player','double_jump_flag')
+	assert not m.get('v_player','obVelY',2)
 	reset();effect('v_player',0x41);m.put('v_player','double_jump_flag',1)
 	m.act('RideObject_SetRide',root,{UC_M68K_REG_A1:s['v_player']&0xFFFFFFFF,UC_M68K_REG_D6:3})
 	assert m.get('v_player','obStatus')&2 and not m.get('v_player','obStatus')&8
