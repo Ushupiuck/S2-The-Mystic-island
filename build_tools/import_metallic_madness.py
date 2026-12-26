@@ -440,7 +440,10 @@ def sprites2(source):
 	atlas[30*32:38*32]=button
 	for name,start,count in (('MMZ2 Emitters and doors',0,38),('MMZ2 Bomb and crushers',110,121),('MMZ2 Dango and doors',318,102)):
 		outputs[f'art/uncompressed/{name}.unc']=bytes(atlas[start*32:(start+count)*32])
-	return outputs,dict(families=report,private_tiles=261,streamed_tiles=17,shared_tiles=165)
+	# The local marker face is packed by build_end_art.py, outside CD's atlas.
+	goal_tiles = len((ROOT/'art/uncompressed/MMZ2 Goal.unc').read_bytes())//32
+	return outputs,dict(families=report,private_tiles=261+goal_tiles,goal_tiles=goal_tiles,
+		streamed_tiles=17,shared_tiles=165)
 
 
 def vanishing_members(x, y, eras, subtype):
@@ -476,6 +479,52 @@ def tunnel_paths(source):
 	return {'level/objects/MMZ2 Tunnel Paths.bin': struct.pack('>H', path_count) + table}
 
 
+# Act 2 alignment edits from the SonLVL layout. Key by CD family and exact
+# source anchor so a nearby placement never inherits another object's offset.
+# Two shared time-pole anchors have separate era records at the same point.
+# (source X, source Y): (delta X, delta Y) in pixels.
+MMZ2_PLACEMENT_OFFSETS = {
+	'CheckpointObject': {
+		(0x14FF, 0x00E9): (0, -1), (0x15F0, 0x05D9): (0, -1),
+		(0x1950, 0x03C9): (0, -1),
+	},
+	'CrusherObject': {
+		(0x00F0, 0x0244): (0, -4), (0x0141, 0x049E): (-1, 1),
+		(0x01B0, 0x049E): (0, 1), (0x0DA1, 0x064F): (-1, 0),
+		(0x0E7E, 0x064F): (2, 0), (0x1382, 0x074F): (-2, 0),
+		(0x1C7F, 0x0292): (1, 0), (0x1D61, 0x02AD): (-1, 0),
+	},
+	'MonitorTimeObject': {
+		(0x0011, 0x02E9): (0, -1), (0x0040, 0x0189): (0, -1),
+		(0x00C8, 0x04A9): (0, -1), (0x014F, 0x0049): (0, -1),
+		(0x029F, 0x0089): (0, -1), (0x03AF, 0x0136): (1, -5),
+		(0x050F, 0x06B0): (1, 1), (0x0560, 0x00C9): (0, -1),
+		(0x056C, 0x06E0): (0, 1), (0x057A, 0x0590): (0, 1),
+		(0x05E0, 0x06B0): (0, 1), (0x0710, 0x04B0): (0, 1),
+		(0x0720, 0x03C9): (0, -1), (0x0750, 0x04E0): (0, 1),
+		(0x07B0, 0x04E0): (0, 1), (0x07F0, 0x04B0): (0, 1),
+		(0x0A50, 0x0590): (0, 1), (0x0A70, 0x0590): (0, 1),
+		(0x0A91, 0x0591): (-1, 0), (0x0C40, 0x05B0): (0, 1),
+		(0x0C80, 0x05A9): (0, -1), (0x0CBF, 0x05A9): (0, -1),
+		(0x0D71, 0x07D0): (-1, 1), (0x11DE, 0x00C9): (0, -1),
+		(0x1240, 0x0289): (0, -1), (0x13B0, 0x0449): (0, -1),
+		(0x13D1, 0x07D1): (-1, 0), (0x1420, 0x01C9): (0, -1),
+		(0x1431, 0x06F1): (-1, 0), (0x14D1, 0x06F1): (-1, 0),
+		(0x14D1, 0x07D1): (-1, 0), (0x14EF, 0x04E9): (1, -1),
+		(0x15D0, 0x0370): (0, 1), (0x15EF, 0x00E9): (0, -1),
+		(0x1630, 0x0669): (0, -1), (0x1B71, 0x0491): (-1, 0),
+	},
+	'SpikesObject': {
+		(0x16AF, 0x0450): (1, 0),
+	},
+	'SpringObject': {
+		(0x1D10, 0x04FC): (0, -4), (0x1D11, 0x02F8): (-1, 0),
+		(0x1D64, 0x04FC): (0, -4), (0x1E13, 0x0458): (1, 0),
+		(0x1E21, 0x0658): (-1, 0),
+	},
+}
+
+
 def placements(source, act):
 	"""Import completed families while preserving other editable placements."""
 	from object_layout import decode, encode, legacy_disc_subtype, legacy_saw_subtype
@@ -493,8 +542,12 @@ def placements(source, act):
 		'BigRingObject': 0x7B, 'InvisibleBlockObject': 0xAC,
 		'RevolveDoorObject': 0x0A, 'TunnelPathObject': 0xAB,
 		'TubeDoorObject': 0x30, 'SwitchObject': 0xAF, 'SpinDiscObject': 0xA1}
-	owned = (set(ids.values()) - {0x0A, 0x15}) | {0x12}
-	rows = [row for row in decode((ROOT/path).read_bytes()) if row[2] not in owned
+	if act == 2:
+		ids.update(AnimalObject=0x0E, GoalObject=0xC3)
+	owned = (set(ids.values()) - {0x0A, 0x0E, 0x15}) | {0x12}
+	previous = decode((ROOT/path).read_bytes())
+	rows = [row for row in previous if row[2] not in owned
+		and (act != 2 or row[2] != 0x0E or row[4] not in (1, 2))
 		and (row[2] != 0x0A or not row[4] & 0x8000)
 		# Own the imported stationary frame-0 spikes, including legacy layouts.
 		and (row[2] != 0x15 or row[4] not in (0, 0x1000, 0x1800, 0xE0, 0x10E0, 0x18E0))]
@@ -519,9 +572,14 @@ def placements(source, act):
 					rings[era].extend(chain)
 			continue
 		if family not in ids and family != 'MonitorTimeObject':
+			assert act != 2, ('Unhandled MMZ2 object', family, x, y)
 			continue
 		assert not y & 0x3000 and eras & 0xE0, ('Placement flags', act, x, y, eras)
 		y = (y & 0xFFF) | ((y & 0xC000) >> 1)
+		if act == 2 and family in MMZ2_PLACEMENT_OFFSETS:
+			dx, dy = MMZ2_PLACEMENT_OFFSETS[family].get((x, y), (0, 0))
+			x += dx
+			y += dy
 		if family == 'MonitorTimeObject':
 			assert 0 <= variant <= (act == 2)
 			layer = (0x1000 | (variant << 11)) if act == 2 else 0
@@ -534,7 +592,10 @@ def placements(source, act):
 				rows.append((x, y, 0x12, eras & 0xE0, layer | item))
 				counts['monitor'] += 1
 			continue
-		if family == 'BigbomObject':
+		if family == 'AnimalObject':
+			assert sub in (0, 1) and variant == 0 and eras == 0x80
+			sub += 1  # $0E reserves zero for animals released by badniks
+		elif family == 'BigbomObject':
 			assert act == 2 and sub == 0 and variant <= 2
 			sub = (variant << 8) | 0x10
 		elif family == 'DangoObject':
@@ -645,7 +706,14 @@ def placements(source, act):
 				sub = 0x8030  # shared switch: left secondary/low, right primary/high
 		rows.append((x, y, ids[family], eras & 0xE0, sub))
 		counts[family] += 1
-	outputs = {path: encode(sorted(rows, key=lambda row: row[0]))}
+	if act == 2:
+		# Preserve the editor's load order within each X column. Insert new
+		# records after existing neighbors, in CD order.
+		order = {row:i for i, row in enumerate(previous)}
+		rows.sort(key=lambda row: (row[0], order.get(row, len(previous))))
+	else:
+		rows.sort(key=lambda row: row[0])
+	outputs = {path: encode(rows)}
 	for (_, title, _, folder), chain in zip(ERAS, rings):
 		chain.sort()
 		assert len({(x, y) for x, y, _ in chain}) == len(chain)

@@ -175,11 +175,15 @@ each family once. Frames 0 and 1 are side poses, and frame 2 is the front releas
 
 | Mapping | Species in `Flicky_Properties` | Front rectangle | Side rectangles |
 | --- | --- | --- | --- |
-| `Map_Animals1` | Chicken, Flicky, Eagle | 16x24, 6 tiles | 16x16, 4 tiles each |
-| `Map_Animals2` | Pig, Squirrel, Mouse, Monkey, Bear | 16x24, 6 tiles | 24x16, 6 tiles each |
+| `Map_Animals1` | Chicken, Flicky, Eagle, Dove | 16x24, 6 tiles | 16x16, 4 tiles each |
+| `Map_Animals2` | Pig, Squirrel, Mouse, Monkey, Bear, Sheep | 16x24, 6 tiles | 24x16, 6 tiles each |
 | `Map_Animals3` | Turtle | 16x32, 8 tiles | 24x16, 6 tiles each |
 | `Map_Animals4` | Seal | 16x24, 6 tiles | 16x16, 4 tiles each |
 | `Map_Animals5` | Rabbit, Penguin | 16x24, 6 tiles | 16x24, 6 tiles each |
+
+`Card_AnimalPLC` selects `PLC_MMZAnimals` for zone `$0F`. The regular
+post-card load puts the sheep at `$5E0-$5F1` and the dove at `$5F2-$5FF`.
+Cardless travel uses the same destinations and order.
 
 Packed animal art places the front rectangle first. `Dove.nem` uses the
 14-tile `Map_Animals1` layout, with the front at tile `$00` and side poses at
@@ -425,6 +429,13 @@ The revolving door uses 24 resident tiles in the MMZ2 Dango/doors module.
 Its horizontal poses share the same tile indices; the upright rail occupies
 four tiles, repeated along the sprite. The door uses the atlas-relative
 mapping and requires no additional PLC or animation DMA.
+
+The 32×24 goal face in `art/uncompressed/MMZ2 Goal.unc` fills the last
+12 tiles before the time-post heads at `$41D`. `build_end_art.py` appends
+it to the 102-tile Dango/doors master and places it at offset 420 in the
+editor atlas. `build_checkpoint_art.py` maps the face at `$411` and reuses
+the two mirrored halves of the checkpoint stem. The result fits in a single
+114-tile module.
 
 The portable pressure switch uses eight tiles and two pieces in either pose.
 Separating the cap, neck and base gives the same pixels with six tiles,

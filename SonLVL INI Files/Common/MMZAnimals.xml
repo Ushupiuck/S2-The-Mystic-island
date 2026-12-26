@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ObjDef xmlns="http://www.sonicretro.org" Name="Good Future animal" Image="dove" DefaultSubtype="01">
+	<Images>
+		<ImageFromMappings id="dove">
+			<ArtFile filename="../art/nemesis/Flicky/Dove.nem" compression="Nemesis" />
+			<MapFile type="Binary" filename="../mappings/sprite/Map - Chicken Flicky Eagle.bin" frame="0" startpal="0" />
+		</ImageFromMappings>
+		<ImageFromMappings id="sheep">
+			<ArtFile filename="../art/nemesis/Flicky/Sheep.nem" compression="Nemesis" />
+			<MapFile type="Binary" filename="../mappings/sprite/Map - Bear Pig Squirrel Mouse Monkey.bin" frame="0" startpal="0" />
+		</ImageFromMappings>
+	</Images>
+	<Subtypes>
+		<Subtype id="01" name="Dove">
+			<ImageRef image="dove" xflip="AlwaysFlip" yflip="NeverFlip" />
+		</Subtype>
+		<Subtype id="02" name="Sheep">
+			<ImageRef image="sheep" xflip="NeverFlip" yflip="NeverFlip" />
+		</Subtype>
+	</Subtypes>
+</ObjDef>

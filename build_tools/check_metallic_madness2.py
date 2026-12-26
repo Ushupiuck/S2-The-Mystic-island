@@ -487,6 +487,259 @@ def source_doors(a):
 	return dict(records=len(doors), assemblies_per_era=5)
 
 
+def scenery_native(args):
+	"""Compare the CD placements, exercise both animal paths and gate the exit."""
+	from collections import Counter
+	from import_metallic_madness import placements, tunnel_paths
+	from object_layout import decode
+	generated, _ = placements(args.source, 2)
+	generated.update(tunnel_paths(args.source))
+	for path, data in generated.items():
+		assert data == (ROOT/path).read_bytes(), ('Act 2 placement regeneration', path)
+	rows = decode(generated['level/objects/LV0F_2.bin'])
+	expected = []
+	for x, y, oid, kind, eras, variant in struct.iter_unpack('>HHBBBB',
+			(args.source/'src/maps/r8/objects_2.bin').read_bytes()):
+		if x == 0xFFFF:
+			break
+		if oid & 0x7F == 0x32:
+			assert eras == 0x80 and kind <= 1 and variant == 0
+			expected.append((x, y, 0x0E, eras, kind+1))
+		elif oid & 0x7F == 0x16:
+			assert not kind and not variant
+			expected.append((x, y, 0xC3, eras, 0))
+	assert [r for r in rows if r[2] in (0x0E, 0xC3)] == expected
+	assert Counter((r[2], r[4]) for r in expected) == {(0x0E, 1):4, (0x0E, 2):4, (0xC3, 0):1}
+
+	n = Native(args.rom, args.listing)
+	s = n.s
+	obj = s['v_lvlobjspace'] & 0xFFFFFF
+
+	def init(oid, subtype=0, era=2):
+		n.start()
+		n.write('Current_ZoneAndAct', 0xF01, 2)
+		n.write('Current_Timezone', era)
+		n.put(obj, 'layout_id', oid)
+		n.put(obj, 'obSubtype', subtype)
+		n.put(obj, 'obX', 320, 2)
+		n.put(obj, 'obY', 160, 2)
+
+	def step():
+		n.act(n.get(obj, 'code'), obj, regs={UC_M68K_REG_D7: 0x13572468})
+		assert n.cpu.reg_read(UC_M68K_REG_D7) == 0x13572468
+
+	for era in range(4):
+		for sub, state in ((1, 'MMZ_Dove'), (2, 'MMZ_Sheep')):
+			init(0x0E, sub, era)
+			step()
+			assert n.get(obj, 'code') == (s[state] if era == 2 else 0)
+			assert not n.get(obj+s['object_size'], 'code'), 'Scenery spawned points'
+
+	# Setup, live title card and busy post-card queue each delay the opening pair.
+	for field, value, size in (('v_gamemode', 0x80, 1), ('v_ttlcardname', s['TitleCards'], 4),
+			('v_plc_buffer', s['Nem_Dove'], 4)):
+		init(0x0E, 1)
+		n.write(field, value, size)
+		step()
+		assert n.get(obj, 'code') == s['Flicky']
+		n.write(field, 0, size)
+		step()
+		assert n.get(obj, 'code') == s['MMZ_Dove']
+
+	# The first four draws use wing 0. Both extrema repeat as the bird turns.
+	init(0x0E, 1)
+	step()
+	sine = struct.unpack('>256h', (ROOT/'misc/sinewave.bin').read_bytes()[:512])
+	angles = list(range(1, 128)) + list(range(127, 0, -1))
+	for tick, angle in enumerate(angles*2):
+		step()
+		assert n.get(obj, 'obX', 2) == 320 + (sine[angle+64] >> 1)
+		assert n.get(obj, 'obY', 2) == 160 + (sine[angle] >> 1)
+		assert n.get(obj, 'obFrame') == (tick//4 & 1)
+		assert n.get(obj, 'obRender') & 1 == (((tick+1)//127) % 2 == 0)
+
+	# Subtype zero is the normal release and must still create the score.
+	for seed, bank, mapping, profile in ((2, 1, 2, 'Bear'), (1, 2, 1, 'Bird')):
+		init(0x0E, 0, 0)
+		n.write('v_random', seed, 4)
+		step()
+		assert n.get(obj, 'obGfx', 2) == s[f'ArtTile_Animal_{bank}']
+		assert n.get(obj, 'obMap', 4) == s[f'Map_Animals{mapping}']
+		assert n.get(obj, 'animal_type') == s[profile]
+		assert n.get(obj, 'obFrame') == 2 and n.get(obj, 'obRoutine') == 2
+		assert n.get(obj+s['object_size'], 'code') == s['Points']
+
+	for dx, dy in ((-1, 0), (0, -129), (0, -128), (0, 127), (1, 128), (64, 0)):
+		init(0xC3)
+		n.write('Camera_X_pos', 160, 2)
+		n.write('TimeWarp_Direction', 0xFFCF, 2)
+		n.write('f_timecount', 1)
+		n.put('v_player', 'obX', 320+dx, 2)
+		n.put('v_player', 'obY', 160+dy, 2)
+		step()
+		trigger = dx >= 0 and -128 <= dy < 128
+		assert n.read('TimeWarp_Direction', 2) == (0 if trigger else 0xFFCF)
+		assert n.read('f_timecount') == 1
+		for field in ('Camera_Min_X_pos', 'Camera_Min_X_pos_target'):
+			assert n.read(field, 2) == (160 if trigger else 0)
+		n.write('Camera_X_pos', 200, 2)
+		step()
+		assert n.read('Camera_Min_X_pos', 2) == (160 if trigger else 0)
+	return dict(records=len(rows), animals=8, goal=1, flight_updates=len(angles)*2,
+		badnik_profiles=2, exit_cases=6)
+
+
+def scenery_game(args):
+	"""Visit actual MMZ2 placements with the live CD loader and terrain."""
+	from check_companion_followup import place
+	from check_object_course import boot_level
+	from genesis_test_core import Genesis
+	from object_layout import decode
+	g = Genesis(args.core, args.rom, args.listing, args.output/'scenery', args.pal,
+		system_directory=args.system_directory)
+	s = g.s
+	initial = g.save()
+	rows = decode((ROOT/'level/objects/LV0F_2.bin').read_bytes())
+	animals = {g.placement_handle(i):r for i, r in enumerate(rows) if r[2] == 0x0E}
+	goal_x, goal_y, _, _, _ = next(r for r in rows if r[2] == 0xC3)
+	slots = range(s['v_lvlobjspace'] & 65535, s['v_lvlobjend'] & 65535, s['object_size'])
+
+	def visit(x, y):
+		for actor in ('v_player', 'v_player2'):
+			place(g, actor, x, y)
+			g.put(actor, 'obControl', 0x81)
+		g.write('Camera_X_pos', max(0, x-152), 2)
+		g.write('Camera_Y_pos', max(0, y-112), 2)
+		g.write('Screen_redraw_flag', 1)
+		g.run(32)
+		assert not g.read('v_errortype')
+
+	def vram(offset, length):
+		return bytes(g.vram[(offset+i)^1] for i in range(length))
+
+	def animal_sprites():
+		# Follow the hardware SAT links. An allocated SST is not a draw.
+		link = 0
+		drawn = set()
+		for _ in range(80):
+			_, link, tile, _ = struct.unpack('>4H', vram(s['vram_sprites']+link*8, 8))
+			tile &= 0x7FF
+			if s['ArtTile_Animal_1'] <= tile < s['vram_fg']//32:
+				drawn.add(1 if tile < s['ArtTile_Animal_2'] else 2)
+			link &= 0x7F
+			if not link:
+				break
+		return drawn
+
+	first = s['ArtTile_Animal_1']*32
+	pair = b''.join(nemesis((ROOT/f'art/nemesis/Flicky/{name}.nem').read_bytes())
+		for name in ('Sheep', 'Dove'))
+	assert first == 0xBC00 and first+len(pair) == 0xC000
+
+	def arrival(era, card):
+		assert bool(g.get('v_ttlcardname', 'code')) == card
+		assert vram(first, len(pair)) != pair, 'Animal art bypassed the post-card load'
+		ready = None
+		cues = []
+		for tick in range(240):
+			busy = g.get('v_ttlcardname', 'code')
+			head = g.read('v_plc_buffer', 4) & 0xFFFFFF
+			if head in (s['Nem_Sheep'], s['Nem_Dove']):
+				assert not busy, 'Animal cues must follow the title card'
+				if not cues or cues[-1] != head:
+					cues.append(head)
+			drawn = animal_sprites()
+			if ready is None and vram(first, len(pair)) == pair:
+				assert cues == [s['Nem_Sheep'], s['Nem_Dove']]
+				ready = tick
+			if drawn:
+				assert era == 2 and ready is not None, (era, tick, drawn, 'early animal draw')
+			if ready is not None and (era != 2 or drawn == {1, 2}):
+				return dict(ready=ready, both_drawn=tick if drawn else None)
+			g.run()
+		raise AssertionError((era, card, 'animal load or drawing stalled'))
+
+	report = []
+	for era in range(4):
+		g.restore(initial)
+		g.buttons, g.buttons2 = set(), set()
+		boot_level(g, zone=15, act=1, timezone=era, vram_clear=1, settle_frames=0)
+		goal = (ROOT/'art/uncompressed/MMZ2 Goal.unc').read_bytes()
+		assert vram(s['ArtTile_MMZ2_Goal']*32, len(goal)) == goal
+		timing = arrival(era, True)
+		if era == 0:
+			present = g.save()
+		seen = set()
+		for x, y in ((160, 1130), (0x14DD, 0x8C), (0x1660, 0x284), (0x1B84, 0x1AC)):
+			visit(x, y)
+			live = {g.get(o, 'respawn_addr', 2):o for o in slots
+				if g.get(o, 'code') in (s['MMZ_Dove'], s['MMZ_Sheep'])}
+			if era != 2:
+				assert not live
+				continue
+			assert len(live) == 2, (hex(x), live)
+			frames = {h:set() for h in live}
+			facings = {h:set() for h in live}
+			for tick in range(280):
+				g.run()
+				for h, o in live.items():
+					kind = animals[h][4]
+					assert g.get(o, 'code') == s['MMZ_Dove' if kind == 1 else 'MMZ_Sheep']
+					assert not g.get(o, 'obColType')
+					frames[h].add(g.get(o, 'obFrame'))
+					facings[h].add(g.get(o, 'obRender') & 1)
+					if g.get(o, 'obRender') & 0x80:
+						seen.add(h)
+				if tick in (0, 64, 128):
+					g.video.save(g.output/f'animals-{x:04X}-{tick}.png')
+			assert all(v == {0, 1} for v in (*frames.values(), *facings.values()))
+		assert seen == (set(animals) if era == 2 else set()), (era, seen)
+		visit(goal_x-60, goal_y)
+		marker = next(o for o in slots if g.get(o, 'code') == s['MMZ_Goal_Wait'])
+		assert g.get(marker, 'obRender') & 0x80
+		g.video.save(g.output/f'goal-{era}.png')
+		# Approach from the flat floor with a time pole armed. Normal physics
+		# and right input carry the player through the real trigger.
+		place(g, 'v_player', goal_x-60, 0xE0-g.get('v_player', 'default_y_radius'), False)
+		g.write('TimeWarp_Direction', 1)
+		g.buttons = {7}
+		for _ in range(120):
+			g.run()
+			if g.get(marker, 'code') == s['MMZ_Goal_Draw']:
+				break
+			assert g.read('TimeWarp_Direction') == 1
+		else:
+			raise AssertionError((era, 'missed goal marker', g.get('v_player', 'obX', 2)))
+		lock = g.read('Camera_Min_X_pos', 2)
+		assert goal_x-320 < lock < goal_x and g.read('Camera_Min_X_pos_target', 2) == lock
+		assert not g.read('TimeWarp_Direction', 2) and g.read('f_timecount')
+		g.run(12)
+		assert g.read('Camera_Min_X_pos', 2) == lock and not g.read('v_errortype')
+		report.append(dict(era=era, animals=len(seen), camera_lock=lock, **timing))
+
+	# A cardless reload executes the constructor once before queuing the art.
+	# Poison the previous pair so stale tiles cannot mask an early draw.
+	g.restore(present)
+	g.buttons, g.buttons2 = set(), set()
+	for i in range(len(pair)):
+		g.vram[first+i] = 0xA5
+	g.put('v_player', 'obInertia', 0x800, 2)
+	g.put('v_player', 'obStatus', 2)
+	g.write('TimeWarp_Direction', 1)
+	g.write('TimeWarp_GoodFuture', 1)
+	g.write('TimeWarp_Frames', s['TimeWarp_CommitFrames']-1)
+	for _ in range(1800):
+		g.run()
+		if (g.read('Current_Timezone') == 2 and not g.read('TimeWarp_Target')
+				and g.read('v_gamemode', 2) == s['Level']):
+			break
+	else:
+		raise AssertionError('Failed to travel to Good Future')
+	report.append(dict(case='cardless Good Future', **arrival(2, False)))
+	g.close()
+	return report
+
+
 def source_geometry(a):
 	maps=a.source/'src/maps/r8';cd=read_bank(a.source/'src/maps',('collision_columns.bin','collision_rows.bin','collision_angles.bin'))
 	bank=read_bank(ROOT/'collision')
@@ -1546,9 +1799,11 @@ def main():
 	a.output.mkdir(parents=True,exist_ok=True)
 	report={'native':native(a),'switcher_budget':switcher_budget(a),'twin_walker':twin_allocation(a),'spike_crusher':spike_crusher_native(a),'source_geometry':source_geometry(a),'animations':animation_checks(a,2)}
 	report['source_doors'] = source_doors(a)
+	report['scenery'] = scenery_native(a)
 	report['size_laser']=size_laser_native(a)
 	if a.core:
 		report['game']=game(a)
+		report['scenery_game'] = scenery_game(a)
 		report['curtain']=curtain_sprites(a)
 		report['transport']=transport_game(a)
 		report['size_laser_game']=size_laser_game(a)

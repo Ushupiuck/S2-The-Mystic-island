@@ -463,6 +463,16 @@ at `CollisionSwitcher_End`. The composite maps must retain both source plates
 `--pal` selects PAL. Bad Future's full 621-tile bank must remain contiguous.
 These are positioned terrain fixtures, not a complete playthrough.
 
+The scenery check regenerates the Act 2 object layout, tunnel paths and
+four ring layouts in memory and compares the bytes. It also checks the
+eight animals and goal marker directly against the R8 records. Native fixtures cover 508 flight updates, both release
+profiles, the setup and post-card waits, and the goal's X and Y boundaries.
+The core follows hardware sprite links from the first playable frame through
+the post-card upload and repeats the check after a cardless Good Future warp
+with deliberately invalid animal tiles. It visits each pair in all four eras,
+tracks both poses and directions, and walks through the upper marker under
+normal physics with a time pole armed.
+
 The MMZ2 curtain fixture compares VDP frames with and without each covered
 player over the authored Bigbom near `$09BF,$00BD`. It also checks SAT order
 on the same update as a real collision-path switch in both directions.

@@ -35,6 +35,7 @@ BankArtPlaced_Nem_Kemusi set 0
 BankArtPlaced_Kospm_Orbinaut set 0
 BankArtPlaced_Kospm_Splats set 0
 BankArtPlaced_Nem_Penguin set 0
+BankArtPlaced_Nem_Sheep set 0
 BankArtPlaced_Kospm_BallhogV set 0
 BankArtPlaced_Nem_Squirrel set 0
 BankArtPlaced_Nem_Bunny set 0
@@ -47,6 +48,7 @@ BankArtPlaced_Kospm_Cater set 0
 BankArtPlaced_Nem_Bear set 0
 BankArtPlaced_Nem_Flicky set 0
 BankArtPlaced_Nem_Seal set 0
+BankArtPlaced_Nem_Dove set 0
 BankArtPlaced_Kospm_FireballMaker set 0
 BankArtPlaced_Nem_Invincibility set 0
 BankArtPlaced_Kospm_StarpostStars set 0
@@ -87,6 +89,7 @@ SoundBankArtLimit set limit
 	PackBankArtFile Kospm_Orbinaut,"art/moduled kosinski/Enemy Orbinaut.kospm",$19A,BankArtPlaced_Kospm_Orbinaut
 	PackBankArtFile Kospm_Splats,"art/moduled kosinski/Enemy Splats.kospm",$190,BankArtPlaced_Kospm_Splats
 	PackBankArtFile Nem_Penguin,"art/nemesis/Flicky/Penguin.nem",$18D,BankArtPlaced_Nem_Penguin
+	PackBankArtFile Nem_Sheep,"art/nemesis/Flicky/Sheep.nem",$183,BankArtPlaced_Nem_Sheep
 	PackBankArtFile Kospm_BallhogV,"art/moduled kosinski/Enemy Ballhog (Vertical).kospm",$16A,BankArtPlaced_Kospm_BallhogV
 	PackBankArtFile Nem_Squirrel,"art/nemesis/Flicky/Squirrel.nem",$169,BankArtPlaced_Nem_Squirrel
 	PackBankArtFile Nem_Bunny,"art/nemesis/Flicky/Rabbit.nem",$15C,BankArtPlaced_Nem_Bunny
@@ -99,6 +102,7 @@ SoundBankArtLimit set limit
 	PackBankArtFile Nem_Bear,"art/nemesis/Flicky/Bear.nem",$13A,BankArtPlaced_Nem_Bear
 	PackBankArtFile Nem_Flicky,"art/nemesis/Flicky/Flicky.nem",$13A,BankArtPlaced_Nem_Flicky
 	PackBankArtFile Nem_Seal,"art/nemesis/Flicky/Seal.nem",$121,BankArtPlaced_Nem_Seal
+	PackBankArtFile Nem_Dove,"art/nemesis/Flicky/Dove.nem",$11E,BankArtPlaced_Nem_Dove
 	PackBankArtFile Kospm_FireballMaker,"art/moduled kosinski/Fireball maker.kospm",$FC,BankArtPlaced_Kospm_FireballMaker
 	PackBankArtFile Nem_Invincibility,"art/nemesis/Invincibility.nem",$D7,BankArtPlaced_Nem_Invincibility
 	PackBankArtFile Kospm_StarpostStars,"art/moduled kosinski/Starpost Stars 1.kospm",$54,BankArtPlaced_Kospm_StarpostStars

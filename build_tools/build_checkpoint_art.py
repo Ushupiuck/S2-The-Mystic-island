@@ -12,7 +12,8 @@ from pathlib import Path
 import argparse
 import re
 import struct
-from convert_s1_ss_background import kosinski_plus
+from convert_s1_ss_background import kosinski_plus, unpack_bank
+from import_ehz2_pp_background import nemesis
 from build_seesaw_art import encode
 from check_sprite_assets import frames
 from import_scrap_madness import nemesis_compress
@@ -50,6 +51,11 @@ def generate():
 			word=(12+tile) if editor else (sign+tile)&65535
 			rows.append([(-8,13,word,-16)])
 		outputs['mappings/sprite/Checkpoint'+(' editor' if editor else '')+'.bin']=encode(rows)
+	# The goal face covers the cap. Reuse both halves of the steel stem.
+	goal=atlas+int(re.search(r'^ArtTile_MMZ2_Goal:\s*equ ArtTile_MMZ_Atlas\+(\d+)',constants,re.M)[1])
+	assert goal+12==sign and post-goal==320, 'Review the goal bank and SonLVL stem offset'
+	stem=[(y+2,size,word+post-goal,x) for y,size,word,x in pole[2:]]
+	outputs['mappings/sprite/MMZ Goal.bin']=encode([[(-28,14,0,-16)]+stem])
 	stars=(ROOT/'art/uncompressed/Starpost Stars 1.unc').read_bytes()
 	assert len(stars)==6*32
 	outputs['art/moduled kosinski/Starpost Stars 1.kospm']=struct.pack('>H',len(stars))+kosinski_plus(stars)
@@ -64,6 +70,11 @@ def main():
 	p=argparse.ArgumentParser(description=__doc__);p.add_argument('--check',action='store_true');args=p.parse_args()
 	for name,data in generate().items():
 		path=ROOT/name
+		# Preserve the smaller resident archives when only the mappings change.
+		if path.suffix in ('.nem', '.kospm') and path.exists() and path.stat().st_size < len(data):
+			decode=nemesis if path.suffix=='.nem' else unpack_bank
+			if decode(path.read_bytes())==decode(data):
+				continue
 		if args.check:assert path.read_bytes()==data,('Regenerate checkpoint art',name)
 		else:path.write_bytes(data)
 	print('Shared poles: 12 resident tiles, four shared star DPLC tiles and 22 per-act sign tiles.')

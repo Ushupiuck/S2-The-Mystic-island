@@ -61,6 +61,9 @@ Mouse = 8
 Monkey = 9
 Turtle = $A
 Bear = $B
+; Released animals share the existing movement profiles and mapping families.
+Sheep = Bear
+Dove = Bird
 ; ---------------------------------------------------------------------------
 ; This table follows Mystic Island's zone IDs, with one animal per art bank.
 ; Keep each pair in the same order as its PLC_*Animals entries in
@@ -84,7 +87,10 @@ Flicky_ZoneAnimals:
 		dc.b Rabbit,Bird ; remaining zone
 		dc.b Rabbit,Bird ; remaining zone
 		dc.b Rabbit,Bird ; remaining zone
-		dc.b Rabbit,Bird ; remaining zone
+		dc.b Sheep,	Dove	; MMZ F
+		if *-Flicky_ZoneAnimals<>LevelCount*2
+			fatal "Expected two animal profiles per zone"
+		endif
 
 Flicky_Properties:	; This table declares the speed and mappings of each animal.
 		dc.w -$200, -$400 ; Rabbit
@@ -153,10 +159,11 @@ Flicky_EndingProperties:
 ; ---------------------------------------------------------------------------
 
 Flicky_Init:
-		tst.w	obSubtype(a0)
-		beq.s	FlickyRandom
 		moveq	#0,d0
 		move.w	obSubtype(a0),d0
+		beq.s	FlickyRandom
+		cmpi.w	#$A,d0			; lower nonzero IDs are placed animals
+		blo.w	MMZ_Animal
 		add.w	d0,d0
 		move.b	d0,obRoutine(a0)
 		subi.w	#$14,d0		; d0 = (subtype-$A)*2
@@ -475,3 +482,97 @@ ChkAnimalInRange:
 		subi.w	#184,d0
 		rts
 ; End of function ChkAnimalInRange
+
+; ---------------------------------------------------------------------------
+; MMZ scenery ($0E). The Future mask is shared by both outcomes. Placed
+; animals use direct states, without the badnik release or points routines.
+; ---------------------------------------------------------------------------
+dove_center_x	= objoff_32	; words, overlay the release velocities
+dove_center_y	= objoff_34
+dove_step	= animal_direction
+
+MMZ_Animal:
+		cmpi.b	#2,(Current_Timezone).w
+		bne.s	.hide
+		; The opening pair can spawn before the card queues the animal art.
+		; Cardless arrivals queue it after the first object update, too.
+		tst.b	(v_gamemode).w
+		bmi.s	.wait			; level setup still in progress
+		tst.l	(v_ttlcardname+code).w
+		bne.s	.wait			; Card_ChangeArt hasn't run yet
+		tst.l	(v_plc_buffer).w
+		bne.s	.wait			; allow both animal banks to finish
+		move.b	#4,obRender(a0)
+		move.w	#$200,obPriority(a0)
+		cmpi.w	#1,d0
+		beq.s	.dove
+		cmpi.w	#2,d0
+		bne.s	.hide
+		move.l	#MMZ_Sheep,code(a0)
+		move.l	#Map_Animals2,obMap(a0)
+		move.w	#Map_Animals2_height<<8|Map_Animals2_width,height_pixels(a0)
+		move.w	#ArtTile_Animal_1,obGfx(a0)
+		move.w	#7<<8|8,obHeight(a0)
+		move.w	#$100,obVelX(a0)
+		move.w	#-$400,obVelY(a0)
+.wait:
+		rts
+.hide:
+		jmp	(DeleteObject).l
+.dove:
+		move.l	#MMZ_Dove,code(a0)
+		move.l	#Map_Animals1,obMap(a0)
+		move.w	#Map_Animals1_height<<8|Map_Animals1_width,height_pixels(a0)
+		move.w	#ArtTile_Animal_2,obGfx(a0)
+		move.w	obX(a0),dove_center_x(a0)
+		move.w	obY(a0),dove_center_y(a0)
+		move.b	#1,obAngle(a0)
+		move.b	#1,dove_step(a0)
+		bset	#obRender.x_flip,obRender(a0)
+		move.b	#4,obTimeFrame(a0)	; first draw is on the next update
+		rts
+
+; CD traces the lower arc at a 128px radius and holds each turn for a tick.
+MMZ_Dove:
+		move.b	obAngle(a0),d0
+		jsr	(CalcSine).l
+		asr.w	#1,d1
+		asr.w	#1,d0
+		add.w	dove_center_x(a0),d1
+		add.w	dove_center_y(a0),d0
+		move.w	d1,obX(a0)
+		move.w	d0,obY(a0)
+		move.b	obAngle(a0),d0
+		add.b	dove_step(a0),d0
+		tst.b	d0			; discard overflow at $7F + 1
+		ble.s	.turn			; stop before angles $00 and $80
+		move.b	d0,obAngle(a0)
+		bra.s	.wings
+.turn:
+		neg.b	dove_step(a0)
+		bchg	#obRender.x_flip,obRender(a0)
+.wings:
+		subq.b	#1,obTimeFrame(a0)
+		bpl.s	.draw
+		move.b	#3,obTimeFrame(a0)
+		eori.w	#1,obFrame(a0)
+.draw:
+		move.w	dove_center_x(a0),d0
+		jmp	(MarkObjGone3).l
+
+; Each landing reverses the next hop. The normal object probe reads the
+; primary path even when the player is walking behind a curtain.
+MMZ_Sheep:
+		jsr	(ObjectMoveAndFall_LightGravity).l
+		clr.w	obFrame(a0)
+		tst.w	obVelY(a0)
+		bmi.s	.draw
+		move.w	#1,obFrame(a0)
+		jsr	(ObjHitFloor).l
+		bpl.s	.draw
+		add.w	d1,obY(a0)
+		move.w	#-$400,obVelY(a0)
+		neg.w	obVelX(a0)
+		bchg	#obRender.x_flip,obRender(a0)
+.draw:
+		jmp	(MarkObjGone).l

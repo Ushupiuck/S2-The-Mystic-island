@@ -234,8 +234,8 @@ def main():
 	module_targets = [symbols['KosMLoadCues'] + struct.unpack_from(
 		'>h', rom, symbols['KosMLoadCues']+act*2)[0] for act in range(act_count)]
 	assert len(set(module_targets)) == act_count
-	for label in act_lists + ('PLC_Main', 'PLC_Main2', 'PLC_Explode', 'PLC_Boss', 'PLC_Capsule') + tuple(
-			'PLC_' + zone + 'Animals' for zone in ('GHZ', 'LZ', 'CPZ', 'EHZ', 'HPZ', 'HTZ')):
+	animal_lists = tuple('PLC_' + zone + 'Animals' for zone in ('GHZ', 'LZ', 'CPZ', 'EHZ', 'HPZ', 'HTZ', 'MMZ'))
+	for label in act_lists + ('PLC_Main', 'PLC_Main2', 'PLC_Explode', 'PLC_Boss', 'PLC_Capsule') + animal_lists:
 		base = symbols[label]
 		count = struct.unpack_from('>h', rom, base)[0] + 1
 		assert 0 <= count <= 16, (label, count)
@@ -262,7 +262,7 @@ def main():
 		symbols['ArtTile_Animal_2'] * 32: symbols['vram_fg'],
 	}
 	assert sorted(group_limits) == [0xB040, 0xBC00, 0xBE40]
-	for label in ('PLC_Explode',) + tuple('PLC_' + zone + 'Animals' for zone in ('GHZ', 'LZ', 'CPZ', 'EHZ', 'HPZ', 'HTZ')):
+	for label in ('PLC_Explode',) + animal_lists:
 		base = symbols[label]
 		count = struct.unpack_from('>H', rom, base)[0] + 1
 		for i in range(count):
@@ -355,7 +355,7 @@ def main():
 		  f'and {len(carry_frames)} Sonic carry frames pass.')
 	print(f'{len(shield_frames)} shield DPLC frames, the shared star bank and auxiliary shield bank pass, including level/boss PLC exclusions.')
 	print(f'{len(points_frames) - 1} points values fit both two-tile banks; hidden-frame and HUD/plane/PLC boundaries pass.')
-	print('Explosion/fiery and all six animal PLC pairs fit the reordered $B040-$BFFF group.')
+	print('Explosion/fiery and all seven animal PLC pairs fit the reordered $B040-$BFFF group.')
 	print('Life-monitor icon, 56 resident bubble tiles and both streamed splash/countdown banks pass.')
 	print('Contiguous finish banks end at vertical springs; ring/flash reuse the diagonal/support bank.')
 	if args.skdisasm:

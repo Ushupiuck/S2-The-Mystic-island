@@ -41,7 +41,7 @@ An empty SST is represented separately by a zero code pointer.
 | `$0B` | EHZ twisting pathway / FBZ-MTZ wire cage |
 | `$0C` | CPZ tilting platform |
 | `$0D` | LZ flap door |
-| `$0E` | Animals |
+| `$0E` | Released animals and MMZ2 Good Future scenery |
 | `$0F` | Individual ring |
 | `$10` | Scattered rings |
 | `$11` | Goddess ring spill |
@@ -52,6 +52,7 @@ An empty SST is represented separately by a zero code pointer.
 | `$38` | Blue and elemental shields / Insta-Shield |
 | `$54` | Typed invisible hurt region |
 | `$C0` / `$C1` | S1 fireball / visible launcher |
+| `$C3` | MMZ2 goal marker |
 
 The old contents ID `$13` is empty along with `$26/$29/$41/$36`. The CPZ
 platform is still a tilting platform; its old pointer comment called it an LZ
@@ -625,6 +626,27 @@ Contact causes a brief recoil and keeps rings and shields. Growth waits for
 clearance on the actor’s current collision path. See
 [Miniature players](Players-and-effects.md#miniature-players) for the shape
 and persistence rules.
+
+### MMZ2 animals and goal marker
+
+`$0E` subtype zero retains the released-animal and score logic. MMZ pairs
+the sheep with the Bear movement profile and the dove with Bird. The placed
+versions use subtypes 1 (dove) and 2 (sheep). They share the Future layout
+mask, so the constructor checks for Good Future before activating them.
+They have no collision or score. The opening pair waits for level setup,
+the title card and the pattern queue to finish. The running states need
+no further art checks.
+
+The dove travels a lower semicircle of radius 128, holds each endpoint
+for one extra update and changes wing pose every four updates. Its center
+controls unloading. The sheep hops at one pixel per update with initial
+vertical speed `-$400` and gravity `$20`. It reverses on each landing.
+
+`$C3` in `objects/7E Signpost.asm` acts once when the primary player
+reaches its X with relative Y in `[-128, 127]`. It clears the time-pole
+direction and charge and sets the left camera limit and target to the
+current scroll X unless a stronger lock already applies. The timer, finish
+spin and results stay with [the signpost](#signpost).
 
 ### MMZ2 spike crusher
 

@@ -1,4 +1,35 @@
 ; ---------------------------------------------------------------------------
+; Object $C3 - MMZ2 approach marker. Only the upper exit crosses this line.
+; The separate $7E finish sign still owns the timer, spin and results.
+; ---------------------------------------------------------------------------
+MMZ_Goal:
+		move.l	#MMZ_Goal_Wait,code(a0)
+		move.l	#Map_MMZ_Goal,obMap(a0)
+		move.w	#Map_MMZ_Goal_height<<8|Map_MMZ_Goal_width,height_pixels(a0)
+		move.w	#make_art_tile(ArtTile_MMZ2_Goal,0,1),obGfx(a0)
+		move.w	#$200,obPriority(a0)
+		move.b	#4,obRender(a0)
+
+MMZ_Goal_Wait:
+		move.w	(v_player+obX).w,d0
+		cmp.w	obX(a0),d0
+		blo.s	MMZ_Goal_Draw
+		move.w	(v_player+obY).w,d0
+		sub.w	obY(a0),d0
+		addi.w	#$80,d0
+		cmpi.w	#$100,d0
+		bhs.s	MMZ_Goal_Draw
+		clr.w	(TimeWarp_Direction).w	; disarm the pole and reset its charge
+		move.l	#MMZ_Goal_Draw,code(a0)
+		move.w	(Camera_X_pos).w,d0
+		cmp.w	(Camera_Min_X_pos).w,d0
+		bls.s	MMZ_Goal_Draw			; never undo a later lock
+		move.w	d0,(Camera_Min_X_pos).w
+		move.w	d0,(Camera_Min_X_pos_target).w
+MMZ_Goal_Draw:
+		jmp	(MarkObjGone).l
+
+; ---------------------------------------------------------------------------
 ; Object 7E - End of level signpost
 ; Subtype bit 0: 0 = placed / run past, 1 = drop from above the camera.
 ; Airborne physics/hits/landing adapted from skdisasm

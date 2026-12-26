@@ -7343,7 +7343,7 @@ ptr_Obj_Signpost:
 		dc.l S1Fireball		; $C0 - standalone Sonic 1 fireball
 		dc.l S1FireballSpawner		; $C1 - Sonic 1 fireball spawner
 		dc.l Harpoon		; $C2 - Sonic 1 Labyrinth harpoon
-		dc.l ObjNull		; $C3
+		dc.l MMZ_Goal		; $C3 - approach marker before the signpost
 		dc.l ObjNull		; $C4
 		dc.l ObjNull		; $C5
 		dc.l ObjNull		; $C6
@@ -13810,6 +13810,10 @@ Map_MMZ_Laser2:	binclude	"mappings/sprite/MMZ Laser 2.bin"
 		even
 Map_FireballMaker:	binclude "mappings/sprite/Fireball maker.bin"
 			even
+
+; $C3 Metallic Madness goal marker
+Map_MMZ_Goal:	binclude "mappings/sprite/MMZ Goal.bin"
+		even
 
 ; $D9 Hanging surface and player
 		include "mappings/sprite/Sonic hanging.asm"

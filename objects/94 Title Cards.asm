@@ -158,7 +158,11 @@ Card_ConData:
 
 Card_AnimalPLC:
 		dc.w plcid_GHZAnimals,plcid_LZAnimals,plcid_CPZAnimals,plcid_EHZAnimals,plcid_HPZAnimals,plcid_HTZAnimals
-		dc.w plcid_GHZAnimals,plcid_GHZAnimals,plcid_GHZAnimals,plcid_GHZAnimals,plcid_GHZAnimals,plcid_GHZAnimals,plcid_GHZAnimals,plcid_GHZAnimals,plcid_GHZAnimals,plcid_GHZAnimals
+		dc.w plcid_GHZAnimals,plcid_GHZAnimals,plcid_GHZAnimals,plcid_GHZAnimals,plcid_GHZAnimals
+		dc.w plcid_GHZAnimals,plcid_GHZAnimals,plcid_GHZAnimals,plcid_GHZAnimals,plcid_MMZAnimals
+		if *-Card_AnimalPLC<>LevelCount*2
+			fatal "Expected one animal PLC per zone"
+		endif
 
 ; Shared title/results movement, inspired by Selbi's smooth cards guide.
 ; d0.w = target X, a0 = card; EaseOut additionally takes main X in d2.w.

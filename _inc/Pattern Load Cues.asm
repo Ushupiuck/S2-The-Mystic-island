@@ -254,6 +254,7 @@ ptr_PLC_MMZ1_SawGF:	dc.w PLCKosM_MMZ1_SawGF-ArtLoadCues+PLCKos_IndexFlag
 ptr_PLC_MMZ_Generator:	dc.w PLCKosM_MMZ_Generator-ArtLoadCues+PLCKos_IndexFlag
 ptr_PLC_MMZ_GeneratorPast:	dc.w PLCKosM_MMZ_GeneratorPast-ArtLoadCues+PLCKos_IndexFlag
 ptr_PLC_LivesKnuckles:	dc.w PLC_LivesKnuckles-ArtLoadCues
+ptr_PLC_MMZAnimals:	dc.w PLC_MMZAnimals-ArtLoadCues
 ArtLoadCues_End:
 		if (ArtLoadCues_End-ArtLoadCues)/2>$100
 			fatal "PLC IDs no longer fit level-header bytes"
@@ -399,6 +400,14 @@ PLC_HTZAnimals:	dc.w ((PLC_HTZAnimals_End-PLC_HTZAnimals)/6)-1
 		plcm	Nem_Bunny,	ArtTile_Animal_1
 		plcm	Nem_Chicken,	ArtTile_Animal_2
 PLC_HTZAnimals_End:
+
+; ---------------------------------------------------------------------------
+; Metallic Madness animals, also used by the Good Future placements.
+; ---------------------------------------------------------------------------
+PLC_MMZAnimals:	dc.w ((PLC_MMZAnimals_End-PLC_MMZAnimals)/6)-1
+		plcm	Nem_Sheep,	ArtTile_Animal_1
+		plcm	Nem_Dove,	ArtTile_Animal_2
+PLC_MMZAnimals_End:
 ; ---------------------------------------------------------------------------
 ; Pattern load cues - special stage results screen
 ; ---------------------------------------------------------------------------
@@ -1294,6 +1303,7 @@ plcid_CPZAnimals:	equ (ptr_PLC_CPZAnimals-ArtLoadCues)/2
 plcid_EHZAnimals:	equ (ptr_PLC_EHZAnimals-ArtLoadCues)/2
 plcid_HPZAnimals:	equ (ptr_PLC_HPZAnimals-ArtLoadCues)/2
 plcid_HTZAnimals:	equ (ptr_PLC_HTZAnimals-ArtLoadCues)/2
+plcid_MMZAnimals:	equ (ptr_PLC_MMZAnimals-ArtLoadCues)/2
 plcid_SSResult:		equ (ptr_PLC_SSResult-ArtLoadCues)/2
 plcid_Ending:		equ (ptr_PLC_Ending-ArtLoadCues)/2
 plcid_TryAgain:		equ (ptr_PLC_TryAgain-ArtLoadCues)/2

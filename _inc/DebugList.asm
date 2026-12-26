@@ -555,7 +555,7 @@ Debug_MMZ1:	dc.w (Debug_MMZ1_End-Debug_MMZ1-2)/DebugEntry_size
 	dbug		Map_MMZ_PohBeeSlow,	MMZ_PohBee,		1,				4,			make_art_tile(ArtTile_MMZ_Atlas,0,0)
 Debug_MMZ1_End:
 
-; MMZ2 common/implemented object families; remaining mechanisms are being ported.
+; MMZ2 - placed animals only appear in the Good Future.
 Debug_MMZ2:	dc.w (Debug_MMZ2_End-Debug_MMZ2-2)/DebugEntry_size
 	dbug		Map_Ring,		Ring,			0,				0,			make_art_tile(ArtTile_Ring,0,0)
 	dbug		Map_Obj26,		Monitor,		MonitorType_Eggman,		1,			make_art_tile(ArtTile_Monitor,0,0)
@@ -609,4 +609,7 @@ Debug_MMZ2:	dc.w (Debug_MMZ2_End-Debug_MMZ2-2)/DebugEntry_size
 	dbug		Map_MMZ_SpikeCrusher,	MMZ_SpikeCrusher,	0,				7,			make_art_tile(ArtTile_MMZ_Atlas,0,0)
 	dbug		Map_MMZ_Laser1,		MMZ_Laser,		0,				1,			make_art_tile(ArtTile_MMZ_Atlas,0,0)
 	dbug		Map_MMZ_Laser2,		MMZ_Laser,		1,				2,			make_art_tile(ArtTile_MMZ_Atlas,0,0)
+	dbug		Map_Animals1,		Flicky,			1,				0,			make_art_tile(ArtTile_Animal_2,0,0)
+	dbug		Map_Animals2,		Flicky,			2,				0,			make_art_tile(ArtTile_Animal_1,0,0)
+	dbug		Map_MMZ_Goal,		MMZ_Goal,		0,				0,			make_art_tile(ArtTile_MMZ2_Goal,0,1)
 Debug_MMZ2_End:

@@ -432,6 +432,7 @@ class CheckSonLVLObjects
 		CheckTerrainLayout();
 		CheckPlatformMounts();
 		CheckMMZFloors(previewDirectory);
+		CheckMMZScenery();
 		CheckRunningDiscs();
 		if (previewDirectory != null) Preview(previewDirectory);
 		Console.WriteLine("PASS " + name + " (" + LevelData.Objects.Count + " placements)");
@@ -468,6 +469,21 @@ class CheckSonLVLObjects
 					|| bitmap[width / 2, height] != LevelData.ColorYellow) Fail("Running-disc overlay is not an ellipse: " + size);
 			}
 		}
+	}
+
+	static void CheckMMZScenery()
+	{
+		if (Path.GetFileName(LevelData.Level.Objects) != "LV0F_2.bin") return;
+		var animals = LevelData.ObjTypes[0x0E];
+		if (animals.DefaultSubtype != 1 || !animals.Subtypes.SequenceEqual(new byte[] { 1, 2 }))
+			Fail("MMZ2 needs two placed animal subtypes, starting with the dove.");
+		var dove = animals.GetSprite(NewEntry(0x0E, 1));
+		var sheep = animals.GetSprite(NewEntry(0x0E, 2));
+		if (dove.GetBitmap().Bits.SequenceEqual(sheep.GetBitmap().Bits))
+			Fail("MMZ2 dove and sheep use the same preview.");
+		var goal = LevelData.ObjTypes[0xC3].GetSprite(NewEntry(0xC3, 0));
+		if (goal.Width < 30 || goal.Height < 50)
+			Fail("MMZ2 goal preview omitted the board or the post.");
 	}
 
 	static void CheckMMZFloors(string previewDirectory)

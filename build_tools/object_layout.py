@@ -22,6 +22,8 @@ def object_index(data, symbols):
 	# Ordinary platforms replace their constructor pointer after spawning.
 	# Keep the fixture-only ID projection useful throughout their lifetime.
 	for constructor, states in (
+			('Flicky', ('MMZ_Dove', 'MMZ_Sheep')),
+			('MMZ_Goal', ('MMZ_Goal_Wait', 'MMZ_Goal_Draw')),
 			('Wanderer', ('Wanderer_Place', 'Wanderer_Start', 'Wanderer_Patrol', 'Wanderer_Pause')),
 			('Springs', ('Springs_Up', 'Springs_Horizontal', 'Springs_Down',
 				'Springs_DiagonallyUp', 'Springs_DiagonallyDown')),

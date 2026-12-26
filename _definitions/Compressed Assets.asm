@@ -798,7 +798,7 @@ MCD_CompressedAssets:
 	dc.l Kospm_MMZ2_BombCrushers,Kospm_MMZ2_BombCrushers+$614	; art/moduled kosinski/MMZ2 Bomb and crushers.kospm
 	endif
 	if defined(Kospm_MMZ2_DangoDoors)
-	dc.l Kospm_MMZ2_DangoDoors,Kospm_MMZ2_DangoDoors+$464	; art/moduled kosinski/MMZ2 Dango and doors.kospm
+	dc.l Kospm_MMZ2_DangoDoors,Kospm_MMZ2_DangoDoors+$5A1	; art/moduled kosinski/MMZ2 Dango and doors.kospm
 	endif
 	if defined(Kospm_MMZ2_EmittersDoors)
 	dc.l Kospm_MMZ2_EmittersDoors,Kospm_MMZ2_EmittersDoors+$212	; art/moduled kosinski/MMZ2 Emitters and doors.kospm
@@ -1433,6 +1433,9 @@ MCD_CompressedAssets:
 	if defined(Nem_Crawl)
 	dc.l Nem_Crawl,Nem_Crawl+$370	; art/nemesis/Enemy Crawl.nem
 	endif
+	if defined(Nem_Dove)
+	dc.l Nem_Dove,Nem_Dove+$11E	; art/nemesis/Flicky/Dove.nem
+	endif
 	if defined(Nem_EHZ_Bridge)
 	dc.l Nem_EHZ_Bridge,Nem_EHZ_Bridge+$C8	; art/nemesis/EHZ bridge.nem
 	endif
@@ -1594,6 +1597,9 @@ MCD_CompressedAssets:
 	endif
 	if defined(Nem_SegaLogo)
 	dc.l Nem_SegaLogo,Nem_SegaLogo+$45A	; art/nemesis/Sega Logo (JP1).nem
+	endif
+	if defined(Nem_Sheep)
+	dc.l Nem_Sheep,Nem_Sheep+$183	; art/nemesis/Flicky/Sheep.nem
 	endif
 	if defined(Nem_Shield_Dynamic)
 	dc.l Nem_Shield_Dynamic,Nem_Shield_Dynamic+$189	; art/nemesis/Shield Dynamic.nem

@@ -137,9 +137,14 @@ def main():
 	assert kosinski_plus_decode(packed)[0]==drills
 	packed = write_packed(ROOT/'art/kosinski/MCZ boss drills.kosp', drills, packed)
 	report.append(dict(label='Kos_MCZBossDrills',raw=len(drills),packed=len(packed),odd=bool(len(packed)&1)))
+	# The Act 2 door module has exactly twelve tiles free before the time heads.
+	goal=(ROOT/'art/uncompressed/MMZ2 Goal.unc').read_bytes()
+	assert len(goal)==12*32
 	for name,master,start,count in MMZ_BANKS:
 		raw=(ROOT/f'art/uncompressed/{master}.unc').read_bytes()[start*32:(start+count)*32]
 		assert len(raw)==count*32,(name,'master range')
+		if name=='MMZ2 Dango and doors':
+			raw+=goal
 		pack(name, raw, name)
 	good=(ROOT/'art/uncompressed/MMZ1 Saw Good Future.unc').read_bytes()+(ROOT/'art/uncompressed/MMZ1 Seesaw Good Future.unc').read_bytes()
 	assert len(good)==160*32
@@ -149,6 +154,7 @@ def main():
 	preview=bytearray((ROOT/'art/uncompressed/MMZ1 Sprite Atlas.unc').read_bytes())
 	for name,start,count in (('MMZ2 Emitters and doors',0,38),('MMZ2 Bomb and crushers',110,121),('MMZ2 Dango and doors',318,102)):
 		preview[start*32:(start+count)*32]=(ROOT/f'art/uncompressed/{name}.unc').read_bytes()
+	preview[420*32:432*32]=goal
 	(ROOT/'art/uncompressed/MMZ2 Editor Atlas.unc').write_bytes(preview)
 	# Final Zone's already-converted reserved banks are retained as authored.
 	if a.report:

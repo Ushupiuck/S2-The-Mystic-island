@@ -11,7 +11,7 @@ import json
 from genesis_test_core import Genesis
 
 
-def boot_level(g,item=10,player=0,zone=None,act=0,timezone=0,vram_clear=None):
+def boot_level(g,item=10,player=0,zone=None,act=0,timezone=0,vram_clear=None,settle_frames=90):
 	for _ in range(1800):
 		if g.title_ready():
 			break
@@ -43,7 +43,7 @@ def boot_level(g,item=10,player=0,zone=None,act=0,timezone=0,vram_clear=None):
 			break
 	else:
 		raise AssertionError('Level did not start')
-	g.run(90)
+	g.run(settle_frames)
 
 
 def position(g,x,y=0x4ED,frozen=True):

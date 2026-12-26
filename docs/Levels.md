@@ -27,7 +27,7 @@ changes until changed again. Console reset restores ON.
 | 09 | Death Egg | Starters; final space assets/layouts unfinished |
 | 0A | LEVEL 0A | Starters; act 1 tests PP enemies, wheel and propeller |
 | 0B-0E | LEVEL 0B-0E | Starters |
-| 0F | Metallic Madness | Experimental: Acts 1-2 terrain/scenery in four eras; object port in progress |
+| 0F | Metallic Madness | Experimental. Both acts have four eras. Act 2 covers all placed object families. Act 1 still has gaps. |
 
 All 64 act entries have headers, placements, starts, bounds, collision,
 cards, Debug lists and progression. SonLVL has matching present-day sections.
@@ -101,8 +101,13 @@ Acts 3-4 still use their development terrain. The planned Act 3 keeps the full
 terrain and chunk map, including the far-right segment. Omit the specified
 lightbugs, special door, boss and entrance piston from the object placements.
 The import continues directly on `Mystic-Island-(Experimental)`, which includes
-the former MMZ branch and the latest shared fixes. Object placements and the
-remaining mechanisms are still unfinished; terrain checks do not certify them.
+the former MMZ branch and the latest shared fixes. Act 2 maps every family
+in the pinned R8 placement file. The importer rejects unknown Act 2 families.
+`MMZ2_PLACEMENT_OFFSETS` preserves 55 hand-aligned monitors, posts,
+springs, spikes and crushers by CD family and source position. Existing
+records at the same X retain their load order. Run the [Act 2 checks](Testing.md)
+to compare the object layout, tunnel paths and four ring layouts without
+overwriting edited terrain or Act 1 data.
 
 Each Act-1 bank has 111 authored 256px chunks. All four quadrants are kept,
 including unplaced/duplicate pieces: 445 runtime chunks with blank chunk zero.
@@ -151,13 +156,15 @@ one in another act loading compatible art. The F1 Debug list exposes these
 variants, the existing morphing platform, propeller and wheeled carrier, plus
 the common ring/shield/invincibility/speed monitors. Mecha-Bu is also implemented for both acts, including its independent blade
 and both actors' touch responses. The shared `$AE` Bomb family also implements
-Bigbom. The importer supplies 220 placements in act 1 and 357 in act 2
+Bigbom. The importer supplies 220 placements in act 1 and 366 in act 2
 across the adopted families. It regenerates their translated settings and
 preserves other editable rows. Unrelated invisible collision switches remain
 in the act even though they share the rotating door's `$0A` slot.
 
 | Adopted family | ID | Act 1 | Act 2 |
 | --- | --- | --- | --- |
+| Good Future doves and sheep | `$0E` | 0 | 8 |
+| Goal marker | `$C3` | 0 | 1 |
 | Mecha-Bu | `$B8` | 6 | 5 |
 | Poh Bee | `$BE` | 5 | 0 |
 | Bigbom | `$AE` | 0 | 12 |
@@ -207,7 +214,7 @@ Act 2 keeps CD's primary, secondary and shared spike placements using the
 ordinary stationary arrangement `$00`. The source `$FB` secondary spikes face upward.
 The two 64-pixel pits at X `$0490/$04B0` and `$0D90/$0DB0` have
 spikes recessed eight pixels to preserve their original upper contact
-boundary without a special hitbox. All other spike coordinates are unchanged. The Past's two `$F8` placements at
+boundary without a special hitbox. The Act 2 spike at X `$16AF` also moves one pixel right. The Past's two `$F8` placements at
 `$0A18,$03F0` and `$0C18,$03F0` reuse the 48-pixel static slab and
 are solid on the secondary path.
 Ordinary springs translate CD's direction/color bits and placement flips to
@@ -224,6 +231,10 @@ Act 1 has 151 shared rings in each era. Act 2 has 157 rings in Present and
 156 in each other era. Its secondary-path counts are 16 in Present, 29 in Past,
 and 16 in each Future. Adjust their paths in the
 [SonLVL ring properties](../SonLVL%20INI%20Files/README.md#ring-layouts).
+
+Act 2 has a separate [goal marker](Objects.md#mmz2-animals-and-goal-marker)
+at `$1C11,$00C6` on the upper route in all eras. It disarms a time pole and
+limits backtracking. The player still has to reach the finish sign.
 
 Both finish signs keep the source X at `$1F40` and the same foot position.
 The shared sprite's taller lower half places its origin at `$0540` in act 1
@@ -242,7 +253,7 @@ saw/seesaw variant; Act 2 queues six invariant banks. Both then select one
 shared generator variant in `LoadLevelPrimaryPLC`. The mutually exclusive
 supplements occupy identical VRAM destinations; the default is not uploaded
 before its alternative. Act 1 has 312 private tiles and
-Act 2 has 261, retaining the common address footprint with gaps. Twin Walker
+Act 2 has 273, including the 12-tile goal face. Twin Walker
 streams its 17 tiles into the Act-1 propeller window when needed. Past uses
 the separate generator bank; Act-1 Good Future selects its own saw/seesaw bank.
 Full atlas archives are no longer linked into the ROM.
@@ -311,8 +322,7 @@ with `$6-$9` supplying fleece shades and the horns' inner shadow.
 The sheep shares `Map_Animals2` with Pig, Squirrel, Mouse, Monkey and Bear.
 Its six-tile 16x24 front rectangle occupies tiles `$00-$05`, followed by the
 two six-tile 24x16 side rectangles at `$06-$0B` and `$0C-$11`. All 18 tiles
-fit `ArtTile_Animal_1`. The complete archive replaces the separate front
-draft and remains staged for the MMZ animal loader.
+fit `ArtTile_Animal_1`.
 
 `art/nemesis/Flicky/Dove.nem` is the complete editable dove archive. It uses
 the existing `Map_Animals1` family shared by Chicken, Flicky and Eagle. The
@@ -325,11 +335,15 @@ revision `791253ba1922d7c4142a40975860d1b3bb37b9f7`. Their palette indices
 use `PLAYER_FROM_S1` from `build_tools/sprite_palette.py`. The front copies
 the first six tiles of `art/nemesis/Flicky/Flicky.nem` with `$A` changed to
 `$6`, `$B` to `$7`, `$C` to `$8` and `$D` to `$8`. These slots supply the
-white/gray plumage and gray cheeks on player palette line 0. The archive
-is authored directly and remains staged for the MMZ animal loader.
+white/gray plumage and gray cheeks on player palette line 0.
 
-Scarab remains pending in Act 1. The MMZ animal loader, Good Future animal
-placements, Act 3 and a complete controller traversal are pending.
+MMZ uses the sheep and dove for badnik releases. Act 2 also places four
+of each in the Good Future. The opening pair waits for the ordinary post-card
+load, including the equivalent load on a cardless arrival. Neither bank adds
+a primary request.
+
+Act 1 still lacks Scarab, its four Good Future animals and its goal marker.
+Act 3 and an uninterrupted controller traversal of Act 2 remain pending.
 
 ## Ring layouts
 

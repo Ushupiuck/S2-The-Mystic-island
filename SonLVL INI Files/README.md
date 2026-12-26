@@ -101,6 +101,7 @@ the complete serialized word, including when calculating movement overlays.
 | `$0C` | Tilting platform | High nibble: duration; low nibble: initial phase, both in 16-frame units. |
 | `$0D` | Flapping door | Full byte: interval in seconds. |
 | `$C1` / `$C0` | S1 fireball maker / individual fireball (EHZ/HTZ) | Bits 0-1: arc strength; bit 2: straight flight; bit 3: horizontal straight shot. X flip selects left, Y flip selects down for vertical shots and mirrors arc gravity. Maker bits 4-7 select 30-180 updates (clamped); upper word bits are preserved. Maker passes settings and flips to its shots. |
+| `$0E` | MMZ2 Good Future animal | Choose `$01` for a dove or `$02` for a sheep. Use the Future mask. Place the dove at the center of its arc. Subtype zero is for badnik releases. |
 | `$11` | Goddess ring spill | Invisible proximity trigger; fifty successful scattered-ring emissions. No subtype settings. |
 | `$14` | Spring | Direction selects vertical, horizontal or diagonal. X-flip reverses sideways launch and Y-flip selects downward launch. Color selects strength. Contact path filters the incoming actor and Layer selects the path after launch. Twirl enables the flip animation. |
 | `$16` | Diagonal lift | Full byte: duration in 8-frame units. Travels twice as far horizontally as vertically, then falls. |
@@ -127,6 +128,7 @@ the complete serialized word, including when calculating movement overlays.
 | `$60` | Caterkiller / Kemusi | `$00`: Caterkiller; `$01`: intact Kemusi; `$02`: damaged Kemusi, with a vulnerable body and half speed. SMZ Act 1 loads Caterkiller; Act 2 keeps Caterkiller and adds Kemusi at `$4C5`; Act 1 smoke streams after its terrain at `$283`. All three have four-piece previews; Act 2's picker defaults to Kemusi. |
 | `$78` | Staircase (SLZ / CPZ / DEZ) | Bits 0–2: top/underside/automatic activation and down/up travel. X flip reverses the four-step progression; Y flip affects artwork only. The anchor remains the leftmost block. Waiting presets preview flat; automatic presets preview completed steps. GHZ4 loads the DEZ art and supplies all eight Debug entries. See [runtime settings](../docs/Objects.md#staircase-blocks). |
 | `$79` | Checkpoint | Full byte: checkpoint number. |
+| `$C3` | MMZ2 goal marker | Use subtype zero. The approach marker cancels a time charge and locks the left camera boundary. Keep the finish sign farther ahead. |
 | `$7E` | Signpost | Always loads at any Y. Pick `$00` for a normal finish, `$01` for a sky drop, `$02` for the SMZ2 trap or `$04` to exclude lower passages. Use **Multiple exits** (`$08`) on each alternate placed sign. The [closest route](../docs/Objects.md#signpost) wins and overrides bit 2. |
 | `$7D` | Hidden bonus | `$01`: 10000; `$02`: 1000; `$03`: 100 points. |
 | `$A0` | Junction | Low nibble: reversing switch number. |

@@ -2321,6 +2321,7 @@ ArtTile_MMZ_MechaBu:		equ ArtTile_MMZ_Atlas+270
 ArtTile_MMZ2_Button:		equ ArtTile_MMZ_Atlas+30
 ArtTile_MMZ_Saw:			equ ArtTile_MMZ_Atlas+110
 ArtTile_MMZ_Seesaw:		equ ArtTile_MMZ_Atlas+148
+ArtTile_MMZ2_Goal:		equ ArtTile_MMZ_Atlas+420 ; 12 tiles after the door rails
 ArtTile_TimePostHeads:		equ ArtTile_MMZ_Atlas+432
 ArtTile_MMZ_Generator:		equ ArtTile_MMZ_Atlas+454
 ArtTile_Bomb_MMZ:		equ ArtTile_MMZ_Atlas+477 ; 41 tiles before the morphing platform
