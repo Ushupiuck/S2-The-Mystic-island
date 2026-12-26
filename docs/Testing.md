@@ -353,8 +353,10 @@ semantics; pickup and abilities have their own check below.
 
 `python build_tools/check_elemental_shields.py --output test-results/shields.json`
 executes the 200-case pickup-sharing matrix, all shield animation ticks and
-source/bank bounds, one-use abilities in both directions, finite Insta-Shield
-reach/immunity, terrain/object-top bubble rebound, both actors' breathing,
+source/bank bounds, one-use abilities in both directions, Fire Shield press
+timing at both release speeds, camera tracking across a position buffer wrap,
+finite Insta-Shield reach/immunity, bubble rebound on terrain and object tops,
+direct landings that skip the rebound, both actors' breathing,
 water-flash restoration including replacement, tagged projectile filtering,
 queue refusal, bank migration and magnetic ring consumption/release/full pools.
 Its native hardware boundaries are sound/DMA; actual instructions execute.

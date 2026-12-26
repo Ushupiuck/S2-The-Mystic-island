@@ -304,6 +304,16 @@ Tails keeps flight/swimming and receives elemental protection and attraction.
 | Lightning | Double jump, Y `-$580`, with four harmless sparks | Attracts nearby rings; thunder-tagged hazards cannot hurt; dissolves in water |
 | Bubble | Downward attack, X/inertia zero, Y `$800` | Refills/suspends each owner's air timer; water-tagged hazards cannot hurt |
 
+In levels, the Fire Shield ignores presses while Sonic rises faster than the
+jump release speed (`-$400` in air, `-$200` underwater). The next fresh press
+at or past that threshold launches him immediately. As in
+[S3&K](https://github.com/sonicretro/skdisasm/blob/73de97c6b55055bcb8089c1d55d006b02136f163/sonic3k.asm#L23400-L23464),
+the camera starts 32 samples behind. `ScrollHoriz` limits that lookback to
+the last position before the dash, preserving the history Tails follows.
+At eight pixels per update on open ground with the camera at the tracking
+edge, it holds for 16 updates and catches up over the next 16. The rotating
+bonus stage uses its own axes and camera and skips the rise check and camera delay.
+
 Bubble attacks rebound from terrain and shared object tops at `$780`, or `$400`
 underwater, along the supporting slope's normal. Rebound retains the current
 rolling/miniature radii, releases object support and rearms the next aerial

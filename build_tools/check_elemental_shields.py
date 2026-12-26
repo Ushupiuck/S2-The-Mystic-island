@@ -19,7 +19,8 @@ KINDS = ((1, 'Shield', 'Monitor_Shield', 0, 1),
 
 def native(a):
 	from native_test_core import (Native, UC_M68K_REG_A0, UC_M68K_REG_A1,
-		UC_M68K_REG_A2, UC_M68K_REG_D0, UC_M68K_REG_D2, UC_M68K_REG_D3,
+		UC_M68K_REG_A2, UC_M68K_REG_A4, UC_M68K_REG_A5, UC_M68K_REG_A6,
+		UC_M68K_REG_D0, UC_M68K_REG_D2, UC_M68K_REG_D3,
 		UC_M68K_REG_D5, UC_M68K_REG_D6, UC_M68K_REG_D7)
 	m=Native(a.rom,a.listing);s=m.s;rom=a.rom.read_bytes()
 	root=s['v_lvlobjspace'];d7=0x13572468
@@ -107,7 +108,7 @@ def native(a):
 		for facing in (0,1):
 			reset();m.put('v_player','obStatusSecondary',status);m.put('v_player','obStatus',6|facing)
 			m.write('v_jpadpresslogical',s['btnABC'])
-			m.act('Sonic_ShieldMoves','v_player')
+			m.act('Player_JumpAbility','v_player')
 			if status==1:
 				assert not m.get('v_player','double_jump_flag');continue
 			assert m.get('v_player','double_jump_flag')==1
@@ -116,10 +117,39 @@ def native(a):
 				assert m.get('v_player','obVelY',2)==vy
 			abilities.append((status,facing))
 			before=(m.get('v_player','obVelX',2),m.get('v_player','obVelY',2))
-			m.act('Sonic_ShieldMoves','v_player')
+			m.act('Player_JumpAbility','v_player')
 			assert before==(m.get('v_player','obVelX',2),m.get('v_player','obVelY',2))
+	# An early edge must neither fire nor queue a dash. Test both release limits.
+	for wet,limit in ((0,0x400),(0x40,0x200)):
+		reset();m.put('v_player','obStatus',6|wet);effect('v_player',0x11)
+		for vy,press,used in ((-limit-1,16,0),(-limit,0,0),(-limit,16,1)):
+			m.put('v_player','obVelY',vy,2);m.write('v_jpadpresslogical',press)
+			m.act('Player_JumpAbility','v_player')
+			assert m.get('v_player','double_jump_flag')==used
+			assert m.get('v_shieldobj','obAnim')==used
+			assert m.get('v_player','obVelY',2)==(0 if used else vy&65535)
+			assert m.read('Horiz_scroll_delay_val')==32*used
+	# Track the real camera through a history wrap. Sonic moves on the press.
+	camera={UC_M68K_REG_A1:s['Camera_X_pos'],UC_M68K_REG_A4:s['Camera_X_pos_diff'],
+		UC_M68K_REG_A5:s['Horiz_scroll_delay_val'],UC_M68K_REG_A6:s['Sonic_Pos_Record_Buf']}
+	for facing,step in ((0,8),(1,-8)):
+		reset();m.put('v_player','obStatus',6|facing);effect('v_player',0x11)
+		m.write('MCD_TerrainReady',0);m.write('Camera_Max_X_pos',0x4000,2)
+		m.write('Camera_Max_Y_pos',0x1000,2)
+		start=600-(144 if facing else 160)
+		m.write('Camera_X_pos',start,2)
+		m.write('Sonic_Pos_Record_Index',0xFC,2);m.act('Sonic_RecordPos','v_player')
+		# Hold for 16 updates, then scroll at twice dash speed until caught up.
+		for frame in range(1,34):
+			m.write('v_jpadpresslogical',16 if frame in (1,8) else 0)
+			m.act('Obj01_MdJump','v_player');m.act('Sonic_RecordPos','v_player')
+			m.act('ScrollHoriz','v_player',camera)
+			assert m.get('v_player','obX',2)==600+frame*step
+			assert m.read('Horiz_scroll_delay_val')==max(32-frame,0)
+			tracked=max(0,2*(frame-16)) if frame<=32 else frame
+			assert m.read('Camera_X_pos',2)==start+step*tracked
 	# Insta attack has a finite window and never clears an existing invincibility.
-	reset();m.write('v_jpadpresslogical',s['btnABC']);m.act('Sonic_ShieldMoves','v_player')
+	reset();m.write('v_jpadpresslogical',s['btnABC']);m.act('Player_JumpAbility','v_player')
 	insta_frames=[]
 	while m.get('v_shieldobj','code'):
 		tick('v_shieldobj');insta_frames.append(m.get('v_shieldobj','obFrame'))
@@ -406,6 +436,7 @@ def native(a):
 					m.write('v_jpadpresslogical',s['btnABC'])
 					m.act('S1SS_ShieldMoves','v_player',{UC_M68K_REG_D7:d7})
 					assert m.cpu.reg_read(UC_M68K_REG_D7)==d7
+					assert not m.read('Horiz_scroll_delay_val',2)
 					if status in (0,1):expected=(0x123,0xFF80)
 					else:
 						x,y=(((-0x800 if facing else 0x800),0) if status==0x11 else
@@ -702,6 +733,7 @@ def native(a):
 	m.act('S1SS_DispatchContacts','v_player');m.act('S1SS_InstaInteract','v_player')
 	assert set(stage_updates())=={(6,stage_cell(row,col)) for row in (60,61) for col in (60,61)}
 	return dict(pickup_matrix=pickups,animation_ticks=frames,aerial_actions=abilities,
+		fire_dash_rise_limits=True,fire_dash_camera_wrap=True,
 		insta_frames=insta_frames,magnet_owners=magnets,atomic_queue=True,stage_aerial_vectors=stage_actions,stage_contact_rebounds=stage_bounces,stage_projection_angles=256,stage_projection_cases=projection,stage_magnet_edges=magnet_edges,stage_magnet_pool_order=True,stage_ghost_transition=True,stage_grid_reservation_and_release=True,stage_magnetic_cell_passable=True,stage_insta_block_interactions=True,stage_div24_words=65536,stage_div_boundaries=stage_div_boundaries,stage_render_offsets=stage_render_offsets,stage_sat_limits=stage_sat_limits,stage_precise_probes=stage_precise_probes,stage_narrow_passages=stage_narrow_passages,stage_contact_orders=stage_contact_orders,asset_frames=asset_frames,projectile_deflection=True,
 		water_flash_restoration=True,bubble_breathing_both_actors=True,
 		bank_migration=True,bubble_terrain_and_solid_rebound=True)

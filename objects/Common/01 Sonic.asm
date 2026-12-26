@@ -466,12 +466,7 @@ Obj01_MdNormal_Skip:
 ; A held jump alone cannot start a glide. Falling from a ledge or spring
 ; still goes through ordinary air control until the next player jump.
 Obj01_MdJump:
-		tst.b	character_id(a0)
-		bne.s	.knuckles
-		bsr.w	Sonic_ShieldMoves
-		bra.s	Obj01_MdAir.normal
-.knuckles:
-		bsr.w	Knuckles_TryGlide
+		bsr.w	Player_JumpAbility
 Obj01_MdAir:
 		tst.b	knuckles_glide_flag(a0)
 		beq.s	.normal
@@ -1508,29 +1503,44 @@ loc_10352:
 ; End of function Sonic_JumpHeight
 
 ; ---------------------------------------------------------------------------
-; Sonic's mid-air abilities. A fresh press of A, B or C triggers the move
-; associated with his current shield, once per jump. With no shield, use
-; Insta-Shield. The regular blue shield has no ability yet; its unfinished
-; homing attack is stored in W.I.P Objects. Tails retains his own flight.
-; Invincibility and Super Sonic disable these abilities.
-; ---------------------------------------------------------------------------
-Sonic_ShieldMoves:
-		tst.b	jumping(a0)			; require a jump, not simply falling off a ledge
-		beq.w	.return
+; Sonic's shield action and Knuckles's glide share the one-use flag.
+; Only dispatch on a fresh A/B/C press. The rotating stage checks its
+; own input and enters Sonic_ShieldMoves for all three characters.
+Player_JumpAbility:
 		tst.b	double_jump_flag(a0)
-		bne.w	.return
+		bne.s	Sonic_ShieldMoves.return
 		move.b	(v_jpadpresslogical).w,d0
 		andi.b	#btnABC,d0
-		beq.w	.return
-		btst	#obStatusSecondary_isInvincible,obStatusSecondary(a0)
-		bne.w	.return
+		beq.s	Sonic_ShieldMoves.return
+		tst.b	character_id(a0)
+		bne.w	Knuckles_TryGlide
+
+Sonic_ShieldMoves:
+		tst.b	jumping(a0)			; require a jump, not a fall from a ledge
+		beq.s	.return
+		move.b	obStatusSecondary(a0),d0
+		btst	#obStatusSecondary_isInvincible,d0
+		bne.s	.return
 		tst.b	(Super_Sonic_flag).w
-		bne.w	.return
-		btst	#obStatusSecondary_hasShield,obStatusSecondary(a0)
-		beq.w	.insta
-		btst	#obStatusSecondary_hasFireShield,obStatusSecondary(a0)
+		bne.s	.return
+		btst	#obStatusSecondary_hasShield,d0
+		beq.s	.insta
+		btst	#obStatusSecondary_hasFireShield,d0
 		beq.s	.lightning
-		; Fire shield: launch horizontally in Sonic's facing direction.
+		; The rotating stage supplies its own axes and camera.
+		cmpi.w	#BonusStage,(v_gamemode).w
+		beq.s	.fire
+		; S3&K ignores a second press during the fast rise of a jump.
+		bsr.w	Player_CheckJumpRise
+		bgt.s	.return
+		; Lag the camera from the last pre-dash sample. Keep Tails's history.
+		move.w	#Sonic_FireDashCameraDelay<<8,d0
+	if FixBugs
+		move.b	(Sonic_Pos_Record_Index+1).w,d0
+		subq.b	#4,d0			; index points to the next X/Y pair
+	endif
+		move.w	d0,(Horiz_scroll_delay_val).w
+.fire:
 		move.w	#$800,d0
 		btst	#status.player.x_flip,obStatus(a0)
 		beq.s	.fire_right
@@ -1541,8 +1551,12 @@ Sonic_ShieldMoves:
 		clr.w	obVelY(a0)
 		move.w	#SndID_FireAttack,d4
 		bra.s	.ability
+.return:	rts
+.insta:
+		move.w	#SndID_InstaAttack,d4
+		bra.s	.ability
 .lightning:
-		btst	#obStatusSecondary_hasLightningShield,obStatusSecondary(a0)
+		btst	#obStatusSecondary_hasLightningShield,d0
 		beq.s	.bubble
 		; Lightning shield: give Sonic a second upward impulse.
 		move.w	#-$580,obVelY(a0)
@@ -1550,16 +1564,13 @@ Sonic_ShieldMoves:
 		move.w	#SndID_LightningAttack,d4
 		bra.s	.ability
 .bubble:
-		btst	#obStatusSecondary_hasBubbleShield,obStatusSecondary(a0)
+		btst	#obStatusSecondary_hasBubbleShield,d0
 		beq.s	.return
 		; Bubble shield: dive straight down; the landing routine rebounds.
 		clr.w	obVelX(a0)
 		clr.w	obInertia(a0)
 		move.w	#$800,obVelY(a0)
 		move.w	#SndID_BubbleAttack,d4
-		bra.s	.ability
-.insta:
-		move.w	#SndID_InstaAttack,d4
 .ability:
 		move.b	#1,double_jump_flag(a0)	; activate the ability; landing allows another use
 		movea.l	a0,a2
@@ -1567,8 +1578,17 @@ Sonic_ShieldMoves:
 		move.b	#1,obAnim(a3)
 		move.w	d4,d0
 		jmp	(PlaySound_Special).l
-.return:	rts
 ; End of function Sonic_ShieldMoves
+
+; BGT while rising faster than the jump release speed. Only called on a press.
+Player_CheckJumpRise:
+		move.w	#-Sonic_JumpReleaseSpeed,d1
+		btst	#status.player.underwater,obStatus(a0)
+		beq.s	.check
+		move.w	#-Sonic_WaterJumpReleaseSpeed,d1
+.check:
+		cmp.w	obVelY(a0),d1
+		rts
 
 ; ---------------------------------------------------------------------------
 ; Knuckles in Object 01. The glide state overlays Sonic's shield-use byte.
@@ -1577,19 +1597,9 @@ Sonic_ShieldMoves:
 Knuckles_TryGlide:
 		tst.b	jumping(a0)
 		beq.s	.return
-		tst.b	knuckles_glide_flag(a0)
-		bne.s	.return
 		tst.b	spindash_flag(a0)	; a forced tunnel roll owns the ball
 		bne.s	.return
-		move.b	(v_jpadpresslogical).w,d0
-		andi.b	#btnABC,d0
-		beq.s	.return
-		move.w	#-Sonic_JumpReleaseSpeed,d1
-		btst	#status.player.underwater,obStatus(a0)
-		beq.s	.ready
-		move.w	#-Sonic_WaterJumpReleaseSpeed,d1
-.ready:
-		cmp.w	obVelY(a0),d1
+		bsr.s	Player_CheckJumpRise
 		bgt.s	.return
 		andi.b	#~((1<<status.player.rolling)|(1<<status.player.rolljumping)|(1<<status.player.pushing))&$FF,obStatus(a0)
 		clr.b	jumping(a0)

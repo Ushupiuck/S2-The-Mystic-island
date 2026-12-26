@@ -641,6 +641,7 @@ Sonic_JumpSpeed:			equ $680
 Sonic_WaterJumpSpeed:		equ $380
 Sonic_JumpReleaseSpeed:		equ $400
 Sonic_WaterJumpReleaseSpeed:	equ $200
+Sonic_FireDashCameraDelay:	equ 32	; position history offset at launch, in frames
 Sonic_UpwardSpeedLimit:		equ $FC0
 Sonic_WaterExitSpeedLimit:	equ $1000
 Sonic_DeathScreenMargin:		equ $100	; pixels below the frozen camera

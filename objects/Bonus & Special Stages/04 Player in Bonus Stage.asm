@@ -1054,7 +1054,7 @@ S1SS_ReleaseControlContacts:
 ; fire/lightning/bubble action vectors use the inverse rotation so left/right,
 ; up and down retain their visible meaning at every angle. All characters use
 ; elemental abilities here. Only Sonic has the unshielded Insta-Shield.
-; Level Sonic owns selection, one-use gating, animation and sound.
+; Check the press and one-use flag here before sharing shield selection and effects.
 S1SS_ShieldMoves:
 		tst.b	double_jump_flag(a0)
 		bne.w	.return
