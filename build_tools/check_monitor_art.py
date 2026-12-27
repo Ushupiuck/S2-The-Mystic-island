@@ -67,15 +67,15 @@ def native(args):
 		for kind in range(4):assert load(kind)
 		m.write('Timer_frames',0,2);assert not load(4)
 		m.write('Timer_frames',1,2);assert load(4)
-	# The common PLC tags only the monitor bank. Its neighbors retain Nemesis.
+	# Indexed callers of the direct common list must tag all three sources.
 	kosm = 1 << m.s['PLCKos_SourceBit']
 	queue = m.s['v_plc_buffer'] & 0xFFFFFF
 	reset()
 	m.act('LoadPLC',regs={UC_M68K_REG_D0:m.s['plcid_Main2']})
 	assert struct.unpack('>IHIHIH',m.cpu.mem_read(queue,18)) == (
-		m.s['Nem_Lamppost'],m.s['ArtTile_Lamppost']*32,
+		m.s['Kospm_Lamppost']|kosm,m.s['ArtTile_Lamppost']*32,
 		m.s['Kospm_MonitorBodies']|kosm,m.s['ArtTile_Monitor']*32,
-		m.s['Nem_VSpikes'],m.s['ArtTile_Spikes']*32)
+		m.s['Kospm_Spikes']|kosm,m.s['ArtTile_Spikes']*32)
 	# Use the loader's recorded identity, even if Player_mode changes afterwards.
 	for mode,resident,text in ((0,8,'Art_SonicLifeText'),(1,8,'Art_SonicLifeText'),(2,9,'Art_TailsLifeText'),
 			(3,8,'Art_KnucklesLifeText'),(4,8,'Art_KnucklesLifeText')):

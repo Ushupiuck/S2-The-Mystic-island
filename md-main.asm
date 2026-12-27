@@ -863,15 +863,19 @@ UnpauseSoundDriver:
 ; ARGUMENTS
 ; d0 = index of PLC list (see ArtLoadCues)
 
-; NOTICE: This subroutine does not check for buffer overruns. The programmer
-;	  (or hacker) is responsible for making sure that no more than
-;	  16 load requests are copied into the buffer.
-;    _________DO NOT PUT MORE THAN 16 LOAD REQUESTS IN A LIST!__________
-;         (or if you change the size of v_plc_buffer, the limit becomes (v_plc_buffer_Only_End-v_plc_buffer)/6)
+; NewPLC replaces the queue. LoadPLC appends only if the whole list fits.
+; Both return d0.w = 0 on success or -1 for an empty or rejected list.
+NewPLC:
+		movem.l	d1/a1-a2,-(sp)
+		move.w	d0,d1			; ClearPLC uses d0/a2
+		bsr.w	ClearPLC
+		move.w	d1,d0
+		bra.s	LoadPLC_Index
 
 ; PLCLoad:
 LoadPLC:
 		movem.l	d1/a1-a2,-(sp)		; Save registers
+LoadPLC_Index:
 		lea	(ArtLoadCues).l,a1	; Prepare PLC list index
 		add.w	d0,d0			; Get pointer to PLC list
 		move.w	(a1,d0.w),d0
@@ -890,77 +894,37 @@ LoadPLC_Raw:
 		move.l	d1,-(sp)
 		moveq	#0,d1
 LoadPLC_Copy:
-		lea	(v_plc_buffer).w,a2	; Prepare PLC buffer
-
-.loop:
-		tst.l	(a2)			; Is this PLC entry free?
-		beq.s	.foundfree		; If so, branch
-		addq.w	#6,a2			; Check next entry
-		bra.s	.loop
-
-.foundfree:
-		move.w	(a1)+,d0		; Get number of PLC entries
-		bmi.s	.end			; If it's 0 (or less), branch
-
+		move.w	(a1)+,d0		; count minus one
+		bmi.s	.reject
+		; d1 retains the codec tag in its high byte. Its low word counts
+		; possible starts, minus one. A full queue needs no terminator.
+		move.w	#(v_plc_buffer_only_end-v_plc_buffer)/6-1,d1
+		sub.w	d0,d1
+		bmi.s	.reject
+		lea	(v_plc_buffer).w,a2
+.find:
+		tst.l	(a2)
+		beq.s	.found
+		addq.w	#6,a2
+		dbf	d1,.find
+.reject:
+		moveq	#-1,d0
+		bra.s	.end
+.found:
+		clr.w	d1			; leave only the codec tag
 .load:
-		move.l	(a1)+,(a2)		; Copy art pointer
-		or.l	d1,(a2)+		; preserve the codec in the staging queue
-		move.w	(a1)+,(a2)+		; Copy VRAM location
-		dbf	d0,.load		; Loop until all entries are queued
+		move.l	(a1)+,(a2)
+		or.l	d1,(a2)+
+		move.w	(a1)+,(a2)+
+		dbf	d0,.load
+		; ClearPLC and ProcessDPLC_Pop already zero every free source.
 		moveq	#0,d0
-		move.l	d0,(a2)+		; clear the last cue to avoid overcopying it
-		move.w	d0,(a2)+
 .end:
-		movem.l	(sp)+,d1/a1-a2		; Restore registers
+		movem.l	(sp)+,d1/a1-a2
 		rts
 ; End of function LoadPLC
 
-; ||||||||||||||| S U B R O U T I N E |||||||||||||||||||||||||||||||||||||||
-; Queue pattern load requests, but clear the PLQ first
-
-; ARGUMENTS
-; d0 = index of PLC list (see ArtLoadCues)
-
-; NOTICE: This subroutine does not check for buffer overruns. The programmer
-;	  (or hacker) is responsible for making sure that no more than
-;	  16 load requests are copied into the buffer.
-;	  _________DO NOT PUT MORE THAN 16 LOAD REQUESTS IN A LIST!__________
-;         (or if you change the size of v_plc_buffer, the limit becomes (v_plc_buffer_Only_End-v_plc_buffer)/6)
-
-NewPLC:
-		movem.l	d1/a1-a2,-(sp)		; Save registers
-		lea	(ArtLoadCues).l,a1	; Prepare PLC list index
-		add.w	d0,d0
-		move.w	(a1,d0.w),d0
-		moveq	#0,d1
-		btst	#0,d0			; odd offset tags a KosM list
-		beq.s	.nemesis
-		subq.w	#PLCKos_IndexFlag,d0
-		bset	#PLCKos_SourceBit,d1
-.nemesis:
-		lea	(a1,d0.w),a1
-		bsr.w	ClearPLC		; Clear PLCs
-		lea	(v_plc_buffer).w,a2	; Prepare PLC buffer
-		move.w	(a1)+,d0		; Get number of PLC entries
-		bmi.s	.end			; If it's 0 (or less), branch
-
-.load:
-		move.l	(a1)+,(a2)		; Copy art pointer
-		or.l	d1,(a2)+		; preserve the codec in the staging queue
-		move.w	(a1)+,(a2)+		; Copy VRAM location
-		dbf	d0,.load		; Loop until all entries are queued
-		moveq	#0,d0
-		move.l	d0,(a2)+		; clear the last cue to avoid overcopying it
-		move.w	d0,(a2)+
-
-.end:
-		movem.l	(sp)+,d1/a1-a2		; Restore registers
-		rts
-; End of function NewPLC
-
-
-; ||||||||||||||| S U B R O U T I N E |||||||||||||||||||||||||||||||||||||||
-
+; ---------------------------------------------------------------------------
 ; Process the raw art request at the head of the PLC queue.
 ; Source bit 0 marks a pending DMA batch and is cleared by ProcessDMAQueue.
 ; Once the last batch has completed ($20 tag, bit 0 clear), remove the request.
@@ -1178,43 +1142,23 @@ KosPlusArt_To_VDP:
 ; ---------------------------------------------------------------------------
 
 LoadKosPLC:
-	;	movem.l	a1-a6,-(sp)	; Save registers -- Optional
 		lea	(KosMLoadCues).l,a6
-		; level specific checks go here.
-		; Sonic & knuckles default are provided as an example.
-	;	move.w	#$D00,d0	; Angel island intro skip
-	;	cmpi.b	#$16,(Current_zone).w
-	;	beq.s	loc_2F798
-	;	move.w	#$E00,d0	; Multiplayer start
-	;	cmpi.w	#$1700,(Current_zone_and_act).w
-	;	bne.s	loc_2F79E
-
-; loc_2F79E:
 		moveq	#0,d0
 		move.w	(Current_ZoneAndAct).w,d0
-
-; loc_2F7A2:
 		ror.b	#2,d0
 		lsr.w	#5,d0
 		adda.w	(a6,d0.w),a6
 
-; ---------------------------------------------------------------------------
-; This is the part that processes the current table entry
-; can be called manually by loading the entry directly into a6
-; input:	lea	(PLCKosM_[ENTRY_NAME]).l,a6
-; ---------------------------------------------------------------------------
-
+; Direct callers pass an untagged Kosinski+ module list in a6.
 QuickKosPLC:
-		move.w	(a6)+,d6
-		bmi.s	.exit		; if there's nothing, we bail!
-
--		movea.l	(a6)+,a1
+		move.w	(a6)+,d6		; count minus one
+		bmi.s	.exit
+.loop:
+		movea.l	(a6)+,a1
 		move.w	(a6)+,d2
-		bsr.s	Queue_Kos_Module	; Process 4 entries
-		dbf	d6,-	; loop until we're finished
-
+		bsr.s	Queue_Kos_Module
+		dbf	d6,.loop
 .exit:
-	;	movem.l	(sp)+,a1-a6	; Restore registers -- Optional
 		rts
 ; End of function LoadKosPLC
 ; ---------------------------------------------------------------------------
@@ -2174,9 +2118,12 @@ Level_NoMusicFade:
 		bmi.s	Level_ClrRam	; if so, branch
 		bsr.w	LoadLevelPrimaryPLC
 
-loc_3BB0:
-		moveq	#plcid_Main2,d0
-		bsr.w	LoadPLC
+Level_LoadCommonArt:
+		; The previous scene has stopped. Discard any unprocessed modules
+		; before queuing the three shared banks directly, outside LoadPLC.
+		bsr.w	Clear_Kos_Queue
+		lea	(PLC_Main2).l,a6
+		bsr.w	QuickKosPLC
 		jsr	(Load_LifeArtPLC).l
 
 Level_ClrRam:
@@ -2247,6 +2194,8 @@ Level_TtlCardLoop:
 		bne.s	Level_TtlCardLoop
 		tst.l	(v_plc_buffer).w
 		bne.s	Level_TtlCardLoop
+		tst.w	(Kos_modules_left).w
+		bne.s	Level_TtlCardLoop
 		bra.s	Level_LoadHUD
 
 ; A same-act era load still drains all PLCs, without another title card.
@@ -2258,6 +2207,9 @@ Level_WarpArtLoop:
 		bsr.w	RunPLC_RAM
 		tst.l	(v_plc_buffer).w
 		bne.s	Level_WarpArtLoop
+		tst.w	(Kos_modules_left).w
+		bne.s	Level_WarpArtLoop
+; The following VBlank also drains the last direct module DMA.
 Level_LoadHUD:
 		move.w	#Vint_TitleCard,(v_vbla_routine).w
 		bsr.w	WaitForVint
@@ -3326,7 +3278,7 @@ BonusStage:
 		bsr.w	ResetMusicTempo
 		move.w	#SndID_SpecStageEntry,d0
 		bsr.w	PlaySound_Special
-		clearRAM Kos_decomp_queue_count, Kos_module_queue_End		; clear the KosPlusM bytes
+		bsr.w	Clear_Kos_Queue
 		clearRAM v_objspace,v_objend
 		clr.w	(Collision_response_list).l
 		clearRAM v_levelvariables,v_levelvariables_end
@@ -11209,7 +11161,7 @@ Nem_Sparkles:	binclude	"art/nemesis/Ring Sparkles.nem"
 		even
 Kospm_MonitorBodies:	binclude "art/moduled kosinski/Monitor bodies.kospm"
 		even
-Nem_Lamppost:	binclude	"art/nemesis/Lamppost.nem"
+Kospm_Lamppost:	binclude "art/moduled kosinski/Lamppost.kospm"
 		even
 Nem_Wheel:	binclude	"art/nemesis/Wheel carrier.nem"
 		even
@@ -11260,7 +11212,7 @@ Nem_MM_Propeller:
 Nem_Springs:	binclude	"art/nemesis/Springs.nem"
 		even
 ; S3&K side and floor spikes, remapped to the shared player palette.
-Nem_VSpikes:	binclude	"art/nemesis/Spikes.nem"
+Kospm_Spikes:	binclude "art/moduled kosinski/Spikes.kospm"
 		even
 Nem_Bumper:	binclude	"art/nemesis/Bumper.nem"
 		even

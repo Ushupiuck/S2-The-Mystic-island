@@ -11,10 +11,8 @@
 ; OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ; ---------------------------------------------------------------------------
 Clear_Kos_Queue:
-	moveq	#0,d0
-	move.l	d0,(Kos_module_queue).w
-	move.w	d0,(Kos_modules_left).w
-	move.w	d0,(Kos_decomp_queue_count).w
+	; A scene change can interrupt a multi-archive load. Clear the tail too.
+	clearRAM Kos_decomp_queue_count,Kos_module_queue_End
 	move.w	d0,(MCD_KosDMAWords).l
 	rts
 ; End of function Clear_Kos_Queue
@@ -32,11 +30,16 @@ Queue_Kos_Module:
 	tst.l	(a2)	; is the first slot free?
 	beq.s	Process_Kos_Module_Queue_Init	; if it is, branch
 
+	; Slot zero is occupied. Check only the remaining archive slots.
+	moveq	#(Kos_module_queue_End-Kos_module_queue)/6-2,d0
 .findFreeSlot:
-	addq.w	#6,a2	; otherwise, check next slot
+	addq.w	#6,a2
 	tst.l	(a2)
-	bne.s	.findFreeSlot
+	beq.s	.found
+	dbf	d0,.findFreeSlot
+	rts					; full, leave the queue intact
 
+.found:
 	move.l	a1,(a2)+	; store source address
 	move.w	d2,(a2)+	; store destination VRAM address
 	rts

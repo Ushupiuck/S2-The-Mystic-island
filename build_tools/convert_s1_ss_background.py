@@ -60,57 +60,86 @@ def enigma(data, base):
                 output.extend((first + step * i) & 0xFFFF for i in range(count))
 
 
-def kosinski_plus(data):
-    """Small greedy encoder; descriptors and bytes follow the game's decoder."""
-    output = bytearray()
-    descriptor = 0
-    used = 8
+def _optimal_kosinski_matches(data):
+	"""Find the cheapest suffix at each byte, including descriptor bits."""
+	# (cost in bits, length, distance). The end marker is common to all paths.
+	best = [(0, 0, 0)] * (len(data) + 1)
+	for pos in range(len(data) - 1, -1, -1):
+		best[pos] = (9 + best[pos + 1][0], 1, 0)
+		window = max(0, pos - 8192)
+		for length in range(2, min(264, len(data) - pos) + 1):
+			# The nearest match is cheapest. Permit overlapping copies but
+			# exclude the current byte as a possible start.
+			match = data.rfind(data[pos:pos + length], window, pos + length - 1)
+			if match < 0:
+				break
+			distance = pos - match
+			if distance <= 256 and length <= 5:
+				bits = 12
+			elif length >= 3:
+				bits = 18 if length <= 9 else 26
+			else:
+				continue
+			cost = bits + best[pos + length][0]
+			best[pos] = min(best[pos], (cost, length, distance))
+	return best
 
-    def bit(value):
-        nonlocal descriptor, used
-        if used == 8:
-            descriptor = len(output)
-            output.append(0)
-            used = 0
-        output[descriptor] |= value << (7 - used)
-        used += 1
 
-    position = 0
-    while position < len(data):
-        best_count, best_offset = 0, 0
-        # Two-byte matches also include overlapping runs of a single byte.
-        match = data.rfind(data[position:position + 2], max(0, position - 8192), position + 1)
-        candidates = 0
-        while match >= max(0, position - 8192) and match < position and candidates < 64:
-            count = 0
-            while count < min(256, len(data) - position) and data[match + count] == data[position + count]:
-                count += 1
-            if count > best_count:
-                best_count, best_offset = count, position - match
-            candidates += 1
-            match = data.rfind(data[position:position + 2], max(0, position - 8192), match + 1)
-        if best_count >= 2 and best_offset <= 256 and best_count <= 5:
-            bit(0)
-            bit(0)
-            output.append((-best_offset) & 0xFF)
-            bit((best_count - 2) >> 1)
-            bit((best_count - 2) & 1)
-        elif best_count >= 3:
-            bit(0)
-            bit(1)
-            offset = (-best_offset) & 0x1FFF
-            output.extend(((offset >> 8) << 3 | (10 - best_count if best_count <= 9 else 0), offset & 0xFF))
-            if best_count > 9:
-                output.append(best_count - 9)
-        else:
-            best_count = 1
-            bit(1)
-            output.append(data[position])
-        position += best_count
-    bit(0)
-    bit(1)
-    output.extend((0, 0, 0))
-    return output
+def kosinski_plus(data, *, optimal=False):
+	"""Keep greedy encoding by default. Small banks can opt into a minimum-bit parse."""
+	matches = _optimal_kosinski_matches(data) if optimal else None
+	output = bytearray()
+	descriptor = 0
+	used = 8
+
+	def bit(value):
+		nonlocal descriptor, used
+		if used == 8:
+			descriptor = len(output)
+			output.append(0)
+			used = 0
+		output[descriptor] |= value << (7 - used)
+		used += 1
+
+	position = 0
+	while position < len(data):
+		if optimal:
+			_, best_count, best_offset = matches[position]
+		else:
+			best_count, best_offset = 0, 0
+			# Two-byte matches also include overlapping runs of a single byte.
+			match = data.rfind(data[position:position + 2], max(0, position - 8192), position + 1)
+			candidates = 0
+			while match >= max(0, position - 8192) and match < position and candidates < 64:
+				count = 0
+				while count < min(256, len(data) - position) and data[match + count] == data[position + count]:
+					count += 1
+				if count > best_count:
+					best_count, best_offset = count, position - match
+				candidates += 1
+				match = data.rfind(data[position:position + 2], max(0, position - 8192), match + 1)
+		if best_count >= 2 and best_offset <= 256 and best_count <= 5:
+			bit(0)
+			bit(0)
+			output.append((-best_offset) & 0xFF)
+			bit((best_count - 2) >> 1)
+			bit((best_count - 2) & 1)
+		elif best_count >= 3:
+			bit(0)
+			bit(1)
+			offset = (-best_offset) & 0x1FFF
+			output.extend(((offset >> 8) << 3 | (10 - best_count if best_count <= 9 else 0), offset & 0xFF))
+			if best_count > 9:
+				output.append(best_count - 9)
+		else:
+			best_count = 1
+			bit(1)
+			output.append(data[position])
+		position += best_count
+	bit(0)
+	bit(1)
+	output.extend((0, 0, 0))
+	return output
 
 
 def kosinski_plus_decode(data, position=0):

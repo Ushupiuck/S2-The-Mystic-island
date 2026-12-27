@@ -10,14 +10,9 @@
 ; range it shares with an earlier one.
 ;
 
-; NOTICE: The load queue buffer can only hold $10 (16) load requests. None of the routines
-; that load PLRs into the queue do any bounds checking, so it's possible to create a buffer
-; overflow and completely screw up the variables stored directly after the queue buffer.
-; (in my experience this is a guaranteed crash or hang)
-;
-; Many levels queue more than 16 items overall, but they don't exceed the limit because
-; their PLRs are split into multiple parts (like PLC_GHZ1_Main and PLC_GHZ1_Extra) and they fully
-; process the first part before requesting the rest.
+; LoadPLC and NewPLC reject lists that exceed the remaining staging slots.
+; QuickKosPLC writes directly into the separate module queue. Budget each
+; phase independently, including shared loads and era-specific supplements.
 ; ---------------------------------------------------------------------------
 plcm:	macro gfx,vram
 	dc.l gfx
@@ -40,10 +35,10 @@ plreqRaw:	macro vram,gfx,tiles
 	dc.l (gfx)|((PLCRaw_Tag|(((tiles)-1)>>5))<<24)
 	dc.w ((vram)<<5)|(((tiles)-1)&$1F)
 	endm
-; Check a completed list against the 16-request queue. Main act lists share
-; it with the common art and the larger character-life list.
+; A staged Main list shares its slots with the optional HUD and sparkles
+; and the largest life-art list. PLC_Main2 uses the separate module queue.
 plccheck:	macro list,reserved
-	if (*-list-2)/6+reserved>$10
+	if (*-list-2)/6+reserved>(v_plc_buffer_only_end-v_plc_buffer)/6
 		fatal "PLC and shared art exceed the 16-entry request queue"
 	endif
 	endm
@@ -56,7 +51,7 @@ plccheck:	macro list,reserved
 
 ArtLoadCues:
 ptr_PLC_Main:		dc.w PLC_Main-ArtLoadCues
-ptr_PLC_Main2:		dc.w PLC_Main2-ArtLoadCues
+ptr_PLC_Main2:		dc.w PLC_Main2-ArtLoadCues+PLCKos_IndexFlag
 ptr_PLC_Explode:	dc.w PLCKosM_Explode-ArtLoadCues+PLCKos_IndexFlag
 ptr_PLC_GameOver:	dc.w PLC_GameOver-ArtLoadCues
 ptr_PLC_TitleCard:	dc.w PLC_S1TitleCard-ArtLoadCues
@@ -283,15 +278,6 @@ PLC_LivesKnuckles:	dc.w (PLC_LivesKnuckles_End-PLC_LivesKnuckles-2)/6-1
 PLC_LivesKnuckles_End:
 ; ---------------------------------------------------------------------------
 ; PATTERN LOAD REQUEST LIST
-; Standard 2 - loaded for every level
-; ---------------------------------------------------------------------------
-PLC_Main2:	dc.w ((PLC_Main2_End-PLC_Main2)/6)-1
-		plcm	Nem_Lamppost,	ArtTile_Lamppost
-		plcm	Kospm_MonitorBodies|(1<<PLCKos_SourceBit),ArtTile_Monitor
-		plcm	Nem_VSpikes,	ArtTile_Spikes
-PLC_Main2_End:
-; ---------------------------------------------------------------------------
-; PATTERN LOAD REQUEST LIST
 ; Explosion - loaded for every level AFTER the title card
 ; ---------------------------------------------------------------------------
 ; Resident Explode art is in PLCKosM_Explode below.
@@ -414,19 +400,12 @@ PLC_MMZAnimals_End:
 PLC_SSResult:dc.w ((PLC_SpeStResult_End-PLC_SSResult-2)/6)-1
 		plcm	Kospm_ResultEm|(1<<PLCKos_SourceBit),	ArtTile_SS_Results_Emeralds	; emeralds
 PLC_SpeStResult_End:
-; ---------------------------------------------------------------------------
-; PATTERN LOAD REQUEST LIST
-; Swinging ball boss
-; ---------------------------------------------------------------------------
-;PLC_Filler:	dc.w ((PLC_Filler_End-PLC_Filler-2)/6)-1
-;		plcm	Nem_VSpikes,	ArtTile_Spikes
-;PLC_Filler_End:
 
 ; ---------------------------------------------------------------------------
 ; Act lists: Main loads during the title card, Extra after terrain.
 ; Every act has its own entries; edit its plcm lines directly.
 ; ---------------------------------------------------------------------------
-ActPLC_Main_Reserve equ (PLC_Main_End-PLC_Main-2)/6+(PLC_Main2_End-PLC_Main2-2)/6+(PLC_LivesTails_End-PLC_LivesTails-2)/6
+ActPLC_Main_Reserve equ (PLC_Main_End-PLC_Main-2)/6+(PLC_LivesTails_End-PLC_LivesTails-2)/6
 
 ; ---------------------------------------------------------------------------
 ; PATTERN LOAD REQUEST LISTS
@@ -1618,6 +1597,19 @@ plreqKosM macro toVRAMaddr,fromROMaddr
 	dc.l	fromROMaddr
 	dc.w	tiles_to_bytes(toVRAMaddr)
 	endm
+
+; ---------------------------------------------------------------------------
+; Standard 2 - shared level art, submitted directly by Level_LoadCommonArt.
+; The tagged index above keeps the same list usable by indexed callers.
+; ---------------------------------------------------------------------------
+PLC_Main2:	plrKosMlistheader
+		plreqKosM ArtTile_Lamppost,Kospm_Lamppost
+		plreqKosM ArtTile_Monitor,Kospm_MonitorBodies
+		plreqKosM ArtTile_Spikes,Kospm_Spikes
+PLC_Main2_End:
+		if (PLC_Main2_End-PLC_Main2-2)>(Kos_module_queue_End-Kos_module_queue)
+			fatal "Shared level art exceeds the module queue"
+		endif
 
 ; ---------------------------------------------------------------------------
 ; RESIDENT END-OF-ACT ART

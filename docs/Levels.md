@@ -286,8 +286,9 @@ The bank covers both foreground and background after the reserved water
 prefix. Across the four eras, Act 1 reaches `$25B` in Bad Future. Act 2 reaches
 `$26C` in Bad Future, so the shared object atlas starts at `$26D`, leaving
 seventeen unused tiles in Act 1. PLCs, mappings, time-post heads and editor
-previews share that base. The primary module list has seven requests, with
-fourteen total requests including the common/reserved budget.
+previews share that base. Each MMZ primary list stages seven requests.
+With VRAM CLEAR and the two-entry life list, the opening uses 11 of 16
+staging slots and three of 16 direct Kosinski+ module slots.
 
 `$260` is a customary suggestion, not a fixed hardware boundary. For a given
 act the object region normally begins where its terrain ends. Moving that
@@ -426,14 +427,18 @@ entry, use the computed count header shown by the populated lists.
 Art, mappings and [VRAM lifetimes](Sprites-and-VRAM.md) must agree.
 SMZ act 2's Kemusi load is an example of a differing act list.
 
-Main loads during the title card; Extra loads after terrain. Main reserves
-seven of the 16 request slots for shared requests, leaving nine for its act list.
-This includes the two title-preloaded HUD/sparkle requests restored when the
-VRAM CLEAR diagnostic is ON, plus common objects and the larger life-art list.
-Extra has 16 slots. Assembly rejects overflow; an empty list has count `-1`.
-Same-act era travel reloads Main and Extra normally, then uses the shared
-post-card tail to queue the act's module list, explosion art and animals even
-though no title card is created.
+Main loads during the title card. Its 16 staging slots include four reserved
+for the largest life-art list (two) and the HUD and sparkles restored by VRAM
+CLEAR (two). That leaves twelve for the act. Extra runs after terrain and has
+all 16 slots. Assembly rejects overflow. An empty list has count `-1`.
+
+`Level_LoadCommonArt` submits `PLC_Main2` directly to the module queue via
+`QuickKosPLC`. The checkpoint pole, monitor bodies and spikes take three slots
+there. Both the title card and same-act era reload wait for both queues and
+the following VBlank. Era travel skips the card itself and still loads Main
+and Extra. The per-act module list, explosion art and animals stay in the
+shared post-card phase. Animal art retains slots `$5E0` and `$5F2`.
+
 Shared HUD, monitors and checkpoints retain their own lifecycle. Resident boss,
 capsule, explosion, signpost bonus and Mecha effect art use the named
 `PLCKosM_Boss`, `GHZBoss`, `Capsule`, `Explode`, `ExplosionWall`, `Signpost` and

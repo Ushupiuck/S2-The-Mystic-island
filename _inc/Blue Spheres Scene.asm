@@ -10,7 +10,7 @@ BlueSpheres_Run:
 		jsr	(PlaySound_Special).l
 		jsr	(ClearPLC).l
 		jsr	(Pal_MakeFlash).l
-		clearRAM Kos_decomp_queue_count,Kos_module_queue_End
+		jsr	(Clear_Kos_Queue).l
 		clearRAM v_objspace,v_objend
 		clearRAM v_spritequeue,v_spritequeue_end
 		clearRAM v_levelvariables,v_levelvariables_end

@@ -112,7 +112,7 @@ def game(a):
 				assert vram(s['ArtTile_Fireball']*32,len(balls))==balls,(zone,act,'fireball upload')
 				assert vram(s['ArtTile_Springs']*32,len(springs))==springs,(zone,act,'spring overlap')
 				assert vram(s['ArtTile_FireballMaker']*32,len(maker))==maker,(zone,act,'launcher upload')
-				spikes=nemesis(rom[s['Nem_VSpikes']:])
+				spikes=unpack(rom,s['Kospm_Spikes'])
 				assert vram(s['ArtTile_Spikes']*32,len(spikes))==spikes,(zone,act,'spikes')
 				bodies=unpack(rom,s['Kospm_MonitorBodies'])
 				assert vram(s['ArtTile_Monitor']*32,len(bodies))==bodies,(zone,act,'monitor bodies')

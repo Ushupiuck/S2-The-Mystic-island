@@ -101,7 +101,7 @@ def native(a):
 		assert ((delta*0xAAAB)&0xFFFFE000)>>3==((delta*64)//12)<<10
 	revolving_doors(n)
 	revolving_turns(n)
-	return dict(eras=4,header_parallax_cases=cases,reciprocal_domain=7832,max_initial_plcs=14,door_axes=2,
+	return dict(eras=4,header_parallax_cases=cases,reciprocal_domain=7832,max_initial_plcs=7+n.s['ActPLC_Main_Reserve'],door_axes=2,
 		vertical_doors=vertical_doors(n))
 
 

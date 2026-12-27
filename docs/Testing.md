@@ -163,7 +163,7 @@ python build_tools/check_object_manager.py
 
 | Runner in `build_tools/` | What it checks / special inputs |
 | --- | --- |
-| `check_ram_ranges.py` | Packed RAM boundaries including retained time-warp buffers, palette aliases and actual `clearRAM` instructions, including odd starts, short tails, DBF counts and canaries; fills and retires all 16 KosM+ slots with a canary after the queue (completed CD decode is a fixture). `--core CORE --system-directory BIOS` additionally drains sixteen actual archives through the CD decoder and VBlank DMA, checking every payload and its neighboring VRAM guard; optional `--pal`. |
+| `check_ram_ranges.py` | Checks packed RAM, time-warp buffers, palette aliases and native `clearRAM` boundaries. Tests exact fills and overflow from 0 through 16 occupied staging slots, slot reuse, a full module queue, cancellation and a 17th request with guards after both queues. Runs every act and era with the largest shared load. `--core CORE --system-directory BIOS` also compares the pole, monitor bodies and spikes to their sources at the first playable frame, then drains 16 archives through CD decoding and VBlank DMA and checks each VRAM guard. Supports `--pal`. |
 | `check_object_layouts.py`, `check_word_subtypes.py` | Eight-byte records, word settings, era masks, MD/CD loaders and Debug; rejects duplicate bridge placements; optional `--before-ref`/`--before-listing` audit a specific migration |
 | `check_object_manager.py` | Loading/dispatch/deletion, all 768 placements per era, indices above 255, Debug, collision and effect-bank behavior |
 | `check_scattered_rings.py` | Original sine reference versus 216 allocation/count/water cases, both-player single rewards and exact sparkle timing, goddess proximity/fifty-emission/full-pool behavior, both-character cage phases, single-piece SAT parity and batched-floor/update parity |
@@ -233,11 +233,11 @@ editor pixels against the real runtime art banks. With `--core`,
 `--system-directory` and optional `--pal`, it visits every MMZ1 era plus solo
 Tails in GHZ, checks real seed/head VRAM, verifies all five heads in the linked
 hardware SAT, and activates both time-post directions without changing the
-checkpoint snapshot. The travel scenes verify all 17 Act-1 and 15 Act-2 resident
+checkpoint snapshot. The travel scenes verify all 20 Act-1 and 18 Act-2 resident
 sprite banks after eight cold era entries and twelve complete era reloads.
 Before each transition, fixture writes corrupt the outgoing banks; the actual
-loader must restore shared HUD/sparkles, primary, Extra, per-act module, explosion
-and animal art with VRAM CLEAR ON.
+loader must restore HUD/sparkles, pole, monitor bodies, spikes, primary, Extra,
+per-act module, explosion and animal art with VRAM CLEAR ON.
 Those twelve cases preset the final charge update. An additional MMZ2 Present
 scene touches the authored FUTURE post at `$0011,$02E8`, drops onto the wheel at
 `$0170,$02D0`, holds Right through the full charge and verifies Bad Future art

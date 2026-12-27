@@ -108,7 +108,7 @@ def main():
 	assert symbols['ArtTile_Giant_Ring'] + 64 == symbols['ArtTile_Spring_Vertical']
 	assert symbols['ArtTile_GHZ_Edge_Wall'] + 8 <= symbols['ArtTile_Springs']
 
-	assert struct.unpack_from('>H', rom, symbols['Nem_VSpikes'])[0] & 0x7FFF == 16
+	assert struct.unpack_from('>H', rom, symbols['Kospm_Spikes'])[0] == 16*32
 	spike_frames = frames(rom, symbols['Map_Obj36'])
 	assert len(spike_frames) == 14
 	for row in spike_frames:

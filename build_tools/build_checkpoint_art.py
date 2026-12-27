@@ -14,6 +14,7 @@ import re
 import struct
 from convert_s1_ss_background import kosinski_plus, unpack_bank
 from import_ehz2_pp_background import nemesis
+from build_end_art import pack_moduled
 from build_seesaw_art import encode
 from check_sprite_assets import frames
 from import_scrap_madness import nemesis_compress
@@ -34,7 +35,7 @@ def generate():
 	assert len(heads)==22*32 and len(time_rows)==6 and all(len(r)==1 for r in time_rows)
 	# Absolute runtime tile words make all object flips safe across banks.
 	pole=[(-24,1,0,-8),(-24,1,0x800,0),(-8,3,0x2002,-8),(-8,3,0x2802,0)]
-	outputs={'art/nemesis/Lamppost.nem':nemesis_compress(raw),
+	outputs={'art/moduled kosinski/Lamppost.kospm':pack_moduled(raw, optimal=True),
 		'art/nemesis/Checkpoint editor.nem':nemesis_compress(raw+heads)}
 	for editor in (False,True):
 		base=0 if editor else post

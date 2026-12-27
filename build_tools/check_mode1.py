@@ -111,9 +111,11 @@ if a.art_cache_gameplay:
 	free_start = g.s['Free_RAM_Start'] & 65535
 	free_end = g.s['Free_RAM_End'] & 65535
 	assert 0 <= free_start < free_end <= 65535
-	assert g.s['Free_RAM_End'] == g.s['MCD_MainWorkStart']
+	assert g.s['Free_RAM_End'] == g.s['Main_RAM_Start']
 	assert g.s['MCD_MainWorkEnd'] == g.s['Player_Art_Buffer_Start']
-	assert g.s['Player_Art_Buffer_End'] == g.s['Main_RAM_Start']
+	assert g.s['Player_Art_Buffer_End'] == g.s['BossFace_ArtReady']
+	assert g.s['BossFace_RAM_End'] == g.s['Render_Sprites_RAM_Start']
+	assert (g.s['Render_Sprites_RAM_End'] & 65535) <= free_start
 	canary = bytes((i * 37 + 19) & 255 for i in range(free_end-free_start))
 	g.restore(base)
 	boot_level(g, zone=0, act=0)

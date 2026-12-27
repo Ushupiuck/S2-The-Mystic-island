@@ -773,6 +773,9 @@ MCD_CompressedAssets:
 	if defined(Kospm_Jaws)
 	dc.l Kospm_Jaws,Kospm_Jaws+$1DA	; art/moduled kosinski/Enemy Jaws.kospm
 	endif
+	if defined(Kospm_Lamppost)
+	dc.l Kospm_Lamppost,Kospm_Lamppost+$BB	; art/moduled kosinski/Lamppost.kospm
+	endif
 	if defined(Kospm_LzWheel)
 	dc.l Kospm_LzWheel,Kospm_LzWheel+$1FA	; art/moduled kosinski/LZ conveyor.kospm
 	endif
@@ -877,6 +880,9 @@ MCD_CompressedAssets:
 	endif
 	if defined(Kospm_SSUpDown)
 	dc.l Kospm_SSUpDown,Kospm_SSUpDown+$1A4	; art/Bonus & Special Stage/Bonus Stage UP-DOWN.kospm
+	endif
+	if defined(Kospm_Spikes)
+	dc.l Kospm_Spikes,Kospm_Spikes+$A0	; art/moduled kosinski/Spikes.kospm
 	endif
 	if defined(Kospm_Splats)
 	dc.l Kospm_Splats,Kospm_Splats+$190	; art/moduled kosinski/Enemy Splats.kospm
@@ -1520,9 +1526,6 @@ MCD_CompressedAssets:
 	if defined(Nem_Kemusi)
 	dc.l Nem_Kemusi,Nem_Kemusi+$1A4	; art/nemesis/Enemy Kemusi.nem
 	endif
-	if defined(Nem_Lamppost)
-	dc.l Nem_Lamppost,Nem_Lamppost+$D6	; art/nemesis/Lamppost.nem
-	endif
 	if defined(Nem_MBubbler)
 	dc.l Nem_MBubbler,Nem_MBubbler+$217	; art/nemesis/Enemy Bubbler's Mother.nem
 	endif
@@ -1627,9 +1630,6 @@ MCD_CompressedAssets:
 	endif
 	if defined(Nem_Turtle)
 	dc.l Nem_Turtle,Nem_Turtle+$1C1	; art/nemesis/Flicky/Turtle.nem
-	endif
-	if defined(Nem_VSpikes)
-	dc.l Nem_VSpikes,Nem_VSpikes+$D5	; art/nemesis/Spikes.nem
 	endif
 	if defined(Nem_Warp)
 	dc.l Nem_Warp,Nem_Warp+$23D	; art/Bonus & Special Stage/Bonus Stage Flash.nem

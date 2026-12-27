@@ -8,13 +8,99 @@ import subprocess
 import struct
 import asm_listing
 
-from native_test_core import Native, UC_M68K_REG_D2
+from native_test_core import Native, UC_M68K_REG_D0, UC_M68K_REG_D1, UC_M68K_REG_D2
 
 from unicorn import Uc, UC_ARCH_M68K, UC_MODE_BIG_ENDIAN
 from unicorn.m68k_const import (UC_CPU_M68K_M68000, UC_M68K_REG_A1,
 								UC_M68K_REG_PC)
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def check_staging_queue(rom, listing):
+	"""Fill every slot, reject overflowing lists and reuse space after a pop."""
+	n = Native(rom, listing)
+	n.start()
+	s = n.s
+	base = s['v_plc_buffer'] & 0xFFFFFF
+	end = s['v_plc_buffer_only_end'] & 0xFFFFFF
+	assert end-base == 16*6
+	guard = bytes.fromhex('123456789ABC')
+	entries = [struct.pack('>IH', s['Nem_HUD'], i*32) for i in range(17)]
+
+	def load(start, count, routine='LoadPLC'):
+		# Substitute only the list payload. Exercise the actual indexed loader.
+		n.cpu.mem_write(s['PLC_Main'], struct.pack('>h', count-1) + b''.join(entries[start:start+count]))
+		n.act(routine, regs={UC_M68K_REG_D0:s['plcid_Main'], UC_M68K_REG_D1:0x12345678})
+		assert n.cpu.reg_read(UC_M68K_REG_D1) == 0x12345678
+		return n.cpu.reg_read(UC_M68K_REG_D0) & 0xFFFF
+
+	for used in range(17):
+		n.act('ClearPLC')
+		n.cpu.mem_write(end, guard)
+		if used:
+			assert load(0, used) == 0
+		before = n.cpu.mem_read(base, end-base+len(guard))
+		assert load(used, 0) == 0xFFFF
+		assert n.cpu.mem_read(base, len(before)) == before
+		assert load(used, 17-used) == 0xFFFF
+		assert n.cpu.mem_read(base, len(before)) == before
+		if used < 16:
+			assert load(used, 16-used) == 0
+		assert n.cpu.mem_read(base, end-base) == b''.join(entries[:16])
+		assert n.cpu.mem_read(end, len(guard)) == guard
+	n.act('ProcessDPLC_Pop')
+	assert load(16, 1) == 0
+	assert n.cpu.mem_read(base, end-base) == b''.join(entries[1:])
+	assert n.cpu.mem_read(end, len(guard)) == guard
+	# NewPLC clears both pattern counters, never the Kosinski queue count.
+	assert load(0, 16, 'NewPLC') == 0
+	assert n.cpu.mem_read(base, end-base) == b''.join(entries[:16])
+	assert n.cpu.mem_read(end, len(guard)) == bytes(4)+guard[4:]
+	assert load(0, 17, 'NewPLC') == 0xFFFF
+	assert n.cpu.mem_read(base, end-base) == bytes(end-base)
+	assert n.cpu.mem_read(end, len(guard)) == bytes(4)+guard[4:]
+
+
+def check_level_queues(rom, listing):
+	"""Run each act's opening queues up to the start of level RAM setup."""
+	n = Native(rom, listing)
+	s = n.s
+	n.cpu.mem_write(s['Level_ClrRam'], bytes.fromhex('4E75'))
+	staging = s['v_plc_buffer'] & 0xFFFFFF
+	modules = s['Kos_module_queue'] & 0xFFFFFF
+	expected = [(s['Kospm_Lamppost']+2, s['ArtTile_Lamppost']*32),
+		(s['Kospm_MonitorBodies'], s['ArtTile_Monitor']*32),
+		(s['Kospm_Spikes'], s['ArtTile_Spikes']*32)]
+	assert s['ActPLC_Main_Reserve'] == 4
+	peak = 0
+	for zone in range(s['LevelCount']):
+		for act in range(s['ActsPerZone']):
+			for era in range(4):
+				n.start()
+				n.write('Current_ZoneAndAct', (zone<<8)|act, 2)
+				n.write('Current_Timezone', era)
+				n.write('Player_mode', s['PlayerMode_Tails'], 2)
+				# VRAM Clear restores both title-preloaded requests.
+				n.act('LoadPLC', regs={UC_M68K_REG_D0:s['plcid_Main']})
+				n.act('LoadLevelPrimaryPLC')
+				# Stale entries from a previous scene must not survive.
+				n.cpu.mem_write(modules, bytes([0xAA])*96)
+				n.act('Level_LoadCommonArt')
+				queue = list(struct.iter_unpack('>IH', n.cpu.mem_read(modules, 96)))
+				assert queue == expected + [(0, 0)]*13
+				assert n.read('Kos_modules_left', 2) == 1
+				items = [(src, dst) for src, dst in struct.iter_unpack('>IH',
+					n.cpu.mem_read(staging, 96)) if src]
+				assert all((src & 0xFFFFFF) not in (s['Kospm_Lamppost'], s['Kospm_MonitorBodies'],
+					s['Kospm_Spikes']) for src, _ in items)
+				assert [dst & 0xFFE0 for _, dst in items[-2:]] == [
+					s['ArtTile_Lives_Counter']*32, (s['ArtTile_Lives_Counter']+4)*32]
+				if zone == s['id_MMZ'] and act < 2:
+					assert len(items) == 11
+				peak = max(peak, len(items))
+	assert peak == 11
+	print('All level headers and eras fit. Peak staging 11/16 and direct modules 3/16.')
 
 
 def check_module_queue(rom, listing):
@@ -25,7 +111,8 @@ def check_module_queue(rom, listing):
 	end = n.s['Kos_module_queue_End'] & 0xFFFFFF
 	assert end-base == 16*6
 	assert n.s['Kos_decomp_queue_End']-n.s['Kos_decomp_queue'] == 4*8
-	guard = b'\xA5'*8
+	# Make the guard look like a free slot to catch even a single extra write.
+	guard = bytes(4) + b'\xA5'*4
 	n.cpu.mem_write(end, guard)
 	# Bomb fits one module; distinct destinations expose any lost/repeated slot.
 	source = n.s['Kospm_Bomb']
@@ -34,6 +121,10 @@ def check_module_queue(rom, listing):
 		return list(struct.iter_unpack('>IH', n.cpu.mem_read(base, end-base)))
 	for dest in destinations:
 		n.act('Queue_Kos_Module', regs={UC_M68K_REG_A1:source, UC_M68K_REG_D2:dest})
+	assert entries() == [(source+2, destinations[0])] + [(source,d) for d in destinations[1:]]
+	assert n.cpu.mem_read(end, len(guard)) == guard
+	# A seventeenth direct request must never search outside the array.
+	n.act('Queue_Kos_Module', regs={UC_M68K_REG_A1:source, UC_M68K_REG_D2:0x4000})
 	assert entries() == [(source+2, destinations[0])] + [(source,d) for d in destinations[1:]]
 	assert n.cpu.mem_read(end, len(guard)) == guard
 	for i, dest in enumerate(destinations):
@@ -52,6 +143,14 @@ def check_module_queue(rom, listing):
 	n.write('MCD_KosDMAWords',0,2)
 	n.act('Process_Kos_Module_Queue')
 	assert n.read('MCD_KosDMAWords',2) == 0
+	# Cancelling with a full tail must leave no stale archive to reappear.
+	start = n.s['Kos_decomp_queue_count'] & 0xFFFFFF
+	n.cpu.mem_write(start, b'\xA5'*(end-start))
+	n.write('MCD_KosDMAWords', 0x100, 2)
+	n.act('Clear_Kos_Queue')
+	assert n.cpu.mem_read(start, end-start) == bytes(end-start)
+	assert n.cpu.mem_read(end, len(guard)) == guard
+	assert n.read('MCD_KosDMAWords', 2) == 0
 
 
 def module_queue_game(args):
@@ -60,6 +159,7 @@ def module_queue_game(args):
 	from check_object_course import boot_level
 	from convert_s1_ss_background import kosinski_plus_decode
 	from genesis_test_core import Genesis
+	from import_ehz2_pp_background import nemesis
 
 	n = Native(args.rom, args.listing)
 	n.start()
@@ -79,7 +179,18 @@ def module_queue_game(args):
 		system_directory=args.system_directory)
 	try:
 		# This starter act has no tile animation writing into the test destinations.
-		boot_level(g, zone=0xB)
+		boot_level(g, zone=0xB, vram_clear=1, settle_frames=0)
+		# No settling frames to hide a late shared-art transfer.
+		shared = (
+			('ArtTile_Lamppost', (ROOT/'art/uncompressed/Checkpoint.unc').read_bytes()),
+			('ArtTile_Monitor', (ROOT/'art/uncompressed/Monitor and contents.unc').read_bytes()[:24*32]),
+			('ArtTile_Spikes', nemesis((ROOT/'art/nemesis/Spikes.nem').read_bytes())),
+		)
+		for tile, raw in shared:
+			dest = n.s[tile]*32
+			assert bytes(g.vram[(dest+i) ^ 1] for i in range(len(raw))) == raw, tile
+		print('All three shared banks match their sources on the first playable frame.')
+		g.run(90)
 		isolate(g)
 		for actor in ('v_player', 'v_player2'):
 			g.put(actor, 'obControl', 0x81)
@@ -236,10 +347,12 @@ def main():
 		# ramaddr emits sign-extended addresses in both operand forms.
 		assert bytes(cpu.mem_read(0xFFFF0000, 0x10000)) == expected, (start, size, 'boundary write')
 		assert cpu.reg_read(UC_M68K_REG_A1) & 0xFFFFFF == (start+size) & 0xFFFFFF
+	check_staging_queue(args.rom, args.listing)
+	check_level_queues(args.rom, args.listing)
 	check_module_queue(args.rom, args.listing)
 	if args.core:
 		module_queue_game(args)
-	print(f'Packed RAM boundaries, palette aliases, {len(cases)} native clearRAM cases and 16-slot module queue pass.')
+	print(f'Packed RAM boundaries, palette aliases, {len(cases)} native clearRAM cases and both 16-slot queues pass.')
 
 
 if __name__ == '__main__':

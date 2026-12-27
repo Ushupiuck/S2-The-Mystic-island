@@ -413,7 +413,16 @@ main CPU. See the [sound guide](../build_tools/sound/README.md#experimental-scor
 `ArtLoadCues` index offsets use bit 0 to identify a KosM list. `LoadPLC` and
 `NewPLC` strip that bit and tag each staged source's high byte; the low 24 bits
 remain the ROM address. Mixed lists set the same source tag per KosM entry.
-The common monitor body and Tails portrait loads use that form.
+The Tails portrait uses a mixed list. The typed `plcid_Main2` index and the
+direct level load share the same untagged `PLC_Main2` payload.
+
+`NewPLC` clears staging first. `LoadPLC` appends only if the whole list fits.
+Both return zero in `d0.w` on success and `-1` for an empty or oversized list.
+The scan stops at the last starting slot that can hold the request.
+`ClearPLC` clears every source and `ProcessDPLC_Pop` clears the vacated tail,
+so slot 16 needs no trailing blank entry. The pattern counters and Kosinski
+job count follow the buffer immediately.
+
 `RunPLC_KosModule` submits one archive only when the module queue is idle, holds
 the staging entry through decompression, then records the low five VInt bits
 and waits for a later VInt before retiring it. This preserves ordering and the
@@ -421,10 +430,13 @@ existing `v_plc_buffer` completion waits. Repeated foreground calls in one
 frame cannot release a DMA source. The CD codecs and DMA transport use this
 same scheduler. The direct `QuickKosPLC` path retains its ordinary untagged
 list format. Both MD PLC queues hold 16 six-byte entries (96 bytes each).
-The Kosinski+ module queue grew by 54 bytes; the four-entry decompression
-job queue and CD Word-RAM output buffer are unchanged. Module removal shifts
-complete entries and clears the final slot; all 16 entries are usable.
-Callers must keep the combined queued archive count within capacity.
+The Kosinski+ job queue has four entries. Module removal shifts complete
+entries and clears the final slot. `Queue_Kos_Module` ignores an archive
+when all 16 slots are occupied. Direct lists submit one archive at a time,
+so budget the full list before submitting it. `Clear_Kos_Queue` cancels
+the pending module DMA and clears both the job and archive arrays, including
+any interrupted tail. See the [level loading order](Levels.md#per-act-art)
+for the shared and act budgets.
 
 PLCs keep a separate compressed archive and code table in PRG RAM, so general
 decodes cannot damage a suspended PLC. Frame commands combine terrain, placement

@@ -27,6 +27,11 @@ requests require a scene VBlank which actually drains the DMA queue.
 Use complete resident Kosinski+ module banks for both Bomb and
 Bigbom. Compression choice must follow measured data and the actual loader path.
 
+The checkpoint pole and spike generators call `pack_moduled(raw, optimal=True)`
+to minimize the encoded bit count per module. The shared encoder in
+`convert_s1_ss_background.py` compares literals and all legal match lengths,
+including overlapping runs. Other banks keep the default greedy encoder.
+
 `art/nemesis/S1/` is temporary staging for unused assets, not an origin-based
 permanent category. Move an adopted archive to its compression folder and update
 its ASM, editor and generator consumers together. Active SBZ source archives
@@ -318,8 +323,8 @@ shaft C/D/E becomes the shared second-line D/E/F yellow ramp. The yellow ball
 uses the red orb's indices on the second palette line. Its inner ring uses
 light gray at index 7 in place of index 5.
 
-`build_checkpoint_art.py` packs all twelve tiles into `Lamppost.nem` for a
-single PLC. The stem starts at `$551`; the blue, red and yellow orb halves
+`build_checkpoint_art.py` packs all twelve tiles into `Lamppost.kospm` for
+the shared `PLC_Main2` list. The stem starts at `$551`. The blue, red and yellow orb halves
 follow at `$557-$558`, `$559-$55A` and `$55B-$55C`. The four-tile star slot
 occupies `$55D-$560`; the auxiliary shield follows at `$561-$580`.
 
@@ -1338,7 +1343,10 @@ tiles and four static support tiles, then 12 vertical and 12 horizontal tiles.
 `build_spring_art.py` packs it as `Springs.nem`; all act PLCs load that single
 archive at `ArtTile_Springs`. Runtime objects, Debug and SonLVL use the same
 base, with orientation offsets in the existing mapping family. Spikes start
-immediately after the horizontal springs. Monitors keep their existing `$529` base.
+immediately after the horizontal springs. `build_end_art.py` reads the SonLVL
+source `art/nemesis/Spikes.nem` and packs its 16 tiles into `Spikes.kospm`.
+The shared `PLC_Main2` list loads that module and the monitor bodies at their
+usual bases of `$50B` and `$529`.
 All three cap shapes use the shared red/yellow ramp `D-F` with white at `6`:
 `D` is brightest, `E` is the middle shade and `F` is darkest. Gray `7-9` belongs
 to their metal mechanisms. The diagonal face now maps both original S3&K orange highlights to bright `D`;

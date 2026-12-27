@@ -13,6 +13,7 @@ from check_sprite_assets import frames
 from check_boss_shared_art import raster
 from import_ehz2_pp_background import nemesis
 from sprite_palette import remap_pixels
+from convert_s1_ss_background import unpack_bank
 
 ROOT=Path(__file__).resolve().parents[1]
 
@@ -117,7 +118,7 @@ def native(a):
 	# pixels, including mirrors, with the genuine loaded common/act banks.
 	raw=(ROOT/'art/uncompressed/Checkpoint.unc').read_bytes()
 	atlas=(ROOT/'art/uncompressed/MMZ1 Sprite Atlas.unc').read_bytes()
-	assert nemesis(rom[s['Nem_Lamppost']:])==raw
+	assert unpack_bank(rom, s['Kospm_Lamppost'])==raw
 	assert s['ArtTile_CheckpointYellow']==s['ArtTile_Lamppost']+10
 	assert s['ArtTile_Lamppost']+12==s['ArtTile_CheckpointStars']
 	assert s['ArtTile_CheckpointStars']+4==s['ArtTile_Shield_2']
@@ -245,7 +246,6 @@ def time_warp_game(a):
 	from check_companion_followup import place
 	from check_object_course import boot_level, objects
 	from check_rising_crushers import seek
-	from convert_s1_ss_background import unpack_bank
 	from genesis_test_core import Genesis
 
 	g = Genesis(a.core, a.rom, a.listing, a.output.with_suffix('')/'travel', a.pal,
@@ -271,7 +271,7 @@ def time_warp_game(a):
 		animal_id = struct.unpack_from('>H', rom, s['Card_AnimalPLC']+s['id_MMZ']*2)[0]
 		animal_list = s['ArtLoadCues'] + (struct.unpack_from('>H', rom,
 			s['ArtLoadCues']+animal_id*2)[0] & ~s['PLCKos_IndexFlag'])
-		for base in (s['PLC_Main'], act_list, s[f'PLC_LVF{act+1}_Extra'], s['PLC_Explode'], animal_list):
+		for base in (s['PLC_Main'], s['PLC_Main2'], act_list, s[f'PLC_LVF{act+1}_Extra'], s['PLC_Explode'], animal_list):
 			count = struct.unpack_from('>h', rom, base)[0]+1
 			requests.extend(struct.iter_unpack('>IH', rom[base+2:base+2+count*6]))
 		result = []

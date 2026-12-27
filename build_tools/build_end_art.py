@@ -9,6 +9,7 @@ import argparse
 import json
 import struct
 from convert_s1_ss_background import kosinski_plus, kosinski_plus_decode, unpack_bank
+from import_ehz2_pp_background import nemesis
 
 ROOT = Path(__file__).resolve().parents[1]
 BANKS = (
@@ -54,12 +55,12 @@ MMZ_BANKS = (
 )
 
 
-def pack_moduled(raw):
+def pack_moduled(raw, *, optimal=False):
 	assert 0 < len(raw) <= 0xFFFF and not len(raw) % 32
 	packed = bytearray(struct.pack('>H', len(raw)))
 	for start in range(0, len(raw), 0x1000):
 		module = raw[start:start+0x1000]
-		stream = bytes(kosinski_plus(module))
+		stream = bytes(kosinski_plus(module, optimal=optimal))
 		assert kosinski_plus_decode(stream)[0] == module
 		packed += stream
 	return bytes(packed)
@@ -104,9 +105,9 @@ def main():
 
 	report = []
 
-	def pack(name, raw, label):
+	def pack(name, raw, label, *, optimal=False):
 		path = ROOT / f'art/moduled kosinski/{name}.kospm'
-		packed = write_packed(path, raw, pack_moduled(raw))
+		packed = write_packed(path, raw, pack_moduled(raw, optimal=optimal))
 		report.append(dict(label=label, raw=len(raw), packed=len(packed), odd=bool(len(packed) & 1)))
 
 	for label, name, original in BANKS:
@@ -119,6 +120,11 @@ def main():
 				source.write_bytes(raw)
 		raw = source.read_bytes()
 		pack(name, raw, 'Kospm_'+label)
+
+	# Keep the Nemesis sheet used by SonLVL. Only the module is linked.
+	spikes = nemesis((ROOT/'art/nemesis/Spikes.nem').read_bytes())
+	assert len(spikes) == 16*32
+	pack('Spikes', spikes, 'Kospm_Spikes', optimal=True)
 
 	# The wheel DPLC streams four frames. Only frame zero seeds the resident bank.
 	path = ROOT / 'art/moduled kosinski/LZ conveyor.unc'
