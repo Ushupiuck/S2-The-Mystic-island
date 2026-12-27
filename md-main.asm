@@ -2214,6 +2214,9 @@ Level_LoadHUD:
 		move.w	#Vint_TitleCard,(v_vbla_routine).w
 		bsr.w	WaitForVint
 		jsr	(HUD_Base).l
+		tst.b	(TimeWarp_Target).l
+		beq.s	Level_SkipTtlCard
+		jsr	(HUD_Time).l		; restore the retained clock before the first fractional tick
 
 Level_SkipTtlCard:
 		moveq	#palid_SonicTails,d0
@@ -9186,12 +9189,14 @@ AddPoints:
 loc_1B214:
 		move.l	(a3),d0
 		cmp.l	(v_scorelife).w,d0
-		blo.w	TimeOver.return
+		blo.s	.return
 		addi.l	#5000,(v_scorelife).w
 		addq.b	#1,(v_lives).w
 		addq.b	#1,(f_lifecount).w
 		move.w	#MusID_ExtraLife,d0
 		jmp	(PlaySound).l
+.return:
+		rts
 ; End of function AddPoints
 
 ; ---------------------------------------------------------------------------
@@ -9268,88 +9273,74 @@ Tails_FlightArcTanTable:
 ; =============== S U B R O U T I N E =======================================
 
 
+HUD_TickClock:
+		; Both displays advance the same clock. Placement wraps 9:59 to 9:00.
+		lea	(v_timecent).w,a1
+		addq.b	#1,(a1)
+		cmpi.b	#60,(a1)
+		blo.s	.return
+		clr.b	(a1)
+		addq.b	#1,-(a1)
+		cmpi.b	#60,(a1)
+		blo.s	.return
+		clr.b	(a1)
+		cmpi.b	#9,-(a1)
+		bhs.s	.return
+		addq.b	#1,(a1)
+.return:
+		rts
+
 HudUpdate:
-		nop
 		lea	(vdp_data_port).l,a6
 		cmpi.b	#DebugType_Placement,(Debug_placement_type).w
-		beq.w	HudUpdate_Debug	; coordinates/counters only during placement
-		tst.b	(f_scorecount).w	; does the score need updating?
-		beq.s	Hud_ChkTime	; if not, branch
+		beq.s	HudUpdate_Debug
+		tst.b	(f_scorecount).w
+		beq.s	Hud_ChkTime
 		clr.b	(f_scorecount).w
-		locVRAM	ArtTile_HUD_Numbers*tile_size,d0	; set VRAM address
-		move.l	(v_score).w,d1	; load score
+		locVRAM	ArtTile_HUD_Numbers*tile_size,d0
+		move.l	(v_score).w,d1
 		bsr.w	HUD_Score
 
 Hud_ChkTime:
 		tst.b	(f_timecount).w
-		bpl.s	.continue
-		move.b	#1,(f_timecount).w
-		bra.s	.draw
-; ---------------------------------------------------------------------------
-
-.continue:
-		beq.w	Hud_UpdateCounters
+		beq.s	Hud_UpdateCounters
+		bmi.s	.refresh			; one-shot redraw without advancing
 		tst.w	(f_pause).w
-		bne.w	Hud_UpdateCounters
-		lea	(v_time).w,a1
-		cmpi.l	#9<<16|59<<8|59,(a1)+		; if the timer has passed 9:59...
-		beq.s	TimeOver			; ...Branch & kill the characters
-		addq.b	#1,-(a1)
-		cmpi.b	#60,(a1)
-		blo.w	Hud_UpdateCounters
-		clr.b	(a1)
-		addq.b	#1,-(a1)
-		cmpi.b	#60,(a1)
-		blo.s	.draw
-		clr.b	(a1)
-		addq.b	#1,-(a1)
-		cmpi.b	#9,(a1)
-		blo.s	.draw
-		move.b	#9,(a1)
+		bne.s	Hud_UpdateCounters
+		cmpi.l	#HUD_TimeLimit,(v_time).w
+		beq.s	TimeOver
+		bsr.s	HUD_TickClock
+		tst.b	(v_timecent).w
+		beq.s	.draw
+		bsr.w	HUD_Centiseconds
+		bra.s	Hud_UpdateCounters
+.refresh:
+		move.b	#1,(f_timecount).w
 .draw:
 		bsr.w	HUD_Time
-		bra.w	Hud_UpdateCounters
-; ===========================================================================
-; kills the player if the time has reached 9:59
+		bra.s	Hud_UpdateCounters
+
 TimeOver:
 		clr.b	(f_timecount).w
+		move.b	#1,(f_timeover).w
 		lea	(v_player).w,a0
-		cmpi.b	#6,obRoutine(a0)	; S3&K: do not restart an existing death fall
-		bhs.s	.set_flag
-		clr.w	(Debug_placement_mode).w	; frame cycling follows normal timer rules
+		cmpi.b	#6,obRoutine(a0)
+		bhs.s	Hud_UpdateCounters		; keep an existing death fall intact
+		clr.w	(Debug_placement_mode).w	; frame cycling obeys the time limit
 		movea.l	a0,a2
 		bsr.w	KillSonic
-.set_flag:
-		move.b	#1,(f_timeover).w
-		bra.w	Hud_UpdateCounters
-
-.return:
-		rts
-; ---------------------------------------------------------------------------
+		bra.s	Hud_UpdateCounters
 
 HudUpdate_Debug:
 		bsr.w	HUDDebug_XY
-		locVRAM	(ArtTile_HUD_Time+2)*tile_size,d0	; set VRAM address
+		locVRAM	(ArtTile_HUD_Time+2)*tile_size,d0
 		moveq	#0,d1
 		move.b	(v_spritecount).w,d1
 		bsr.w	HUD_Secs
-
-Hud_DebugTime:
+		; Placement ticks even with the normal clock stopped, but cannot expire.
 		tst.w	(f_pause).w
 		bne.s	Hud_UpdateCounters
-		lea	(v_timecent+1).w,a1	; predecrement starts at the frame counter
-		addq.b	#1,-(a1)
-		cmpi.b	#60,(a1)
-		blo.s	Hud_UpdateCounters
-		clr.b	(a1)
-		addq.b	#1,-(a1)
-		cmpi.b	#60,(a1)
-		blo.s	Hud_UpdateCounters
-		clr.b	(a1)
-		addq.b	#1,-(a1)
-		cmpi.b	#9,(a1)
-		blo.s	Hud_UpdateCounters
-		move.b	#9,(a1)
+		bsr.w	HUD_TickClock
 
 ; Both HUD displays share the same ring, life and result-bonus update flags.
 Hud_UpdateCounters:
@@ -9391,7 +9382,7 @@ HUD_LoadZero:
 		locVRAM	ArtTile_HUD_Rings*tile_size
 		lea	HUD_TilesZero(pc),a2
 		moveq	#HUD_TilesEnd-HUD_TilesZero-1,d2
-		bra.s	loc_1B3CC
+		bra.s	HUD_InitDigits
 ; End of function HUD_LoadZero
 
 
@@ -9405,7 +9396,7 @@ HUD_Base:
 		lea	HUD_TilesBase(pc),a2
 		moveq	#HUD_TilesEnd-HUD_TilesBase-1,d2
 
-loc_1B3CC:
+HUD_InitDigits:
 		lea	Art_HUD(pc),a1
 
 loc_1B3D0:
@@ -9435,8 +9426,9 @@ loc_1B3EC:
 		charset ' ',$FF
 		charset '0',0
 		charset ':',10
+		charset '.',11
 HUD_TilesBase:	dc.b "      0"	; score is stored in ten-point units
-		dc.b "0:00"
+		dc.b "0:00.00"
 HUD_TilesZero:	dc.b "  0"
 HUD_TilesEnd:
 		charset
@@ -9484,305 +9476,194 @@ loc_1B430:
 ; End of function HUDDebug_XY2
 
 
-; =============== S U B R O U T I N E =======================================
-
-
+; ---------------------------------------------------------------------------
+; Score and rings start with blank leading cells. Results count down and
+; must erase old digits. The fixed trailing score zero belongs to HUD_Base.
+; d1.l = unsigned value, a2 = first divisor, d6 = position of top BCD nibble.
+; ---------------------------------------------------------------------------
 HUD_Rings:
 		lea	HUD_100(pc),a2
-		moveq	#3-1,d6
-		bra.s	loc_1B472
-; End of function HUD_Rings
-
-
-; =============== S U B R O U T I N E =======================================
-
+		moveq	#2*4,d6
+		bra.s	HUD_DrawCounter
 
 HUD_Score:
 		lea	HUD_100000(pc),a2
-		moveq	#6-1,d6
+		moveq	#5*4,d6
+HUD_DrawCounter:
+		moveq	#0,d4			; skip leading cells
+		bra.s	HUD_DrawDecimal
 
-loc_1B472:
-		moveq	#0,d4
+HUD_TimeBonus:
+		lea	HUD_10000(pc),a2
+		moveq	#4*4,d6
+		bra.s	HUD_DrawBonus
+
+HUD_TimeRingBonus:
+		lea	HUD_1000(pc),a2
+		moveq	#3*4,d6
+HUD_DrawBonus:
+		moveq	#-1,d4			; clear leading cells, VDP already positioned
+
+HUD_DrawDecimal:
+		bsr.s	HUD_PackDecimal
 		lea	Art_HUD(pc),a1
-
-loc_1B478:
-		moveq	#0,d2
-		move.l	(a2)+,d3
-
-loc_1B47C:
-		sub.l	d3,d1
-		blo.s	loc_1B484
-		addq.w	#1,d2
-		bra.s	loc_1B47C
-; ---------------------------------------------------------------------------
-
-loc_1B484:
-		add.l	d3,d1
-		tst.w	d2
-		beq.s	loc_1B48E
-		move.w	#1,d4
-
-loc_1B48E:
-		tst.w	d4
-		beq.s	loc_1B4BC
-		lsl.w	#5,d2
-		move.l	d0,4(a6)
-		lea	(a1,d2.w),a3
-		move.l	(a3)+,(a6)
-		move.l	(a3)+,(a6)
-		move.l	(a3)+,(a6)
-		move.l	(a3)+,(a6)
-		move.l	(a3)+,(a6)
-		move.l	(a3)+,(a6)
-		move.l	(a3)+,(a6)
-		move.l	(a3)+,(a6)
-
-loc_1B4BC:
-		addi.l	#$200000,d0
-		dbf	d6,loc_1B478
+.next:
+		move.l	d1,d2
+		lsr.l	d6,d2			; zero only while the entire prefix is zero
+		bne.s	.digit
+		tst.b	d4
+		bne.s	.erase
+		addi.l	#tile_size<<16,d0
+		bra.s	.advance
+.erase:
+		bsr.w	HUD_BlankDigit
+		bra.s	.advance
+.digit:
+		tst.b	d4
+		bne.s	.write
+		move.l	d0,4(a6)		; position once before the first visible digit
+		moveq	#-1,d4
+.write:
+		andi.w	#$F,d2
+		bsr.w	HUD_WriteDigit
+.advance:
+		subq.w	#4,d6
+		bpl.s	.next
 		rts
-; End of function HUD_Score
 
-; ---------------------------------------------------------------------------
-; Subroutine to	load countdown numbers on the continue screen
-; ---------------------------------------------------------------------------
-
-; ||||||||||||||| S U B R O U T I N E |||||||||||||||||||||||||||||||||||||||
-
-; Technically unused
-ContScrCounter:
-		locVRAM	ArtTile_Continue_Number*tile_size
-		lea	(vdp_data_port).l,a6
-		lea	HUD_10(pc),a2
-		moveq	#2-1,d6
-		moveq	#0,d4
-		lea	Art_HUD(pc),a1 ; load numbers patterns
-
-ContScr_Loop:
-		moveq	#0,d2
-		move.l	(a2)+,d3
-
-loc_1C95A:
-		sub.l	d3,d1
-		blo.s	loc_1C962
-		addq.w	#1,d2
-		bra.s	loc_1C95A
-; ===========================================================================
-
-loc_1C962:
-		add.l	d3,d1
-		lsl.w	#5,d2
-		lea	(a1,d2.w),a3
-		move.l	(a3)+,(a6)
-		move.l	(a3)+,(a6)
-		move.l	(a3)+,(a6)
-		move.l	(a3)+,(a6)
-		move.l	(a3)+,(a6)
-		move.l	(a3)+,(a6)
-		move.l	(a3)+,(a6)
-		move.l	(a3)+,(a6)
-		dbf	d6,ContScr_Loop	; repeat 1 more	time
+; Pack the high decimal places first, then fetch the last two as one byte.
+; d6.w = 8, 12, 16 or 20. Return packed BCD in d1.l, preserving d0/d4/d6.
+HUD_PackDecimal:
+		moveq	#0,d5
+		move.w	d6,d3
+.place:
+		lsl.l	#4,d5
+		move.l	(a2)+,d2
+.count:
+		sub.l	d2,d1
+		bcs.s	.done
+		addq.l	#1,d5
+		bra.s	.count
+.done:
+		add.l	d2,d1
+		subq.w	#4,d3
+		cmpi.w	#8,d3
+		bhs.s	.place
+		lsl.l	#8,d5
+		lea	HUD_DecimalPairs(pc),a2
+		move.b	(a2,d1.w),d5
+		move.l	d5,d1
 		rts
-; End of function ContScrCounter
-; ---------------------------------------------------------------------------
+
 HUD_100000:	dc.l 100000
 HUD_10000:	dc.l 10000
 HUD_1000:	dc.l 1000
 HUD_100:	dc.l 100
-HUD_10:		dc.l 10
-HUD_1:		dc.l 1
 
-; =============== S U B R O U T I N E =======================================
-
-
-; Draw the current time without advancing it or changing its running flag.
-; Debug return also needs this when the clock was stopped before placement.
+; ---------------------------------------------------------------------------
+; M:SS.CC. Full redraw on second rollover, forced refresh and Debug exit.
+; Ordinary ticks only transfer the two hundredths. Keep game time in frames.
+; ---------------------------------------------------------------------------
 HUD_Time:
-		locVRAM	ArtTile_HUD_Time*tile_size,d0
-		moveq	#0,d1
-		move.b	(v_timemin).w,d1
-		bsr.s	HUD_Mins
+		locVRAM	ArtTile_HUD_Time*tile_size
+		lea	Art_HUD(pc),a1
+		moveq	#0,d2
+		move.b	(v_timemin).w,d2
+		bsr.w	HUD_WriteDigit
 		locVRAM	(ArtTile_HUD_Time+2)*tile_size,d0
 		moveq	#0,d1
 		move.b	(v_timesec).w,d1
-		bra.s	HUD_Secs
+		bsr.s	HUD_Secs
 
-HUD_Mins:
-		lea	HUD_1(pc),a2
-		moveq	#1-1,d6
-		bra.s	loc_1B546
-; End of function HUD_Mins
+HUD_Centiseconds:
+		moveq	#0,d1
+		move.b	(v_timecent).w,d1
+		lea	HUD_FramePairs(pc),a2
+		move.b	(a2,d1.w),d1
+		cmpi.l	#HUD_TimeLimit,(v_time).w
+		bne.s	.draw
+		move.b	#$99,d1			; CD displays .99 on the last tick only
+.draw:
+		locVRAM	ArtTile_HUD_Centiseconds*tile_size,d0
+		bra.s	HUD_WritePair
 
-
-; =============== S U B R O U T I N E =======================================
-
-
+; Retained continue countdown entry. Placement uses HUD_Secs for sprite count.
+ContScrCounter:
+		lea	(vdp_data_port).l,a6
+		locVRAM	ArtTile_Continue_Number*tile_size,d0
 HUD_Secs:
-		lea	HUD_10(pc),a2
-		moveq	#2-1,d6
+		lea	HUD_DecimalPairs(pc),a2
+		move.b	(a2,d1.w),d1
 
-loc_1B546:
-		moveq	#0,d4
-		lea	Art_HUD(pc),a1
-
-loc_1B54C:
-		moveq	#0,d2
-		move.l	(a2)+,d3
-
-loc_1B550:
-		sub.l	d3,d1
-		blo.s	loc_1B558
-		addq.w	#1,d2
-		bra.s	loc_1B550
-; ---------------------------------------------------------------------------
-
-loc_1B558:
-		add.l	d3,d1
-		tst.w	d2
-		beq.s	loc_1B562
-		moveq	#1,d4
-
-loc_1B562:
-		lsl.w	#5,d2
+; Two zero-padded digits. d0 = VDP command, d1.b = packed BCD.
+HUD_WritePair:
 		move.l	d0,4(a6)
-		lea	(a1,d2.w),a3
-		move.l	(a3)+,(a6)
-		move.l	(a3)+,(a6)
-		move.l	(a3)+,(a6)
-		move.l	(a3)+,(a6)
-		move.l	(a3)+,(a6)
-		move.l	(a3)+,(a6)
-		move.l	(a3)+,(a6)
-		move.l	(a3)+,(a6)
-		addi.l	#$200000,d0
-		dbf	d6,loc_1B54C
-		rts
-; End of function HUD_Secs
-
-
-; =============== S U B R O U T I N E =======================================
-
-
-HUD_TimeBonus:
-		lea	HUD_10000(pc),a2
-		moveq	#5-1,d6
-		bra.s	HUD_BonusDigits
-
-HUD_TimeRingBonus:
-		lea	HUD_1000(pc),a2
-		moveq	#4-1,d6
-HUD_BonusDigits:
-		moveq	#0,d4
 		lea	Art_HUD(pc),a1
-
-loc_1B5A4:
 		moveq	#0,d2
-		move.l	(a2)+,d3
+		move.b	d1,d2
+		lsr.w	#4,d2
+		bsr.s	HUD_WriteDigit
+		move.w	d1,d2
+		andi.w	#$F,d2
+		bra.s	HUD_WriteDigit
 
-loc_1B5A8:
-		sub.l	d3,d1
-		blo.s	loc_1B5B0
-		addq.w	#1,d2
-		bra.s	loc_1B5A8
-; ---------------------------------------------------------------------------
-
-loc_1B5B0:
-		add.l	d3,d1
-		tst.w	d2
-		beq.s	loc_1B5BA
-		moveq	#1,d4
-
-loc_1B5BA:
-		tst.w	d4
-		beq.s	loc_1B5EA
-		lsl.w	#5,d2
-		lea	(a1,d2.w),a3
-		move.l	(a3)+,(a6)
-		move.l	(a3)+,(a6)
-		move.l	(a3)+,(a6)
-		move.l	(a3)+,(a6)
-		move.l	(a3)+,(a6)
-		move.l	(a3)+,(a6)
-		move.l	(a3)+,(a6)
-		move.l	(a3)+,(a6)
-		dbf	d6,loc_1B5A4
-		rts
-; ---------------------------------------------------------------------------
-
-loc_1B5EA:
-		moveq	#8-1,d5
-
-loc_1B5EC:
-		move.l	#0,(a6)
-		dbf	d5,loc_1B5EC
-		dbf	d6,loc_1B5A4
-		rts
-; End of function HUD_TimeRingBonus
-
-; =============== S U B R O U T I N E =======================================
-
-
+; The two live cells sit one column apart in a two-tile-high name sprite.
 HUD_Lives:
-		locVRAM	(ArtTile_Lives_Counter+9)*tile_size,d0	; set VRAM address
 		moveq	#0,d1
 		move.b	(v_lives).w,d1
-		lea	HUD_10(pc),a2
-		moveq	#2-1,d6
-		moveq	#0,d4
+		cmpi.w	#99,d1
+		bls.s	.in_range
+		moveq	#99,d1			; cap only the displayed value
+.in_range:
+		lea	HUD_DecimalPairs(pc),a2
+		move.b	(a2,d1.w),d1
 		lea	Art_LivesNums(pc),a1
+		locVRAM	(ArtTile_Lives_Counter+9)*tile_size
+		move.w	d1,d2
+		lsr.w	#4,d2
+		beq.s	.blank
+		bsr.s	HUD_WriteDigit
+		bra.s	.ones
+.blank:
+		bsr.s	HUD_BlankDigit
+.ones:
+		locVRAM	(ArtTile_Lives_Counter+11)*tile_size
+		move.w	d1,d2
+		andi.w	#$F,d2
 
-loc_1B610:
-		move.l	d0,4(a6)
-		moveq	#0,d2
-		move.l	(a2)+,d3
-
-loc_1B618:
-		sub.l	d3,d1
-		blo.s	loc_1B620
-		addq.w	#1,d2
-		bra.s	loc_1B618
-; ---------------------------------------------------------------------------
-
-loc_1B620:
-		add.l	d3,d1
-		tst.w	d2
-		beq.s	loc_1B62A
-		moveq	#1,d4
-
-loc_1B62A:
-		tst.w	d4
-		beq.s	loc_1B650
-
-loc_1B62E:
+; a1 = font, d2.w = glyph, a6 = VDP data port. One 8x8 tile per digit.
+HUD_WriteDigit:
 		lsl.w	#5,d2
 		lea	(a1,d2.w),a3
+		rept	tile_size/4
 		move.l	(a3)+,(a6)
-		move.l	(a3)+,(a6)
-		move.l	(a3)+,(a6)
-		move.l	(a3)+,(a6)
-		move.l	(a3)+,(a6)
-		move.l	(a3)+,(a6)
-		move.l	(a3)+,(a6)
-		move.l	(a3)+,(a6)
-		addi.l	#$400000,d0
-		dbf	d6,loc_1B610
+		endm
 		rts
+
+HUD_BlankDigit:
+		moveq	#0,d2
+		rept	tile_size/4
+		move.l	d2,(a6)
+		endm
+		rts
+
+; Packed tens/ones. The timer uses floor(frame * 100 / 60), as in CD.
+HUD_DecimalPairs:
+.value	set	0
+		rept	100
+		dc.b	(.value/10)*16+(.value#10)
+.value	set	.value+1
+		endm
+HUD_FramePairs:
+.frame	set	0
+		rept	60
+.value	set	.frame*100/60
+		dc.b	(.value/10)*16+(.value#10)
+.frame	set	.frame+1
+		endm
+		even
 ; ---------------------------------------------------------------------------
 
-loc_1B650:
-		tst.w	d6
-		beq.s	loc_1B62E
-		moveq	#8-1,d5
-
-loc_1B656:
-		move.l	#0,(a6)
-		dbf	d5,loc_1B656
-		addi.l	#$400000,d0
-		dbf	d6,loc_1B610
-		rts
-; End of function HUD_Lives
-
-; ---------------------------------------------------------------------------
 	if	AdvancedHandler=0
 BusError:
 		move.b	#2,(v_errortype).w

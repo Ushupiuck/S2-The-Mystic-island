@@ -671,6 +671,8 @@ Camera_LookDownLimit:		equ 8
 Camera_LookPanSpeed:		equ 2
 Camera_LookReturnSpeed:		equ 2
 
+HUD_TimeLimit:		equ (9<<16)|(59<<8)|59	; final playable minute, second and frame
+
 ; Scores are stored in 10-point units; the HUD appends a fixed trailing zero.
 Score_Max:		equ 999999	; displayed cap: 9,999,990
 
@@ -1454,7 +1456,7 @@ v_ringbyte		= v_rings+1			; low byte for rings
 v_time:			ds.l	1			; time
 v_timemin		= v_time+1			; time - minutes
 v_timesec		= v_time+2			; time - seconds
-v_timecent		= v_time+3			; time - centiseconds
+v_timecent		= v_time+3			; time - frame within the second (0-59)
 v_score:		ds.l	1			; score
 MCD_status:		ds.b	1			; 0 absent, 1 ready, $FF failed
 MCD_dma_pending:	ds.b	1			; queued Word-RAM transfer
@@ -2065,15 +2067,16 @@ ArtTile_RingLoss:		equ ArtTile_Ring+4
 ArtTile_Sparkles:		equ ArtTile_Ring+8
 ArtTile_HUD:			equ ArtTile_Sparkles+4 ; $6C5 / $D8A0; contiguous with rings/sparkles
 ArtTile_HUD_Debug_Numbers:	equ ArtTile_HUD+10	; 16 coordinate tiles; final seven overlap the score
-ArtTile_HUD_Numbers:		equ ArtTile_HUD_Debug_Numbers+9 ; seven score tiles, four timer tiles, three ring tiles
-ArtTile_HUD_Time:		equ ArtTile_HUD_Numbers+7
-ArtTile_HUD_Rings:		equ ArtTile_HUD_Time+4
-ArtTile_HUD_End:			equ ArtTile_HUD_Rings+3 ; $6E6 / $DCC0
-; Mode 5 only. Other parties may reuse this gap for scene-specific art.
-ArtTile_PrimaryTailsTail:	equ ArtTile_HUD_End
-ArtTile_PrimaryTailsTail_End:	equ ArtTile_PrimaryTailsTail+9
-	if ArtTile_PrimaryTailsTail_End*tile_size>vram_bg
-		fatal "Primary tail bank overlaps background plane."
+ArtTile_HUD_Numbers:		equ ArtTile_HUD_Debug_Numbers+9	; seven score tiles
+ArtTile_HUD_Time:		equ ArtTile_HUD_Numbers+7	; M:SS.CC
+ArtTile_HUD_Centiseconds:	equ ArtTile_HUD_Time+5
+ArtTile_HUD_Rings:		equ ArtTile_HUD_Centiseconds+2
+ArtTile_HUD_End:			equ ArtTile_HUD_Rings+3	; $6E9 / $DD20
+; Mode 5 only. Anchor the primary tail's nine tiles immediately below Plane B.
+ArtTile_PrimaryTailsTail_End:	equ vram_bg/tile_size
+ArtTile_PrimaryTailsTail:	equ ArtTile_PrimaryTailsTail_End-9
+	if ArtTile_HUD_End>ArtTile_PrimaryTailsTail
+		fatal "HUD overlaps the primary tail bank."
 	endif
 ArtTile_Points:			equ $7BC	; two tiles for the primary player, shared with TIME OVER
 ArtTile_Points_2:		equ ArtTile_Points+2 ; two tiles for the companion

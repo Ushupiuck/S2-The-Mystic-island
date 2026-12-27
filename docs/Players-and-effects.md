@@ -566,6 +566,14 @@ logical controls and blocks Debug, while retaining raw A/B/C for the card.
 Sega/current Continue placeholder and level restart release it. Objects keep
 updating after primary death.
 
+The HUD stops the clock on the tick after 9:59.99. If the primary player
+is already falling to their death, the existing fall continues. Once below
+the camera, `Player_GameOver` deducts one life for any primary character.
+The last life always triggers Game Over. With lives left, a timeout starts
+Time Over and an ordinary death starts the shared 60-tick
+`Player_RestartCountdown`. Both cards own their transition and leave that
+countdown at zero. Companion Tails keeps his separate recovery path.
+
 Primary drowning takes that logical-input/Debug lock at the start of its
 120-frame animation, before routine 6. Low air permits Debug; companion
 drowning does not lock the primary. Other hurt/death states remain eligible

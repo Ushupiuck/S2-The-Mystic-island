@@ -14,13 +14,14 @@ Map_Obj21_internal: ; normal/blinking/Debug, Sonic/Tails
 		dc.w Map_Obj21_internal_5-Map_Obj21_internal
 		dc.w Map_Obj21_internal_6-Map_Obj21_internal
 		dc.w Map_Obj21_internal_7-Map_Obj21_internal
-Map_Obj21_internal_0: dc.w 13
+Map_Obj21_internal_0: dc.w 14
 		dc.w $840C, make_art_tile(ArtTile_HUD+0,1,1)-ArtTile_HUD, $0000
 		dc.w $8400, make_art_tile(ArtTile_HUD+7,1,1)-ArtTile_HUD, $0020
 		dc.w $8408, Map_Obj21_ScoreDigits, $0028
 		dc.w $840C, Map_Obj21_ScoreDigits+3, $0040
 		dc.w $940C, make_art_tile(ArtTile_HUD+4,1,1)-ArtTile_HUD, $0000
 		dc.w $940C, Map_Obj21_TimeDigits, $0028
+		dc.w $9408, Map_Obj21_TimeDigits+4, $0048
 		dc.w $A400, make_art_tile(ArtTile_HUD+3,1,1)-ArtTile_HUD, $0000
 		dc.w $A400, make_art_tile(ArtTile_HUD+5,1,1)-ArtTile_HUD, $0008
 		dc.w $A404, make_art_tile(ArtTile_HUD+8,1,1)-ArtTile_HUD, $0010
@@ -28,13 +29,14 @@ Map_Obj21_internal_0: dc.w 13
 		dc.w $A408, Map_Obj21_RingDigits, $0030
 		dc.w $4005, Map_Obj21_LivesIcon, $0000
 		dc.w $400D, Map_Obj21_LivesLetters, $0010
-Map_Obj21_internal_1: dc.w 13
+Map_Obj21_internal_1: dc.w 14
 		dc.w $840C, make_art_tile(ArtTile_HUD+0,1,1)-ArtTile_HUD, $0000
 		dc.w $8400, make_art_tile(ArtTile_HUD+7,1,1)-ArtTile_HUD, $0020
 		dc.w $8408, Map_Obj21_ScoreDigits, $0028
 		dc.w $840C, Map_Obj21_ScoreDigits+3, $0040
 		dc.w $940C, make_art_tile(ArtTile_HUD+4,0,1)-ArtTile_HUD, $0000
 		dc.w $940C, Map_Obj21_TimeDigits, $0028
+		dc.w $9408, Map_Obj21_TimeDigits+4, $0048
 		dc.w $A400, make_art_tile(ArtTile_HUD+3,1,1)-ArtTile_HUD, $0000
 		dc.w $A400, make_art_tile(ArtTile_HUD+5,1,1)-ArtTile_HUD, $0008
 		dc.w $A404, make_art_tile(ArtTile_HUD+8,1,1)-ArtTile_HUD, $0010
@@ -68,13 +70,14 @@ Map_Obj21_internal_3: dc.w 12
 		dc.w $A408, Map_Obj21_RingDigits, $0030
 		dc.w $4005, Map_Obj21_LivesIcon, $0000
 		dc.w $400D, Map_Obj21_LivesLetters, $0010
-Map_Obj21_internal_4: dc.w 13
+Map_Obj21_internal_4: dc.w 14
 		dc.w $840C, make_art_tile(ArtTile_HUD+0,1,1)-ArtTile_HUD, $0000
 		dc.w $8400, make_art_tile(ArtTile_HUD+7,1,1)-ArtTile_HUD, $0020
 		dc.w $8408, Map_Obj21_ScoreDigits, $0028
 		dc.w $840C, Map_Obj21_ScoreDigits+3, $0040
 		dc.w $940C, make_art_tile(ArtTile_HUD+4,1,1)-ArtTile_HUD, $0000
 		dc.w $940C, Map_Obj21_TimeDigits, $0028
+		dc.w $9408, Map_Obj21_TimeDigits+4, $0048
 		dc.w $A400, make_art_tile(ArtTile_HUD+3,1,1)-ArtTile_HUD, $0000
 		dc.w $A400, make_art_tile(ArtTile_HUD+5,1,1)-ArtTile_HUD, $0008
 		dc.w $A404, make_art_tile(ArtTile_HUD+8,1,1)-ArtTile_HUD, $0010
@@ -82,13 +85,14 @@ Map_Obj21_internal_4: dc.w 13
 		dc.w $A408, Map_Obj21_RingDigits, $0030
 		dc.w $4005, Map_Obj21_LivesIcon, $0000
 		dc.w $400D, Map_Obj21_LivesLetters, $0011
-Map_Obj21_internal_5: dc.w 13
+Map_Obj21_internal_5: dc.w 14
 		dc.w $840C, make_art_tile(ArtTile_HUD+0,1,1)-ArtTile_HUD, $0000
 		dc.w $8400, make_art_tile(ArtTile_HUD+7,1,1)-ArtTile_HUD, $0020
 		dc.w $8408, Map_Obj21_ScoreDigits, $0028
 		dc.w $840C, Map_Obj21_ScoreDigits+3, $0040
 		dc.w $940C, make_art_tile(ArtTile_HUD+4,0,1)-ArtTile_HUD, $0000
 		dc.w $940C, Map_Obj21_TimeDigits, $0028
+		dc.w $9408, Map_Obj21_TimeDigits+4, $0048
 		dc.w $A400, make_art_tile(ArtTile_HUD+3,1,1)-ArtTile_HUD, $0000
 		dc.w $A400, make_art_tile(ArtTile_HUD+5,1,1)-ArtTile_HUD, $0008
 		dc.w $A404, make_art_tile(ArtTile_HUD+8,1,1)-ArtTile_HUD, $0010

@@ -595,9 +595,9 @@ is not a source of free level VRAM.
 | `$D000-$D400` | `$680` | Sonic body allocation |
 | `$D400`, `$D600` | `$6A0`, `$6B0` | Tails body/tail upload bases; see overlap rule below |
 | `$D720-$D8A0` | `$6B9` | Ring, lost ring and sparkles |
-| `$D8A0-$DCC0` | `$6C5` | Packed HUD, debug glyphs and counters, 33 tiles |
-| `$DCC0-$DDE0` | `$6E6` | Primary Tails tail DPLC, 9 tiles in mode 5 only; otherwise free |
-| `$DDE0-$E000` | `$6EF` | Free after the primary tail bank, 17 tiles |
+| `$D8A0-$DD20` | `$6C5` | HUD letters, Debug glyphs and counters, 36 tiles |
+| `$DD20-$DEE0` | `$6E9` | Free after the HUD in all modes, 14 tiles |
+| `$DEE0-$E000` | `$6F7` | Primary Tails tail DPLC, 9 tiles in mode 5 only, otherwise free |
 | `$E000-$F000` | `$700` | Background plane, 64 by 32 entries |
 | `$F000-$F380` | `$780` | HScroll table |
 | `$F380-$F780` | `$79C` | Primary shield and shared invincibility stars |
@@ -632,7 +632,12 @@ to load the finish PLC. Normal act loading restores the full spring atlas.
 The allocation image marks the finish ranges as phase overlays, including
 the diagonal/support bank's shared use.
 
-`$6E6-$6FF` remains a 26-tile / 832-byte gap during ordinary play in modes 0–4. In Tails & Tails (mode 5), the primary tail owns `$6E6-$6EE` (9 tiles) and `$6EF-$6FF` remains free (17 tiles). This bank is populated by the primary tail DPLC only, not a common PLC. The former
+`$6E9-$6FF` is a 23-tile (736-byte) gap during ordinary play in modes 0–4.
+In Tails & Tails (mode 5), the primary tail DPLC fills `$6F7-$6FF` immediately
+before Plane B, leaving `$6E9-$6F6` free (14 tiles, 448 bytes). No common
+PLC populates the tail bank.
+
+The former
 18-tile monitor gap is allocated to checkpoint stars and the larger auxiliary
 shield. The rotating stage has its own allocation; its return reloads the common
 level banks. Free space remains specific to each scene's art lifetimes. `$51B-$528` adds fourteen tiles
@@ -1231,12 +1236,19 @@ body keeps its electrical palette/sparks until the next level loads.
 The entry dash uses floor radius `$1F`: frame 2 has the same 32-pixel foot
 baseline as the standing frames, despite its shorter upper silhouette.
 
-`HudUpdate` shares ring, life and result-bonus updates between its ordinary and
-placement displays. Its initial digit table uses S3&K-style readable strings,
-with list bounds determining the upload counts. `HUD_Time` draws the current
-time without advancing or enabling the clock, allowing an immediate Debug
-return redraw. Time Over does not restart a player already in the death/over
-routines. See [Debug](Objects.md#debug) for the placement-only HUD/timer rules.
+`HudUpdate` shares ring, life and result-bonus updates between ordinary play
+and placement. Score, rings and bonuses use named entries into `HUD_DrawDecimal`.
+`HUD_PackDecimal` converts their values into packed decimal digits. Counters
+skip empty leading cells, while shrinking results erase them. The separate
+life font displays at most 99 without changing the life count in RAM.
+
+`HUD_TickClock` advances the same 60-tick game second on NTSC and PAL.
+The CD-style `M:SS.CC` display converts frame 0–59 to hundredths with a table
+using `floor(frame * 100 / 60)`. Only the final tick displays `9:59.99`.
+Ordinary ticks upload the two fractional digits (64 bytes). Second changes,
+forced refreshes and Debug exit use `HUD_Time` to redraw all digits without
+advancing the clock. Placement hides the fractional sprite while showing
+the sprite count. See [Debug](Objects.md#debug) for the clock rules.
 
 `build.lua` generates `art/uncompressed/Debug Digits.bin` from the shared
 `Level select and Debug Mode text.bin`, preserving the owner's Ristar glyphs.
@@ -1250,13 +1262,11 @@ indices remain unchanged.
 `python build_tools/build_hud_art.py` rebuilds SCORE/TIME/RINGS and the 8x8
 score, timer, ring and results-bonus digit cells from that same Ristar font
 (also used by the small CONTINUE label). Labels retain yellow/red blinking;
-white counters have a black one-pixel shadow. The timer colon is an authored
-pair of square dots matching the font's stroke weight. The resident label bank
-contains only `SCORTIMENG` (ten unique letters); short shared runs limit sprite
-count while avoiding duplicate letters. Normal counters occupy fourteen tiles;
-Debug needs nine extra tiles before the seven score cells, making 33 reserved
-tiles instead of 46. The freed `$DCC0-$DE60` range is unused by HUD uploads and
-mappings. All life-HUD sources and pieces retain their original cells.
+white counters have a black one-pixel shadow. The colon and decimal
+point use matching square dots. Ten unique `SCORTIMENG` letters, nine Debug
+tiles and seventeen counter cells occupy 36 tiles. The seven score cells
+start at `$6D8`, the seven timer cells at `$6DF` and the three ring cells
+at `$6E6`. All life-HUD sources and pieces retain their original cells.
 The generator also owns `obj21.asm` and the four-tile private BONU label in
 `SS Results Labels.unc`; run `build_card_art.py` afterwards. Both results
 screens share the resident SCORE/TIME/RINGS letters, use the nine bonus digit

@@ -8,6 +8,7 @@ Life portraits, names and their separate digit source remain independent.
 from pathlib import Path
 from build_card_art import tiles
 from import_scrap_madness import nemesis_compress
+from import_ehz2_pp_background import nemesis
 
 ROOT = Path(__file__).resolve().parents[1]
 LABELS = 'SCORTIMENG'
@@ -31,10 +32,9 @@ def lettering(text, ink=6, shadow=False, width=None, height=16):
     for column, char in enumerate(text):
         if char == ' ':
             continue
-        if char == ':':
-            # The menu font has no colon (tile 10 is '$'). Match its stroke
-            # weight with two square dots inside the same eight-pixel cell.
-            rows = (0,0,0x18,0x18,0,0x18,0x18,0)
+        if char in ':.':
+            # Match the colon and decimal point to the menu font's stroke weight.
+            rows = (0,0,0x18,0x18,0,0x18,0x18,0) if char == ':' else (0,0,0,0,0,0x18,0x18,0)
             glyph = bytes(((15 if row & (0x80 >> x) else 0) << 4) |
                           (15 if row & (0x40 >> x) else 0)
                           for row in rows for x in range(0,8,2))
@@ -57,9 +57,12 @@ def lettering(text, ink=6, shadow=False, width=None, height=16):
 def main():
     from build_card_art import emit_table
     labels = b''.join(lettering(c,13,True,height=8) for c in LABELS)
-    digits = b''.join(lettering(c,6,True,height=8) for c in '0123456789:')
-    assert len(labels) == 10*32 and len(digits) == 11*32
-    (ROOT/'art/nemesis/HUD.nem').write_bytes(nemesis_compress(labels))
+    digits = b''.join(lettering(c,6,True,height=8) for c in '0123456789:.')
+    assert len(labels) == 10*32 and len(digits) == 12*32
+    # Preserve the smaller existing stream when only the counter art changes.
+    hud = ROOT/'art/nemesis/HUD.nem'
+    if not hud.exists() or nemesis(hud.read_bytes()) != labels:
+        hud.write_bytes(nemesis_compress(labels))
     (ROOT/'art/uncompressed/HUD Numbers.bin').write_bytes(digits)
     # Results share the resident labels and need only private B/O/N/U tiles.
     (ROOT/'art/uncompressed/SS Results Labels.unc').write_bytes(
@@ -83,12 +86,13 @@ Map_Obj21_LivesLetters = make_art_tile(ArtTile_Lives_Counter+4,1,1)-ArtTile_HUD
                          (-124,12,'Map_Obj21_ScoreDigits+3',64)])
             frames.append(score+label_pieces('TIME',-108,0,palette=0 if blink else 1,priority=1)+[
                 (-108,12,'Map_Obj21_TimeDigits',40)]+
+                ([] if debug else [(-108,8,'Map_Obj21_TimeDigits+4',72)])+
                 label_pieces('RINGS',-92,0,priority=1)+[
                 (-92,8,'Map_Obj21_RingDigits',48),
                 (64,5,'Map_Obj21_LivesIcon',0),
                 (64,13,'Map_Obj21_LivesLetters',17 if tails else 16)])
-    (ROOT/'mappings/sprite/obj21.asm').write_text(
-        header+emit_table('Map_Obj21_internal',frames,'normal/blinking/Debug, Sonic/Tails'))
+    mapping = header+emit_table('Map_Obj21_internal',frames,'normal/blinking/Debug, Sonic/Tails')
+    (ROOT/'mappings/sprite/obj21.asm').write_bytes(mapping.replace('\n','\r\n').encode())
     print('HUD: ten resident label tiles; 8x8 counters; one-pixel Tails portrait gap.')
 
 

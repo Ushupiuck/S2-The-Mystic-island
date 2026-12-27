@@ -69,6 +69,31 @@ def check_horizontal_springs(g, output):
 	return {'crossed_both_horizontal_spring_directions': True}
 
 
+def check_clock(g, art, tiles):
+	"""Compare all seven live timer cells, including both separator glyphs."""
+	minute, second, frame = (g.read(field) for field in ('v_timemin', 'v_timesec', 'v_timecent'))
+	cc = 99 if (minute, second, frame) == (9, 59, 59) else frame*100//60
+	text = f'{minute}:{second:02}.{cc:02}'
+	expected = b''.join(art[i*32:(i+1)*32] for i in map('0123456789:.'.index, text))
+	assert tiles(g.s['ArtTile_HUD_Time'], 7) == expected, ('stale clock', text, frame)
+
+
+def check_clock_rollover(g, art, tiles):
+	# One forced refresh, then all 60 phases up through the minute boundary.
+	g.write('v_time', 1 << 16 | 59 << 8, 4)
+	g.write('f_timecount', 0x80)
+	for tick in range(61):
+		g.run()
+		expected = (1 << 16 | 59 << 8 | tick) if tick < 60 else 2 << 16
+		assert g.read('v_time', 4) == expected, ('minute rollover', tick)
+		check_clock(g, art, tiles)
+	g.write('v_time', 9 << 16 | 59 << 8 | 58, 4)
+	g.write('f_timecount', 0x80)
+	g.run(2)
+	assert g.read('v_time', 4) == 0x093B3B and not g.read('f_timeover')
+	check_clock(g, art, tiles)
+
+
 def check_hud(g, rom, output):
     baseline = g.save()
     if g.read('Current_ZoneAndAct', 2) == 0x0301:
@@ -95,7 +120,7 @@ def check_hud(g, rom, output):
 
     free_first = g.s['ArtTile_HUD_End']
     free_count = g.s['vram_bg']//32-free_first
-    assert free_count == 26
+    assert free_count == 23
     free_before = tiles(free_first, free_count)
 
     def check_mapping(placement):
@@ -109,11 +134,10 @@ def check_hud(g, rom, output):
         assert tiles(free_first, free_count) == free_before, 'HUD wrote beyond its packed bank'
         first = g.s['ArtTile_HUD_Numbers']
         assert tiles(first, 7) == digits('1234560'), 'Score not restored'
-        assert tiles(g.s['ArtTile_HUD_Time'], 1) == digits(str(g.read('v_timemin')))
-        assert tiles(g.s['ArtTile_HUD_Time'] + 2, 2) == digits(f"{g.read('v_timesec'):02}"), (
-            'Time still contains Debug digits or initial zeroes')
+        check_clock(g, art, tiles)
         assert tiles(g.s['ArtTile_HUD_Rings'], 3) == digits('123'), 'Rings not restored'
 
+    check_clock_rollover(g, art, tiles)
     cases = []
     for running in (0, 1):
         for frame_cycle in (False, True):
@@ -172,7 +196,9 @@ def check_hud(g, rom, output):
         g.run(3)
         assert bool(g.read('f_timeover')) == (debug_type != 1), (
             'Time Over must be bypassed only in placement', debug_type)
-        if debug_type != 1:
+        if debug_type == 1:
+            assert g.read('v_time', 4) == (9 << 16 | 2), 'Placement failed to wrap at 9:59'
+        else:
             assert not g.read('Debug_placement_mode', 2)
             assert g.get('v_player', 'obRoutine') == 6, 'Time Over did not kill the player'
     g.restore(baseline)

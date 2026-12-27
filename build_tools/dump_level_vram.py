@@ -65,7 +65,8 @@ def allocations(s, zone=0, act=1):
 		bank('Tails body + tail; overlapping uploads', 'dynamic', t('Tails'), t('Ring')),
 		bank('Rings / lost rings / sparkles', 'dynamic', t('Ring'), t('HUD')),
 		bank('HUD / Debug glyphs / counters', 'dynamic', t('HUD'), t('HUD_End')),
-		bank('Reclaimed HUD space', 'free', t('HUD_End'), s['vram_bg']//32),
+		bank('Free after the HUD', 'free', t('HUD_End'), t('PrimaryTailsTail')),
+		bank('Primary tail in Tails & Tails', 'conditional', t('PrimaryTailsTail'), s['vram_bg']//32),
 		bank('Background plane table', 'hardware', s['vram_bg']//32, s['vram_hscroll']//32),
 		bank('Horizontal-scroll table', 'hardware', s['vram_hscroll']//32, t('Shield')),
 		bank('Primary shield / shared invincibility', 'dynamic', t('Shield'), t('Points')),
@@ -91,7 +92,9 @@ def cue_uses(rom, s, banks):
 		for i in range(count):
 			_, low, high = plc_span(rom, base+2+i*6, sources)
 			for bank in banks:
-				if bank['kind'] == 'free' and low < bank['end'] and high > bank['start']:
+				if bank['kind'] != 'free' and bank['tile_start'] != s['ArtTile_PrimaryTailsTail']:
+					continue
+				if low < bank['end'] and high > bank['start']:
 					assert not re.fullmatch(r'PLC_[A-Z0-9]+_(?:Main|Extra)', label), (label, bank)
 					hits.append(dict(plc=label, start=low, end=high, overlaps=bank['label']))
 	return dict(lists_checked=len(locations), phase_overrides=hits)
@@ -174,7 +177,7 @@ def atlas(raw, palette, banks, metadata, output):
 
 	notes = [
 		'Tile IDs at left; add the hexadecimal column at the top.',
-		'Green: 18 + 26 = 44 tiles (1,408 bytes) in ordinary play.',
+		'Green: 14 tiles free in every party. Modes 0-4 also have the nine tail tiles.',
 		'Orange $51B-$528: 14 tiles used by EHZ/HTZ launchers.',
 		'Boss, capsule and results phases replace inactive object banks.',
 		'The terrain/object boundary depends on the act; it is not fixed at $260.',

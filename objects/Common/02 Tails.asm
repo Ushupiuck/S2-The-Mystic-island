@@ -34,7 +34,7 @@ Obj02_Index:
 		dc.w Obj02_Control-Obj02_Index
 		dc.w Obj02_Hurt-Obj02_Index
 		dc.w Obj02_Dead-Obj02_Index
-		dc.w Obj02_ResetLevel-Obj02_Index
+		dc.w Player_RestartCountdown-Obj02_Index
 
 Obj02_Init:
 		move.b	#2,obRoutine(a0)
@@ -2393,7 +2393,7 @@ Tails_GameOver:
 		bsr.w	Tails_ReleaseCarry
 		clr.b	tails_flight_flag(a0)
 		cmpa.w	#v_player,a0
-		beq.w	Sonic_GameOver
+		beq.w	Player_GameOver
 		move.w	(Camera_Y_pos).w,d0
 		addi.w	#Sonic_DeathScreenMargin,d0
 		cmp.w	obY(a0),d0
@@ -2403,14 +2403,6 @@ Tails_GameOver:
 		bra.w	TailS3_sub_13ECA
 .return:
 		rts
-
-Obj02_ResetLevel:
-		tst.w	restart_countdown(a0)
-		beq.s	.return
-		subq.w	#1,restart_countdown(a0)
-		bne.s	.return
-		move.w	#1,(Level_Inactive_flag).w
-.return:	rts
 
 ; =============== S U B R O U T I N E =======================================
 

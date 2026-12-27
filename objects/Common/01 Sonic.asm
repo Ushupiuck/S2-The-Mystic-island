@@ -37,7 +37,7 @@ Obj01_Index:
 		dc.w Obj01_Control-Obj01_Index		; 2
 		dc.w Obj01_Hurt-Obj01_Index		; 4
 		dc.w Obj01_Dead-Obj01_Index		; 6
-		dc.w Obj01_ResetLevel-Obj01_Index	; 8
+		dc.w Player_RestartCountdown-Obj01_Index	; 8
 ; ===========================================================================
 ; The rotating stage shares these mappings and bounds but owns its art.
 Obj01_SetCharacter:
@@ -2562,7 +2562,7 @@ Sonic_HurtStop:
 ; ---------------------------------------------------------------------------
 ; Obj01_Death:
 Obj01_Dead:
-		bsr.w	Sonic_GameOver
+		bsr.w	Player_GameOver
 		movem.w	obVelX(a0),d0/d2			; load xy speed
 		lsl.l	#8,d0					; shift velocity to line up with the middle 16 bits of the 32-bit position
 		lsl.l	#8,d2					; shift velocity to line up with the middle 16 bits of the 32-bit position
@@ -2577,36 +2577,38 @@ Obj01_Dead:
 ; =============== S U B R O U T I N E =======================================
 
 
-Sonic_GameOver:
+Player_GameOver:
 		move.b	#1,(Deform_lock).w		; S3&K holds the camera during the death fall
 		clr.b	spindash_flag(a0)
 		move.w	(Camera_Y_pos).w,d0
 		addi.w	#Sonic_DeathScreenMargin,d0
 		cmp.w	obY(a0),d0
-		bge.w	Obj01_ResetLevel.return
+		bge.s	.return
 		move.w	#-$38,obVelY(a0)
 		addq.b	#2,obRoutine(a0)
 		clr.b	(f_timecount).w
 		addq.b	#1,(f_lifecount).w
 		subq.b	#1,(v_lives).w
-		bne.s	+
-		clr.w	restart_countdown(a0)
-		move.l	#GameOver,(v_gameovertext1).w
-		move.l	#GameOver,(v_gameovertext2).w
-		move.w	#1,(v_gameovertext2+obFrame).w
-		clr.b	(f_timeover).w
-		bra.s	Sonic_LoadOverScreen
-; ---------------------------------------------------------------------------
-+
-		move.w	#60,restart_countdown(a0)
+		beq.s	.game_over
 		tst.b	(f_timeover).w
-		beq.s	Obj01_ResetLevel.return
-		clr.w	restart_countdown(a0)
+		bne.s	.time_over
+		move.w	#60,restart_countdown(a0)
+.return:
+		rts
+
+.game_over:
+		clr.b	(f_timeover).w			; last life takes priority over a timeout
+		moveq	#0,d0				; GAME / OVER
+		bra.s	.load_card
+.time_over:
+		moveq	#2,d0				; TIME / OVER
+.load_card:
+		clr.w	restart_countdown(a0)		; the card now owns the transition
 		move.l	#GameOver,(v_gameovertext1).w
 		move.l	#GameOver,(v_gameovertext2).w
-		move.w	#2,(v_gameovertext1+obFrame).w
-		move.w	#3,(v_gameovertext2+obFrame).w
-Sonic_LoadOverScreen:
+		move.w	d0,(v_gameovertext1+obFrame).w
+		addq.w	#1,d0
+		move.w	d0,(v_gameovertext2+obFrame).w
 		move.b	#PlayerInputLock_Over,(f_lockctrl).w
 		clr.w	(v_jpadholdlogical).w
 		clr.w	(v_jpadholdlogical2).w
@@ -2615,11 +2617,11 @@ Sonic_LoadOverScreen:
 		move.b	#PlayerEffects_GameOverLoaded,(v_shieldobj+effect_loaded_frame).w
 		moveq	#plcid_GameOver,d0
 		jmp	(LoadPLC).l
-; End of function Sonic_GameOver
+; End of function Player_GameOver
 
 ; ---------------------------------------------------------------------------
 
-Obj01_ResetLevel:
+Player_RestartCountdown:
 		tst.w	restart_countdown(a0)
 		beq.s	.return
 		subq.w	#1,restart_countdown(a0)

@@ -201,6 +201,11 @@ life-portrait/name producer is `build_life_art.py`; the life HUD PLCs reuse
 portraits from `build_monitor_art.py`'s raw icon bank and load raw name strips.
 `check_monitor_art.py` verifies their queue records and exact ROM pixels;
 `check_card_screens.py --case normal` checks the rendered HUD and results.
+`check_debug_states.py` compares all seven timer tiles through every frame of
+a second, minute rollover, the final hundredths and Debug transitions.
+`check_over_screen_input.py` exercises ordinary deaths and clock expiry with
+and without lives to spare. Use `--player 0`, `2` or `3` for Sonic with Tails,
+solo Tails or Knuckles. The fixture isolates the primary player.
 Shared UI regeneration runs
 `build_hud_art.py`, then `build_card_art.py` and `build_special_results_art.py`.
 These write outputs; do not invoke them just to inspect source.

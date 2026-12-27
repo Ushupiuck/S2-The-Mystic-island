@@ -1346,7 +1346,9 @@ path and strength settings.
 
 Enabling the cheat leaves the ordinary HUD and timer rules active. Only
 placement replaces the score with player/camera coordinates and the seconds
-with the sprite count, and lets the internal clock advance without Time Over.
+with the sprite count. It hides the hundredths and advances the unpaused
+clock even when the ordinary timer is stopped. At the limit, placement
+wraps to 9:00 without Time Over.
 Leaving placement redraws the current score, rings and time immediately,
 preserving whether the clock was running or stopped. Frame cycling keeps the
 ordinary HUD and timer rules.

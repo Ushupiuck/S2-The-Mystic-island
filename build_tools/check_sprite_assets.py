@@ -136,12 +136,17 @@ def main():
 	points_banks = [(symbols['ArtTile_Points'] * 32, (symbols['ArtTile_Points'] + 2) * 32),
 					(symbols['ArtTile_Points_2'] * 32, (symbols['ArtTile_Points_2'] + 2) * 32)]
 	assert points_banks == [(0xF780, 0xF7C0), (0xF7C0, 0xF800)]
-	assert symbols['ArtTile_HUD_Numbers'] + 14 == symbols['ArtTile_HUD_End']
+	assert symbols['ArtTile_HUD_Numbers'] + 17 == symbols['ArtTile_HUD_End']
+	assert symbols['ArtTile_HUD_End'] + 14 == symbols['ArtTile_PrimaryTailsTail']
+	assert symbols['ArtTile_PrimaryTailsTail'] + 9 == symbols['vram_bg']//32
+	for name, values in [('HUD_DecimalPairs', range(100)), ('HUD_FramePairs', [n*100//60 for n in range(60)])]:
+		offset = symbols[name]
+		assert rom[offset:offset+len(values)] == bytes((n//10)*16 + n%10 for n in values), name
 	assert symbols['ArtTile_Hidden_Points']+28 == symbols['ArtTile_Signpost']
 	assert symbols['ArtTile_Signpost'] + 26 == symbols['ArtTile_Giant_Ring']
 	assert symbols['ArtTile_HUD_Debug_Numbers'] + 16 == symbols['ArtTile_HUD_Time']
 	assert struct.unpack_from('>H', rom, symbols['Nem_HUD'])[0] & 0x7FFF == 10, 'HUD must load only its ten label letters'
-	assert (ROOT/'art/uncompressed/HUD Numbers.bin').stat().st_size == 11*32
+	assert (ROOT/'art/uncompressed/HUD Numbers.bin').stat().st_size == 12*32
 	for row in frames(rom, symbols['Map_obj21'], 8):
 		for _, size, word, _ in row:
 			tile = (symbols['ArtTile_HUD']+word) & 0x7FF
