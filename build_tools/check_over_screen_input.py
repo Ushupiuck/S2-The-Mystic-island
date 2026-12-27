@@ -11,7 +11,7 @@ import json
 from genesis_test_core import Genesis
 from check_debug_states import check_clock, press_debug
 from check_object_course import boot_level
-from check_companion_followup import isolate, spawn, place
+from check_companion_followup import isolate, spawn, place, reset_cpu
 from import_ehz2_pp_background import nemesis
 
 
@@ -42,8 +42,10 @@ def check_over_v(g):
 	return visible
 
 
-def check_void_debug(g, baseline):
+def check_void_debug(g):
 	"""Fall below the real level boundary, then try B on either side of the debit."""
+	baseline = g.save()
+	partner = g.get('v_player2', 'code') == g.s['Obj02']
 	for running in (0, 1):
 		g.restore(baseline)
 		g.write('v_lives', 3)
@@ -52,6 +54,12 @@ def check_void_debug(g, baseline):
 		x, y = (g.get('v_player', field, 2) for field in ('obX', 'obY'))
 		bottom = max(g.read(field, 2) for field in ('Camera_Max_Y_pos', 'Camera_Max_Y_pos_target'))
 		place(g, 'v_player', x, bottom + 225)
+		if partner:
+			reset_cpu(g)
+			if running:
+				place(g, 'v_player2', x + 90, y - 116)
+				g.put('v_player2', 'obControl', 0x81)
+				g.write('Tails_CPU_routine', 4, 2)  # already flying when the lead falls
 		for _ in range(150):
 			g.run()
 			assert g.get('v_player', 'code') and g.read('v_lives') == 3
@@ -66,13 +74,36 @@ def check_void_debug(g, baseline):
 		assert not g.read('f_lockctrl') and g.read('Debug_mode_flag')
 		assert g.get('v_restarttimer', 'code') == g.s['Player_RestartCountdown']
 		assert g.get('v_restarttimer', 'obTimeFrame') == 60
+		if partner:
+			history = g.read('Sonic_Pos_Record_Index', 2)
+			# Flight tracks a recorded position 16 ticks behind the last sample.
+			target = g.s['Sonic_Pos_Record_Buf'] + ((history - 17*4) & 0xFF)
+			target_y = g.read(target + 2, 2)
+			assert g.read(target, 2) == x and bottom <= target_y < bottom + 224
 		for tick in range(59):
 			g.buttons = ({0}, set(), {0, 8}, set())[tick % 4]
 			g.run()
 			assert not g.get('v_player', 'code') and not g.read('Debug_placement_mode', 2)
 			assert g.read('v_lives') == 2 and not g.read('f_timecount')
+			if partner:
+				assert g.read('Sonic_Pos_Record_Index', 2) == history
+				assert g.get('v_player2', 'code') == g.s['Obj02']
+				assert g.get('v_player2', 'obRoutine') == 2
+				assert g.read('Tails_CPU_routine', 2) == 4
+				assert g.get('v_player2', 'obControl') == 0x81
+				assert g.read('Tails_CPU_target_X', 2) == x
+				assert g.read('Tails_CPU_target_Y', 2) == target_y
 		g.buttons = set()
 		assert g.get('v_restarttimer', 'obTimeFrame') == 1
+		if partner:
+			for _ in range(480):
+				g.run()
+				if (g.get('v_player', 'obRoutine') == 2 and g.read('f_timecount')
+						and g.read('Tails_CPU_routine', 2) == 6):
+					break
+			else:
+				raise AssertionError('Tails did not resume following after restart')
+			assert g.read('v_lives') == 2
 		g.restore(before)
 		assert not g.read('f_timecount')
 		press_debug(g, 1)
@@ -82,6 +113,11 @@ def check_void_debug(g, baseline):
 		g.run(5)
 		assert g.get('v_player', 'obRoutine') == 2 and g.read('v_lives') == 3
 		assert g.read('f_timecount') == running and not g.read('f_timeover')
+		if partner:
+			g.run(120)
+			assert g.read('Tails_CPU_routine', 2) == 6 and not g.get('v_player2', 'obControl')
+			assert g.read('v_lives') == 3 and not g.read('v_errortype')
+	g.restore(baseline)
 
 
 def main():
@@ -89,20 +125,20 @@ def main():
 	for name in ('rom', 'listing', 'core', 'output'):
 		p.add_argument('--' + name, type=Path, required=True)
 	p.add_argument('--pal', action='store_true')
-	p.add_argument('--player', type=int, choices=(0, 2, 3), default=0)
+	p.add_argument('--player', type=int, choices=range(6), default=0)
 	p.add_argument('--system-directory', type=Path)
 	args = p.parse_args()
 	g = Genesis(args.core, args.rom, args.listing, args.output, args.pal,
 				system_directory=args.system_directory)
 	boot_level(g, item=0, player=args.player)
 	isolate(g)
+	check_void_debug(g)
 	g.put('v_player2', 'code', 0)
 	baseline = g.save()
 	rows = []
 	def tiles(first, count):
 		return bytes(g.vram[(first*32+i)^1] for i in range(count*32))
 
-	check_void_debug(g, baseline)
 	# The spikes make lethal contact on tick 3. Test both sides of the HUD interrupt.
 	for cause, lives in (('monitor', 3), ('monitor', 1), ('timeout', 3), ('timeout', 1),
 						('spikes-first', 3), ('timeout-first', 3)):
@@ -130,8 +166,8 @@ def main():
 			place(g, 'v_player', 80, 730)
 			for f, v, n in [('obStatus', 6, 1), ('obAnim', g.s['AniIDSonAni_Roll'], 1),
 							('obStatusSecondary', 0, 1),
-							('obHeight', g.s['tails_roll_height' if args.player == 2 else 'sonic_roll_height'], 1),
-							('obWidth', g.s['tails_roll_width' if args.player == 2 else 'sonic_roll_width'], 1)]:
+							('obHeight', g.s['tails_roll_height' if args.player in (2, 5) else 'sonic_roll_height'], 1),
+							('obWidth', g.s['tails_roll_width' if args.player in (2, 5) else 'sonic_roll_width'], 1)]:
 				g.put('v_player', f, v, n)
 		died = False
 		for tick in range(360):

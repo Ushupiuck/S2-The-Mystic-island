@@ -212,8 +212,11 @@ void death removes the player, a monitor death near timeout, and spike
 contact on either side of the timeout tick. It checks the frozen timer
 tiles, the 60-tick restart and both cards. `check_drowning_input.py` covers
 air expiry at 9:58 and 9:59 with one or three lives and verifies that
-companion drowning leaves the clock running. Both accept `--player 0`,
-`2` or `3` for Sonic with Tails, solo Tails or Knuckles.
+companion drowning leaves the clock running. The drowning check accepts
+`--player 0`, `2` or `3`. The Over check accepts all six party modes. In
+paired modes it keeps CPU Tails active during the void test, checks his
+target against the last recorded history during the countdown and verifies
+that he resumes following after both a restart and a Debug rescue.
 Shared UI regeneration runs
 `build_hud_art.py`, then `build_card_art.py` and `build_special_results_art.py`.
 These write outputs; do not invoke them just to inspect source.
