@@ -1238,16 +1238,19 @@ baseline as the standing frames, despite its shorter upper silhouette.
 
 `HudUpdate` shares ring, life and result-bonus updates between ordinary play
 and placement. Score, rings and bonuses use named entries into `HUD_DrawDecimal`.
-`HUD_PackDecimal` converts their values into packed decimal digits. Counters
-skip empty leading cells, while shrinking results erase them. The life
+The routine draws the high digits directly and looks up the last two in
+`HUD_DecimalPairs`. Score and rings skip leading cells, while shrinking
+bonuses erase them. A ring spill resets the field before a refill. The life
 counter displays at most 99 without changing the life count in RAM.
 
 `HUD_TickClock` advances the same 60-tick game second on NTSC and PAL.
 The CD-style `M:SS.CC` display converts frame 0–59 to hundredths with a table
 using `floor(frame * 100 / 60)`. Only the final tick displays `9:59.99`.
-Ordinary ticks upload the two fractional digits (64 bytes). Second changes,
-forced refreshes and Debug exit use `HUD_Time` to redraw all digits without
-advancing the clock. Placement hides the fractional sprite while showing
+In one game second, `HUD_UpdateFraction` writes one tile on 50 ticks and
+both tiles on nine ticks. The rollover tick writes all five digits via
+`HUD_Time`, for 73 tiles (2,336 bytes) per second. Forced refreshes and
+Debug exit redraw all digits without advancing the clock.
+Placement hides the fractional sprite while showing
 the sprite count. See [Debug](Objects.md#debug) for the clock rules.
 
 The HUD uses the level-select font in `art/kosinski/level/Menu Font.unc`.

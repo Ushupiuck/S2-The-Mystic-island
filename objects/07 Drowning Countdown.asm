@@ -179,7 +179,7 @@ MouthBubbles_Countdown:
 		bra.w	MouthBubbles_ShowNumber.return
 .air:
 		tst.w	objoff_30(a0)
-		bne.w	loc_121D6
+		bne.w	MouthBubbles_Drowning
 		tst.b	obControl(a2)	; CPU catch-up and scripted absence do not consume air
 		bmi.w	MouthBubbles_ShowNumber.return
 		cmpi.b	#6,obRoutine(a2)
@@ -229,9 +229,12 @@ loc_12170:
 .primary_air:
 		subq.w	#1,(v_air).w
 		bhs.w	loc_1220C
+		clr.b	(f_timecount).w		; freeze at air expiry, before the 120-tick sink
+		cmpi.b	#6,obRoutine(a2)
+		bhs.w	MouthBubbles_ShowNumber.return	; timeout won during the air update
+		move.b	#PlayerInputLock_Drowning,(f_lockctrl).w
 		bsr.w	ResumeMusic
 		move.b	#$81,(f_playerctrl).w
-		move.b	#PlayerInputLock_Drowning,(f_lockctrl).w
 		clr.w	(v_jpadholdlogical).w
 		clr.w	(v_jpadholdlogical2).w
 .drown:
@@ -259,14 +262,17 @@ loc_12170:
 		rts
 ; ---------------------------------------------------------------------------
 
-loc_121D6:
+MouthBubbles_Drowning:
+		cmpi.b	#6,obRoutine(a2)
+		blo.s	.active
+		clr.w	objoff_30(a0)		; another death path already took over
+		rts
+.active:
 		subq.w	#1,objoff_30(a0)
-		bne.s	loc_121E4
+		bne.s	.sink
 		move.b	#6,obRoutine(a2)
 		rts
-; ---------------------------------------------------------------------------
-
-loc_121E4:
+.sink:
 		move.l	a0,-(sp)
 		movea.l	a2,a0
 		bsr.w	ObjectMove

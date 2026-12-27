@@ -193,7 +193,7 @@ stick_to_convex:	equ $38     ; byte; 0 off, running disc slot + 1 while attached
 spindash_flag:		equ $39     ; byte; charging/forced rolling state
 pinball_mode:		equ spindash_flag
 spindash_counter:	equ $3A     ; word; 8.8 spindash charge
-restart_countdown:	equ spindash_counter
+death_saved_clock:	equ spindash_counter	; byte, routine 6 only, for Debug recovery
 jumping:		equ $3C     ; byte
 standonobject:		equ $3D     ; byte; object-slot index
 obTopSolidBit:		equ $3E     ; byte; top solidity bit
@@ -1052,6 +1052,7 @@ v_watersurface1	= v_objspace+object_size*14		; object variable space for the wat
 v_watersurface2	= v_objspace+object_size*15		; object variable space for the water surface #2 (1 SST)
 
 v_gameovertext1	= v_objspace+object_size*2		; object variable space for the "GAME"/"TIME" in "GAME OVER"/"TIME OVER" text (1 SST)
+v_restarttimer	= v_gameovertext1			; ordinary death uses the first card slot instead
 v_gameovertext2	= v_objspace+object_size*3		; object variable space for the "OVER" in "GAME OVER"/"TIME OVER" text (1 SST)
 ; ---------------------------------------------------------------------------
 ; Start/End of level objects (Part of the above; used exclusively at the beginning/end of a level)

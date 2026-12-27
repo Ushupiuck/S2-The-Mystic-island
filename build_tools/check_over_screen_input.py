@@ -9,7 +9,7 @@ import argparse
 import json
 
 from genesis_test_core import Genesis
-from check_debug_states import check_clock
+from check_debug_states import check_clock, press_debug
 from check_object_course import boot_level
 from check_companion_followup import isolate, spawn, place
 from import_ehz2_pp_background import nemesis
@@ -42,6 +42,48 @@ def check_over_v(g):
 	return visible
 
 
+def check_void_debug(g, baseline):
+	"""Fall below the real level boundary, then try B on either side of the debit."""
+	for running in (0, 1):
+		g.restore(baseline)
+		g.write('v_lives', 3)
+		g.write('Debug_mode_flag', 1)
+		g.write('f_timecount', running)
+		x, y = (g.get('v_player', field, 2) for field in ('obX', 'obY'))
+		bottom = max(g.read(field, 2) for field in ('Camera_Max_Y_pos', 'Camera_Max_Y_pos_target'))
+		place(g, 'v_player', x, bottom + 225)
+		for _ in range(150):
+			g.run()
+			assert g.get('v_player', 'code') and g.read('v_lives') == 3
+			if (g.get('v_player', 'obRoutine') == 6 and
+					g.get('v_player', 'obY', 2) > g.read('Camera_Y_pos', 2) + g.s['Sonic_DeathScreenMargin']):
+				break
+		else:
+			raise AssertionError('Player never fell below the camera')
+		before = g.save()
+		g.run()
+		assert not g.get('v_player', 'code') and g.read('v_lives') == 2
+		assert not g.read('f_lockctrl') and g.read('Debug_mode_flag')
+		assert g.get('v_restarttimer', 'code') == g.s['Player_RestartCountdown']
+		assert g.get('v_restarttimer', 'obTimeFrame') == 60
+		for tick in range(59):
+			g.buttons = ({0}, set(), {0, 8}, set())[tick % 4]
+			g.run()
+			assert not g.get('v_player', 'code') and not g.read('Debug_placement_mode', 2)
+			assert g.read('v_lives') == 2 and not g.read('f_timecount')
+		g.buttons = set()
+		assert g.get('v_restarttimer', 'obTimeFrame') == 1
+		g.restore(before)
+		assert not g.read('f_timecount')
+		press_debug(g, 1)
+		g.run(3)
+		g.put('v_player', 'obY', y - 32, 2)
+		press_debug(g, 0)
+		g.run(5)
+		assert g.get('v_player', 'obRoutine') == 2 and g.read('v_lives') == 3
+		assert g.read('f_timecount') == running and not g.read('f_timeover')
+
+
 def main():
 	p = argparse.ArgumentParser(description=__doc__)
 	for name in ('rom', 'listing', 'core', 'output'):
@@ -60,9 +102,11 @@ def main():
 	def tiles(first, count):
 		return bytes(g.vram[(first*32+i)^1] for i in range(count*32))
 
-	# Include a timeout during a monitor death so it cannot restart the fall.
-	for cause, lives in (('monitor', 3), ('monitor', 1), ('timeout', 3), ('timeout', 1), ('during-fall', 3)):
-		timeout = cause != 'monitor'
+	check_void_debug(g, baseline)
+	# The spikes make lethal contact on tick 3. Test both sides of the HUD interrupt.
+	for cause, lives in (('monitor', 3), ('monitor', 1), ('timeout', 3), ('timeout', 1),
+						('spikes-first', 3), ('timeout-first', 3)):
+		timeout = cause.startswith('timeout')
 		time_over = timeout and lives > 1
 		show_card = timeout or lives == 1
 		g.restore(baseline)
@@ -73,7 +117,15 @@ def main():
 		if cause == 'timeout':
 			g.write('v_time', 9 << 16 | 59 << 8 | 58, 4)
 			g.write('f_timecount', 0x80)  # redraw the staged minute and seconds
+		elif cause.endswith('-first'):
+			g.put('v_player', 'obStatusSecondary', 0)
+			x, y = (g.get('v_player', f, 2) for f in ('obX','obY'))
+			spawn(g, 'Spikes', x, y + g.get('v_player', 'obHeight') + 16)
+			g.write('v_time', 9 << 16 | 59 << 8 | (58 if timeout else 57), 4)
+			g.write('f_timecount', 0x80)
 		else:
+			g.write('v_time', 9 << 16 | 58 << 8 | 30, 4)
+			g.write('f_timecount', 0x80)
 			spawn(g, 'Monitor', 80, 860, 0)
 			place(g, 'v_player', 80, 730)
 			for f, v, n in [('obStatus', 6, 1), ('obAnim', g.s['AniIDSonAni_Roll'], 1),
@@ -86,32 +138,31 @@ def main():
 			g.run()
 			if not died and g.get('v_player', 'obRoutine') == 6:
 				died = True
-				if cause == 'during-fall':
-					g.run(8)
-					velocity = g.get('v_player', 'obVelY', 2)
-					g.write('v_time', 9 << 16 | 59 << 8 | 59, 4)
-					g.write('f_timecount', 0x80)
-					g.run(2)
-					assert g.read('f_timeover') and not g.read('f_timecount')
-					assert g.get('v_player', 'obVelY', 2) > velocity, 'Death fall restarted'
+				stopped = g.read('v_time', 4)
+				assert bool(g.read('f_timeover')) == timeout, (cause, tick, stopped)
+				assert not g.read('f_timecount')
+				if cause.endswith('-first'):
+					assert tick == 2 and stopped == 0x093B3B
+			if died:
+				assert g.read('v_time', 4) == stopped and not g.read('f_timecount')
 			if g.get('v_player', 'obRoutine') == 8:
 				break
-		assert died and g.get('v_player', 'obRoutine') == 8
+		assert died and not g.get('v_player', 'code')
 		assert g.read('v_lives') == lives-1 and not g.read('f_timecount')
 		assert bool(g.read('f_timeover')) == time_over
 		if timeout:
 			assert g.read('v_time', 4) == 0x093B3B
-			check_clock(g, g.rom[g.s['Art_HUD']:], tiles)
+		check_clock(g, g.rom[g.s['Art_HUD']:], tiles)
 		if not show_card:
-			assert g.get('v_player', 'restart_countdown', 2) == 60
-			assert not g.get('v_gameovertext1', 'code')
+			assert g.get('v_restarttimer', 'obTimeFrame') == 60
+			assert g.get('v_restarttimer', 'code') == g.s['Player_RestartCountdown']
 			for _ in range(120):
 				g.run()
-				if g.get('v_player', 'restart_countdown', 2) == 0:
+				if g.get('v_restarttimer', 'obTimeFrame') == 0:
 					break
 			assert g.read('Level_Inactive_flag', 2) or g.get('v_player', 'obRoutine') != 8
 			continue
-		assert not g.get('v_player', 'restart_countdown', 2)
+		assert g.get('v_gameovertext1', 'code') == g.s['GameOver']
 		assert g.read('f_lockctrl') == g.s['PlayerInputLock_Over']
 		frames = tuple(g.get(word, 'obFrame', 2) for word in ('v_gameovertext1', 'v_gameovertext2'))
 		assert frames == ((2, 3) if time_over else (0, 1)), frames
@@ -140,7 +191,7 @@ def main():
 		assert bytes(g.vram[(base+i)^1] for i in range(len(art))) == art
 		card = 'time-over' if time_over else 'game-over'
 		image = 'last-life-timeout' if timeout and lives == 1 else card
-		if cause == 'during-fall':
+		if cause.endswith('-first'):
 			image = cause
 		g.video.save(args.output / (image+'.png'))
 		g.buttons2 = {8}  # physical controller 2 C still advances the card

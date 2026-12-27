@@ -255,6 +255,13 @@ Debug_ExitDebugMode:
 		rts
 
 Debug_ResetPlayerStats:
+		cmpi.b	#6,obRoutine(a1)
+		bne.s	.reset
+		cmpi.w	#BonusStage,(v_gamemode).w
+		beq.s	.reset
+		move.b	death_saved_clock(a1),(f_timecount).w
+		clr.b	(f_timeover).w		; placement cancelled this death
+.reset:
 		moveq	#0,d0			; HUD_Base is allowed to destroy d0
 		move.b	d0,obAnim(a1)
 		move.b	#-1,obPrevAni(a1)

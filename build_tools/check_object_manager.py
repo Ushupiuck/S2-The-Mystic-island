@@ -511,7 +511,7 @@ for routine in (6,8):
 	m.act('TimeOver','v_player')
 	assert m.get('v_player','obRoutine')==routine
 	assert m.get('v_player','obVelY',2)==0x1234
-	assert m.read('f_timecount')==0 and m.read('f_timeover')==1
+	assert m.read('f_timecount')==0 and m.read('f_timeover')==0
 report['time_over_preserves_existing_death_fall']=2
 
 # Entry belongs before the player-state dispatch, so B also works during
@@ -890,14 +890,24 @@ m.act('sub_7DC0',obj,{UC_M68K_REG_D1:136,UC_M68K_REG_D2:256,
 assert not m.get(obj,'obStatus')&16 and not m.get('v_player2','obStatus')&8
 report['depressed_bridge_landing_and_catchup_rider_release']=True
 
-# Over-screen owns Debug/input; scripted exits own both logical controllers.
-for primary in (1,2):
-	m.start();m.put('v_player','layout_id',primary)
-	m.put('v_player','obRoutine',8);m.write('Debug_mode_flag',1)
-	m.write('f_lockctrl',m.s['PlayerInputLock_Over'])
+# Spawn the actual restart timer or card. The object loop must skip the
+# retired primary even if the input lock is clear and B has just been pressed.
+for primary,lives in product((1,2),(0,1,3)):
+	m.start()
+	m.put('v_player','layout_id',primary)
+	m.put('v_player','obRoutine',6)
+	m.put('v_player','obY',m.s['Sonic_DeathScreenMargin']+1,2)
+	m.write('v_lives',lives)
+	m.act('RunObject','v_player',{UC_M68K_REG_D7:0})
+	assert not m.get('v_player','code')
+	assert m.read('v_lives')==max(0,lives-1)
+	assert m.get('v_gameovertext1','code')==m.s['GameOver' if lives<=1 else 'Player_RestartCountdown']
+	assert m.read('f_lockctrl')==(m.s['PlayerInputLock_Over'] if lives<=1 else 0)
+	m.write('Debug_mode_flag',1)
 	m.write('v_jpadpress1',m.s['btnB'])
-	m.act('Obj01' if primary==1 else 'Obj02','v_player')
+	m.act('RunObject','v_player',{UC_M68K_REG_D7:0})
 	assert not m.read('Debug_placement_mode',2)
+	assert m.read('v_lives')==max(0,lives-1)
 for lock,logical in ((m.s['PlayerInputLock_Automatic'],m.s['btnR']<<8),
 						(m.s['PlayerInputLock_Over'],0)):
 	m.start();m.write('f_lockctrl',lock);m.write('v_jpadholdlogical',logical,2)

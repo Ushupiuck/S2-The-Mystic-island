@@ -6,17 +6,48 @@ import json
 
 from genesis_test_core import Genesis
 from check_object_course import boot_level
+from check_debug_states import check_clock
 from check_companion_followup import isolate, place
+
+
+def check_air_expiry(g, underwater):
+	def tiles(first, count):
+		return bytes(g.vram[(first*32+i)^1] for i in range(count*32))
+
+	for lives in (1, 3):
+		for second, frame in ((58, 30), (59, 0), (59, 58)):
+			g.restore(underwater)
+			g.write('v_lives', lives)
+			g.write('v_time', 9 << 16 | second << 8 | frame, 4)
+			g.write('f_timecount', 0x80)
+			g.run()
+			g.write('v_air', 0, 2)
+			g.put('v_sonicbubbles', 'objoff_3C', 0, 2)
+			g.run()
+			assert g.get('v_player', 'obAnim') == g.s['AniIDSonAni_Drown']
+			assert not g.read('f_timecount')
+			stopped = g.read('v_time', 4)
+			check_clock(g, g.rom[g.s['Art_HUD']:], tiles)
+			for tick in range(150):
+				g.run()
+				assert not g.read('f_timeover') and not g.read('f_timecount')
+				assert g.read('v_time', 4) == stopped
+				assert g.read('v_lives') in (lives, lives-1)
+			assert g.read('v_lives') == lives-1
+			assert not g.get('v_player', 'code')
+			assert (g.get('v_gameovertext1', 'code') == g.s['GameOver']) == (lives == 1)
+			check_clock(g, g.rom[g.s['Art_HUD']:], tiles)
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     for name in ('rom', 'listing', 'core', 'output'):
         p.add_argument('--' + name, type=Path, required=True)
+    p.add_argument('--system-directory', type=Path)
     p.add_argument('--pal', action='store_true')
-    p.add_argument('--player', type=int, choices=(0, 2), default=0)
+    p.add_argument('--player', type=int, choices=(0, 2, 3), default=0)
     args = p.parse_args()
-    g = Genesis(args.core, args.rom, args.listing, args.output, args.pal)
+    g = Genesis(args.core, args.rom, args.listing, args.output, args.pal, system_directory=args.system_directory)
     boot_level(g, item=6, player=args.player)
     isolate(g)
     water = g.read('v_waterpos1', 2)
@@ -30,7 +61,9 @@ def main():
     assert g.get('v_player', 'obStatus') & 64
     assert g.get('v_sonicbubbles', 'code') == g.s['MouthBubbles']
     underwater = g.save()
-    rows = []
+    check_air_expiry(g, underwater)
+    g.restore(underwater)
+    rows = [{'case': 'drowning-before-timeout', 'clock_frozen': True, 'one_life_charged': True}]
 
     # Low air itself is not the exception: B still enters before expiry.
     g.write('v_air', 5, 2)
@@ -93,13 +126,13 @@ def main():
         g.put('v_tailsbubbles', 'objoff_3C', 0, 2)
         g.run()
         assert g.get('v_player2', 'obAnim') == g.s['AniIDSonAni_Drown']
-        assert not g.read('f_lockctrl')
+        assert not g.read('f_lockctrl') and g.read('f_timecount')
         g.buttons = {0}
         g.run()
         assert g.read('Debug_placement_mode', 2)
         rows.append({'case': 'companion-drowning', 'primary_debug_allowed': True})
     assert not g.read('v_errortype')
-    report = {'player': 'Tails' if args.player else 'Sonic',
+    report = {'player': {0: 'Sonic', 2: 'Tails', 3: 'Knuckles'}[args.player],
               'region': 'PAL' if args.pal else 'NTSC', 'cases': rows}
     (args.output / 'report.json').write_text(json.dumps(report, indent=2) + '\n')
     print(report, flush=True)

@@ -34,7 +34,6 @@ Obj02_Index:
 		dc.w Obj02_Control-Obj02_Index
 		dc.w Obj02_Hurt-Obj02_Index
 		dc.w Obj02_Dead-Obj02_Index
-		dc.w Player_RestartCountdown-Obj02_Index
 
 Obj02_Init:
 		move.b	#2,obRoutine(a0)
@@ -2371,38 +2370,26 @@ Tails_HurtStop:
 ; End of function Tails_HurtStop
 
 ; ---------------------------------------------------------------------------
-; Obj01_Death:
 Obj02_Dead:
 		clr.b	tails_hidden(a0)
-		bsr.w	Tails_GameOver
-		movem.w	obVelX(a0),d0/d2			; load xy speed
-		lsl.l	#8,d0					; shift velocity to line up with the middle 16 bits of the 32-bit position
-		lsl.l	#8,d2					; shift velocity to line up with the middle 16 bits of the 32-bit position
-		add.l	d0,obX(a0)				; add to x-axis position ; note this affects the subpixel position x_sub(a0) = 2+x_pos(a0)
-		add.l	d2,obY(a0)				; add to y-axis position ; note this affects the subpixel position y_sub(a0) = 2+y_pos(a0)
-		addi.w	#Player_AirGravity,obVelY(a0)				; increase vertical speed (apply gravity)
+		bsr.w	Tails_ReleaseCarry
+		clr.b	tails_flight_flag(a0)
+		cmpa.w	#v_player,a0
+		beq.w	Obj01_Dead			; only the primary can spend a life
+		move.w	(Camera_Y_pos).w,d0
+		addi.w	#Sonic_DeathScreenMargin,d0
+		cmp.w	obY(a0),d0
+		bge.w	Player_DeathFall
+		jsr	(Player_ClearPowerUps).l
+		move.b	#2,obRoutine(a0)
+		bsr.w	TailS3_sub_13ECA		; return the companion to catch-up
+		bra.w	Player_DeathFall
+
+Tails_DeathAnimate:
 		bsr.w	RecordTailsMoves
 		bsr.w	Tails_Animate
 		bsr.w	LoadTailsDynPLC
 		jmp	(DisplaySprite).l
-
-; =============== S U B R O U T I N E =======================================
-
-
-Tails_GameOver:
-		bsr.w	Tails_ReleaseCarry
-		clr.b	tails_flight_flag(a0)
-		cmpa.w	#v_player,a0
-		beq.w	Player_GameOver
-		move.w	(Camera_Y_pos).w,d0
-		addi.w	#Sonic_DeathScreenMargin,d0
-		cmp.w	obY(a0),d0
-		bge.s	.return
-		jsr	(Player_ClearPowerUps).l
-		move.b	#2,obRoutine(a0)
-		bra.w	TailS3_sub_13ECA
-.return:
-		rts
 
 ; =============== S U B R O U T I N E =======================================
 

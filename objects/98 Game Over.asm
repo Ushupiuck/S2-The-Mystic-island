@@ -2,6 +2,15 @@
 ; Object 98 - "GAME OVER" and "TIME OVER"
 ; ---------------------------------------------------------------------------
 
+; Ordinary death uses the first word's reserved slot in place of a card.
+Player_RestartCountdown:
+		subq.b	#1,obTimeFrame(a0)
+		bne.s	.return
+		clr.l	code(a0)
+		move.w	#1,(Level_Inactive_flag).w
+.return:
+		rts
+
 GameOver:
 		moveq	#0,d0
 		move.b	obRoutine(a0),d0

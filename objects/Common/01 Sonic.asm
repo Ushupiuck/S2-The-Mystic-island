@@ -37,7 +37,6 @@ Obj01_Index:
 		dc.w Obj01_Control-Obj01_Index		; 2
 		dc.w Obj01_Hurt-Obj01_Index		; 4
 		dc.w Obj01_Dead-Obj01_Index		; 6
-		dc.w Player_RestartCountdown-Obj01_Index	; 8
 ; ===========================================================================
 ; The rotating stage shares these mappings and bounds but owns its art.
 Obj01_SetCharacter:
@@ -2560,40 +2559,38 @@ Sonic_HurtStop:
 ; End of function Sonic_HurtStop
 
 ; ---------------------------------------------------------------------------
-; Obj01_Death:
 Obj01_Dead:
-		bsr.w	Player_GameOver
-		movem.w	obVelX(a0),d0/d2			; load xy speed
-		lsl.l	#8,d0					; shift velocity to line up with the middle 16 bits of the 32-bit position
-		lsl.l	#8,d2					; shift velocity to line up with the middle 16 bits of the 32-bit position
-		add.l	d0,obX(a0)				; add to x-axis position ; note this affects the subpixel position x_sub(a0) = 2+x_pos(a0)
-		add.l	d2,obY(a0)				; add to y-axis position ; note this affects the subpixel position y_sub(a0) = 2+y_pos(a0)
-		addi.w	#Player_AirGravity,obVelY(a0)				; increase vertical speed (apply gravity)
+		move.b	#1,(Deform_lock).w		; hold the camera during the death fall
+		clr.b	spindash_flag(a0)
+		move.w	(Camera_Y_pos).w,d0
+		addi.w	#Sonic_DeathScreenMargin,d0
+		cmp.w	obY(a0),d0
+		blt.s	Player_GameOver
+
+Player_DeathFall:
+		jsr	(ObjectMoveAndFall).l
+		cmpi.b	#CharacterID_Tails,character_id(a0)
+		beq.w	Tails_DeathAnimate
 		bsr.w	Sonic_RecordPos
 		bsr.w	Sonic_Animate
 		bsr.w	LoadSonicDynPLC
 		jmp	(DisplaySprite).l
 
-; =============== S U B R O U T I N E =======================================
-
-
+; Below the screen, retire the primary exactly as Flash_End does. Keep
+; the dead state for the camera and other objects, with no player dispatch.
 Player_GameOver:
-		move.b	#1,(Deform_lock).w		; S3&K holds the camera during the death fall
-		clr.b	spindash_flag(a0)
-		move.w	(Camera_Y_pos).w,d0
-		addi.w	#Sonic_DeathScreenMargin,d0
-		cmp.w	obY(a0),d0
-		bge.s	.return
-		move.w	#-$38,obVelY(a0)
+		clr.l	code(a0)
 		addq.b	#2,obRoutine(a0)
 		clr.b	(f_timecount).w
 		addq.b	#1,(f_lifecount).w
+		tst.b	(v_lives).w
+		beq.s	.game_over		; never wrap an empty life counter to $FF
 		subq.b	#1,(v_lives).w
 		beq.s	.game_over
 		tst.b	(f_timeover).w
 		bne.s	.time_over
-		move.w	#60,restart_countdown(a0)
-.return:
+		move.l	#Player_RestartCountdown,(v_restarttimer+code).w
+		move.b	#60+1,(v_restarttimer+obTimeFrame).w	; slot 2 also runs this tick
 		rts
 
 .game_over:
@@ -2603,13 +2600,12 @@ Player_GameOver:
 .time_over:
 		moveq	#2,d0				; TIME / OVER
 .load_card:
-		clr.w	restart_countdown(a0)		; the card now owns the transition
+		move.b	#PlayerInputLock_Over,(f_lockctrl).w
 		move.l	#GameOver,(v_gameovertext1).w
 		move.l	#GameOver,(v_gameovertext2).w
 		move.w	d0,(v_gameovertext1+obFrame).w
 		addq.w	#1,d0
 		move.w	d0,(v_gameovertext2+obFrame).w
-		move.b	#PlayerInputLock_Over,(f_lockctrl).w
 		clr.w	(v_jpadholdlogical).w
 		clr.w	(v_jpadholdlogical2).w
 		move.w	#MusID_GameOver,d0
@@ -2620,15 +2616,6 @@ Player_GameOver:
 ; End of function Player_GameOver
 
 ; ---------------------------------------------------------------------------
-
-Player_RestartCountdown:
-		tst.w	restart_countdown(a0)
-		beq.s	.return
-		subq.w	#1,restart_countdown(a0)
-		bne.s	.return
-		move.w	#1,(Level_Inactive_flag).w
-.return:	rts
-
 ; =============== S U B R O U T I N E =======================================
 
 

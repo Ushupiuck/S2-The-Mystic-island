@@ -207,9 +207,13 @@ It checks a full seven-digit score and the column positions of all three
 counters in the live sprite table. The card checks distinguish the small
 gold captions from the single-color ACT digit. The Blue Spheres campaign
 check compares live tally tiles with the level-select glyphs.
-`check_over_screen_input.py` exercises ordinary deaths and clock expiry with
-and without lives to spare. Use `--player 0`, `2` or `3` for Sonic with Tails,
-solo Tails or Knuckles. The fixture isolates the primary player.
+`check_over_screen_input.py` tests Debug immediately before and after a
+void death removes the player, a monitor death near timeout, and spike
+contact on either side of the timeout tick. It checks the frozen timer
+tiles, the 60-tick restart and both cards. `check_drowning_input.py` covers
+air expiry at 9:58 and 9:59 with one or three lives and verifies that
+companion drowning leaves the clock running. Both accept `--player 0`,
+`2` or `3` for Sonic with Tails, solo Tails or Knuckles.
 Shared UI regeneration runs
 `build_hud_art.py`, then `build_card_art.py` and `build_special_results_art.py`.
 These write outputs; do not invoke them just to inspect source.
