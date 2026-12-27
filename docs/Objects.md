@@ -1052,8 +1052,8 @@ rather than adding a mode branch to every rejected candidate.
 
 `Collision_response_list` is allocated at `RAM_Start` in previously free MD
 RAM. Existing engine globals, CD staging buffers and SST fields do not move.
-Music staging follows this allocation, then the persistent boss-head sources;
-`Free_RAM_Start` follows those banks. Queue accesses use long addressing.
+The [MD RAM map](Mega-CD.md#memory-and-ownership) lists the persistent
+allocations up to `Free_RAM_Start`. Queue accesses use long addressing.
 Scene entry clears its count before either player can consume old data.
 Capacity and probe interval are named constants in `s2.constants.asm`.
 

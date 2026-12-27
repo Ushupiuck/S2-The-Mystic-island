@@ -83,15 +83,16 @@ allocation is not a contiguous main-CPU pointer, and jobs cannot use its tail.
 The Mode 1 [plane engine](Levels.md#mode-1-plane-engine) addresses the full
 allocation with word IDs. Mixed-size editor stamping remains future work.
 
-MD work RAM is packed against the top of its 64 KiB address space. The single
-free allocation begins at `Free_RAM_Start` (`$FF6A4A`) and ends just before
-`Free_RAM_End` (`$FFB070`), giving **`$4626` bytes (17,958)** in the
-previous experimental RAM-map snapshot below. The 16-entry module queue
-consumes 54 additional bytes from the free allocation; use the current build's
-listing for exact addresses. Terrain, placement loading and decompression work
-storage live with their CD executors. The persistent sprite renderer now reserves
-`$A00` bytes immediately before `Free_RAM_Start`. `GameProgram` copies its entire
-ROM image into MD work RAM after the RAM clear; `Init_SpriteTable` and
+On Experimental, the free range from `Free_RAM_Start` up to but excluding
+`Free_RAM_End` contains `$3874` bytes (14,452) of MD work RAM.
+The [HUD cues](Sprites-and-VRAM.md#hud-pattern-cues)
+occupy 36 bytes after the persistent cheat and sound state. Use the current
+build's listing to check the boundaries after changing an allocation.
+Terrain, placement loading and decompression work storage live with their CD
+executors.
+
+`GameProgram` copies the sprite renderer into MD work RAM after the
+RAM clear. `Init_SpriteTable` and
 `Render_Sprites` execute there. The assembler checks the image fits. The
 [renderer](Sprites-and-VRAM.md#mapping-and-rendering-abi) patches its camera
 operand once per pass and the flip branch once per visible packed group. Player
@@ -100,25 +101,26 @@ per active player slot with its slide origin and frame base. Disabled profiles
 and scene resets install a six-byte absolute JMP that bypasses the offset path.
 The first two reserved object RAM slots are assigned to the players, so
 ordinary world-space objects fall through after one unsigned address comparison;
-the renderer never
-compares player mapping pointers to select the displacement. The table
-below is historical and does not include this reservation.
+the renderer never compares player mapping pointers to select the displacement.
 
 | Allocation | MD address, inclusive | Size |
 | --- | --- | --- |
-| [Touch-collision candidates](Objects.md#touch-collision-candidates) | `$FF0000-$FF0031` | `$32` |
-| Music staging and controls | `$FF0032-$FF605F` | `$602E` |
-| [Boss-head sources and ready bits](Sprites-and-VRAM.md#shared-eggman-heads-and-exhaust) | `$FF6060-$FF69A1` | `$942` |
-| Era state and ring flags | `$FF69A2-$FF6A49` | `$A8` |
-| Ring/terrain events and CD job controls | `$FFB070-$FFB2E7` | `$278` |
-| [Decompressed player art](Sprites-and-VRAM.md#mode-1-ram-art) | `$FFB2E8-$FFBE87` | `$BA0` |
-| Engine variables and work buffers | `$FFBE88-$FFFFFF` | `$4178` |
+| [Touch-collision candidates](Objects.md#touch-collision-candidates) | `$FF0000-$FF0081` | `$82` |
+| Music staging and controls | `$FF0082-$FF60AB` | `$602A` |
+| Era, checkpoint, scroll and Blue Spheres state | `$FF60AC-$FF62B3` | `$208` |
+| Ring/terrain events and CD job controls | `$FF62B4-$FF652B` | `$278` |
+| [Decompressed player art](Sprites-and-VRAM.md#mode-1-ram-art) | `$FF652C-$FF718B` | `$C60` |
+| [Boss-head sources and ready bits](Sprites-and-VRAM.md#shared-eggman-heads-and-exhaust) | `$FF718C-$FF7ACD` | `$942` |
+| Sprite renderer | `$FF7ACE-$FF84CD` | `$A00` |
+| Cheat and ring sound state, including alignment | `$FF84CE-$FF84D1` | `$4` |
+| HUD cue cache | `$FF84D2-$FF84F5` | `$24` |
+| Free | `$FF84F6-$FFBD69` | `$3874` |
+| Engine variables and work buffers | `$FFBD6A-$FFFFFF` | `$4296` |
 
-`_definitions/s2.constants.asm` derives the engine's start from its own declared
-size, then places CD work/art immediately below it. Allocation changes move the
-boundary automatically. The touch-collision queue instead reserves its 50 bytes
-from the bottom of RAM. Music staging follows it, then the two immutable
-boss-head sources; these lower allocations do not move the upper engine ranges. Assembly
+`_definitions/s2.constants.asm` derives `Main_RAM_Start` from the size of
+the engine variables packed against the top of MD work RAM. Allocations
+from the touch-collision queue through the HUD cache grow from the bottom.
+Changing either group moves the corresponding free RAM boundary. Assembly
 checks keep short-addressed engine storage in `$FF8000-$FFFFFF`. CD event/art
 accesses use long addressing. In Mode 1, the old MD Kosinski module buffer, Nemesis code
 table and decoder bookmarks are absent; queued requests and DMA controls remain.

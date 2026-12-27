@@ -87,7 +87,8 @@ def main():
 		assert symbols['Player_Art_Buffer_End'] == symbols['BossFace_ArtReady']
 		assert symbols['BossFace_ArtReady'] < symbols['BossFace_RAM_End'] == symbols['Render_Sprites_RAM_Start']
 		assert symbols['Render_Sprites_RAM_End'] == symbols['f_twintailscheat']
-		assert symbols['RingSoundToggle'] + 2 == symbols['Free_RAM_Start']
+		assert symbols['RingSoundToggle'] + 2 == symbols['HUD_Cue_TimeBonus']
+		assert symbols['HUD_Cue_End'] == symbols['Free_RAM_Start']
 		assert symbols['Free_RAM_Start'] <= symbols['Free_RAM_End'] == symbols['Main_RAM_Start']
 	assert symbols['code'] == 0 and symbols['height_pixels'] == 6
 	assert symbols['object_size'] == 0x50
@@ -140,9 +141,17 @@ def main():
 	assert symbols['ArtTile_HUD_Numbers'] + 17 == symbols['ArtTile_HUD_End']
 	assert symbols['ArtTile_HUD_End'] + 14 == symbols['ArtTile_PrimaryTailsTail']
 	assert symbols['ArtTile_PrimaryTailsTail'] + 9 == symbols['vram_bg']//32
-	for name, values in [('HUD_DecimalPairs', range(100)), ('HUD_FramePairs', [n*100//60 for n in range(60)])]:
-		offset = symbols[name]
-		assert rom[offset:offset+len(values)] == bytes((n//10)*16 + n%10 for n in values), name
+	# Each HUD cue selects one tile through a byte offset into the pointer table.
+	def hud_table(name):
+		return rom[symbols[name]:symbols[name+'_End']]
+	glyphs = '0123456789ABCDEF:.'
+	assert struct.unpack('>18I', hud_table('DPLC_HUD_Glyphs')) == tuple(
+		symbols['Art_HUD'] + i*32 for i in range(len(glyphs)))
+	def hud_cues(text):
+		return bytes(0x80 if c == ' ' else glyphs.index(c)*4 for c in text)
+	assert hud_table('DPLC_HUD_Base') == hud_cues('      00:00.00  0')
+	for name, values in [('DPLC_HUD_Pairs', range(100)), ('DPLC_HUD_Frames', [n*100//60 for n in range(60)])]:
+		assert hud_table(name) == hud_cues(''.join(f'{n:02}' for n in values)), name
 	assert symbols['ArtTile_Hidden_Points']+28 == symbols['ArtTile_Signpost']
 	assert symbols['ArtTile_Signpost'] + 26 == symbols['ArtTile_Giant_Ring']
 	assert symbols['ArtTile_HUD_Debug_Numbers'] + 16 == symbols['ArtTile_HUD_Time']

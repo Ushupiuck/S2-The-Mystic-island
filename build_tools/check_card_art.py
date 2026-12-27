@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check assembled card/signpost DPLCs, queue backpressure and tile references.
+"""Check assembled HUD, card and signpost DPLCs, queue backpressure and tile references.
 
 Uses the optional Unicorn Native harness; no player or companion AI is run.
 The signpost comparison renders every original sprite piece from source art
@@ -64,6 +64,63 @@ def payload(table,index,art,end):
 		assert m.s[art] <= source < source+size <= m.s[end]
 		data += rom[source:source+size]
 	return bytes(data)
+
+
+def check_hud_uploads():
+	# Count the assembled writer's VDP data bytes. Control words select VRAM
+	# addresses and must not count toward the number of uploaded patterns.
+	reset()
+	sizes = []
+	def record(cpu, access, address, size, value, data):
+		sizes.append(size)
+	def expect(tiles, routine='HudUpdate'):
+		sizes.clear()
+		m.act(routine)
+		assert sum(sizes) == tiles*m.s['tile_size'], (routine, m.read('v_time',4), tiles, sum(sizes))
+		assert not m.uploads, 'HUD must reach VRAM during this interrupt'
+
+	port = m.s['vdp_data_port']
+	hook = m.cpu.hook_add(m68k.UC_HOOK_MEM_WRITE, record, begin=port, end=port+3)
+	try:
+		expect(19, 'HUD_Base')	# 17 counter cells plus both life digits
+		expect(0)
+		m.write('f_timecount',1)
+		for tick in range(1,61):
+			expect(3 if tick == 60 else 2 if tick%6 == 0 else 1)
+		for second, tiles in ((9,4),(59,5)):
+			m.write('v_time',second<<8 | 59,4)
+			m.write('f_timecount',0x80)
+			expect(5)	# restore without advancing
+			expect(tiles)
+		m.write('f_timecount',0)
+		for score, tiles in ((99999,5),(100000,6),(100001,1),(100001,0)):
+			m.write('v_score',score,4)
+			m.write('f_scorecount',1)
+			expect(tiles)
+		for count, tiles in ((123,3),(123,0),(124,1),(0,3),(0,0)):
+			m.write('v_rings',count,2)
+			m.write('f_ringcount',1 if count else 0x80)
+			expect(tiles)
+		for time, rings, tiles in ((5000,1230,9),(4990,1220,4),(4990,1220,0),(0,0,8)):
+			m.write('v_timebonus',time,2)
+			m.write('v_ringbonus',rings,2)
+			m.write('f_endactbonus',1)
+			expect(tiles)
+		m.write('Debug_placement_type',m.s['DebugType_Placement'])
+		expect(18)	# two coordinate rows and the sprite count
+		expect(0)
+		m.put('v_player','obX',1,2)
+		expect(1)
+		m.write('v_spritecount',m.s['Sprite_Table_Max'])
+		expect(2)
+		expect(19, 'HUD_Base')
+		expect(18)	# an invalidated cache must reload even identical coordinates
+	finally:
+		m.cpu.hook_del(hook)
+	checks.append({'case':'hud-tile-uploads'})
+
+
+check_hud_uploads()
 
 
 # Results load two miniature walk poses directly from the level art.
@@ -170,7 +227,9 @@ for mode in (0,1,2,3,4):
 			heading_y=struct.unpack_from('>H',rom,m.s['SSR_Config']+4)[0]-128+min(y for y,_,_,_ in rows[0])
 			assert heading_y == (52,40,52)[state], ('Special heading row',state,heading_y)
 			for frame in (4,5,6):
-				assert [x for _,_,_,x in rows[frame][:3]] == [-80,-50,-18], 'CONTINUE lost its T-I kerning'
+				# The HUD font uses fixed 8px columns. Both four-letter strips
+				# and the trailing blank column must meet edge to edge.
+				assert [(x,size) for _,size,_,x in rows[frame][:3]] == [(-80,13),(-48,13),(-16,1)]
 			oval=rows[3]
 			xs=[x for _,_,_,x in oval]+[x+((size>>2)+1)*8 for _,size,_,x in oval]
 			ys=[y for y,_,_,_ in oval]+[y+((size&3)+1)*8 for y,size,_,_ in oval]

@@ -9300,8 +9300,19 @@ Tails_FlightArcTanTable:
 ; =============== S U B R O U T I N E =======================================
 
 
-; Advance one game tick. Return d1.w = frame, Z set on a new second.
-; Placement bypasses Time Over and wraps 9:59 to 9:00.
+; MD HUD. A cue is a byte offset into DPLC_HUD_Glyphs, or a blank cell.
+; a6 = VDP data port, a3 = selected tile.
+HUD_Cue_Blank	equ $80
+
+; One unrolled tile copy, also used inline by the two Debug rows.
+hudCopyTile macro
+		rept	tile_size/4
+		move.l	(a3)+,(a6)
+		endm
+		endm
+
+; Advance one game tick. Return d1.w = frame, zero on rollover, -1 at
+; Time Over. Placement bypasses the limit and wraps 9:59 to 9:00.
 HUD_TickClock:
 		lea	(v_timecent).w,a1
 		moveq	#0,d1
@@ -9312,6 +9323,13 @@ HUD_TickClock:
 		move.b	d1,(a1)
 		rts
 .second:
+		cmpi.l	#HUD_TimeLimit,(v_time).w
+		bne.s	.advance
+		cmpi.b	#DebugType_Placement,(Debug_placement_type).w
+		beq.s	.advance
+		moveq	#-1,d1
+		rts
+.advance:
 		clr.b	(a1)
 		addq.b	#1,-(a1)
 		cmpi.b	#60,(a1)
@@ -9331,8 +9349,6 @@ HudUpdate:
 		tst.b	(f_scorecount).w
 		beq.s	Hud_ChkTime
 		clr.b	(f_scorecount).w
-		locVRAM	ArtTile_HUD_Numbers*tile_size,d0
-		move.l	(v_score).w,d1
 		bsr.w	HUD_Score
 
 Hud_ChkTime:
@@ -9341,15 +9357,16 @@ Hud_ChkTime:
 		bmi.s	.refresh			; one-shot redraw without advancing
 		tst.w	(f_pause).w
 		bne.s	Hud_UpdateCounters
-		cmpi.l	#HUD_TimeLimit,(v_time).w
-		beq.s	.timeout
 		bsr.s	HUD_TickClock
-		beq.s	.draw
+		bmi.s	.timeout
+		beq.s	.second
 		bsr.w	HUD_UpdateFraction
+		bra.s	Hud_UpdateCounters
+.second:
+		bsr.w	HUD_UpdateSecond
 		bra.s	Hud_UpdateCounters
 .refresh:
 		move.b	#1,(f_timecount).w
-.draw:
 		bsr.w	HUD_Time
 		bra.s	Hud_UpdateCounters
 .timeout:
@@ -9358,34 +9375,28 @@ Hud_ChkTime:
 
 HudUpdate_Debug:
 		bsr.w	HUDDebug_XY
-		locVRAM	(ArtTile_HUD_Time+2)*tile_size,d0
 		moveq	#0,d1
 		move.b	(v_spritecount).w,d1
+		cmp.b	(HUD_Cue_SpriteCount).w,d1
+		beq.s	.clock
+		move.b	d1,(HUD_Cue_SpriteCount).w
+		locVRAM	(ArtTile_HUD_Time+2)*tile_size,4(a6)
 		bsr.w	HUD_Secs
+.clock:
 		; Placement ticks even with the normal clock stopped, but cannot expire.
 		tst.w	(f_pause).w
 		bne.s	Hud_UpdateCounters
 		bsr.w	HUD_TickClock
 
 ; Both HUD displays share the same ring, life and result-bonus update flags.
+; Drawing the new ring count also clears any digits lost in a spill.
 Hud_UpdateCounters:
 		move.w	(f_lifecount).w,d0	; high byte lives, low byte rings
 		beq.s	.bonuses
 		tst.b	d0
-		beq.s	.update_lives		; only the high byte was set
-		bpl.s	.rings
-		bsr.s	HUD_LoadZero
-		tst.w	(v_rings).w		; a spill already drew the complete zero counter
-		bne.s	.rings
+		beq.s	.update_lives
 		clr.b	(f_ringcount).w
-		bra.s	.lives
-.rings:
-		clr.b	(f_ringcount).w
-		locVRAM	ArtTile_HUD_Rings*tile_size,d0
-		moveq	#0,d1
-		move.w	(v_rings).w,d1
 		bsr.w	HUD_Rings
-.lives:
 		tst.b	(f_lifecount).w
 		beq.s	.bonuses
 .update_lives:
@@ -9395,264 +9406,204 @@ Hud_UpdateCounters:
 		tst.b	(f_endactbonus).w
 		beq.s	.return
 		clr.b	(f_endactbonus).w
-		locVRAM	ArtTile_Bonuses*tile_size
-		moveq	#0,d1
-		move.w	(v_timebonus).w,d1
 		bsr.w	HUD_TimeBonus
-		moveq	#0,d1
-		move.w	(v_ringbonus).w,d1
-		bra.w	HUD_TimeRingBonus
+		bra.w	HUD_RingBonus
 .return:
 		rts
-; End of function HudUpdate
 
-
-; =============== S U B R O U T I N E =======================================
-
-
-HUD_LoadZero:
-		locVRAM	ArtTile_HUD_Rings*tile_size
-		lea	HUD_TilesZero(pc),a2
-		moveq	#HUD_TilesEnd-HUD_TilesZero-1,d3
-		bra.s	HUD_InitDigits
-
+; ---------------------------------------------------------------------------
+; A fresh display owns the whole number bank. The first nine bonus cells
+; and the Debug-only cells have not been loaded yet.
 HUD_Base:
 		lea	(vdp_data_port).l,a6
 		bsr.w	HUD_Lives
-		locVRAM	ArtTile_HUD_Numbers*tile_size
-		lea	HUD_TilesBase(pc),a2
-		moveq	#HUD_TilesEnd-HUD_TilesBase-1,d3
-
-HUD_InitDigits:
-		lea	Art_HUD(pc),a1
-.next:
+		lea	DPLC_HUD_Glyphs(pc),a1
+		lea	(HUD_Cue_TimeBonus).w,a4
+		moveq	#-1,d2
+		rept	(HUD_Cue_Score-HUD_Cue_TimeBonus)/4
+		move.l	d2,(a4)+
+		endm
+		move.w	d2,(a4)+
+		st	(HUD_Cue_SpriteCount).w
+		locVRAM	ArtTile_HUD_Numbers*tile_size,4(a6)
+		lea	DPLC_HUD_Base(pc),a2
+		moveq	#DPLC_HUD_Base_End-DPLC_HUD_Base-1,d3
 		moveq	#0,d2
+.next:
 		move.b	(a2)+,d2
+		move.b	d2,(a4)+
 		bmi.s	.blank
-		bsr.w	HUD_WriteDigit
+		movea.l	(a1,d2.w),a3
+		hudCopyTile
 		dbf	d3,.next
 		rts
 .blank:
 		bsr.w	HUD_BlankDigit
 		dbf	d3,.next
 		rts
-; End of function HUD_Base
 
 ; ---------------------------------------------------------------------------
-		; S3&K's readable digit table, using this project's glyph indices.
-		charset ' ',$FF
-		charset '0',0
-		charset ':',16
-		charset '.',17
-HUD_TilesBase:	dc.b "      0"	; score is stored in ten-point units
-		dc.b "0:00.00"
-HUD_TilesZero:	dc.b "  0"
-HUD_TilesEnd:
-		charset
-		even
+; Only a changed cell needs a VDP command. d0/a4 step through the
+; destination bank and its cue tags together, including cache hits.
+; d5 = tile_size << 16, one tile in the VDP command's address field.
+hudUpdateCell macro
+		cmp.b	(a4)+,d2
+		beq.s	.same
+		move.b	d2,-1(a4)
+		move.l	d0,4(a6)
+		movea.l	(a1,d2.w),a3
+		hudCopyTile
+.same:
+		add.l	d5,d0
+		endm
 
-; =============== S U B R O U T I N E =======================================
-
+; The two coordinate rows alternate player and camera nibbles. Rotate
+; each word two positions ahead so the mask extracts a glyph pointer offset.
+hudInitialNibble macro coord
+		rol.w	#4,coord
+		move.w	coord,d2
+		and.w	d4,d2
+		move.b	d2,(a4)+
+		movea.l	(a1,d2.w),a3
+		hudCopyTile
+		endm
 
 HUDDebug_XY:
-		locVRAM	ArtTile_HUD_Debug_Numbers*tile_size
-		lea	Art_HUD(pc),a1
-		move.w	(Camera_RAM).w,d1
-		swap	d1
+		locVRAM	ArtTile_HUD_Debug_Numbers*tile_size,d0
+		lea	(HUD_Cue_Debug).w,a4
+		lea	DPLC_HUD_Glyphs(pc),a1
+		moveq	#tile_size,d5
+		swap	d5
+		moveq	#$F*4,d4
+		move.w	(Camera_RAM).w,d3
 		move.w	(v_player+obX).w,d1
 		bsr.s	.row
-		move.w	(Camera_Y_pos).w,d1
-		swap	d1
+		move.w	(Camera_Y_pos).w,d3
 		move.w	(v_player+obY).w,d1
 .row:
+		rol.w	#2,d3
+		rol.w	#2,d1
+		tst.b	(a4)			; an invalid first tag means a whole new row
+		bmi.s	.initial
+		swap	d3
+		move.w	d1,d3
 		moveq	#8-1,d6
 .next:
-		rol.w	#4,d1			; alternate player and camera nibbles
-		move.w	d1,d2
-		andi.w	#$F,d2
-		lsl.w	#5,d2
-		lea	(a1,d2.w),a3
-		rept	tile_size/4
-		move.l	(a3)+,(a6)
-		endm
-		swap	d1
+		rol.w	#4,d3
+		move.w	d3,d2
+		and.w	d4,d2
+		hudUpdateCell
+		swap	d3
 		dbf	d6,.next
+		rts
+.initial:
+		move.l	d0,4(a6)		; stream all eight tiles with one command
+		addi.l	#(8*tile_size)<<16,d0
+		moveq	#4-1,d6
+.load:
+		hudInitialNibble d1
+		hudInitialNibble d3
+		dbf	d6,.load
 		rts
 
 ; ---------------------------------------------------------------------------
-; Score and rings start with blank leading cells. Results count down and
-; must erase old digits. The fixed trailing score zero belongs to HUD_Base.
-; d1.l = value, a2 = first divisor, d6 = high places minus one.
+; Field setup for HUD_DrawDecimal. d1.l = value, a2 = first divisor,
+; d6 = high places minus one, d0.l = VDP command, a4 = first tag.
 HUD_Rings:
+		locVRAM	ArtTile_HUD_Rings*tile_size,d0
+		lea	(HUD_Cue_Rings).w,a4
+		moveq	#0,d1
+		move.w	(v_rings).w,d1
+		beq.s	.zero
 		lea	HUD_100(pc),a2
 		moveq	#0,d6
 		bra.s	HUD_DrawDecimal
-
-HUD_Score:
-		lea	HUD_100000(pc),a2
-		moveq	#3,d6
-		bra.s	HUD_DrawDecimal
+.zero:
+		moveq	#tile_size,d5
+		swap	d5
+		bsr.w	HUD_BlankCell
+		bsr.w	HUD_BlankCell
+		moveq	#0,d2			; rings always show at least one digit
+		lea	DPLC_HUD_Glyphs(pc),a1
+		bra.w	HUD_DrawDecimal.units
 
 HUD_TimeBonus:
+		locVRAM	ArtTile_Bonuses*tile_size,d0
+		lea	(HUD_Cue_TimeBonus).w,a4
+		moveq	#0,d1
+		move.w	(v_timebonus).w,d1
 		lea	HUD_10000(pc),a2
 		moveq	#2,d6
-		bra.s	HUD_DrawBonus
+		bra.s	HUD_DrawDecimal
 
-HUD_TimeRingBonus:
+HUD_RingBonus:
+		; HUD_TimeBonus leaves d0 and a4 at the first ring bonus cell.
+		moveq	#0,d1
+		move.w	(v_ringbonus).w,d1
 		lea	HUD_1000(pc),a2
 		moveq	#1,d6
-HUD_DrawBonus:
-		moveq	#0,d0			; already positioned, erase leading cells
+		bra.s	HUD_DrawDecimal
 
-; Emit high places directly. Only the last pair needs the packed decimal table.
+HUD_Score:
+		locVRAM	ArtTile_HUD_Numbers*tile_size,d0
+		lea	(HUD_Cue_Score).w,a4
+		move.l	(v_score).w,d1
+		lea	HUD_100000(pc),a2
+		moveq	#3,d6
+
 HUD_DrawDecimal:
-		lea	Art_HUD(pc),a1
+		lea	DPLC_HUD_Glyphs(pc),a1
+		moveq	#tile_size,d5
+		swap	d5
 		moveq	#0,d4			; no significant digit yet
 .place:
 		move.l	(a2)+,d3
-		moveq	#0,d2
+		moveq	#-4,d2
 .count:
+		addq.w	#4,d2			; next glyph pointer
 		sub.l	d3,d1
-		bcs.s	.done
-		addq.w	#1,d2
-		bra.s	.count
-.done:
+		bcc.s	.count
 		add.l	d3,d1
-		bsr.s	.emit
+		or.b	d2,d4
+		bne.s	.digit
+		bsr.w	HUD_BlankCell
+		bra.s	.next
+.digit:
+		hudUpdateCell
+.next:
 		dbf	d6,.place
-		lea	HUD_DecimalPairs(pc),a2
-		move.b	(a2,d1.w),d1
-		tst.b	d4
-		bne.w	HUD_WritePairDigits		; embedded zeros must be drawn
-		move.w	d1,d2
-		lsr.w	#4,d2
-		bsr.s	.emit
-		move.w	d1,d2
-		andi.w	#$F,d2
-.emit:
-		tst.b	d4
-		bne.w	HUD_WriteDigit
-		tst.w	d2
-		bne.s	.first
-		tst.l	d0
-		beq.w	HUD_BlankDigit
-		addi.l	#tile_size<<16,d0
+
+		; A nonzero prefix makes both cues significant, even for 00.
+		lea	DPLC_HUD_Pairs(pc),a2
+		add.w	d1,d1
+		adda.w	d1,a2
+		move.b	(a2)+,d2
+		or.b	d2,d4
+		beq.s	.single
+		hudUpdateCell
+		move.b	(a2),d2
+.units:
+		hudUpdateCell
 		rts
-.first:
-		st	d4
-		tst.l	d0
-		beq.w	HUD_WriteDigit
-		move.l	d0,4(a6)		; skip leading cells with one VDP command
-		bra.w	HUD_WriteDigit
+.single:
+		bsr.s	HUD_BlankCell
+		move.b	(a2),d2
+		bne.s	.units
 
-HUD_100000:	dc.l 100000
-HUD_10000:	dc.l 10000
-HUD_1000:	dc.l 1000
-HUD_100:	dc.l 100
-
-; ---------------------------------------------------------------------------
-; M:SS.CC. Full redraw on second rollover, forced refresh and Debug exit.
-; Ordinary ticks update only the changed fractional digits.
-; ---------------------------------------------------------------------------
-; Only normal ticks enter here. In floor(frame*100/60), a zero ones
-; digit marks every change of tens. All other ticks upload just one tile.
-HUD_UpdateFraction:
-		move.b	HUD_FramePairs(pc,d1.w),d1
-		move.w	d1,d2
-		andi.w	#$F,d2
-		beq.w	HUD_WriteFraction
-		cmpi.b	#$98,d1
-		bne.s	.ones
-		cmpi.l	#HUD_TimeLimit,(v_time).w
-		bne.s	.ones
-		moveq	#9,d2			; last tick is 9:59.99
-.ones:
-		locVRAM	(ArtTile_HUD_Centiseconds+1)*tile_size
-		lea	Art_HUD(pc),a1
-		bra.w	HUD_WriteDigit
-
-HUD_FramePairs:
-.frame	set	0
-		rept	60
-.value	set	.frame*100/60
-		dc.b	(.value/10)*16+(.value#10)
-.frame	set	.frame+1
-		endm
-
-HUD_Time:
-		locVRAM	ArtTile_HUD_Time*tile_size
-		lea	Art_HUD(pc),a1
-		moveq	#0,d2
-		move.b	(v_timemin).w,d2
-		bsr.w	HUD_WriteDigit
-		locVRAM	(ArtTile_HUD_Time+2)*tile_size,d0
-		moveq	#0,d1
-		move.b	(v_timesec).w,d1
-		bsr.s	HUD_Secs
-
-HUD_Centiseconds:
-		moveq	#0,d1
-		move.b	(v_timecent).w,d1
-		move.b	HUD_FramePairs(pc,d1.w),d1
-		cmpi.l	#HUD_TimeLimit,(v_time).w
-		bne.s	HUD_WriteFraction
-		move.b	#$99,d1			; full redraw on the final tick
-HUD_WriteFraction:
-		locVRAM	ArtTile_HUD_Centiseconds*tile_size,d0
-		bra.s	HUD_WritePair
-
-; Retained continue countdown entry. Placement uses HUD_Secs for sprite count.
-ContScrCounter:
-		lea	(vdp_data_port).l,a6
-		locVRAM	ArtTile_Continue_Number*tile_size,d0
-HUD_Secs:
-		lea	HUD_DecimalPairs(pc),a2
-		move.b	(a2,d1.w),d1
-
-; Two zero-padded digits. d0 = VDP command, d1.b = packed BCD.
-HUD_WritePair:
+HUD_BlankCell:
+		cmpi.b	#HUD_Cue_Blank,(a4)+
+		beq.s	.same
+		move.b	#HUD_Cue_Blank,-1(a4)
 		move.l	d0,4(a6)
-		lea	Art_HUD(pc),a1
-HUD_WritePairDigits:
-		moveq	#0,d2
-		move.b	d1,d2
-		lsr.w	#4,d2
-		bsr.s	HUD_WriteDigit
-		move.w	d1,d2
-		andi.w	#$F,d2
-		bra.s	HUD_WriteDigit
+		add.l	d5,d0
+		bra.s	HUD_BlankDigit
+.same:
+		add.l	d5,d0
+		rts
 
-; The two live cells sit one column apart in a two-tile-high name sprite.
-HUD_Lives:
-		moveq	#0,d1
-		move.b	(v_lives).w,d1
-		cmpi.w	#99,d1
-		bls.s	.in_range
-		moveq	#99,d1			; cap only the displayed value
-.in_range:
-		lea	HUD_DecimalPairs(pc),a2
-		move.b	(a2,d1.w),d1
-		lea	Art_HUD(pc),a1
-		locVRAM	(ArtTile_Lives_Counter+9)*tile_size
-		move.w	d1,d2
-		lsr.w	#4,d2
-		beq.s	.blank
-		bsr.s	HUD_WriteDigit
-		bra.s	.ones
-.blank:
-		bsr.s	HUD_BlankDigit
-.ones:
-		locVRAM	(ArtTile_Lives_Counter+11)*tile_size
-		move.w	d1,d2
-		andi.w	#$F,d2
-
-; a1 = font, d2.w = glyph, a6 = VDP data port. One 8x8 tile per digit.
 HUD_WriteDigit:
-		lsl.w	#5,d2
-		lea	(a1,d2.w),a3
-		rept	tile_size/4
-		move.l	(a3)+,(a6)
-		endm
+		movea.l	DPLC_HUD_Glyphs(pc,d2.w),a3
+		hudCopyTile
 		rts
 
 HUD_BlankDigit:
@@ -9662,14 +9613,117 @@ HUD_BlankDigit:
 		endm
 		rts
 
-; Packed decimal tens and ones for all two-digit values.
-HUD_DecimalPairs:
-.value	set	0
-		rept	100
-		dc.b	(.value/10)*16+(.value#10)
-.value	set	.value+1
-		endm
-		even
+; ---------------------------------------------------------------------------
+; M:SS.CC. The ones cue changes on every tick. A zero ones cue marks the
+; nine frames that also change the tens digit. Frame zero is a new second.
+HUD_UpdateFraction:
+		add.w	d1,d1
+		moveq	#0,d2
+		move.b	DPLC_HUD_Frames+1(pc,d1.w),d2
+		beq.s	.both
+		cmpi.w	#59*2,d1
+		bne.s	.ones
+		cmpi.l	#HUD_TimeLimit,(v_time).w
+		bne.s	.ones
+		moveq	#9*4,d2			; last tick is 9:59.99
+.ones:
+		locVRAM	(ArtTile_HUD_Centiseconds+1)*tile_size,4(a6)
+		bra.s	HUD_WriteDigit
+.both:
+		lea	DPLC_HUD_Frames(pc,d1.w),a2
+		bra.w	HUD_WriteFraction
+
+		include "mappings/spriteDPLC/HUD.asm"
+
+HUD_100000:	dc.l 100000
+HUD_10000:	dc.l 10000
+HUD_1000:	dc.l 1000
+HUD_100:	dc.l 100
+
+; ---------------------------------------------------------------------------
+; Explicit restores always redraw the full time. Normal rollovers only
+; replace the minute and tens of seconds when their cues actually change.
+HUD_Time:
+		st	(HUD_Cue_Time).w
+HUD_UpdateSecond:
+		moveq	#0,d2
+		move.b	(v_timemin).w,d2
+		lsl.w	#2,d2
+		cmp.b	(HUD_Cue_Time).w,d2
+		beq.s	.seconds
+		move.b	d2,(HUD_Cue_Time).w
+		locVRAM	ArtTile_HUD_Time*tile_size,4(a6)
+		bsr.w	HUD_WriteDigit
+		st	(HUD_Cue_Time+2).w
+.seconds:
+		moveq	#0,d1
+		move.b	(v_timesec).w,d1
+		add.w	d1,d1
+		lea	DPLC_HUD_Pairs(pc),a2
+		adda.w	d1,a2
+		move.b	(a2)+,d2
+		cmp.b	(HUD_Cue_Time+2).w,d2
+		beq.s	.units
+		move.b	d2,(HUD_Cue_Time+2).w
+		locVRAM	(ArtTile_HUD_Time+2)*tile_size,4(a6)
+		bsr.w	HUD_WriteDigit
+		bra.s	.seconds_end
+.units:
+		locVRAM	(ArtTile_HUD_Time+3)*tile_size,4(a6)
+.seconds_end:
+		move.b	(a2),d2
+		bsr.w	HUD_WriteDigit
+		lea	DPLC_HUD_Pairs+99*2(pc),a2
+		cmpi.l	#HUD_TimeLimit,(v_time).w
+		beq.s	HUD_WriteFraction
+		lea	DPLC_HUD_Frames(pc),a2
+		moveq	#0,d1
+		move.b	(v_timecent).w,d1
+		add.w	d1,d1
+		adda.w	d1,a2
+HUD_WriteFraction:
+		locVRAM	ArtTile_HUD_Centiseconds*tile_size,4(a6)
+		bra.s	HUD_WritePair
+
+; Debug shows the sprite count in place of seconds.
+ContScrCounter:
+		lea	(vdp_data_port).l,a6
+		locVRAM	ArtTile_Continue_Number*tile_size,4(a6)
+HUD_Secs:
+		lea	DPLC_HUD_Pairs(pc),a2
+		add.w	d1,d1
+		adda.w	d1,a2
+HUD_WritePair:
+		moveq	#0,d2
+		move.b	(a2)+,d2
+		bsr.w	HUD_WriteDigit
+		move.b	(a2),d2
+		bra.w	HUD_WriteDigit
+
+; The two live cells sit one column apart in a two-tile-high name sprite.
+HUD_Lives:
+		moveq	#0,d1
+		move.b	(v_lives).w,d1
+		cmpi.w	#99,d1
+		bls.s	.in_range
+		moveq	#99,d1			; cap only the displayed value
+.in_range:
+		lea	DPLC_HUD_Pairs(pc),a2
+		add.w	d1,d1
+		adda.w	d1,a2
+		locVRAM	(ArtTile_Lives_Counter+9)*tile_size,4(a6)
+		moveq	#0,d2
+		move.b	(a2)+,d2
+		beq.s	.blank
+		bsr.w	HUD_WriteDigit
+		bra.s	.ones
+.blank:
+		bsr.w	HUD_BlankDigit
+.ones:
+		locVRAM	(ArtTile_Lives_Counter+11)*tile_size,4(a6)
+		move.b	(a2),d2
+		bra.w	HUD_WriteDigit
+
 ; ---------------------------------------------------------------------------
 
 	if	AdvancedHandler=0

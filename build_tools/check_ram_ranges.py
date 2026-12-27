@@ -277,7 +277,11 @@ def main():
 	assert address('f_twintailscheat') == address('Render_Sprites_RAM_End')
 	assert address('v_twintailscheat_count') == address('f_twintailscheat') + 1
 	assert address('RingSoundToggle') == address('v_twintailscheat_count') + 1
-	assert address('Free_RAM_Start') == (address('RingSoundToggle') + 2) & ~1
+	assert address('HUD_Cue_TimeBonus') == (address('RingSoundToggle') + 2) & ~1
+	fields = ('TimeBonus', 'RingBonus', 'Debug', 'Score', 'Time', 'Rings', 'SpriteCount', 'End')
+	tags = [address('HUD_Cue_'+name) for name in fields]
+	assert [b-a for a,b in zip(tags, tags[1:])] == [5,4,9,7,7,3,1]
+	assert address('Free_RAM_Start') == address('HUD_Cue_End')
 	assert address('Render_Sprites_RAM_Start') < 0xFF8000 < address('Render_Sprites_RAM_End')
 	if 'v_sscontact_count' in symbols:
 		assert address('v_sscontact_count') == address('v_ssitembuffer_end')

@@ -1236,22 +1236,37 @@ body keeps its electrical palette/sparks until the next level loads.
 The entry dash uses floor radius `$1F`: frame 2 has the same 32-pixel foot
 baseline as the standing frames, despite its shorter upper silhouette.
 
-`HudUpdate` shares ring, life and result-bonus updates between ordinary play
-and placement. Score, rings and bonuses use named entries into `HUD_DrawDecimal`.
-The routine draws the high digits directly and looks up the last two in
-`HUD_DecimalPairs`. Score and rings skip leading cells, while shrinking
-bonuses erase them. A ring spill resets the field before a refill. The life
-counter displays at most 99 without changing the life count in RAM.
+### HUD pattern cues
 
-`HUD_TickClock` advances the same 60-tick game second on NTSC and PAL.
-The CD-style `M:SS.CC` display converts frame 0–59 to hundredths with a table
-using `floor(frame * 100 / 60)`. Only the final tick displays `9:59.99`.
-In one game second, `HUD_UpdateFraction` writes one tile on 50 ticks and
-both tiles on nine ticks. The rollover tick writes all five digits via
-`HUD_Time`, for 73 tiles (2,336 bytes) per second. Forced refreshes and
-Debug exit redraw all digits without advancing the clock.
-Placement hides the fractional sprite while showing
-the sprite count. See [Debug](Objects.md#debug) for the clock rules.
+`HudUpdate` runs after `ProcessDMAQueue`. It writes the selected tiles directly
+to the VDP during the same interrupt. In `mappings/spriteDPLC/HUD.asm`,
+each one-byte cue selects an 8×8 pattern by its pointer's byte offset in
+`DPLC_HUD_Glyphs`. `$80` clears a cell. `$FF` marks an invalid cache entry in RAM.
+`DPLC_HUD_Pairs` contains two cues per value from 00 to 99, tens first.
+
+`HUD_Base` seeds the score, clock and ring cells from `DPLC_HUD_Base`.
+It invalidates both bonus fields, the Debug rows and the sprite count.
+The 36-byte cache mirrors the shared layout. The last seven coordinate
+cells overlap the score, so Debug exit runs `HUD_Base` before restoring
+the live counters. Placement streams each coordinate row once and then
+writes only changed nibbles. It hides the fraction and displays the sprite
+count in place of seconds. See [Debug](Objects.md#debug) for the clock rules.
+
+Score, rings and bonuses use named entries into `HUD_DrawDecimal`.
+High digits select glyphs directly. The last two use `DPLC_HUD_Pairs`.
+A changed cell gets one tile, including a blank when a counter shrinks.
+A ring spill can therefore refill in the same update without clearing
+the entire field first. The life counter displays at most 99 without
+changing the life count in RAM.
+
+`HUD_TickClock` advances one 60-tick game second on both NTSC and PAL.
+`DPLC_HUD_Frames` converts frames 0–59 to `M:SS.CC` hundredths using
+`floor(frame * 100 / 60)`. Only the final tick displays `9:59.99`.
+`HUD_UpdateFraction` writes one tile on 50 ticks and two on nine ticks.
+On rollover, `HUD_UpdateSecond` writes the two hundredths, the seconds
+units and any changed higher digits. That gives 71 tiles (2,272 bytes)
+in an ordinary second, 72 at a ten-second boundary and 73 at a new minute.
+An explicit `HUD_Time` refresh redraws all five digits without advancing.
 
 The HUD uses the level-select font in `art/kosinski/level/Menu Font.unc`.
 Run `build_hud_art.py`, `build_card_art.py` and `build_special_results_art.py`

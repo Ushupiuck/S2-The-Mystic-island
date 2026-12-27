@@ -201,6 +201,14 @@ life-portrait/name producer is `build_life_art.py`; the life HUD PLCs reuse
 portraits from `build_monitor_art.py`'s raw icon bank and load raw name strips.
 `check_monitor_art.py` verifies their queue records and exact ROM pixels;
 `check_card_screens.py --case normal` checks the rendered HUD and results.
+`check_sprite_assets.py` verifies the [HUD cues](Sprites-and-VRAM.md#hud-pattern-cues)
+against all 18 glyph pointers, 100 decimal pairs, 60 frame pairs and the
+startup field layout. `check_card_art.py` runs the assembled HUD in Unicorn
+and counts data-port writes for startup, clock rollovers, forced refresh,
+score carries, ring spills, changing bonuses and Debug entry, movement
+and re-entry.
+It checks that these updates enqueue no DMA. The counts measure tile
+traffic only. Use the emulator checks for the resulting display.
 `check_debug_states.py` compares all seven timer tiles through every frame of
 a second, minute rollover, the final hundredths and Debug transitions.
 It checks a full seven-digit score and the column positions of all three

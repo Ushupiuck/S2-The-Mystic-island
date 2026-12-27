@@ -1701,6 +1701,17 @@ f_twintailscheat:	ds.b 1
 v_twintailscheat_count:	ds.b 1
 RingSoundToggle:	ds.b 1	; MD-owned stereo alternation, persistent across scenes
 			even
+; Last source cue per HUD cell. Placement overlaps the score in VRAM.
+; HUD_Base invalidates the bonus and Debug entries, then seeds the counters.
+HUD_Cue_TimeBonus:	ds.b	5
+HUD_Cue_RingBonus:	ds.b	4
+HUD_Cue_Debug:		ds.b	9
+HUD_Cue_Score:		ds.b	7
+HUD_Cue_Time:		ds.b	7
+HUD_Cue_Rings:		ds.b	3
+HUD_Cue_SpriteCount:	ds.b	1
+HUD_Cue_End:
+			even
 Free_RAM_Start:		ds.b	Main_RAM_Start-Free_RAM_Start
 Free_RAM_End:
 	if (MOMPASS>1)&&((Music_BusSignal&$FF8000)<>$FF0000)
