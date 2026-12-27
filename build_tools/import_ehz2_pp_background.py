@@ -220,7 +220,6 @@ def build(source, output):
 	# highlights are live even when no terrain tile references those slots.
 	hud_colors = set()
 	for filename in ('art/nemesis/HUD.nem', 'art/uncompressed/HUD Numbers.bin',
-						'art/uncompressed/Lives Counter Numbers.bin',
 						'art/uncompressed/Points.unc', 'art/uncompressed/Ring.bin',
 						'art/uncompressed/Tails Life Text Source.unc',
 						'art/uncompressed/Sonic Life Text.unc'):

@@ -596,6 +596,9 @@ MCD_CompressedAssets:
 	if defined(Kos_MCZBossDrills)
 	dc.l Kos_MCZBossDrills,Kos_MCZBossDrills+$7E4	; art/kosinski/MCZ boss drills.kosp
 	endif
+	if defined(Kosp_BSTallyFont)
+	dc.l Kosp_BSTallyFont,Kosp_BSTallyFont+$16F	; art/kosinski/level/Blue Spheres Tally.kosp
+	endif
 	if defined(Kosp_CPZ)
 	dc.l Kosp_CPZ,Kosp_CPZ+$28DA	; art/kosinski/level/8x8 - CPZ.kosp
 	endif
@@ -855,7 +858,7 @@ MCD_CompressedAssets:
 	dc.l Kospm_ResultEm,Kospm_ResultEm+$264	; art/moduled kosinski/Results emeralds.kospm
 	endif
 	if defined(Kospm_ResultsContinueSonic)
-	dc.l Kospm_ResultsContinueSonic,Kospm_ResultsContinueSonic+$126	; art/moduled kosinski/Results continue Sonic.kospm
+	dc.l Kospm_ResultsContinueSonic,Kospm_ResultsContinueSonic+$156	; art/moduled kosinski/Results continue Sonic.kospm
 	endif
 	if defined(Kospm_ResultsContinueTails)
 	dc.l Kospm_ResultsContinueTails,Kospm_ResultsContinueTails+$C0	; art/moduled kosinski/Results continue Tails.kospm
@@ -1515,7 +1518,7 @@ MCD_CompressedAssets:
 	dc.l Nem_HTZ_Lift,Nem_HTZ_Lift+$2E5	; art/nemesis/HTZ zip-line platform.nem
 	endif
 	if defined(Nem_HUD)
-	dc.l Nem_HUD,Nem_HUD+$91	; art/nemesis/HUD.nem
+	dc.l Nem_HUD,Nem_HUD+$BE	; art/nemesis/HUD.nem
 	endif
 	if defined(Nem_HangingSurface)
 	dc.l Nem_HangingSurface,Nem_HangingSurface+$95	; art/nemesis/Hanging surface.nem

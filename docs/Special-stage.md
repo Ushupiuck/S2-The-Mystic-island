@@ -101,7 +101,10 @@ during the stage. The seventh Chaos Emerald has its own announcement before
 the next act loads. The tally shares the card and menu fonts, and reloads the
 resident HUD and sparkle graphics for the next act when VRAM Clear is off.
 
-The silver campaign tally starts at X=64. Both BONUS words start at X=128
+The silver campaign tally uses a compressed subset of the menu font.
+`build_hud_art.py` generates `Blue Spheres Tally.kosp` with gray digits,
+gold captions and blank unused ASCII slots. It shares the menu loader and
+retains the plane's character offsets. The tally starts at X=64. Both BONUS words start at X=128
 and the seven-digit field ends at X=255. SCORE, RING BONUS and PERFECT BONUS
 start at Y=128, 144 and 160. CONTINUE starts at Y=184 so the 16x24 portrait
 has at least eight clear lines below the final zero. Both poses center on

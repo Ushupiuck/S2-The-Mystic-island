@@ -56,6 +56,7 @@ def plc_span(rom, offset, module_sources):
 
 
 def main():
+	from import_ehz2_pp_background import nemesis
 	parser = ArgumentParser(description=__doc__)
 	parser.add_argument('--skdisasm', type=Path)
 	args = parser.parse_args()
@@ -146,7 +147,18 @@ def main():
 	assert symbols['ArtTile_Signpost'] + 26 == symbols['ArtTile_Giant_Ring']
 	assert symbols['ArtTile_HUD_Debug_Numbers'] + 16 == symbols['ArtTile_HUD_Time']
 	assert struct.unpack_from('>H', rom, symbols['Nem_HUD'])[0] & 0x7FFF == 10, 'HUD must load only its ten label letters'
-	assert (ROOT/'art/uncompressed/HUD Numbers.bin').stat().st_size == 12*32
+	menu = (ROOT/'art/kosinski/level/Menu Font.unc').read_bytes()
+	def glyph(c):
+		offset = (ord(c)-32)*32
+		return menu[offset:offset+32]
+	digits = b''.join(map(glyph, '0123456789ABCDEF:.'))
+	assert rom[symbols['Art_HUD']:symbols['Art_Text']] == digits
+	assert (ROOT/'art/uncompressed/HUD Numbers.bin').read_bytes() == digits
+	def gold(text):
+		source = b''.join(map(glyph, text))
+		return bytes.fromhex(source.hex().translate(str.maketrans('789','def')))
+	assert nemesis(rom[symbols['Nem_HUD']:]) == gold('SCORTIMENG')
+	assert (ROOT/'art/uncompressed/SS Results Labels.unc').read_bytes() == gold('BONU')
 	for row in frames(rom, symbols['Map_obj21'], 8):
 		for _, size, word, _ in row:
 			tile = (symbols['ArtTile_HUD']+word) & 0x7FF

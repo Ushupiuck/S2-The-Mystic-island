@@ -43,7 +43,8 @@ BlueSpheres_CampaignTally:
 		fillVRAM	0,0,tile_size
 		enable_ints
 		move.w	#tiles_to_bytes(ArtTile_BSTally_Font),a2
-		jsr	(MenuFont_Load).l
+		lea	(Kosp_BSTallyFont).l,a0	; gold captions and gray counters
+		jsr	(MenuFont_LoadBank).l
 		lea	(Kospm_ResultEm).l,a1
 		move.w	#tiles_to_bytes(ArtTile_SS_Results_Emeralds),d2
 		jsr	(Queue_Kos_Module).l

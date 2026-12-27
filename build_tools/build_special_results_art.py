@@ -8,9 +8,9 @@ sheet is the canonical pixel source; each color owns four tiles.
 """
 from pathlib import Path
 import struct
-from build_end_art import pack_moduled
+from build_end_art import pack_moduled, write_packed
 from build_signpost_art import mapping_file
-from build_hud_art import lettering
+from build_hud_art import continue_text
 from convert_s1_ss_background import kosinski_plus_decode, moduled_art
 from sprite_palette import PLAYER_FROM_S1, remap_pixels
 
@@ -55,10 +55,10 @@ def main():
 		return remap_pixels(raw,lookup)
 	sonic = poses('Mini Sonic Continue',PLAYER_FROM_S1,18)
 	tails = poses('Mini Tails continue',continue_from_s2)
-	text = lettering('CONTINUE',ink=13,width=72)
+	text = continue_text()
 	for name, data in (('Sonic',text+sonic),('Tails',tails)):
 		(ROOT/f'art/uncompressed/Results continue {name}.unc').write_bytes(data)
-		(ROOT/f'art/moduled kosinski/Results continue {name}.kospm').write_bytes(pack_moduled(data))
+		write_packed(ROOT/f'art/moduled kosinski/Results continue {name}.kospm', data, pack_moduled(data, optimal=True))
 	print('Independent results: navy/white/gold UI, seven four-tile emeralds, original animated continue sprites.')
 
 

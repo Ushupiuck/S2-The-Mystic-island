@@ -203,6 +203,10 @@ portraits from `build_monitor_art.py`'s raw icon bank and load raw name strips.
 `check_card_screens.py --case normal` checks the rendered HUD and results.
 `check_debug_states.py` compares all seven timer tiles through every frame of
 a second, minute rollover, the final hundredths and Debug transitions.
+It checks a full seven-digit score and the column positions of all three
+counters in the live sprite table. The card checks distinguish the small
+gold captions from the single-color ACT digit. The Blue Spheres campaign
+check compares live tally tiles with the level-select glyphs.
 `check_over_screen_input.py` exercises ordinary deaths and clock expiry with
 and without lives to spare. Use `--player 0`, `2` or `3` for Sonic with Tails,
 solo Tails or Knuckles. The fixture isolates the primary player.

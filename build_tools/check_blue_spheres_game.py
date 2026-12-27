@@ -31,7 +31,7 @@ def check_asset_generators():
         'art/uncompressed/S1 Special Stage BG Animation.bin',
         'art/uncompressed/Results emeralds.unc',
         'palette/SonicAndTails.bin',
-        'art/uncompressed/Level select and Debug Mode text.bin',
+        'art/kosinski/level/Menu Font.unc',
         'art/moduled kosinski/Mini Sonic Continue.kospm',
         'art/moduled kosinski/Mini Tails continue.kospm',
     )
@@ -582,6 +582,15 @@ def check_campaign_tally(g, rom, mode, opening_stage=None):
 			assert g.read('v_palette', 2) == 0x0ccc
 			assert g.read('v_palette_fading', 2) == 0x0ccc
 			assert (C.c_uint16*64).in_dll(g.core, 'cram')[0] == 0x1b6
+			# Check the live tiles in addition to their ASCII plane entries.
+			menu = kosinski_plus_decode(rom, s['Kosp_MenuFont'])[0]
+			for char in set('SCORE RING PERFECT BONUS CONTINUE0123456789'):
+				offset = (ord(char)-32)*32
+				expected = menu[offset:offset+32]
+				if char.isalpha():
+					expected = bytes.fromhex(expected.hex().translate(str.maketrans('789', 'def')))
+				base = s['ArtTile_BSTally_Font']*32+offset
+				assert bytes(g.vram[(base+i)^1] for i in range(32)) == expected, ('tally glyph', char)
 			label_column = s['BSphTally_LabelColumn']
 			value_column = s['BSphTally_ValueColumn']
 			digits = s['BSphTally_ValueDigits']

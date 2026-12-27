@@ -13,6 +13,7 @@ MenuScreen_Highlight = $6000
 ; Flush before Chunk_Table is reused for tilemaps (also on Mega CD).
 MenuFont_Load:
 		lea	(Kosp_MenuFont).l,a0
+MenuFont_LoadBank:
 		lea	(Chunk_Table).l,a1
 		jsr	(KosPlusArt_To_VDP).l
 		jmp	(MCD_FlushDecodeDMA).l

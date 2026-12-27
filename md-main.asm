@@ -9425,8 +9425,8 @@ loc_1B3EC:
 		; S3&K's readable digit table, using this project's glyph indices.
 		charset ' ',$FF
 		charset '0',0
-		charset ':',10
-		charset '.',11
+		charset ':',16
+		charset '.',17
 HUD_TilesBase:	dc.b "      0"	; score is stored in ten-point units
 		dc.b "0:00.00"
 HUD_TilesZero:	dc.b "  0"
@@ -9454,7 +9454,7 @@ HUDDebug_XY:
 
 HUDDebug_XY2:
 		moveq	#8-1,d6
-		lea	Art_DebugDigits(pc),a1
+		lea	Art_HUD(pc),a1
 
 loc_1B430:
 		rol.w	#4,d1
@@ -9617,7 +9617,7 @@ HUD_Lives:
 .in_range:
 		lea	HUD_DecimalPairs(pc),a2
 		move.b	(a2,d1.w),d1
-		lea	Art_LivesNums(pc),a1
+		lea	Art_HUD(pc),a1
 		locVRAM	(ArtTile_Lives_Counter+9)*tile_size
 		move.w	d1,d2
 		lsr.w	#4,d2
@@ -9848,11 +9848,7 @@ ErrorText.line1111:	dc.b "LINE 1111 EMULATOR "
 		even
 	endif
 ; ---------------------------------------------------------------------------
-Art_HUD:	binclude	"art/uncompressed/HUD Numbers.bin"
-		even
-Art_LivesNums:	binclude	"art/uncompressed/Lives Counter Numbers.bin"
-		even
-Art_DebugDigits:	binclude	"art/uncompressed/Debug Digits.bin"	; generated from Art_Text by build.lua
+Art_HUD:	binclude	"art/uncompressed/HUD Numbers.bin"	; 0-9, A-F, colon and period
 		even
 Art_Text:	binclude	"art/uncompressed/Level select and Debug Mode text.bin"
 Art_Text_End:	even
@@ -10833,6 +10829,8 @@ Nem_HUD:	binclude "art/nemesis/HUD.nem"
 Kosp_Title:		binclude	"art/kosinski/level/8x8 - Title.kosp"	; S2 Final emblem, rim and retained copyright
 		even
 Kosp_MenuFont:	binclude	"art/kosinski/level/Menu Font.kosp"
+		even
+Kosp_BSTallyFont:	binclude	"art/kosinski/level/Blue Spheres Tally.kosp"
 		even
 Kosp_TitleBackgroundArt:	binclude	"art/kosinski/level/8x8 - Title Background.kosp"
 		even

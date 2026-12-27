@@ -35,7 +35,7 @@ Map_SSR_0_0_2: dc.w 10
 		dc.w $FC00, make_art_tile(ArtTile_HUD+5,1,0)-ArtTile_Results_Card, $FFB8
 		dc.w $FC04, make_art_tile(ArtTile_HUD+8,1,0)-ArtTile_Results_Card, $FFC0
 		dc.w $FC00, make_art_tile(ArtTile_HUD+0,1,0)-ArtTile_Results_Card, $FFD0
-		dc.w $FC0C, $2012, $FFE1
+		dc.w $FC0C, $2012, $FFE0
 		dc.w $FC00, make_art_tile(ArtTile_HUD,1,0)-ArtTile_Results_Card, $0000
 		dc.w $F704, $0, $FFFD
 		dc.w $FF04, $1800, $FFFD
@@ -57,18 +57,18 @@ Map_SSR_0_0_3: dc.w 13
 		dc.w $0C08, $E, $FFF0
 Map_SSR_0_0_4: dc.w 4
 		dc.w $F80D, Map_Results_ContinueText, $FFB0
-		dc.w $F80D, Map_Results_ContinueText+8, $FFCE
-		dc.w $F801, Map_Results_ContinueText+16, $FFEE
+		dc.w $F80D, Map_Results_ContinueText+8, $FFD0
+		dc.w $F801, Map_Results_ContinueText+16, $FFF0
 		dc.w $F806, make_art_tile(ArtTile_Mini_Sonic+18,0,0)-ArtTile_Results_Card, $0040
 Map_SSR_0_0_5: dc.w 4
 		dc.w $F80D, Map_Results_ContinueText, $FFB0
-		dc.w $F80D, Map_Results_ContinueText+8, $FFCE
-		dc.w $F801, Map_Results_ContinueText+16, $FFEE
+		dc.w $F80D, Map_Results_ContinueText+8, $FFD0
+		dc.w $F801, Map_Results_ContinueText+16, $FFF0
 		dc.w $F806, make_art_tile(ArtTile_Mini_Sonic+18+6,0,0)-ArtTile_Results_Card, $0040
 Map_SSR_0_0_6: dc.w 3
 		dc.w $F80D, Map_Results_ContinueText, $FFB0
-		dc.w $F80D, Map_Results_ContinueText+8, $FFCE
-		dc.w $F801, Map_Results_ContinueText+16, $FFEE
+		dc.w $F80D, Map_Results_ContinueText+8, $FFD0
+		dc.w $F801, Map_Results_ContinueText+16, $FFF0
 Map_SSR_0_0_7: dc.w 0
 Map_SSR_0_0_8: dc.w 0
 Map_SSR_0_0_9: dc.w 0
@@ -109,7 +109,7 @@ Map_SSR_0_1_2: dc.w 10
 		dc.w $FC00, make_art_tile(ArtTile_HUD+5,1,0)-ArtTile_Results_Card, $FFB8
 		dc.w $FC04, make_art_tile(ArtTile_HUD+8,1,0)-ArtTile_Results_Card, $FFC0
 		dc.w $FC00, make_art_tile(ArtTile_HUD+0,1,0)-ArtTile_Results_Card, $FFD0
-		dc.w $FC0C, $2012, $FFE1
+		dc.w $FC0C, $2012, $FFE0
 		dc.w $FC00, make_art_tile(ArtTile_HUD,1,0)-ArtTile_Results_Card, $0000
 		dc.w $F704, $0, $FFFD
 		dc.w $FF04, $1800, $FFFD
@@ -131,18 +131,18 @@ Map_SSR_0_1_3: dc.w 13
 		dc.w $0C08, $E, $FFF0
 Map_SSR_0_1_4: dc.w 4
 		dc.w $F80D, Map_Results_ContinueText, $FFB0
-		dc.w $F80D, Map_Results_ContinueText+8, $FFCE
-		dc.w $F801, Map_Results_ContinueText+16, $FFEE
+		dc.w $F80D, Map_Results_ContinueText+8, $FFD0
+		dc.w $F801, Map_Results_ContinueText+16, $FFF0
 		dc.w $F806, make_art_tile(ArtTile_Mini_Tails,0,0)-ArtTile_Results_Card, $0040
 Map_SSR_0_1_5: dc.w 4
 		dc.w $F80D, Map_Results_ContinueText, $FFB0
-		dc.w $F80D, Map_Results_ContinueText+8, $FFCE
-		dc.w $F801, Map_Results_ContinueText+16, $FFEE
+		dc.w $F80D, Map_Results_ContinueText+8, $FFD0
+		dc.w $F801, Map_Results_ContinueText+16, $FFF0
 		dc.w $F806, make_art_tile(ArtTile_Mini_Tails+6,0,0)-ArtTile_Results_Card, $0040
 Map_SSR_0_1_6: dc.w 3
 		dc.w $F80D, Map_Results_ContinueText, $FFB0
-		dc.w $F80D, Map_Results_ContinueText+8, $FFCE
-		dc.w $F801, Map_Results_ContinueText+16, $FFEE
+		dc.w $F80D, Map_Results_ContinueText+8, $FFD0
+		dc.w $F801, Map_Results_ContinueText+16, $FFF0
 Map_SSR_0_1_7: dc.w 0
 Map_SSR_0_1_8: dc.w 0
 Map_SSR_0_1_9: dc.w 0
@@ -192,7 +192,7 @@ Map_SSR_1_0_2: dc.w 10
 		dc.w $FC00, make_art_tile(ArtTile_HUD+5,1,0)-ArtTile_Results_Card, $FFB8
 		dc.w $FC04, make_art_tile(ArtTile_HUD+8,1,0)-ArtTile_Results_Card, $FFC0
 		dc.w $FC00, make_art_tile(ArtTile_HUD+0,1,0)-ArtTile_Results_Card, $FFD0
-		dc.w $FC0C, $2012, $FFE1
+		dc.w $FC0C, $2012, $FFE0
 		dc.w $FC00, make_art_tile(ArtTile_HUD,1,0)-ArtTile_Results_Card, $0000
 		dc.w $F704, $0, $FFFD
 		dc.w $FF04, $1800, $FFFD
@@ -214,18 +214,18 @@ Map_SSR_1_0_3: dc.w 13
 		dc.w $0C08, $E, $FFF0
 Map_SSR_1_0_4: dc.w 4
 		dc.w $F80D, Map_Results_ContinueText, $FFB0
-		dc.w $F80D, Map_Results_ContinueText+8, $FFCE
-		dc.w $F801, Map_Results_ContinueText+16, $FFEE
+		dc.w $F80D, Map_Results_ContinueText+8, $FFD0
+		dc.w $F801, Map_Results_ContinueText+16, $FFF0
 		dc.w $F806, make_art_tile(ArtTile_Mini_Sonic+18,0,0)-ArtTile_Results_Card, $0040
 Map_SSR_1_0_5: dc.w 4
 		dc.w $F80D, Map_Results_ContinueText, $FFB0
-		dc.w $F80D, Map_Results_ContinueText+8, $FFCE
-		dc.w $F801, Map_Results_ContinueText+16, $FFEE
+		dc.w $F80D, Map_Results_ContinueText+8, $FFD0
+		dc.w $F801, Map_Results_ContinueText+16, $FFF0
 		dc.w $F806, make_art_tile(ArtTile_Mini_Sonic+18+6,0,0)-ArtTile_Results_Card, $0040
 Map_SSR_1_0_6: dc.w 3
 		dc.w $F80D, Map_Results_ContinueText, $FFB0
-		dc.w $F80D, Map_Results_ContinueText+8, $FFCE
-		dc.w $F801, Map_Results_ContinueText+16, $FFEE
+		dc.w $F80D, Map_Results_ContinueText+8, $FFD0
+		dc.w $F801, Map_Results_ContinueText+16, $FFF0
 Map_SSR_1_0_7: dc.w 0
 Map_SSR_1_0_8: dc.w 0
 Map_SSR_1_0_9: dc.w 0
@@ -275,7 +275,7 @@ Map_SSR_1_1_2: dc.w 10
 		dc.w $FC00, make_art_tile(ArtTile_HUD+5,1,0)-ArtTile_Results_Card, $FFB8
 		dc.w $FC04, make_art_tile(ArtTile_HUD+8,1,0)-ArtTile_Results_Card, $FFC0
 		dc.w $FC00, make_art_tile(ArtTile_HUD+0,1,0)-ArtTile_Results_Card, $FFD0
-		dc.w $FC0C, $2012, $FFE1
+		dc.w $FC0C, $2012, $FFE0
 		dc.w $FC00, make_art_tile(ArtTile_HUD,1,0)-ArtTile_Results_Card, $0000
 		dc.w $F704, $0, $FFFD
 		dc.w $FF04, $1800, $FFFD
@@ -297,18 +297,18 @@ Map_SSR_1_1_3: dc.w 13
 		dc.w $0C08, $E, $FFF0
 Map_SSR_1_1_4: dc.w 4
 		dc.w $F80D, Map_Results_ContinueText, $FFB0
-		dc.w $F80D, Map_Results_ContinueText+8, $FFCE
-		dc.w $F801, Map_Results_ContinueText+16, $FFEE
+		dc.w $F80D, Map_Results_ContinueText+8, $FFD0
+		dc.w $F801, Map_Results_ContinueText+16, $FFF0
 		dc.w $F806, make_art_tile(ArtTile_Mini_Tails,0,0)-ArtTile_Results_Card, $0040
 Map_SSR_1_1_5: dc.w 4
 		dc.w $F80D, Map_Results_ContinueText, $FFB0
-		dc.w $F80D, Map_Results_ContinueText+8, $FFCE
-		dc.w $F801, Map_Results_ContinueText+16, $FFEE
+		dc.w $F80D, Map_Results_ContinueText+8, $FFD0
+		dc.w $F801, Map_Results_ContinueText+16, $FFF0
 		dc.w $F806, make_art_tile(ArtTile_Mini_Tails+6,0,0)-ArtTile_Results_Card, $0040
 Map_SSR_1_1_6: dc.w 3
 		dc.w $F80D, Map_Results_ContinueText, $FFB0
-		dc.w $F80D, Map_Results_ContinueText+8, $FFCE
-		dc.w $F801, Map_Results_ContinueText+16, $FFEE
+		dc.w $F80D, Map_Results_ContinueText+8, $FFD0
+		dc.w $F801, Map_Results_ContinueText+16, $FFF0
 Map_SSR_1_1_7: dc.w 0
 Map_SSR_1_1_8: dc.w 0
 Map_SSR_1_1_9: dc.w 0
@@ -345,7 +345,7 @@ Map_SSR_2_0_2: dc.w 10
 		dc.w $FC00, make_art_tile(ArtTile_HUD+5,1,0)-ArtTile_Results_Card, $FFB8
 		dc.w $FC04, make_art_tile(ArtTile_HUD+8,1,0)-ArtTile_Results_Card, $FFC0
 		dc.w $FC00, make_art_tile(ArtTile_HUD+0,1,0)-ArtTile_Results_Card, $FFD0
-		dc.w $FC0C, $2012, $FFE1
+		dc.w $FC0C, $2012, $FFE0
 		dc.w $FC00, make_art_tile(ArtTile_HUD,1,0)-ArtTile_Results_Card, $0000
 		dc.w $F704, $0, $FFFD
 		dc.w $FF04, $1800, $FFFD
@@ -367,18 +367,18 @@ Map_SSR_2_0_3: dc.w 13
 		dc.w $0C08, $E, $FFF0
 Map_SSR_2_0_4: dc.w 4
 		dc.w $F80D, Map_Results_ContinueText, $FFB0
-		dc.w $F80D, Map_Results_ContinueText+8, $FFCE
-		dc.w $F801, Map_Results_ContinueText+16, $FFEE
+		dc.w $F80D, Map_Results_ContinueText+8, $FFD0
+		dc.w $F801, Map_Results_ContinueText+16, $FFF0
 		dc.w $F806, make_art_tile(ArtTile_Mini_Sonic+18,0,0)-ArtTile_Results_Card, $0040
 Map_SSR_2_0_5: dc.w 4
 		dc.w $F80D, Map_Results_ContinueText, $FFB0
-		dc.w $F80D, Map_Results_ContinueText+8, $FFCE
-		dc.w $F801, Map_Results_ContinueText+16, $FFEE
+		dc.w $F80D, Map_Results_ContinueText+8, $FFD0
+		dc.w $F801, Map_Results_ContinueText+16, $FFF0
 		dc.w $F806, make_art_tile(ArtTile_Mini_Sonic+18+6,0,0)-ArtTile_Results_Card, $0040
 Map_SSR_2_0_6: dc.w 3
 		dc.w $F80D, Map_Results_ContinueText, $FFB0
-		dc.w $F80D, Map_Results_ContinueText+8, $FFCE
-		dc.w $F801, Map_Results_ContinueText+16, $FFEE
+		dc.w $F80D, Map_Results_ContinueText+8, $FFD0
+		dc.w $F801, Map_Results_ContinueText+16, $FFF0
 Map_SSR_2_0_7: dc.w 13
 		dc.w $E405, $48, $FF8C
 		dc.w $E405, $3C, $FF9C
@@ -445,7 +445,7 @@ Map_SSR_2_1_2: dc.w 10
 		dc.w $FC00, make_art_tile(ArtTile_HUD+5,1,0)-ArtTile_Results_Card, $FFB8
 		dc.w $FC04, make_art_tile(ArtTile_HUD+8,1,0)-ArtTile_Results_Card, $FFC0
 		dc.w $FC00, make_art_tile(ArtTile_HUD+0,1,0)-ArtTile_Results_Card, $FFD0
-		dc.w $FC0C, $2012, $FFE1
+		dc.w $FC0C, $2012, $FFE0
 		dc.w $FC00, make_art_tile(ArtTile_HUD,1,0)-ArtTile_Results_Card, $0000
 		dc.w $F704, $0, $FFFD
 		dc.w $FF04, $1800, $FFFD
@@ -467,18 +467,18 @@ Map_SSR_2_1_3: dc.w 13
 		dc.w $0C08, $E, $FFF0
 Map_SSR_2_1_4: dc.w 4
 		dc.w $F80D, Map_Results_ContinueText, $FFB0
-		dc.w $F80D, Map_Results_ContinueText+8, $FFCE
-		dc.w $F801, Map_Results_ContinueText+16, $FFEE
+		dc.w $F80D, Map_Results_ContinueText+8, $FFD0
+		dc.w $F801, Map_Results_ContinueText+16, $FFF0
 		dc.w $F806, make_art_tile(ArtTile_Mini_Tails,0,0)-ArtTile_Results_Card, $0040
 Map_SSR_2_1_5: dc.w 4
 		dc.w $F80D, Map_Results_ContinueText, $FFB0
-		dc.w $F80D, Map_Results_ContinueText+8, $FFCE
-		dc.w $F801, Map_Results_ContinueText+16, $FFEE
+		dc.w $F80D, Map_Results_ContinueText+8, $FFD0
+		dc.w $F801, Map_Results_ContinueText+16, $FFF0
 		dc.w $F806, make_art_tile(ArtTile_Mini_Tails+6,0,0)-ArtTile_Results_Card, $0040
 Map_SSR_2_1_6: dc.w 3
 		dc.w $F80D, Map_Results_ContinueText, $FFB0
-		dc.w $F80D, Map_Results_ContinueText+8, $FFCE
-		dc.w $F801, Map_Results_ContinueText+16, $FFEE
+		dc.w $F80D, Map_Results_ContinueText+8, $FFD0
+		dc.w $F801, Map_Results_ContinueText+16, $FFF0
 Map_SSR_2_1_7: dc.w 13
 		dc.w $E405, $4C, $FF8C
 		dc.w $E405, $16, $FF9C
@@ -549,7 +549,7 @@ Map_SSR_0_2_2: dc.w 10
 		dc.w $FC00, make_art_tile(ArtTile_HUD+5,1,0)-ArtTile_Results_Card, $FFB8
 		dc.w $FC04, make_art_tile(ArtTile_HUD+8,1,0)-ArtTile_Results_Card, $FFC0
 		dc.w $FC00, make_art_tile(ArtTile_HUD+0,1,0)-ArtTile_Results_Card, $FFD0
-		dc.w $FC0C, $2012, $FFE1
+		dc.w $FC0C, $2012, $FFE0
 		dc.w $FC00, make_art_tile(ArtTile_HUD,1,0)-ArtTile_Results_Card, $0000
 		dc.w $F704, $0, $FFFD
 		dc.w $FF04, $1800, $FFFD
@@ -571,18 +571,18 @@ Map_SSR_0_2_3: dc.w 13
 		dc.w $0C08, $E, $FFF0
 Map_SSR_0_2_4: dc.w 4
 		dc.w $F80D, Map_Results_ContinueText, $FFB0
-		dc.w $F80D, Map_Results_ContinueText+8, $FFCE
-		dc.w $F801, Map_Results_ContinueText+16, $FFEE
+		dc.w $F80D, Map_Results_ContinueText+8, $FFD0
+		dc.w $F801, Map_Results_ContinueText+16, $FFF0
 		dc.w $F806, make_art_tile(ArtTile_Mini_Knuckles,0,0)-ArtTile_Results_Card, $0040
 Map_SSR_0_2_5: dc.w 4
 		dc.w $F80D, Map_Results_ContinueText, $FFB0
-		dc.w $F80D, Map_Results_ContinueText+8, $FFCE
-		dc.w $F801, Map_Results_ContinueText+16, $FFEE
+		dc.w $F80D, Map_Results_ContinueText+8, $FFD0
+		dc.w $F801, Map_Results_ContinueText+16, $FFF0
 		dc.w $F806, make_art_tile(ArtTile_Mini_Knuckles+6,0,0)-ArtTile_Results_Card, $0040
 Map_SSR_0_2_6: dc.w 3
 		dc.w $F80D, Map_Results_ContinueText, $FFB0
-		dc.w $F80D, Map_Results_ContinueText+8, $FFCE
-		dc.w $F801, Map_Results_ContinueText+16, $FFEE
+		dc.w $F80D, Map_Results_ContinueText+8, $FFD0
+		dc.w $F801, Map_Results_ContinueText+16, $FFF0
 Map_SSR_0_2_7: dc.w 0
 Map_SSR_0_2_8: dc.w 0
 Map_SSR_0_2_9: dc.w 0
@@ -635,7 +635,7 @@ Map_SSR_1_2_2: dc.w 10
 		dc.w $FC00, make_art_tile(ArtTile_HUD+5,1,0)-ArtTile_Results_Card, $FFB8
 		dc.w $FC04, make_art_tile(ArtTile_HUD+8,1,0)-ArtTile_Results_Card, $FFC0
 		dc.w $FC00, make_art_tile(ArtTile_HUD+0,1,0)-ArtTile_Results_Card, $FFD0
-		dc.w $FC0C, $2012, $FFE1
+		dc.w $FC0C, $2012, $FFE0
 		dc.w $FC00, make_art_tile(ArtTile_HUD,1,0)-ArtTile_Results_Card, $0000
 		dc.w $F704, $0, $FFFD
 		dc.w $FF04, $1800, $FFFD
@@ -657,18 +657,18 @@ Map_SSR_1_2_3: dc.w 13
 		dc.w $0C08, $E, $FFF0
 Map_SSR_1_2_4: dc.w 4
 		dc.w $F80D, Map_Results_ContinueText, $FFB0
-		dc.w $F80D, Map_Results_ContinueText+8, $FFCE
-		dc.w $F801, Map_Results_ContinueText+16, $FFEE
+		dc.w $F80D, Map_Results_ContinueText+8, $FFD0
+		dc.w $F801, Map_Results_ContinueText+16, $FFF0
 		dc.w $F806, make_art_tile(ArtTile_Mini_Knuckles,0,0)-ArtTile_Results_Card, $0040
 Map_SSR_1_2_5: dc.w 4
 		dc.w $F80D, Map_Results_ContinueText, $FFB0
-		dc.w $F80D, Map_Results_ContinueText+8, $FFCE
-		dc.w $F801, Map_Results_ContinueText+16, $FFEE
+		dc.w $F80D, Map_Results_ContinueText+8, $FFD0
+		dc.w $F801, Map_Results_ContinueText+16, $FFF0
 		dc.w $F806, make_art_tile(ArtTile_Mini_Knuckles+6,0,0)-ArtTile_Results_Card, $0040
 Map_SSR_1_2_6: dc.w 3
 		dc.w $F80D, Map_Results_ContinueText, $FFB0
-		dc.w $F80D, Map_Results_ContinueText+8, $FFCE
-		dc.w $F801, Map_Results_ContinueText+16, $FFEE
+		dc.w $F80D, Map_Results_ContinueText+8, $FFD0
+		dc.w $F801, Map_Results_ContinueText+16, $FFF0
 Map_SSR_1_2_7: dc.w 0
 Map_SSR_1_2_8: dc.w 0
 Map_SSR_1_2_9: dc.w 0
@@ -708,7 +708,7 @@ Map_SSR_2_2_2: dc.w 10
 		dc.w $FC00, make_art_tile(ArtTile_HUD+5,1,0)-ArtTile_Results_Card, $FFB8
 		dc.w $FC04, make_art_tile(ArtTile_HUD+8,1,0)-ArtTile_Results_Card, $FFC0
 		dc.w $FC00, make_art_tile(ArtTile_HUD+0,1,0)-ArtTile_Results_Card, $FFD0
-		dc.w $FC0C, $2012, $FFE1
+		dc.w $FC0C, $2012, $FFE0
 		dc.w $FC00, make_art_tile(ArtTile_HUD,1,0)-ArtTile_Results_Card, $0000
 		dc.w $F704, $0, $FFFD
 		dc.w $FF04, $1800, $FFFD
@@ -730,18 +730,18 @@ Map_SSR_2_2_3: dc.w 13
 		dc.w $0C08, $E, $FFF0
 Map_SSR_2_2_4: dc.w 4
 		dc.w $F80D, Map_Results_ContinueText, $FFB0
-		dc.w $F80D, Map_Results_ContinueText+8, $FFCE
-		dc.w $F801, Map_Results_ContinueText+16, $FFEE
+		dc.w $F80D, Map_Results_ContinueText+8, $FFD0
+		dc.w $F801, Map_Results_ContinueText+16, $FFF0
 		dc.w $F806, make_art_tile(ArtTile_Mini_Knuckles,0,0)-ArtTile_Results_Card, $0040
 Map_SSR_2_2_5: dc.w 4
 		dc.w $F80D, Map_Results_ContinueText, $FFB0
-		dc.w $F80D, Map_Results_ContinueText+8, $FFCE
-		dc.w $F801, Map_Results_ContinueText+16, $FFEE
+		dc.w $F80D, Map_Results_ContinueText+8, $FFD0
+		dc.w $F801, Map_Results_ContinueText+16, $FFF0
 		dc.w $F806, make_art_tile(ArtTile_Mini_Knuckles+6,0,0)-ArtTile_Results_Card, $0040
 Map_SSR_2_2_6: dc.w 3
 		dc.w $F80D, Map_Results_ContinueText, $FFB0
-		dc.w $F80D, Map_Results_ContinueText+8, $FFCE
-		dc.w $F801, Map_Results_ContinueText+16, $FFEE
+		dc.w $F80D, Map_Results_ContinueText+8, $FFD0
+		dc.w $F801, Map_Results_ContinueText+16, $FFF0
 Map_SSR_2_2_7: dc.w 16
 		dc.w $E405, $2E, $FF70
 		dc.w $E405, $3A, $FF80

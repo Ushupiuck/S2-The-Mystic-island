@@ -73,7 +73,7 @@ def assert_card(scene):
 	assert vram(g.s['ArtTile_Results_Card' if scene>=64 else 'ArtTile_Title_Card']*32,len(data)) == data,('card VRAM',scene)
 
 
-def assert_ink_color(actor, frame, pieces, count, expected=0x0EE):
+def assert_ink_color(actor, frame, pieces, count, expected=None):
 	rows=frames(rom,g.get(actor,'obMap',4),count)
 	base=g.get(actor,'obGfx',2)
 	for index in pieces:
@@ -82,7 +82,10 @@ def assert_ink_color(actor, frame, pieces, count, expected=0x0EE):
 		data=vram((tile&2047)*32,((size>>2)+1)*((size&3)+1)*32)
 		colors={n for b in data for n in (b>>4,b&15)}-{0,1}
 		actual={g.read(g.s['v_palette']+((tile>>13&3)*16+n)*2,2) for n in colors}
-		assert actual=={expected},('label colors',actor,frame,index,actual)
+		if expected is None:
+			assert tile>>13&3 == 1 and {13,14,15} <= colors <= {6,13,14,15}, ('gold label', actor,frame,index,colors)
+		else:
+			assert actual=={expected},('label colors',actor,frame,index,actual)
 
 
 def text_pixels(actor, frame, selected=None):
@@ -169,10 +172,10 @@ def assert_continue_spacing():
 	frame=g.get(actor,'obFrame')
 	assert frame in (4,5,6)
 	pixels=text_pixels(actor,frame,{0,1,2})
-	t=[x for piece,px,x,_,color in pixels if piece==0 and px>=24 and color==13]
-	i=[x for piece,px,x,_,color in pixels if piece==1 and px<8 and color==13]
+	t=[x for piece,px,x,_,color in pixels if piece==0 and px>=24 and color in (6,13,14,15)]
+	i=[x for piece,px,x,_,color in pixels if piece==1 and px<8 and color in (6,13,14,15)]
 	gap=min(i)-max(t)-1
-	assert gap==1, ('CONTINUE has a detached I',gap)
+	assert gap == 1, ('CONTINUE T-I spacing',gap)
 	for _,_,x,y,color in pixels:
 		if color==13:
 			r,green,b=g.video.getpixel((x,y))
@@ -231,13 +234,13 @@ if args.case == 'intro':
 			assert_card(zone*4+act)
 			assert g.get('v_ttlcardname','obFrame')==zone
 			assert g.get('v_ttlcardact','obFrame')==17+act
-			assert_ink_color('v_ttlcardact',17+act,(1,),22)
+			assert_ink_color('v_ttlcardact',17+act,(1,),22,0x0EE)
 			if zone in (0,2,4,7,8,10,15) and act in (0,3):
 				step();g.video.save(args.output/f'zone-{zone:02X}-act-{act+1}.png')
 			for _ in range(700):
 				step()
 				if g.get('v_ttlcardact','code')==g.s['TitleCards']:
-					assert_ink_color('v_ttlcardact',17+act,(1,),22)
+					assert_ink_color('v_ttlcardact',17+act,(1,),22,0x0EE)
 				if g.read('Water_flag') and g.read('v_vbla_routine',2) in (
 						g.s['Vint_LevelLoad'],g.s['Vint_Level'],g.s['Vint_Fade']):
 					actual=g.read(g.s['v_palette_water']+0x3A,2)
@@ -259,7 +262,7 @@ elif args.case == 'normal':
 		if args.player==2 else sonic_lives()[:128])
 	assert vram(g.s['ArtTile_Lives_Counter']*32,4*32)==portrait
 	if args.player == 2:
-		name=(ROOT/'art/uncompressed/Tails Life Text Source.unc').read_bytes()
+		name=(ROOT/'art/uncompressed/Tails Life Text.unc').read_bytes()
 		for tile in (0,2,4,6):
 			assert vram((g.s['ArtTile_Lives_Counter']+4+tile)*32,32)==name[tile*32:(tile+1)*32]
 	# Each normal, blinking and Debug label uses its character's mapping.
@@ -313,12 +316,12 @@ elif args.case == 'normal':
 	expected=g.s['Map_Got_Tails'] if args.player==2 else g.s['Map_Obj3A']
 	assert g.get('v_endcard','obMap',4)==expected
 	assert g.get('v_endcardact','obFrame')==6+args.act
-	# Normal labels use the level's authored line-two foreground slot C;
+	# The large ACT digit still uses a single foreground color.
 	# GHZ4's water sample deliberately has a different color from GHZ1.
 	normal_ink=g.read(g.s['v_palette']+0x20+13*2,2)
-	assert_ink_color('v_endcard',2,(0,1),10,normal_ink)
-	assert_ink_color('v_endcard',3,(0,1,2),10,normal_ink)
-	assert_ink_color('v_endcard',4,(0,1,2,3,4,5),10,normal_ink)
+	assert_ink_color('v_endcard',2,(0,1),10)
+	assert_ink_color('v_endcard',3,(0,1,2),10)
+	assert_ink_color('v_endcard',4,(0,1,2,3,4,5),10)
 	assert_ink_color('v_endcardact',6+args.act,(1,),10,normal_ink)
 	assert vram(g.s['ArtTile_Lives_Counter']*32,4*32)==portrait
 	g.video.save(args.output/'results.png')
@@ -384,9 +387,8 @@ else:
 	assert_card(scene);assert_bonus();assert_score()
 	assert g.get('v_endcard','obMap',4)==g.s[f'Map_SSR_{state}_{leader}']
 	heading_top=assert_special_heading(state)
-	ink=int.from_bytes((ROOT/'palette/Special Stage Results.bin').read_bytes()[58:60],'big')
-	assert_ink_color('v_endcard',1,(0,1),7,ink)
-	assert_ink_color('v_endcard',2,(0,1,2,3,4,5),7,ink)
+	assert_ink_color('v_endcard',1,(0,1),7)
+	assert_ink_color('v_endcard',2,(0,1,2,3,4,5),7)
 	g.video.save(args.output/'results.png')
 	announcement=False
 	if state==2:
@@ -487,7 +489,7 @@ else:
 				if poses=={4,5}:
 					break
 		assert poses=={4,5},poses
-		assert_ink_color('v_endcard',4,(0,1),7,0x0EE)
+		assert_ink_color('v_endcard',4,(0,1),7)
 		continue_gap=assert_continue_spacing()
 	if announcement:
 		for _ in range(1200):

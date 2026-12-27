@@ -1239,8 +1239,8 @@ baseline as the standing frames, despite its shorter upper silhouette.
 `HudUpdate` shares ring, life and result-bonus updates between ordinary play
 and placement. Score, rings and bonuses use named entries into `HUD_DrawDecimal`.
 `HUD_PackDecimal` converts their values into packed decimal digits. Counters
-skip empty leading cells, while shrinking results erase them. The separate
-life font displays at most 99 without changing the life count in RAM.
+skip empty leading cells, while shrinking results erase them. The life
+counter displays at most 99 without changing the life count in RAM.
 
 `HUD_TickClock` advances the same 60-tick game second on NTSC and PAL.
 The CD-style `M:SS.CC` display converts frame 0–59 to hundredths with a table
@@ -1250,25 +1250,25 @@ forced refreshes and Debug exit use `HUD_Time` to redraw all digits without
 advancing the clock. Placement hides the fractional sprite while showing
 the sprite count. See [Debug](Objects.md#debug) for the clock rules.
 
-`build.lua` generates `art/uncompressed/Debug Digits.bin` from the shared
-`Level select and Debug Mode text.bin`, preserving the owner's Ristar glyphs.
-It packs source tiles `0-9` and `17-22` into sixteen hexadecimal tiles, ordered
-`0-F`, and changes foreground `$F` to HUD white `$6`; background `$0` stays
-transparent. Edit the shared source, then rebuild to regenerate the HUD copy.
-The coordinate tiles overlay the normal score bank; placement/frame-cycle
-switching restores the score, timer and ring counters. Menu/error font palette
-indices remain unchanged.
+The HUD uses the level-select font in `art/kosinski/level/Menu Font.unc`.
+Run `build_hud_art.py`, `build_card_art.py` and `build_special_results_art.py`
+in that order after updating the raw and compressed menu font.
+`Art_HUD` packs `0123456789ABCDEF:.` once for the timer, Debug, score, rings,
+lives and result counters. The legacy error handler keeps its own `Art_Text`.
+Counters retain gray slots `$6–$9`. Only the caption copies remap `$7–$9`
+to `$D–$F`, preserving white highlights and dark outlines. Palette line 2
+gives gold lettering and line 1 gives the red TIME warning.
 
-`python build_tools/build_hud_art.py` rebuilds SCORE/TIME/RINGS and the 8x8
-score, timer, ring and results-bonus digit cells from that same Ristar font
-(also used by the small CONTINUE label). Labels retain yellow/red blinking;
-white counters have a black one-pixel shadow. The colon and decimal
-point use matching square dots. Ten unique `SCORTIMENG` letters, nine Debug
+SCORE, TIME and RINGS now use a common counter origin at screen X=64,
+48 pixels from the labels. Placement keeps all five SCORE letters and
+places both coordinate rows at that same X. The coordinate tiles overlay
+the score bank. Exiting placement restores the regular counters.
+Ten unique `SCORTIMENG` letters, nine Debug
 tiles and seventeen counter cells occupy 36 tiles. The seven score cells
 start at `$6D8`, the seven timer cells at `$6DF` and the three ring cells
-at `$6E6`. All life-HUD sources and pieces retain their original cells.
-The generator also owns `obj21.asm` and the four-tile private BONU label in
-`SS Results Labels.unc`; run `build_card_art.py` afterwards. Both results
+at `$6E6`. The life portrait and name strip keep their original cells.
+`build_hud_art.py` also owns `obj21.asm` and the four-tile BONU label in
+`SS Results Labels.unc`. Both results
 screens share the resident SCORE/TIME/RINGS letters, use the nine bonus digit
 tiles described above, and select their own glyph/marker banks. Large title/result headings
 retain their separate card font. The special-results ring copy and animation
@@ -1418,9 +1418,10 @@ steps from `MiniKnucklesDynPLC` (frames `$0E` and `$12`). They stream directly
 from `Art_MiniKnuckles` without changing the gameplay DPLC cache. Both callers
 reset the DMA queue before setup. The two one-run frames require at most four
 entries including possible 128 KiB source splits. The retained compressed
-sources supply the Sonic and Tails poses, with lettering from the Ristar font.
-Only the lettering pieces select line two's gold slot D; the portrait pieces
-keep the player palette, including their two distinct animation poses.
+sources supply the Sonic and Tails poses, with lettering from the menu font.
+The eight letters sit on an eight-pixel grid with a trailing blank column
+to keep both pose offsets intact. Only the lettering selects line two's
+gold ramp. The portraits keep their original player palette.
 Mini Sonic is the unchanged S1 Continue Screen Stuff sheet. Its source slot E
 is dark red and maps to shared slot F; it must not use Tails' S2 conversion,
 where E/F are orange. `PLAYER_FROM_S1` owns that source contract. Both blue

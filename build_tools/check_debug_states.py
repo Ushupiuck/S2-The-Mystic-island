@@ -74,7 +74,7 @@ def check_clock(g, art, tiles):
 	minute, second, frame = (g.read(field) for field in ('v_timemin', 'v_timesec', 'v_timecent'))
 	cc = 99 if (minute, second, frame) == (9, 59, 59) else frame*100//60
 	text = f'{minute}:{second:02}.{cc:02}'
-	expected = b''.join(art[i*32:(i+1)*32] for i in map('0123456789:.'.index, text))
+	expected = b''.join(art[i*32:(i+1)*32] for i in map('0123456789ABCDEF:.'.index, text))
 	assert tiles(g.s['ArtTile_HUD_Time'], 7) == expected, ('stale clock', text, frame)
 
 
@@ -94,6 +94,22 @@ def check_clock_rollover(g, art, tiles):
 	check_clock(g, art, tiles)
 
 
+def check_hud_font(art):
+	menu = (Path(__file__).resolve().parents[1]/'art/kosinski/level/Menu Font.unc').read_bytes()
+	glyphs = [menu[i*32:(i+1)*32] for i in (*range(16,26), *range(33,39))]
+	assert art[:16*32] == b''.join(glyphs), 'Debug and HUD must use the level-select digits'
+	return glyphs
+
+
+def check_mapping(g, placement):
+		sat = g.s['Sprite_Table']
+		first = 'ArtTile_HUD_Debug_Numbers' if placement else 'ArtTile_HUD_Numbers'
+		assert g.read(sat+12, 2) == 0xA000 + g.s['ArtTile_HUD'] + 7, 'SCORE missing its E'
+		assert g.read(sat+20, 2) == 0xA000 + g.s[first], 'Wrong Debug mapping'
+		for piece in (2, 5, 10 if placement else 11):
+			assert g.read(sat+piece*8+6, 2) == 128+16+48, 'Unaligned HUD counter'
+
+
 def check_hud(g, rom, output):
     baseline = g.save()
     if g.read('Current_ZoneAndAct', 2) == 0x0301:
@@ -104,12 +120,7 @@ def check_hud(g, rom, output):
             assert g.read(g.s['v_palette']+(16+index)*2, 2) == palette[index], (
                 'EHZ2 background overwrote a shared HUD color', index)
     art = rom[g.s['Art_HUD']:]
-    font = rom[g.s['Art_DebugDigits']:g.s['Art_DebugDigits'] + 16 * 32]
-    glyphs = [font[i:i + 32] for i in range(0, len(font), 32)]
-    assert {n for b in font for n in (b >> 4, b & 15)} == {0, 6}
-    shared = rom[g.s['Art_Text']:g.s['Art_Text_End']]
-    expected = shared[:10 * 32] + shared[17 * 32:23 * 32]
-    assert font == bytes(b & 0x66 for b in expected), 'HUD changed the shared Ristar glyph shapes'
+    glyphs = check_hud_font(art)
 
     def tiles(first, count):
         address = first * 32
@@ -123,17 +134,10 @@ def check_hud(g, rom, output):
     assert free_count == 23
     free_before = tiles(free_first, free_count)
 
-    def check_mapping(placement):
-        # Debug keeps SCOR in one piece; normal SCORE uses the shared E tile.
-        relative = g.s['Map_Obj21_DebugDigits'] if placement else 0xA007
-        expected = (g.s['ArtTile_HUD'] + relative) & 0xFFFF
-        assert g.read(g.s['Sprite_Table'] + 12, 2) == expected, (
-            'Wrong HUD mapping for active Debug type', placement)
-
     def check_numbers():
         assert tiles(free_first, free_count) == free_before, 'HUD wrote beyond its packed bank'
         first = g.s['ArtTile_HUD_Numbers']
-        assert tiles(first, 7) == digits('1234560'), 'Score not restored'
+        assert tiles(first, 7) == digits('9999990'), 'Score not restored'
         check_clock(g, art, tiles)
         assert tiles(g.s['ArtTile_HUD_Rings'], 3) == digits('123'), 'Rings not restored'
 
@@ -143,7 +147,7 @@ def check_hud(g, rom, output):
         for frame_cycle in (False, True):
             g.restore(baseline)
             g.write('Debug_mode_flag', 1)
-            g.write('v_score', 123456, 4)
+            g.write('v_score', 999999, 4)
             g.write('v_rings', 123, 2)
             g.write('v_time', 1 << 16 | 37 << 8 | 20, 4)
             for flag in ('f_scorecount', 'f_ringcount', 'f_timecount'):
@@ -152,7 +156,7 @@ def check_hud(g, rom, output):
             g.write('f_timecount', running)
             before = g.read('v_time', 4)
             g.run(3)
-            check_mapping(False)
+            check_mapping(g, False)
             check_numbers()
             assert (g.read('v_time', 4) != before) == bool(running), (
                 'Enabling Debug changed normal clock rules', running)
@@ -163,22 +167,22 @@ def check_hud(g, rom, output):
             g.run(3)
             assert g.read('Debug_placement_type') == (2 if frame_cycle else 1)
             assert g.read('v_rings', 2) == 123, 'Debug clock wrote outside the timer'
-            check_mapping(not frame_cycle)
+            check_mapping(g, not frame_cycle)
             if frame_cycle:
                 check_numbers()
                 assert (g.read('v_time', 4) != before) == bool(running)
             else:
-                assert tiles(g.s['ArtTile_HUD_Numbers'], 7) != digits('1234560')
+                assert tiles(g.s['ArtTile_HUD_Numbers'], 7) != digits('9999990')
                 first = g.s['ArtTile_HUD_Debug_Numbers']
                 assert all(tiles(first + i, 1) in glyphs for i in range(16)), (
-                    'Coordinates did not use the white hexadecimal font')
+                    'Coordinates did not use the menu hexadecimal font')
                 assert g.read('v_time', 4) != before, 'Placement clock stopped'
             g.video.save(output / f'{label}-debug.png')
             press_debug(g, 0)
             g.run(3)
             assert not g.read('Debug_placement_mode', 2)
             assert g.read('f_timecount') == running, 'Debug exit restarted a stopped clock'
-            check_mapping(False)
+            check_mapping(g, False)
             check_numbers()
             assert not g.read('v_errortype')
             g.video.save(output / f'{label}-exit.png')

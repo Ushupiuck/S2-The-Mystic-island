@@ -41,7 +41,7 @@ Map_Obj3A_2: dc.w 6
 		dc.w $FF04, $1804, $FFCD
 Map_Obj3A_3: dc.w 8
 		dc.w $FC0C, make_art_tile(ArtTile_HUD+4,1,0)-ArtTile_Results_Card, $FFB0
-		dc.w $FC0C, $2016, $FFE1
+		dc.w $FC0C, $2016, $FFE0
 		dc.w $FC00, make_art_tile(ArtTile_HUD,1,0)-ArtTile_Results_Card, $0000
 		dc.w $F704, $4, $FFFD
 		dc.w $FF04, $1804, $FFFD
@@ -53,7 +53,7 @@ Map_Obj3A_4: dc.w 10
 		dc.w $FC00, make_art_tile(ArtTile_HUD+5,1,0)-ArtTile_Results_Card, $FFB8
 		dc.w $FC04, make_art_tile(ArtTile_HUD+8,1,0)-ArtTile_Results_Card, $FFC0
 		dc.w $FC00, make_art_tile(ArtTile_HUD+0,1,0)-ArtTile_Results_Card, $FFD0
-		dc.w $FC0C, $2016, $FFE1
+		dc.w $FC0C, $2016, $FFE0
 		dc.w $FC00, make_art_tile(ArtTile_HUD,1,0)-ArtTile_Results_Card, $0000
 		dc.w $F704, $4, $FFFD
 		dc.w $FF04, $1804, $FFFD
@@ -122,7 +122,7 @@ Map_Got_Tails_2: dc.w 6
 		dc.w $FF04, $1804, $FFCD
 Map_Got_Tails_3: dc.w 8
 		dc.w $FC0C, make_art_tile(ArtTile_HUD+4,1,0)-ArtTile_Results_Card, $FFB0
-		dc.w $FC0C, $2016, $FFE1
+		dc.w $FC0C, $2016, $FFE0
 		dc.w $FC00, make_art_tile(ArtTile_HUD,1,0)-ArtTile_Results_Card, $0000
 		dc.w $F704, $4, $FFFD
 		dc.w $FF04, $1804, $FFFD
@@ -134,7 +134,7 @@ Map_Got_Tails_4: dc.w 10
 		dc.w $FC00, make_art_tile(ArtTile_HUD+5,1,0)-ArtTile_Results_Card, $FFB8
 		dc.w $FC04, make_art_tile(ArtTile_HUD+8,1,0)-ArtTile_Results_Card, $FFC0
 		dc.w $FC00, make_art_tile(ArtTile_HUD+0,1,0)-ArtTile_Results_Card, $FFD0
-		dc.w $FC0C, $2016, $FFE1
+		dc.w $FC0C, $2016, $FFE0
 		dc.w $FC00, make_art_tile(ArtTile_HUD,1,0)-ArtTile_Results_Card, $0000
 		dc.w $F704, $4, $FFFD
 		dc.w $FF04, $1804, $FFFD
@@ -206,7 +206,7 @@ Map_Got_Knuckles_2: dc.w 6
 		dc.w $FF04, $1804, $FFCD
 Map_Got_Knuckles_3: dc.w 8
 		dc.w $FC0C, make_art_tile(ArtTile_HUD+4,1,0)-ArtTile_Results_Card, $FFB0
-		dc.w $FC0C, $2016, $FFE1
+		dc.w $FC0C, $2016, $FFE0
 		dc.w $FC00, make_art_tile(ArtTile_HUD,1,0)-ArtTile_Results_Card, $0000
 		dc.w $F704, $4, $FFFD
 		dc.w $FF04, $1804, $FFFD
@@ -218,7 +218,7 @@ Map_Got_Knuckles_4: dc.w 10
 		dc.w $FC00, make_art_tile(ArtTile_HUD+5,1,0)-ArtTile_Results_Card, $FFB8
 		dc.w $FC04, make_art_tile(ArtTile_HUD+8,1,0)-ArtTile_Results_Card, $FFC0
 		dc.w $FC00, make_art_tile(ArtTile_HUD+0,1,0)-ArtTile_Results_Card, $FFD0
-		dc.w $FC0C, $2016, $FFE1
+		dc.w $FC0C, $2016, $FFE0
 		dc.w $FC00, make_art_tile(ArtTile_HUD,1,0)-ArtTile_Results_Card, $0000
 		dc.w $F704, $4, $FFFD
 		dc.w $FF04, $1804, $FFFD
