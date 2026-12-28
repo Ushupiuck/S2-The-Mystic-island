@@ -469,7 +469,9 @@ assert m.s['ArtTile_Signpost']+26 == m.s['ArtTile_Giant_Ring']
 assert m.s['ArtTile_Giant_Ring']+64 == m.s['ArtTile_Spring_Vertical']
 hud=frames(rom,m.s['Map_obj21'],8)
 for row in hud:
-	assert (row[-2][2]+m.s['ArtTile_HUD']) & 0xFFFF == m.s['ArtTile_Lives_Counter'] | 0x8000
+	assert (row[-6][2]+m.s['ArtTile_HUD']) & 0xFFFF == m.s['ArtTile_Lives_Counter'] | 0x8000
+	for piece, offset in zip(row[-2:], (9, 11)):
+		assert (piece[2]+m.s['ArtTile_HUD']) & 0xFFFF == (m.s['ArtTile_Lives_Counter']+offset) | 0x8000
 
 # Raw entries pack their count into the destination's low bits. Decode the
 # real span after the calculated portrait offset and name destination.

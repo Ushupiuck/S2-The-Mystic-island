@@ -1276,6 +1276,10 @@ lives and result counters. The legacy error handler keeps its own `Art_Text`.
 Counters retain gray slots `$6–$9`. Only the caption copies remap `$7–$9`
 to `$D–$F`, preserving white highlights and dark outlines. Palette line 2
 gives gold lettering and line 1 gives the red TIME warning.
+HUD counters (including Debug and both life digits) select palette line 1
+(hardware palette 0), independently of the gold labels. The life name strip
+splits its two numeric cells into separate sprites so Mecha Sonic's line 2
+palette replacement cannot recolor them.
 
 SCORE, TIME and RINGS now use a common counter origin at screen X=64,
 48 pixels from the labels. Placement keeps all five SCORE letters and
