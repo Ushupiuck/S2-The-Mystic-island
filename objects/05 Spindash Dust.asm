@@ -107,7 +107,7 @@ Dust_Main:
 .follow:
 		move.w	obX(a2),obX(a0)
 		moveq	#0,d0
-		move.b	default_y_radius(a2),d0
+		move.b	obHeight(a2),d0
 		add.w	obY(a2),d0
 		subi.w	#sonic_height,d0
 		move.w	d0,obY(a0)

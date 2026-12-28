@@ -266,19 +266,6 @@ Player_ProbeShapeRoom:
 		move.w	obTopSolidBit(a0),(a5)
 		moveq	#0,d2
 		move.b	obHeight(a0),d2
-		btst	#status.player.in_air,obStatus(a0)
-		bne.s	.height
-		cmpi.b	#AniIDSonAni_Duck,obAnim(a0)
-		beq.s	.compact
-		cmpi.b	#AniIDSonAni_Spindash,obAnim(a0)
-		bne.s	.height
-.compact:
-		jsr	(Player_RollSize).l
-		lsr.w	#8,d0
-		cmp.w	d2,d0
-		bhs.s	.height
-		move.w	d0,d2
-.height:
 		moveq	#0,d0
 		move.b	(MCD_MainArgument+4).l,d0
 		sub.w	d2,d0

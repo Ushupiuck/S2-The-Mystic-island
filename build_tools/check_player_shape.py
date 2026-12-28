@@ -12,7 +12,7 @@ import struct
 
 from level_layout import encode
 from native_test_core import (Native, UC_M68K_REG_D0, UC_M68K_REG_D1,
-	UC_M68K_REG_D2, UC_M68K_REG_D3, UC_M68K_REG_D7)
+	UC_M68K_REG_D2, UC_M68K_REG_D3, UC_M68K_REG_D4, UC_M68K_REG_D5, UC_M68K_REG_D7)
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -32,7 +32,7 @@ def native_checks(rom, listing):
 		crest_release=0, inclines=0, continuing_curves=0, smooth_normals=0,
 		air_empty=0, air_thin_walls=0, air_thin_ceilings=0, air_stacked=0,
 		growth_thin=0, growth_empty=0, roll_wall=0, forward_thin=0, forward_empty=0, air_cached_angles=0,
-		convex_empty=0)
+		convex_empty=0, duck=0)
 	# The last two shapes are deliberately outside the character presets.
 	shapes = ((19, 9), (15, 9), (14, 7), (10, 5), (8, 5), (12, 3), (23, 11))
 	actors = ('v_player', 'v_player2')
@@ -558,12 +558,30 @@ def native_checks(rom, listing):
 		assert n.get(who, 'obX', 2) == 584
 		counts['roll_wall'] += 1
 
+	# Down on landing must not test an unnecessary standing pose, turn the
+	# duck into an attack or move the feet. Check a shaft that fits only a ball.
+	for who, path, stand in product(actors, (12, 14), (19, 15)):
+		actor(who, 14, 7, 584, 593, path=path, status=6)
+		n.put(who, 'default_y_radius', stand)
+		n.put(who, 'default_x_radius', 9)
+		n.put(who, 'jumping', 1)
+		pad = 'v_jpadholdlogical' + ('2' if who == 'v_player2' else '')
+		n.write(pad, s['btnDn'])
+		n.act('Player_ResetOnFloor2', who)
+		n.write(pad, 0)
+		assert n.get(who, 'obAnim') == s['AniIDSonAni_Duck']
+		assert not n.get(who, 'obStatus') & 6 and not n.get(who, 'player_unfolding')
+		assert n.get(who, 'obHeight', 2) == 0x0E07 and n.get(who, 'obY', 2) == 593
+		counts['duck'] += 1
+
 	# A held duck can fit closer to either wall. Keep its X and camera look
 	# while Down is held, then make the standing correction once on release.
 	for who, path, stand, direction in product(actors, (12, 14), (19, 15), (-1, 1)):
 		plane(1 if direction < 0 else 3)
 		x = 576+7 if direction < 0 else 575-7
-		actor(who, stand, 9, x, 600, path=path, status=8)
+		actor(who, 14, 7, x, 600, path=path, status=8)
+		n.put(who, 'default_y_radius', stand)
+		n.put(who, 'default_x_radius', 9)
 		n.put(who, 'obAnim', s['AniIDSonAni_Duck'])
 		n.put(who, 'player_unfolding', 0)
 		n.put(who, 'scroll_delay_counter', s['Camera_LookDelay']-1)
@@ -574,11 +592,32 @@ def native_checks(rom, listing):
 		assert n.read('Camera_Y_pos_bias', 2) == s['Camera_LookCenter']-pan
 		n.act('Player_KeepDuckUnderRoof', who, {UC_M68K_REG_D0: 0})
 		assert n.get(who, 'player_unfolding') and n.get(who, 'obX', 2) == x-direction*3
+		assert n.get(who, 'obY', 2) == 614-stand and n.get(who, 'obHeight', 2) == stand<<8 | 9
 		counts['roll_wall'] += 1
 
-	# A blocked expansion uses a standing sprite origin for Duck. Subsequent
-	# release attempts still sweep from the compact physical head, not that
-	# already-shifted origin; otherwise the thin roof is missed a frame later.
+	# Compact bodies and their touch rectangles share the same foot anchor.
+	# In particular, Tails's touch area must end above his feet after ducking.
+	geometry([0]*64)
+	for who, (stand, width, roll, ball_width), q in product(actors,
+			((19, 9, 14, 7), (15, 9, 14, 7), (10, 5, 8, 5)), range(4)):
+		actor(who, stand, width, 560, 600, angle=q*64)
+		n.act('Player_EnterDuck', who)
+		delta = stand-roll
+		x, y = ((560, 600+delta), (560-delta, 600), (560, 600-delta), (560+delta, 600))[q]
+		assert n.get(who, 'obHeight', 2) == roll<<8 | ball_width
+		assert n.get(who, 'obX', 2) == x and n.get(who, 'obY', 2) == y
+		assert n.get(who, 'obXSub', 2) == 0x3579 and n.get(who, 'obYSub', 2) == 0x2468
+		assert not n.get(who, 'obStatus') & 4
+		n.act('Player_TouchBounds', who)
+		bounds = tuple(n.cpu.reg_read(reg) & 0xFFFF for reg in
+			(UC_M68K_REG_D2, UC_M68K_REG_D3, UC_M68K_REG_D4, UC_M68K_REG_D5))
+		assert bounds == ((x-5, y-5, 10, 12) if stand == 10 else (x-8, y-9, 16, 20)), bounds
+		n.act('Player_KeepDuckUnderRoof', who, {UC_M68K_REG_D0: 0})
+		assert n.get(who, 'obHeight', 2) == stand<<8 | width
+		assert n.get(who, 'obX', 2) == 560 and n.get(who, 'obY', 2) == 600
+		counts['duck'] += 1
+
+	# A blocked roll exit must keep sweeping from the compact head on every retry.
 	n.cpu.mem_write(0x3E0002, b'\x02\x02')
 	geometry([0xF001 if y >= 6 else 0xF802 if y == 4 else 0 for y in range(8) for x in range(8)])
 	for who, path in product(actors, (12, 14)):
@@ -590,7 +629,7 @@ def native_checks(rom, listing):
 		for _ in range(8):
 			n.act('Player_KeepDuckUnderRoof', who, {UC_M68K_REG_D0: 0})
 			assert n.cpu.reg_read(UC_M68K_REG_D1)&0x8000
-			assert n.get(who, 'obY', 2)+n.get(who, 'obHeight') == 607
+			assert n.get(who, 'obHeight', 2) == 0x0E07 and n.get(who, 'obY', 2) == 593
 			assert n.get(who, 'obX', 2) == 560
 		counts['roll_wall'] += 1
 	# Grounded forward probes must find the first thin barrier crossed by

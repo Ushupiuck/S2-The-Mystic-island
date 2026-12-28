@@ -175,8 +175,8 @@ Grounded art aligns its last opaque foot pixel with that pose's radius before
 slope rotation. Miniature Tails's flight uses the supplied whole-body rotor
 poses while retaining animation IDs `$20-$24`; the separate rotor stays blank.
 Full-size spindash/skid dust is suppressed in miniature form, including particles
-already emitted before shrinking. Ordinary dust origins use the owner's
-standing radius rather than a character-ID height correction.
+already emitted before shrinking. Charging dust follows the active foot point.
+Skid particles still use the standing radius on the ground.
 
 ## Tails and companion control
 
@@ -428,24 +428,31 @@ The rare solo-Tails/backtracking monitor failure was not fully reproduced in
 its exact original route. Ownership/contact regressions cover specific cases;
 they do not establish that every rare monitor failure is solved.
 
-The grounded duck and spindash charge use the 28-pixel rolling envelope
-for head clearance and keep the standing sprite origin. Releasing Down under
-a low terrain roof keeps an already-ducking player tucked until the standing
-shape fits. A player can aim, charge and release a spindash while tucked. When
-a ball stops under a low roof, it settles into a duck at the same foot position.
-Pose growth also scans from the old physical head to the proposed head; a thin
-roof inside the expanded body cannot disappear because the final head is in
-empty space. A duck's standing sprite origin still uses its compact physical
-head for subsequent release checks. The same sweep protects miniature growth
-and expansion away from wall/ceiling supports.
+Ducking and charging a spindash use the rolling radii in the SST with the
+rolling status bit clear. Full-size players use height/width radii 14/7,
+miniatures 8/5. On flat ground, the center moves down five pixels for Sonic
+and Knuckles, one for Tails, and two for miniatures. `Player_Resize` keeps
+the foot point fixed. The camera and the
+[body and tail sprites](Sprites-and-VRAM.md#mapping-and-rendering-abi) retain
+their standing origins. The pit check sees the new center immediately.
+
+`Player_TouchBounds` trims another two pixels at the top of a duck. This
+gives a 16×20 touch rectangle for a full-size duck and 10×12 for a miniature.
+Solids, terrain and platform carry use the actual radius pair directly.
+A stationary landing with Down held can go straight from a ball to a duck.
+Releasing Down under a low roof keeps the player tucked until the standing
+shape fits. A player can aim, charge and release a spindash while tucked.
+Growth sweeps from the current physical head to the proposed head, including
+thin roofs that end inside the expanded body. The same sweep protects
+miniature growth and expansion away from wall and ceiling supports.
 
 A ball stopped beside a side wall may shift sideways by at most the increase
 in width plus one contact pixel before standing. The engine checks the wall's
 normal at the waist, then retries full headroom. A real roof or an opposite
 wall still prevents growth; rejected trials restore the original X/width.
-While the player holds Down without steering, the headroom check keeps their
-current X and lets the camera look down. Releasing Down or trying to walk can
-use the sideways correction to make room for the standing shape.
+A stationary player holding Down on a flat surface keeps their current X and
+can pan the camera down without a repeated standing-room probe. Releasing Down
+or trying to walk can use the sideways correction to make room to stand.
 Airborne and wall/ceiling-supported transitions do not use this sideways retry.
 AutoSpin's tunnel retention is described under
 [rolling tunnel entrances](Objects.md#rolling-tunnel-entrances).

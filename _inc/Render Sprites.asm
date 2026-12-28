@@ -209,7 +209,7 @@ Render_Sprites_WorldX:
 		; The player slots are the first two reserved object RAM slots.
 		; All subsequent objects fall through after one address comparison.
 		cmpa.w	#v_player2,a0
-		bls.w	Render_Sprites_PlayerSlideOrigin
+		bls.w	Render_Sprites_PlayerOrigin
 Render_Sprites_Visible:
 		move.b	d6,obRender(a0)
 		tst.w	d7
@@ -261,7 +261,19 @@ Render_Sprites_AdvanceLevel:
 
 ; Character and size are specialized at initialization/resize, outside the
 ; render loop. Keep only live state and a frame guard (scripted pose changes).
-Render_Sprites_PlayerSlideOrigin:
+Render_Sprites_PlayerOrigin:
+		; Duck and charge mappings were drawn around the standing center.
+		cmpi.b	#AniIDSonAni_Duck,obAnim(a0)
+		beq.s	.tucked
+		cmpi.b	#AniIDSonAni_Spindash,obAnim(a0)
+		bne.s	.slide
+.tucked:
+		moveq	#0,d2
+		move.b	default_y_radius(a0),d2
+		sub.b	obHeight(a0),d2
+		sub.w	d2,d1
+		bra.w	Render_Sprites_Visible
+.slide:
 		cmpi.b	#AniIDSonAni_Slide,obAnim(a0)
 		bne.w	Render_Sprites_Visible
 		cmpi.b	#2,obRoutine(a0)

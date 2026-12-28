@@ -313,8 +313,8 @@ def main():
 				if mode in ('duck', 'charge', 'roll'):
 					animation = {'duck':'Duck','charge':'Spindash','roll':'Roll'}[mode]
 					m.put(player, 'obAnim', m.s['AniIDSonAni_'+animation])
-				if mode=='roll':
-					m.put(player, 'obStatus', 12)
+					if mode == 'roll':
+						m.put(player, 'obStatus', 12)
 					m.put(player, 'obHeight', 14)
 					m.put(player, 'obWidth', 7)
 					m.put(player, 'obY', foot+rise-14, 2)
@@ -332,6 +332,7 @@ def main():
 					assert m.get(player,'obY',2)+m.get(player,'obHeight')==foot
 					if mode=='release':
 						assert m.get(player,'obAnim')==m.s['AniIDSonAni_Duck']
+						assert m.get(player, 'obHeight', 2) == 0x0E07
 				assert bool(m.get(obj, 'obStatus') & (8 << path)) != crushed
 			assert m.get(obj, 'obVelY', 2)==0
 			m.resident_terrain = False

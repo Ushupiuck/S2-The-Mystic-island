@@ -139,6 +139,12 @@ displacement relative to the branch extension word and leave enough work
 between each write and its use to clear the 68000 prefetch queue. Both
 operands are refreshed before use, including after a change of scene.
 
+The duck and spindash charge mappings use the standing origin. For these two
+poses, `Render_Sprites_PlayerOrigin` subtracts the difference between the
+standing and active Y radii from the sprite Y. Tails's separate tail applies
+the same correction when copying its parent. The physics center and the
+origin of the released rolling animation stay at the active radius.
+
 Secondary-path players using low tile priority move to the rear sprite queue
 after all object updates. Tails's separate rotor follows its parent's order.
 The VDP selects the earliest opaque sprite pixel before applying tile

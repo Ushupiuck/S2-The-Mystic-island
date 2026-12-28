@@ -5555,7 +5555,7 @@ ScrollHoriz:
 
 
 ScrollVertical:
-		moveq	#0,d1
+		moveq	#(1<<status.player.in_air)|(1<<status.player.rolling),d1
 		move.w	obY(a0),d0
 		sub.w	(a1),d0
 		tst.w	(Camera_Min_Y_pos).w
@@ -5565,17 +5565,17 @@ ScrollVertical:
 		lsl.w	#5,d0
 		asr.w	#5,d0
 .no_wrap:
-		btst	#2,obStatus(a0)
-		beq.s	loc_6598
-		; Keep the standing camera anchor when the player curls up.
-		; Sonic shrinks by five pixels; Tails only shrinks by one.
+		; Track the standing anchor for rolls, ducks and charged spindashes.
+		; Airborne non-ball poses such as gliding retain their own center.
+		and.b	obStatus(a0),d1
+		cmpi.b	#1<<status.player.in_air,d1
+		beq.s	.air
 		move.b	default_y_radius(a0),d1
 		sub.b	obHeight(a0),d1
 		sub.w	d1,d0
-
-loc_6598:
-		btst	#1,obStatus(a0)
-		beq.s	loc_65B8
+		btst	#status.player.in_air,obStatus(a0)
+		beq.s	.ground
+.air:
 		addi.w	#32,d0
 		sub.w	(Camera_Y_pos_bias).w,d0
 		blo.s	loc_6602
@@ -5587,7 +5587,7 @@ loc_6598:
 		rts
 ; ---------------------------------------------------------------------------
 
-loc_65B8:
+.ground:
 		sub.w	(Camera_Y_pos_bias).w,d0
 		bne.s	loc_65C8
 		tst.b	(Camera_Max_Y_Pos_Changing).w
@@ -8491,21 +8491,19 @@ Player_TouchBounds:
 		beq.s	.mini
 		moveq	#8,d4
 		subq.w	#3,d5
-		sub.w	d5,d3
-		cmpi.b	#AniIDSonAni_Duck,obAnim(a0)
-		bne.s	.bounds
-		addi.w	#$C,d3
-		moveq	#$A,d5
-		bra.s	.bounds
+		bra.s	.top
 .mini:
 		moveq	#0,d4
 		move.b	obWidth(a0),d4
 		subq.w	#1,d5
+.top:
 		sub.w	d5,d3
 		cmpi.b	#AniIDSonAni_Duck,obAnim(a0)
 		bne.s	.bounds
-		addq.w	#3,d3
-		moveq	#6,d5
+		; Trim two pixels at the head only. The compact center already
+		; accounts for the rest of the duck, including Tails's shorter body.
+		addq.w	#2,d3
+		subq.w	#1,d5
 .bounds:
 		sub.w	d4,d2
 		add.w	d4,d4

@@ -61,7 +61,7 @@ def native_checks(args):
 
 	def carry(who, pose, path, x, y, dx, dy=0, own_dx=0):
 		standing, physical, animation, rolling = pose
-		h, w = physical if rolling else standing
+		h, w = physical
 		for field, value, size in (
 				('obX', x+own_dx, 2), ('obY', y, 2), ('obXSub', 0x3579, 2),
 				('obYSub', 0x2468, 2), ('obHeight', h, 1), ('obWidth', w, 1),
@@ -110,8 +110,7 @@ def native_checks(args):
 	# must never get reclassified as a roof after sideways penetration.
 	for who, pose, path, direction, dy in product(ACTORS, POSES, (12, 14), (-1, 1), (0, -1)):
 		h, w = pose[1]
-		sprite_h = h if pose[3] else pose[0][0]
-		physical_y = 600+dy+sprite_h-h
+		physical_y = 600+dy
 		for sample in (physical_y-h, physical_y, physical_y+h-1):
 			geometry(direction, 0xF000, row=(sample//16)&7)
 			boundary = 576+w if direction < 0 else 575-w
@@ -126,8 +125,7 @@ def native_checks(args):
 			ACTORS, POSES, (12, 14), (-1, 1), (0, -1),
 			((1, 0), (2, 1), (8, 1), (3, -1), (1, -3), (3, -3), (0, 1))):
 		h, w = pose[1]
-		sprite_h = h if pose[3] else pose[0][0]
-		physical_y = 600+dy+sprite_h-h
+		physical_y = 600+dy
 		for sample in (physical_y-h, physical_y, physical_y+h-1):
 			geometry(direction, 0xF000, row=(sample//16)&7)
 			boundary = 576+w if direction < 0 else 575-w
@@ -143,9 +141,8 @@ def native_checks(args):
 	for who, pose, path, direction, step, penetration in product(
 			ACTORS, POSES, (12, 14), (-1, 1), (1, 4, 8, 17), (0, 1)):
 		h, w = pose[1]
-		sprite_h = h if pose[3] else pose[0][0]
 		foot = 608 + penetration
-		y = foot - sprite_h
+		y = foot - h
 		geometry(direction, 0xF000, row=(608//16)&7)
 		boundary = 576+w if direction < 0 else 575-w
 		for own, carried in ((step, 0), (0, step), (step, 1)):

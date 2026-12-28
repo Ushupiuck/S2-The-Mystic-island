@@ -628,267 +628,331 @@ def native_checks(args):
     return results, decoded
 
 
+PLAYERS = {0: 'Sonic', 2: 'Tails', 3: 'Knuckles'}
+
+
+def pit_checks(g, protected):
+	"""Probe the active GHZ3 event without perturbing the eight-hit trace."""
+	s = g.s
+	assert g.read('Dynamic_Resize_Routine') == 4
+	assert bool(g.read('Pit_death_disabled')) == protected
+	line = max(g.read('Camera_Max_Y_pos', 2), g.read('Camera_Max_Y_pos_target', 2)) + 224
+	assert line == 0x5E0
+	base = g.save()
+
+	def stage(routine, x, y, airborne):
+		g.restore(base)
+		for field, value, size in (
+				('obX', x << 16, 4), ('obY', y << 16, 4), ('obRoutine', routine, 1),
+				('obControl', 0, 1), ('obStatus', 2 if airborne else 0, 1),
+				('obAngle', 0, 1), ('obInertia', 0, 2), ('obVelX', 0, 4),
+				('obHeight', g.get('v_player', 'default_y_radius', 2), 2),
+				('obAnim', s['AniIDSonAni_Wait'], 1), ('obAniFrame', 0, 1)):  # awake
+			g.put('v_player', field, value, size)
+
+	for routine in (2, 4):
+		for delta in (0, 1, 32):
+			stage(routine, s['BGHZ_CenterX'], line+delta, True)
+			g.run_level_updates()
+			dead = g.get('v_player', 'obRoutine') >= 6
+			assert dead == (delta > 0 and not protected), (routine, delta, protected)
+
+	# The new center must reach the boundary check in the same update as Down.
+	stage(2, s['BGHZ_CenterX'], line, False)
+	g.buttons = {5}
+	g.run_level_updates()
+	assert (g.get('v_player', 'obRoutine') == 6) == (not protected)
+	if protected:
+		assert g.get('v_player', 'obHeight', 2) == 0x0E07
+		assert g.get('v_player', 'obAnim') == s['AniIDSonAni_Duck']
+
+	# Keep the horizontal lock. Probe above the terrain near the arena wall.
+	left = g.read('Camera_Min_X_pos', 2)
+	stage(2, left+6, s['boss_ghz_y']+32, True)
+	g.run_level_updates()
+	assert g.get('v_player', 'obX', 2) == left+16
+	g.restore(base)
+
+
+def check_pit_reset(g):
+	# Request a fresh act via the ordinary level loop after the capsule opens.
+	g.write('Current_ZoneAndAct', 0, 2)
+	g.write('Level_Inactive_flag', 1, 2)
+	for _ in range(600):
+		g.run()
+		if not g.read('Level_Inactive_flag', 2) and g.read('f_timecount'):
+			break
+	else:
+		raise AssertionError('GHZ1 did not restart')
+	assert not g.read('Pit_death_disabled') and not g.read('Boss_defeated_flag')
+
+
 def live_checks(args, decoded):
-    from genesis_test_core import Genesis
-    from check_object_course import boot_level, objects
-    g = Genesis(args.core, args.rom, args.listing, args.output, args.pal,
-                system_directory=args.system_directory)
-    s = g.s
-    boot_level(g, zone=0, act=2, player=args.player)
-    g.put('v_player2', 'code', 0)
-    assert not g.read('Water_flag')
+	from genesis_test_core import Genesis
+	from check_object_course import boot_level, objects
+	g = Genesis(args.core, args.rom, args.listing, args.output, args.pal,
+				system_directory=args.system_directory)
+	s = g.s
+	boot_level(g, zone=0, act=2, player=args.player)
+	g.put('v_player2', 'code', 0)
+	assert not g.read('Water_flag')
 
-    def park():
-        for field, value, size in (
-                ('obX', s['BGHZ_CenterX'], 2), ('obY', s['boss_ghz_y'] + 0xB0, 2),
-                ('obVelX', 0, 2), ('obVelY', 0, 2), ('obInertia', 0, 2),
-                ('obControl', 1, 1), ('obRoutine', 2, 1)):
-            g.put('v_player', field, value, size)
-        g.hold_flash('v_player', 6000)
+	def park():
+		for field, value, size in (
+				('obX', s['BGHZ_CenterX'], 2), ('obY', s['boss_ghz_y'] + 0xB0, 2),
+				('obVelX', 0, 2), ('obVelY', 0, 2), ('obInertia', 0, 2),
+				('obControl', 1, 1), ('obRoutine', 2, 1)):
+			g.put('v_player', field, value, size)
+		g.hold_flash('v_player', 6000)
 
-    def valid():
-        assert not g.read('v_errortype'), ('Error handler', hex(g.core.m68k_get_reg(16)))
-        assert g.get('v_player', 'obRoutine') < 6, 'Player died during fixture'
-        assert g.read('v_gamemode', 2) == s['Level']
+	def valid():
+		assert not g.read('v_errortype'), ('Error handler', hex(g.core.m68k_get_reg(16)))
+		assert g.get('v_player', 'obRoutine') < 6, 'Player died during fixture'
+		assert g.read('v_gamemode', 2) == s['Level']
 
-    park()
-    g.write('v_rings', 99, 2)
-    # Let the real camera and column/row streaming catch up to the fixture.
-    # A direct camera teleport leaves stale name-table columns in the arena.
-    for _ in range(1500):
-        g.run()
-        valid()
-        ships = [a for a in objects(g, 0x3D) if g.get(a, 'obRoutine') == 2]
-        if ships and g.get(ships[0], 'BGHZ_Phase') == s['BGHZ_Patrol']:
-            break
-    else:
-        raise AssertionError('GHZ boss did not deploy')
-    body = ships[0]
-    weapon = objects(g, 0x48)
-    assert len(weapon) == 6
-    g.video.save(args.output / 'deployed.png')
-    assert g.get(body, 'BGHZ_Timer', 2) == 127
-    assert g.get(body, 'BGHZ_BaseX', 4) == s['BGHZ_CenterX'] << 16
-    previous_x = g.get(body, 'BGHZ_BaseX', 4)
-    xs = []
-    motion = []
-    for tick, step in enumerate(s1_patrol_steps()):
-        g.run()
-        valid()
-        fixed_x = g.get(body, 'BGHZ_BaseX', 4)
-        assert fixed_x - previous_x == step, ('Live S1 timed pass differs', tick, fixed_x, previous_x, step)
-        previous_x = fixed_x
-        x = g.get(body, 'obX', 2)
-        xs.append(x)
-        motion.append([fixed_x, g.get(body, 'obY', 2), g.get(body, 'BGHZ_Phase'),
-                       g.get(body, 'BGHZ_Timer', 2), g.get(body, 'obStatus')])
-        if tick in (0, 126, 160, 254, 288, 382):
-            g.video.save(args.output / f'flight-{tick:03}.png')
-    assert min(xs) == s['BGHZ_CenterX'] - 32 and max(xs) == s['BGHZ_CenterX'] + 31
-    (args.output / 'live-flight-trace.json').write_text(json.dumps(motion) + '\n')
-    g.video.save(args.output / 'swing.png')
-    art = (ROOT / 'art/uncompressed/Large explosion.unc').read_bytes()
-    bank = s['ArtTile_BossExplosion'] * 32
-    assert bytes(g.vram[(bank + i) ^ 1] for i in range(len(art))) == art
+	park()
+	g.write('v_rings', 99, 2)
+	# Let the real camera and column/row streaming catch up to the fixture.
+	# A direct camera teleport leaves stale name-table columns in the arena.
+	for _ in range(1500):
+		g.run()
+		valid()
+		ships = [a for a in objects(g, 0x3D) if g.get(a, 'obRoutine') == 2]
+		if ships and g.get(ships[0], 'BGHZ_Phase') == s['BGHZ_Patrol']:
+			break
+	else:
+		raise AssertionError('GHZ boss did not deploy')
+	pit_checks(g, False)
+	body = ships[0]
+	weapon = objects(g, 0x48)
+	assert len(weapon) == 6
+	g.video.save(args.output / 'deployed.png')
+	assert g.get(body, 'BGHZ_Timer', 2) == 127
+	assert g.get(body, 'BGHZ_BaseX', 4) == s['BGHZ_CenterX'] << 16
+	previous_x = g.get(body, 'BGHZ_BaseX', 4)
+	xs = []
+	motion = []
+	for tick, step in enumerate(s1_patrol_steps()):
+		g.run()
+		valid()
+		fixed_x = g.get(body, 'BGHZ_BaseX', 4)
+		assert fixed_x - previous_x == step, ('Live S1 timed pass differs', tick, fixed_x, previous_x, step)
+		previous_x = fixed_x
+		x = g.get(body, 'obX', 2)
+		xs.append(x)
+		motion.append([fixed_x, g.get(body, 'obY', 2), g.get(body, 'BGHZ_Phase'),
+					   g.get(body, 'BGHZ_Timer', 2), g.get(body, 'obStatus')])
+		if tick in (0, 126, 160, 254, 288, 382):
+			g.video.save(args.output / f'flight-{tick:03}.png')
+	assert min(xs) == s['BGHZ_CenterX'] - 32 and max(xs) == s['BGHZ_CenterX'] + 31
+	(args.output / 'live-flight-trace.json').write_text(json.dumps(motion) + '\n')
+	g.video.save(args.output / 'swing.png')
+	art = (ROOT / 'art/uncompressed/Large explosion.unc').read_bytes()
+	bank = s['ArtTile_BossExplosion'] * 32
+	assert bytes(g.vram[(bank + i) ^ 1] for i in range(len(art))) == art
 
-    normal = g.read(s['v_palette'] + 0x22, 2)
-    score = g.read('v_score', 4)
-    hits = []
-    for hit in range(8):
-        hp = g.get(body, 'obColProp')
-        for field, value, size in (
-                ('obControl', 0, 1), ('obX', g.get(body, 'obX', 2), 2),
-                ('obY', g.get(body, 'obY', 2) - 24, 2), ('obVelX', 0, 2),
-                ('obVelY', 0x300, 2), ('obInertia', 0, 2), ('obStatus', 6, 1),
-                ('obHeight', 14, 1), ('obWidth', 7, 1),
-                ('obAnim', s['AniIDSonAni_Roll'], 1)):
-            g.put('v_player', field, value, size)
-        g.hold_flash('v_player', 6000)
-        for _ in range(8):
-            g.run()
-            valid()
-            if g.get(body, 'obColProp') == hp - 1:
-                break
-        else:
-            raise AssertionError(('Rolling collision missed boss', hit, hp))
-        hits.append(g.get(body, 'obColProp'))
-        if hit == 3:
-            g.video.save(args.output / 'hit.png')
-        park()
-        if hit < 7:
-            g.run(34)
-            assert g.read(s['v_palette'] + 0x22, 2) == normal
-            assert g.get(body, 'obColType') == 0xF
-    assert hits == list(range(7, -1, -1))
-    assert g.read('v_score', 4) == score + 100
-    assert all(g.get(a, 'obRoutine') != s['GBall_DebrisRoutine'] and
-               not g.get(a, 'obColType') for a in weapon)
-    burst_count = 0
-    first_burst = breakup = None
-    for tick in range(600):
-        g.run()
-        valid()
-        visible_bursts = [a for a in objects(g) if g.get(a, 'code') == s['BossExplosion']]
-        burst_count = max(burst_count, len(visible_bursts))
-        if visible_bursts and first_burst is None:
-            first_burst = tick
-        if breakup is None:
-            detached = [g.get(a, 'obRoutine') == s['GBall_DebrisRoutine'] for a in weapon]
-            assert len(set(detached)) == 1, 'Chain pieces did not release together'
-            assert all(not g.get(a, 'obColType') for a in weapon)
-            if all(detached):
-                breakup = tick
-                assert first_burst is not None and 63 <= breakup - first_burst <= 64
-                assert g.get(body, 'BGHZ_BreakTimer') == 64
-                g.video.save(args.output / 'chain-breakup.png')
-            else:
-                assert g.get(weapon[0], 'obX', 2) == g.get(body, 'obX', 2)
-                assert g.get(weapon[0], 'obY', 2) == g.get(body, 'obY', 2) + 32
-        if tick in (5, 13, 25, 50, 63, 65, 300):
-            g.video.save(args.output / f'defeat-{tick:03}.png')
-    assert first_burst is not None and breakup is not None
-    assert burst_count >= 6
-    assert not objects(g, 0x3D) and not objects(g, 0x48)
-    assert not [a for a in objects(g) if g.get(a, 'code') in (s['BossExplosion'], s['BossExplosion_Controller'])]
-    assert g.read('Boss_defeated_flag') == 1
-    assert g.read('v_limitright2', 2) >= s['boss_ghz_end']
-    for label, tile in (('Kospm_Explosion', 'ArtTile_Explosion'),
-                        ('Nem_Bunny', 'ArtTile_Animal_1'), ('Nem_Flicky', 'ArtTile_Animal_2')):
-        bank = s[tile] * 32
-        assert bytes(g.vram[(bank + i) ^ 1] for i in range(len(decoded[label]))) == decoded[label], label
-    buttons = [a for a in objects(g, 0x3E) if g.get(a, 'obSubtype') == 1]
-    assert len(buttons) == 1
-    button = buttons[0]
-    for field, value, size in (
-            ('obControl', 0, 1), ('obX', g.get(button, 'obX', 2), 2),
-            ('obY', g.get(button, 'obY', 2) - 40, 2), ('obVelX', 0, 2),
-            ('obVelY', 0x100, 2), ('obInertia', 0, 2), ('obStatus', 2, 1),
-            ('obHeight', g.get('v_player', 'default_y_radius'), 1),
-            ('obWidth', g.get('v_player', 'default_x_radius'), 1), ('obAnim', 0, 1)):
-        g.put('v_player', field, value, size)
-    for _ in range(180):
-        g.run()
-        valid()
-        if g.read('Boss_defeated_flag') == 2:
-            break
-    else:
-        raise AssertionError('Capsule switch failed to open the prison')
-    g.run(4)
-    valid()
-    assert any(g.get(a, 'obFrame') == 2 for a in objects(g, 0x3E)
-               if g.get(a, 'obSubtype') == 0)
-    assert any(g.get(a, 'code') == s['Flicky'] for a in objects(g))
-    g.video.save(args.output / 'capsule-open.png')
-    g.close()
-    return dict(player='Tails' if args.player == 2 else 'Sonic',
-                region='PAL' if args.pal else 'NTSC', hits=hits,
-                patrol_frames=len(xs), maximum_simultaneous_bursts=burst_count,
-                first_burst_tick=first_burst, chain_breakup_tick=breakup,
-                boss_deleted=True, harmless_debris=True, capsule_open=True,
-                ordinary_explosion_art_restored=True)
+	normal = g.read(s['v_palette'] + 0x22, 2)
+	score = g.read('v_score', 4)
+	hits = []
+	for hit in range(8):
+		hp = g.get(body, 'obColProp')
+		for field, value, size in (
+				('obControl', 0, 1), ('obX', g.get(body, 'obX', 2), 2),
+				('obY', g.get(body, 'obY', 2) - 24, 2), ('obVelX', 0, 2),
+				('obVelY', 0x300, 2), ('obInertia', 0, 2), ('obStatus', 6, 1),
+				('obHeight', 14, 1), ('obWidth', 7, 1),
+				('obAnim', s['AniIDSonAni_Roll'], 1)):
+			g.put('v_player', field, value, size)
+		g.hold_flash('v_player', 6000)
+		for _ in range(8):
+			g.run()
+			valid()
+			if g.get(body, 'obColProp') == hp - 1:
+				break
+		else:
+			raise AssertionError(('Rolling collision missed boss', hit, hp))
+		hits.append(g.get(body, 'obColProp'))
+		if hit == 3:
+			g.video.save(args.output / 'hit.png')
+		park()
+		if hit < 7:
+			g.run(34)
+			assert g.read(s['v_palette'] + 0x22, 2) == normal
+			assert g.get(body, 'obColType') == 0xF
+	assert hits == list(range(7, -1, -1))
+	assert g.read('v_score', 4) == score + 100
+	assert all(g.get(a, 'obRoutine') != s['GBall_DebrisRoutine'] and
+			   not g.get(a, 'obColType') for a in weapon)
+	burst_count = 0
+	first_burst = breakup = None
+	for tick in range(600):
+		g.run()
+		valid()
+		assert bool(g.read('Pit_death_disabled')) == bool(g.read('Boss_defeated_flag')), tick
+		visible_bursts = [a for a in objects(g) if g.get(a, 'code') == s['BossExplosion']]
+		burst_count = max(burst_count, len(visible_bursts))
+		if visible_bursts and first_burst is None:
+			first_burst = tick
+		if breakup is None:
+			detached = [g.get(a, 'obRoutine') == s['GBall_DebrisRoutine'] for a in weapon]
+			assert len(set(detached)) == 1, 'Chain pieces did not release together'
+			assert all(not g.get(a, 'obColType') for a in weapon)
+			if all(detached):
+				breakup = tick
+				assert first_burst is not None and 63 <= breakup - first_burst <= 64
+				assert g.get(body, 'BGHZ_BreakTimer') == 64
+				g.video.save(args.output / 'chain-breakup.png')
+			else:
+				assert g.get(weapon[0], 'obX', 2) == g.get(body, 'obX', 2)
+				assert g.get(weapon[0], 'obY', 2) == g.get(body, 'obY', 2) + 32
+		if tick in (5, 13, 25, 50, 63, 65, 300):
+			g.video.save(args.output / f'defeat-{tick:03}.png')
+	assert first_burst is not None and breakup is not None
+	assert burst_count >= 6
+	assert not objects(g, 0x3D) and not objects(g, 0x48)
+	assert not [a for a in objects(g) if g.get(a, 'code') in (s['BossExplosion'], s['BossExplosion_Controller'])]
+	assert g.read('Boss_defeated_flag') == 1
+	pit_checks(g, True)
+	assert g.read('v_limitright2', 2) >= s['boss_ghz_end']
+	for label, tile in (('Kospm_Explosion', 'ArtTile_Explosion'),
+						('Nem_Bunny', 'ArtTile_Animal_1'), ('Nem_Flicky', 'ArtTile_Animal_2')):
+		bank = s[tile] * 32
+		assert bytes(g.vram[(bank + i) ^ 1] for i in range(len(decoded[label]))) == decoded[label], label
+	buttons = [a for a in objects(g, 0x3E) if g.get(a, 'obSubtype') == 1]
+	assert len(buttons) == 1
+	button = buttons[0]
+	for field, value, size in (
+			('obControl', 0, 1), ('obX', g.get(button, 'obX', 2), 2),
+			('obY', g.get(button, 'obY', 2) - 40, 2), ('obVelX', 0, 2),
+			('obVelY', 0x100, 2), ('obInertia', 0, 2), ('obStatus', 2, 1),
+			('obHeight', g.get('v_player', 'default_y_radius'), 1),
+			('obWidth', g.get('v_player', 'default_x_radius'), 1), ('obAnim', 0, 1)):
+		g.put('v_player', field, value, size)
+	for _ in range(180):
+		g.run()
+		valid()
+		if g.read('Boss_defeated_flag') == 2:
+			break
+	else:
+		raise AssertionError('Capsule switch failed to open the prison')
+	g.run(4)
+	valid()
+	assert any(g.get(a, 'obFrame') == 2 for a in objects(g, 0x3E)
+			   if g.get(a, 'obSubtype') == 0)
+	assert any(g.get(a, 'code') == s['Flicky'] for a in objects(g))
+	g.video.save(args.output / 'capsule-open.png')
+	assert g.read('Pit_death_disabled')
+	check_pit_reset(g)
+	g.close()
+	return dict(player=PLAYERS[args.player],
+				region='PAL' if args.pal else 'NTSC', hits=hits, pit_checks=True,
+				patrol_frames=len(xs), maximum_simultaneous_bursts=burst_count,
+				first_burst_tick=first_burst, chain_breakup_tick=breakup,
+				boss_deleted=True, harmless_debris=True, capsule_open=True,
+				ordinary_explosion_art_restored=True)
 
 
 def live_wall_checks(args, decoded):
-    from genesis_test_core import Genesis
-    from check_object_course import boot_level, objects
-    g = Genesis(args.core, args.rom, args.listing, args.output, args.pal,
-                system_directory=args.system_directory)
-    s = g.s
-    boot_level(g, zone=s['id_EHZ'], act=0, player=args.player)
-    g.put('v_player', 'obControl', 1)
-    g.put('v_player2', 'code', 0)
-    for _ in range(600):
-        g.run()
-        if not g.read('v_plc_buffer', 4) and not g.read('v_plc_patternsleft', 2):
-            break
-    else:
-        raise AssertionError('Initial level PLCs did not finish')
-    pool = range(s['v_lvlobjspace'] & 65535, s['v_lvlobjend'] & 65535, s['object_size'])
-    for address in range(pool.start, pool.stop):
-        g.write(address, 0)
-    # Simulate a level trigger queuing the compiled PLC and creating the wall.
-    # Native checks above also execute LoadPLC and verify this exact queue data.
-    rom = args.rom.read_bytes()
-    plc = s['PLC_ExplosionWall']
-    count = struct.unpack_from('>h', rom, plc)[0] + 1
-    assert not g.read('v_plc_buffer', 4)
-    payload=bytearray(rom[plc + 2:plc + 2 + count * 6] + bytes(6))
-    for i in range(count):payload[i*6]|=0x80
-    for i, value in enumerate(payload):
-        g.write(s['v_plc_buffer'] + i, value)
-    for _ in range(300):
-        g.run()
-        if not g.read('v_plc_buffer', 4) and not g.read('v_plc_patternsleft', 2):
-            break
-    else:
-        raise AssertionError('Wall PLC did not finish')
-    banks = (('Kospm_BossExplosion', 'ArtTile_BossExplosion'),
-             ('Kospm_Explosion', 'ArtTile_ExplosionWall_Small'))
+	from genesis_test_core import Genesis
+	from check_object_course import boot_level, objects
+	g = Genesis(args.core, args.rom, args.listing, args.output, args.pal,
+				system_directory=args.system_directory)
+	s = g.s
+	boot_level(g, zone=s['id_EHZ'], act=0, player=args.player)
+	g.put('v_player', 'obControl', 1)
+	g.put('v_player2', 'code', 0)
+	for _ in range(600):
+		g.run()
+		if not g.read('v_plc_buffer', 4) and not g.read('v_plc_patternsleft', 2):
+			break
+	else:
+		raise AssertionError('Initial level PLCs did not finish')
+	pool = range(s['v_lvlobjspace'] & 65535, s['v_lvlobjend'] & 65535, s['object_size'])
+	for address in range(pool.start, pool.stop):
+		g.write(address, 0)
+	# Simulate a level trigger queuing the compiled PLC and creating the wall.
+	# Native checks above also execute LoadPLC and verify this exact queue data.
+	rom = args.rom.read_bytes()
+	plc = s['PLC_ExplosionWall']
+	count = struct.unpack_from('>h', rom, plc)[0] + 1
+	assert not g.read('v_plc_buffer', 4)
+	payload=bytearray(rom[plc + 2:plc + 2 + count * 6] + bytes(6))
+	for i in range(count):payload[i*6]|=0x80
+	for i, value in enumerate(payload):
+		g.write(s['v_plc_buffer'] + i, value)
+	for _ in range(300):
+		g.run()
+		if not g.read('v_plc_buffer', 4) and not g.read('v_plc_patternsleft', 2):
+			break
+	else:
+		raise AssertionError('Wall PLC did not finish')
+	banks = (('Kospm_BossExplosion', 'ArtTile_BossExplosion'),
+			 ('Kospm_Explosion', 'ArtTile_ExplosionWall_Small'))
 
-    def check_art():
-        for label, tile in banks:
-            bank = s[tile] * 32
-            assert bytes(g.vram[(bank + i) ^ 1] for i in range(len(decoded[label]))) == decoded[label], label
+	def check_art():
+		for label, tile in banks:
+			bank = s[tile] * 32
+			assert bytes(g.vram[(bank + i) ^ 1] for i in range(len(decoded[label]))) == decoded[label], label
 
-    check_art()
-    wall = pool[0]
-    g.put(wall, 'code', s['BossExplosion_Wall'])
-    maximum = dict(large=0, small=0)
-    for tick in range(200):
-        g.run()
-        assert not g.read('v_errortype'), hex(g.core.m68k_get_reg(16))
-        assert g.read('v_gamemode', 2) == s['Level']
-        if tick == 2:
-            assert g.get(wall, 'obRoutine') == 2
-            for label in ('BossExplosion_Controller', 'BossExplosion_NormalController'):
-                assert sum(g.get(a, 'code') == s[label] for a in objects(g)) == 2
-        for kind, code in (('large', 'BossExplosion'), ('small', 'BossExplosion_Small')):
-            bursts = [a for a in objects(g) if g.get(a, 'code') == s[code]]
-            maximum[kind] = max(maximum[kind], len(bursts))
-        if tick in (32, 64, 100, 128):
-            check_art()
-            g.video.save(args.output / f'wall-{tick:03}.png')
-    assert maximum['large'] >= 10 and maximum['small'] >= 18, maximum
-    codes = {s[label] for label in ('BossExplosion_Wall', 'BossExplosion_Controller',
-                                   'BossExplosion_NormalController', 'BossExplosion',
-                                   'BossExplosion_Small', 'Flicky')}
-    assert not [a for a in objects(g) if g.get(a, 'code') in codes]
-    check_art()
-    g.close()
-    return dict(player='Tails' if args.player == 2 else 'Sonic',
-                region='PAL' if args.pal else 'NTSC', maximum_bursts=maximum,
-                both_art_banks_match=True, wall_and_emitters_deleted=True,
-                all_visuals_finished=True, no_animals=True)
+	check_art()
+	wall = pool[0]
+	g.put(wall, 'code', s['BossExplosion_Wall'])
+	maximum = dict(large=0, small=0)
+	for tick in range(200):
+		g.run()
+		assert not g.read('v_errortype'), hex(g.core.m68k_get_reg(16))
+		assert g.read('v_gamemode', 2) == s['Level']
+		if tick == 2:
+			assert g.get(wall, 'obRoutine') == 2
+			for label in ('BossExplosion_Controller', 'BossExplosion_NormalController'):
+				assert sum(g.get(a, 'code') == s[label] for a in objects(g)) == 2
+		for kind, code in (('large', 'BossExplosion'), ('small', 'BossExplosion_Small')):
+			bursts = [a for a in objects(g) if g.get(a, 'code') == s[code]]
+			maximum[kind] = max(maximum[kind], len(bursts))
+		if tick in (32, 64, 100, 128):
+			check_art()
+			g.video.save(args.output / f'wall-{tick:03}.png')
+	assert maximum['large'] >= 10 and maximum['small'] >= 18, maximum
+	codes = {s[label] for label in ('BossExplosion_Wall', 'BossExplosion_Controller',
+								   'BossExplosion_NormalController', 'BossExplosion',
+								   'BossExplosion_Small', 'Flicky')}
+	assert not [a for a in objects(g) if g.get(a, 'code') in codes]
+	check_art()
+	g.close()
+	return dict(player=PLAYERS[args.player],
+				region='PAL' if args.pal else 'NTSC', maximum_bursts=maximum,
+				both_art_banks_match=True, wall_and_emitters_deleted=True,
+				all_visuals_finished=True, no_animals=True)
 
 
 def main():
-    p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--rom', type=Path, default=ROOT / 's2built.bin')
-    p.add_argument('--listing', type=Path, default=ROOT / 'md-main.lst')
-    p.add_argument('--output', type=Path, required=True)
-    p.add_argument('--core', type=Path)
-    p.add_argument('--system-directory', type=Path)
-    p.add_argument('--pal', action='store_true')
-    p.add_argument('--player', type=int, choices=(0, 2), default=0)
-    p.add_argument('--s1disasm', type=Path,
-                   help='Compare motion against assembled upstream S1 boss, swing, BossMove and CalcSine sources')
-    p.add_argument('--explosion-wall', action='store_true',
-                   help='Run the currently unplaced wall in an EHZ1 trigger fixture instead of the GHZ fight')
-    args = p.parse_args()
-    args.output.mkdir(parents=True, exist_ok=True)
-    results, decoded = native_checks(args)
-    report = dict(native=results)
-    for result in report['native']:
-        print(result + ': passed', flush=True)
-    if args.core:
-        if args.explosion_wall:
-            report['runtime'] = live_wall_checks(args, decoded)
-            print('Mixed explosion wall: both sizes, live PLC loading and complete cleanup passed', flush=True)
-        else:
-            report['runtime'] = live_checks(args, decoded)
-            print('GHZ3: eight real hits, breakup, bursts, escape and capsule passed', flush=True)
-    (args.output / 'report.json').write_text(json.dumps(report, indent=2) + '\n')
+	p = argparse.ArgumentParser(description=__doc__)
+	p.add_argument('--rom', type=Path, default=ROOT / 's2built.bin')
+	p.add_argument('--listing', type=Path, default=ROOT / 'md-main.lst')
+	p.add_argument('--output', type=Path, required=True)
+	p.add_argument('--core', type=Path)
+	p.add_argument('--system-directory', type=Path)
+	p.add_argument('--pal', action='store_true')
+	p.add_argument('--player', type=int, choices=PLAYERS, default=0)
+	p.add_argument('--s1disasm', type=Path,
+				   help='Compare motion against assembled upstream S1 boss, swing, BossMove and CalcSine sources')
+	p.add_argument('--explosion-wall', action='store_true',
+				   help='Run the currently unplaced wall in an EHZ1 trigger fixture instead of the GHZ fight')
+	args = p.parse_args()
+	args.output.mkdir(parents=True, exist_ok=True)
+	results, decoded = native_checks(args)
+	report = dict(native=results)
+	for result in report['native']:
+		print(result + ': passed', flush=True)
+	if args.core:
+		if args.explosion_wall:
+			report['runtime'] = live_wall_checks(args, decoded)
+			print('Mixed explosion wall: both sizes, live PLC loading and complete cleanup passed', flush=True)
+		else:
+			report['runtime'] = live_checks(args, decoded)
+			print('GHZ3: eight hits, breakup, escape, capsule, pit protection and reset passed', flush=True)
+	(args.output / 'report.json').write_text(json.dumps(report, indent=2) + '\n')
 
 
 if __name__ == '__main__':
-    main()
+	main()

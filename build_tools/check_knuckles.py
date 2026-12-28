@@ -140,8 +140,9 @@ def glide_release(n):
 		n.setup(left=direction < 0, x=x-8*direction, y=1183-10-gap, path=path)
 		n.terrain('SMZ', 1, 'SMZ1')
 		approach()
-		state = n.step(0)
+		state = n.step(DOWN if gap == 1 else 0)
 		assert n.get(PLAYER, 'obX', 2) == x
+		assert n.get(PLAYER, 'obHeight', 2) == 0x1309
 		assert n.get(PLAYER, 'obY', 2) == 1164, (x, path, gap, state)
 		assert state == 0 and not n.get(PLAYER, 'obStatus') & 0x0A
 		assert n.get(PLAYER, 'obAnim') == n.s['KnucklesAni_Land']
@@ -221,7 +222,10 @@ def walls(n):
 			assert not n.get(PLAYER, 'obStatus') & 6
 	n.setup(lambda x, y: x >= 4 or y >= 4, x=562, y=564)
 	assert n.step(press=JUMP) == 4 and n.step(0) == 4	# wall wins a simultaneous landing
-	assert n.step(DOWN) == 0 and n.get(PLAYER, 'obY', 2) == 556
+	assert n.step(DOWN) == 0
+	assert n.get(PLAYER, 'obAnim') == n.s['AniIDSonAni_Duck']
+	assert n.get(PLAYER, 'obHeight', 2) == 0x0E07 and not n.get(PLAYER, 'obStatus') & 4
+	assert n.get(PLAYER, 'obY', 2) + n.get(PLAYER, 'obHeight') == 575
 	n.setup(lambda x, y: x >= 4, x=562)
 	assert n.step(press=JUMP) == 4
 	n.put(PLAYER, 'obX', 563, 2)

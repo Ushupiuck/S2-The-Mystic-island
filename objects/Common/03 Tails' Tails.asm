@@ -32,7 +32,19 @@ Obj_Tails_Tail_Main:
 		move.b	obAngle(a2),obAngle(a0)
 		move.b	obStatus(a2),obStatus(a0)
 		move.w	obX(a2),obX(a0)
-		move.w	obY(a2),obY(a0)
+		move.w	obY(a2),d0
+		; Match the body renderer's standing origin for the swish and charge.
+		cmpi.b	#AniIDSonAni_Duck,obAnim(a2)
+		beq.s	.tucked
+		cmpi.b	#AniIDSonAni_Spindash,obAnim(a2)
+		bne.s	.origin
+.tucked:
+		moveq	#0,d1
+		move.b	default_y_radius(a2),d1
+		sub.b	obHeight(a2),d1
+		sub.w	d1,d0
+.origin:
+		move.w	d0,obY(a0)
 		move.w	obPriority(a2),obPriority(a0)
 		andi.w	#drawing_mask,obGfx(a0)
 		tst.w	obGfx(a2)

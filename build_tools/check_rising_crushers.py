@@ -47,7 +47,9 @@ def set_rider(g, actor, support, x, foot, path):
 	s = g.s
 	player_index = ACTORS.index(actor)
 	tails = player_index == 1 or g.read('Player_mode', 2) == s['PlayerMode_Tails']
-	assert g.get(actor, 'character_id') == (s['CharacterID_Tails'] if tails else 0)
+	character = s['CharacterID_Tails'] if tails else (
+		s['CharacterID_Knuckles'] if g.read('Player_mode', 2) == s['PlayerMode_Knuckles'] else s['CharacterID_Sonic'])
+	assert g.get(actor, 'character_id') == character
 	radius = s['tails_height' if tails else 'sonic_height']
 	assert g.get(actor, 'default_y_radius') == radius
 	place(g, actor, x, foot-radius, False)
@@ -133,13 +135,15 @@ def release_and_dash(g, base, actor, piston, path, release, output):
 	for _ in range(3):
 		assert step(g, actor, piston, on_board=True)
 		assert g.get(actor, 'obAnim') == duck
-	assert g.get(actor, 'obHeight') == g.get(actor, 'default_y_radius')
+	assert g.get(actor, 'obHeight', 2) == 0x0E07
+	assert not g.get(actor, 'obStatus') & 4
 	if output:
 		g.video.save(output / f'{actor}-retained-duck.png')
 	tucked = g.save()
 	for _ in range(90):
 		assert step(g, actor, piston, on_board=True)
 		if g.get(actor, 'obAnim') != duck:
+			assert g.get(actor, 'obHeight', 2) == g.get(actor, 'default_y_radius', 2)
 			break
 	else:
 		raise AssertionError('Player stayed tucked after the gap reopened')
@@ -152,6 +156,7 @@ def release_and_dash(g, base, actor, piston, path, release, output):
 		assert step(g, actor, piston, on_board=True)
 		assert g.get(actor, 'obAnim') == g.s['AniIDSonAni_Spindash']
 		assert g.get(actor, 'spindash_flag') == 1
+		assert g.get(actor, 'obHeight', 2) == 0x0E07
 		hold(g, actor, DOWN)
 		assert step(g, actor, piston, on_board=True)
 	assert g.get(actor, 'spindash_counter', 2) >= 0x200
@@ -292,8 +297,9 @@ def main():
 	initial = g.save()
 	for player, actors, name in (
 			(g.s['PlayerMode_Tails'], ACTORS[:1], 'solo Tails'),
-			(g.s['PlayerMode_SonicAndTails'], ACTORS, 'Sonic and controller-2 Tails')):
-		output = args.output / ('solo-tails' if player == g.s['PlayerMode_Tails'] else 'sonic-and-tails')
+			(g.s['PlayerMode_Knuckles'], ACTORS[:1], 'solo Knuckles'),
+			(g.s['PlayerMode_SonicAndTails'], ACTORS, 'Sonic and Tails')):
+		output = args.output / name.lower().replace(' ', '-')
 		output.mkdir(parents=True, exist_ok=True)
 		print(f'Testing {name}.', flush=True)
 		for era in range(4):

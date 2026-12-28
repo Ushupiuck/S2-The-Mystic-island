@@ -35,6 +35,13 @@ Outside the ported MMZ acts, timezone headers and layouts are prepared copies.
 Object placements have era-presence masks and per-era state. Shared
 [time poles](Objects.md#shared-checkpoint-and-time-poles) drive the era loader.
 
+GHZ3's arena event `DynResize_GHZ3_End` sets `Pit_death_disabled` when
+`Boss_defeated_flag` first becomes nonzero, after the explosion sequence.
+Until then, the pit starts strictly below the larger of the current and
+target camera Y limits plus 224. The event bypasses that check in both
+ordinary movement and hurt recoil. Horizontal limits and other damage stay
+active. `Level_ClrRam` clears the policy on each level load.
+
 All four GHZ acts have paired [AutoSpin entrances](Objects.md#rolling-tunnel-entrances)
 at their existing S-tunnel mouths. The gates load with the X band, including
 the lower mouths below the camera's usual loading strip. The high Act 1

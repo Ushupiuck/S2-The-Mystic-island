@@ -265,30 +265,6 @@ SolidObject_ChkBounds:
 		tst.w	(Debug_placement_mode).w
 		bne.w	SolidObject_NoCollision			; branch, if in Debug Mode
 
-		; A grounded duck has the same clearance as rolling/spindashing.
-		; Keep the feet, landing bounds and platform ride position unchanged.
-		btst	#status.player.in_air,obStatus(a1)
-		bne.s	.full_height
-		cmpi.b	#AniIDSonAni_Duck,obAnim(a1)
-		beq.s	.compact
-		cmpi.b	#AniIDSonAni_Spindash,obAnim(a1)
-		bne.s	.full_height
-.compact:
-		moveq	#0,d5
-		move.b	obHeight(a1),d5
-		subi.w	#sonic_roll_height,d5
-		cmpi.b	#Player_MiniHeight,default_y_radius(a1)
-		bne.s	.compare
-		addq.w	#sonic_roll_height-Player_MiniRollHeight,d5
-.compare:
-		tst.w	d5
-		ble.s	.full_height		; already using a compact radius
-		sub.w	d5,d2			; use the same top/bottom midpoint as the compact body
-		add.w	d5,d5			; standing diameter minus compact diameter
-		sub.w	d5,d4
-		cmp.w	d4,d3
-		bhs.w	Solid_NotPushing		; clear this object's push flags, retaining Duck
-.full_height:
 		move.w	d0,d5
 		cmp.w	d0,d1
 		bhs.s	.isToTheLeft			; branch, if Sonic is to the object's left
@@ -374,6 +350,8 @@ SolidObject_TestClearPush:
 		addq.b	#2,d4
 		btst	d4,obStatus(a0)
 		beq.s	SolidObject_NoCollision
+		cmpi.b	#AniIDSonAni_Duck,obAnim(a1)
+		beq.s	Solid_NotPushing
 		cmpi.b	#AniIDSonAni_Roll,obAnim(a1)
 		beq.s	Solid_NotPushing
 		cmpi.b	#AniIDSonAni_Spindash,obAnim(a1)
@@ -539,24 +517,9 @@ Object_RaiseRider:
 		; when we need to change the actor's pose or run the death path.
 		movem.l	d1-d3,-(sp)
 		exg	a0,a1
-		cmpi.b	#AniIDSonAni_Duck,obAnim(a0)
-		beq.s	.compact
-		cmpi.b	#AniIDSonAni_Spindash,obAnim(a0)
-		bne.s	.current
-.compact:
-		jsr	(Player_RollSize).l
-		move.w	d0,d1
-		lsr.w	#8,d1
-		cmp.b	obHeight(a0),d1
-		bhs.s	.current
-		clr.b	player_unfolding(a0)
-		jsr	(Player_ResizeRoomReady).l
-		bra.s	.result
-.current:
 		move.w	obHeight(a0),d0
 		move.w	obY(a0),d2
 		jsr	(Player_ProbeHeadroom).l
-.result:
 		bpl.s	.restore
 		tst.b	player_unfolding(a0)
 		beq.s	.crush
@@ -571,8 +534,7 @@ Object_RaiseRider:
 		; The rising surface used the last standing room on the release
 		; frame. Keep the feet planted and update the already queued sprite.
 		movem.l	d4-d7/a0-a6,-(sp)
-		move.b	#AniIDSonAni_Duck,obAnim(a0)
-		clr.b	player_unfolding(a0)
+		jsr	(Player_EnterDuck).l
 		jsr	(Player_StopForDuck).l
 		pea	.restore_pose(pc)
 		cmpi.b	#CharacterID_Tails,character_id(a0)
@@ -632,24 +594,6 @@ Object_ResolveRiderSideMotion:
 		exg	a0,a1
 		move.w	2(sp),d2		; proposed Y before the integer rise is applied
 		move.w	obHeight(a0),d0
-		cmpi.b	#AniIDSonAni_Duck,obAnim(a0)
-		beq.s	.compact
-		cmpi.b	#AniIDSonAni_Spindash,obAnim(a0)
-		bne.s	.shape
-.compact:
-		jsr	(Player_RollSize).l
-		move.w	d0,d1
-		lsr.w	#8,d1
-		cmp.b	obHeight(a0),d1
-		bhs.s	.current
-		moveq	#0,d3
-		move.b	obHeight(a0),d3
-		sub.w	d1,d3			; compact physical center keeps standing feet
-		add.w	d3,d2
-		bra.s	.shape
-.current:
-		move.w	obHeight(a0),d0
-.shape:
 		ror.w	#8,d0			; wall normal = width, tangent = body height
 		move.w	obX(a0),d3
 		move.w	10(sp),d4		; signed previous rider X minus proposed rider X

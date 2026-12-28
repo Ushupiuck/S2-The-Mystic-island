@@ -440,8 +440,9 @@ Obj01_MdNormal_Checks:
 
 Obj01_MdNormal:
 		bsr.w	Sonic_CheckSpindash
-		cmpi.b	#AniIDSonAni_Duck,obAnim(a0)
-		bne.s	.jump
+		move.b	obHeight(a0),d0		; a spring can replace the animation
+		cmp.b	default_y_radius(a0),d0
+		beq.s	.jump
 		move.b	(v_jpadholdlogical).w,d0
 		bsr.w	Player_KeepDuckUnderRoof
 		bmi.s	Obj01_MdNormal_Skip
@@ -449,7 +450,8 @@ Obj01_MdNormal:
 		bsr.w	Sonic_Jump
 		bsr.w	Sonic_SlopeResist
 		bsr.w	Sonic_Move
-		bsr.w	Sonic_Roll
+		move.b	(v_jpadholdlogical).w,d0
+		bsr.w	Player_CheckRoll
 Obj01_MdNormal_Skip:
 		bsr.w	Player_LevelBound
 		movem.w	obVelX(a0),d0/d2			; load xy speed
@@ -613,7 +615,7 @@ Sonic_LookUp:
 Sonic_Duck:
 		btst	#button_down,(v_jpadholdlogical).w
 		beq.s	.lookup
-		move.b	#AniIDSonAni_Duck,obAnim(a0)
+		bsr.w	Player_EnterDuck
 		bsr.s	Player_LookDown
 		bra.w	Obj01_UpdateSpeedOnGround
 .lookup:
@@ -1204,8 +1206,17 @@ Player_EnterRoll:
 .roll:
 		bset	#status.player.rolling,obStatus(a0)
 		move.b	#AniIDSonAni_Roll,obAnim(a0)
+		bra.s	Player_ApplyCompactShape
+
+; Duck and charge have the ball's footprint without its attack or movement.
+Player_EnterDuck:
+		move.b	#AniIDSonAni_Duck,obAnim(a0)
+Player_ApplyCompactShape:
+		clr.b	player_unfolding(a0)
 		bsr.s	Player_RollSize
-		bra.s	Player_Resize
+		cmp.w	obHeight(a0),d0
+		bne.w	Player_Resize
+		rts
 
 Player_RollSize:
 		move.w	#(sonic_roll_height<<8)|sonic_roll_width,d0
@@ -1313,23 +1324,29 @@ Player_StandingWallRoom:
 ; compact and can aim or charge again using the actual controller state.
 Player_KeepDuckUnderRoof:
 		move.b	d0,d5			; logical held buttons
+		cmpi.b	#AniIDSonAni_Duck,obAnim(a0)
+		bne.s	.unfold
 		andi.b	#btnDn|btnL|btnR,d0
 		cmpi.b	#btnDn,d0
 		bne.s	.unfold
-		; A held duck can stay closer to a wall than the standing shape.
-		; Test headroom for the ledge-balance path without shifting the
-		; rider sideways for a standing pose they did not ask for.
+		; Holding still needs neither a growth probe nor a sideways correction.
+		; Keep slope motion and slow rolls eligible for the normal ground pass.
+		tst.w	obInertia(a0)
+		bne.s	.moving
+		tst.b	obAngle(a0)
+		beq.s	.look
+.moving:
 		move.w	default_y_radius(a0),d0
 		bsr.w	Player_ResizeRoom
-		bpl.s	.return
+		bpl.s	.return			; retain the compact shape while moving
+.look:
 		bsr.s	Player_ClearDuckMotion
 		bsr.w	Player_LookDown
 		bra.s	.keep
 .unfold:
 		bsr.w	Player_StandingRoom
-		bpl.s	.return
-		; Duck and charge use the compact envelope around a standing
-		; origin. Keep the animation, floor sensors and feet aligned.
+		bpl.s	.stand
+		; Allow aiming a spindash under a roof, without walking into it.
 		btst	#button_left,d5
 		beq.s	.right
 		bset	#status.player.x_flip,obStatus(a0)
@@ -1338,9 +1355,16 @@ Player_KeepDuckUnderRoof:
 		beq.s	.stop
 		bclr	#status.player.x_flip,obStatus(a0)
 .stop:
+		move.b	#AniIDSonAni_Duck,obAnim(a0)
 		bsr.s	Player_StopForDuck
 .keep:
 		moveq	#-1,d1
+		rts
+.stand:
+		move.b	#AniIDSonAni_Walk,obAnim(a0)
+		move.w	default_y_radius(a0),d0
+		bsr.w	Player_Resize
+		moveq	#0,d1			; allow normal ground input this update
 .return:
 		rts
 
@@ -1357,11 +1381,8 @@ Player_ClearDuckMotion:
 Player_StopRolling:
 		bclr	#status.player.rolling,obStatus(a0)
 		bsr.w	Player_StandingRoom
+		bmi.w	Player_EnterDuck
 		move.b	#AniIDSonAni_Wait,obAnim(a0)
-		tst.w	d1
-		bpl.s	.resize
-		move.b	#AniIDSonAni_Duck,obAnim(a0)
-.resize:
 		move.w	default_y_radius(a0),d0
 		bra.w	Player_Resize
 
@@ -1373,7 +1394,13 @@ Player_RollLandingRoom:
 		tst.b	obControl(a0)
 		bne.s	.clear
 		btst	#status.player.rolling,obStatus(a0)
-		beq.s	.clear
+		bne.s	.roll
+		; A duck can lose its support and land without ever rolling.
+		move.b	obHeight(a0),d0
+		cmp.b	default_y_radius(a0),d0
+		blo.w	Player_StandingRoom
+		bra.s	.clear
+.roll:
 		tst.b	jumping(a0)
 		bne.w	Player_StandingRoom
 		; An ongoing roll can briefly leave the wall of a tight curve.
@@ -1388,31 +1415,26 @@ Player_RollLandingRoom:
 		moveq	#0,d1
 		rts
 
-Sonic_Roll:
+; d0.b = this player's held buttons. A stationary rider already selected
+; Duck or a balance pose in the look handler. Slow terrain movement can
+; enter Duck here as well, before the boundary and floor checks.
+Player_CheckRoll:
+		andi.b	#button_down_mask|button_left_mask|button_right_mask,d0
+		cmpi.b	#button_down_mask,d0
+		bne.s	Obj01_NoRoll
 		tst.b	(f_slidemode).w
 		bne.s	Obj01_NoRoll
 		btst	#status_secondary.sliding,obStatusSecondary(a0)
 		bne.s	Obj01_NoRoll
-		move.b	(v_jpadholdlogical).w,d0
-		andi.b	#button_left_mask|button_right_mask,d0
-		bne.s	Obj01_NoRoll
-		btst	#button_down,(v_jpadholdlogical).w
-		beq.s	.checkwalk
 		mvabs.w	obInertia(a0),d0
 		cmpi.w	#Sonic_RollStartSpeed,d0
 		bhs.s	.doroll
 		btst	#status.player.on_object,obStatus(a0)
 		bne.s	Obj01_NoRoll
-		move.b	#AniIDSonAni_Duck,obAnim(a0)
-		rts
-.checkwalk:
 		cmpi.b	#AniIDSonAni_Duck,obAnim(a0)
-		bne.s	Obj01_NoRoll
-		move.b	#AniIDSonAni_Walk,obAnim(a0)
+		bne.w	Player_EnterDuck
 		rts
 .doroll:
-		btst	#status.player.rolling,obStatus(a0)
-		bne.s	Obj01_NoRoll
 		bsr.w	Player_EnterRoll
 		move.w	#SndID_Roll,d0
 		jmp	(PlaySound_Special).l
@@ -1779,8 +1801,8 @@ Knuckles_Drop:
 		bne.s	.return
 		clr.l	obVelX(a0)
 		clr.w	obInertia(a0)
+		move.b	#15,move_lock(a0)	; the landing pose owns the standing shape
 		bsr.w	Player_ResetOnFloor2
-		move.b	#15,move_lock(a0)
 		move.b	#KnucklesAni_Land,obAnim(a0)
 		move.w	#SndID_Thump,d0
 		jmp	(PlaySound_Special).l
@@ -1833,8 +1855,8 @@ Knuckles_Slide:
 		clr.w	obInertia(a0)
 		bsr.w	Player_StandingRoom
 		bmi.w	Knuckles_HoldPose
-		bsr.s	Knuckles_Land
 		move.b	#15,move_lock(a0)
+		bsr.s	Knuckles_Land
 		move.b	#KnucklesAni_GetUp,obAnim(a0)
 		rts
 
@@ -2078,8 +2100,7 @@ Knuckles_Ledge:
 		addq.b	#3,knuckles_glide_turn(a0)
 		cmpi.b	#.mini-.steps,knuckles_glide_turn(a0)
 		bne.s	.return
-		bsr.w	Player_ResetOnFloor2
-		move.b	#AniIDSonAni_Wait,obAnim(a0)
+		bra.w	Player_ResetOnFloor2	; honor Down at the top of the ledge
 .return:	rts
 ; Frame, horizontal step toward the wall, vertical step. End at the lip
 ; plus the actual waist clearance, feet exactly one pixel above the top.
@@ -2419,10 +2440,10 @@ Player_LandingPose:
 Player_UnrollOnLanding:
 		move.b	#AniIDSonAni_Walk,obAnim(a0)
 Player_ApplyStandingShape:
-		move.w	default_y_radius(a0),d0
 		bclr	#status.player.rolling,obStatus(a0)
+		move.w	default_y_radius(a0),d0
+		cmp.w	obHeight(a0),d0		; a duck can also land without the roll bit
 		bne.w	Player_Resize
-		move.w	d0,obHeight(a0)
 .return:
 		rts
 
@@ -2444,8 +2465,7 @@ Player_LandingStandstill:
 		addi.b	#$20,d0
 		andi.b	#$C0,d0
 		bne.s	Player_LandingPose.normal
-		bsr.w	Player_RollLandingRoom
-		bmi.s	Player_LandingInput.return
+		; A stationary roll can settle straight into a duck under a low roof.
 		bsr.s	Player_LandingInput
 		moveq	#AniIDSonAni_Wait,d1
 		moveq	#button_left_mask|button_right_mask,d2
@@ -2453,14 +2473,19 @@ Player_LandingStandstill:
 		bne.s	.pose
 		btst	#button_down,d0
 		beq.s	.lookup
-		moveq	#AniIDSonAni_Duck,d1
-		bra.s	.pose
+		bclr	#status.player.rolling,obStatus(a0)
+		bra.w	Player_EnterDuck
 .lookup:
 		btst	#button_up,d0
 		beq.s	.pose
 		moveq	#AniIDSonAni_LookUp,d1
 .pose:
-		move.b	d1,obAnim(a0)
+		move.w	d1,-(sp)		; only standing poses need room to expand
+		bsr.w	Player_RollLandingRoom
+		move.w	(sp)+,d0
+		tst.w	d1
+		bmi.s	Player_ApplyStandingShape.return
+		move.b	d0,obAnim(a0)
 		bra.s	Player_ApplyStandingShape
 
 ; S3&K slope-directed bubble bounce. Keep the rolling radius; no stand/unroll

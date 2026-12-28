@@ -293,8 +293,9 @@ Tails_ReleaseCarry:
 Obj02_MdNormal:
 		bsr.s	Tails_ReleaseCarry
 		bsr.w	Tails_CheckSpindash
-		cmpi.b	#AniIDSonAni_Duck,obAnim(a0)
-		bne.s	.jump
+		move.b	obHeight(a0),d0		; a spring can replace the animation
+		cmp.b	default_y_radius(a0),d0
+		beq.s	.jump
 		move.b	(v_jpadholdlogical2).w,d0
 		jsr	(Player_KeepDuckUnderRoof).l
 		bmi.s	Obj02_MdNormal_Skip
@@ -302,7 +303,8 @@ Obj02_MdNormal:
 		bsr.w	Tails_Jump
 		jsr	(Sonic_SlopeResist).l
 		bsr.w	Tails_InputAcceleration_Path
-		bsr.w	Tails_Roll
+		move.b	(v_jpadholdlogical2).w,d0
+		bsr.w	Player_CheckRoll
 Obj02_MdNormal_Skip:
 		jsr	(Player_LevelBound).l
 		jsr	(ObjectMove).l
@@ -1868,7 +1870,7 @@ TailS3_locret_14D30:
 Tails_Duck:
 		btst	#button_down,(v_jpadholdlogical2).w	; is down being pressed?
 		beq.s	Tails_LookUp			; if not, branch
-		move.b	#AniIDSonAni_Duck,obAnim(a0)	; use "ducking" animation
+		bsr.w	Player_EnterDuck
 		jsr	(Player_LookDown).l
 		bra.w	TailS3_loc_14B26
 
@@ -2107,38 +2109,6 @@ TailPhysics_locret_10190:
 
 
 ; =============== S U B R O U T I N E =======================================
-
-Tails_Roll:
-		tst.b	(f_slidemode).w
-		bne.s	Obj02_NoRoll
-		btst	#status_secondary.sliding,obStatusSecondary(a0)
-		bne.s	Obj02_NoRoll
-		move.b	(v_jpadholdlogical2).w,d0
-		andi.b	#button_left_mask|button_right_mask,d0
-		bne.s	Obj02_NoRoll
-		btst	#button_down,(v_jpadholdlogical2).w
-		beq.s	.checkwalk
-		mvabs.w	obInertia(a0),d0
-		cmpi.w	#Sonic_RollStartSpeed,d0
-		bhs.s	.doroll
-		btst	#status.player.on_object,obStatus(a0)
-		bne.s	Obj02_NoRoll
-		move.b	#AniIDSonAni_Duck,obAnim(a0)
-		rts
-.checkwalk:
-		cmpi.b	#AniIDSonAni_Duck,obAnim(a0)
-		bne.s	Obj02_NoRoll
-		move.b	#AniIDSonAni_Walk,obAnim(a0)
-		rts
-.doroll:
-		btst	#status.player.rolling,obStatus(a0)
-		bne.s	Obj02_NoRoll
-		jsr	(Player_EnterRoll).l
-		move.w	#SndID_Roll,d0
-		jmp	(PlaySound_Special).l
-Obj02_NoRoll:
-		rts
-
 
 Tails_Jump:
 		move.b	(v_jpadpresslogical2).w,d0

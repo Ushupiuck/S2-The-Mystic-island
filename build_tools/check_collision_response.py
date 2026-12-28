@@ -161,14 +161,20 @@ def main():
 			width,height=old.cpu.mem_read(old.s['Touch_Sizes']+(size-1)*2,2)
 			for who in ('v_player','v_player2'):
 				for duck in (False,True):
-					ph=5 if duck else 16
-					positions=[(-width-9,0),(-width-8,0),(width+8,0),(width+9,0),(0,-height-ph-1),(0,-height-ph),(0,height+ph),(0,height+ph+1),(0,0)]
+					# Compare around a shared foot point even when old Duck
+					# used a standing center. Keep the original Sonic touch edges.
+					top, bottom = (-4, 16) if duck else (-16, 16)
+					positions=[(-width-9,0),(-width-8,0),(width+8,0),(width+9,0),(0,top-height-1),(0,top-height),(0,height+bottom),(0,height+bottom+1),(0,0)]
 					for dx,dy in positions:
 						snapshots=[]
 						for machine,dense in ((old,False),(m,False),(m,True)):
 							machine.start();a=next(iter(machine.pool()))
 							machine.write('v_scorelife',5000,4)
-							for f,v,n in [('obX',600,2),('obY',116,2),('obHeight',19,1),('obAnim',machine.s['AniIDSonAni_Duck'] if duck else machine.s['AniIDSonAni_Roll'],1),('obVelY',0x100,2)]:machine.put(who,f,v,n)
+							compact = duck and 'Player_EnterDuck' in machine.s
+							for f,v,n in [('obX',600,2),('obY',121 if compact else 116,2),('obHeight',14 if compact else 19,1),
+									('obAnim',machine.s['AniIDSonAni_Duck'] if duck else machine.s['AniIDSonAni_Roll'],1),
+									('default_y_radius',19,1),('obVelY',0x100,2)]:
+								machine.put(who,f,v,n)
 							for f,v,n in [('code',machine.s['Ring'],4),('obX',600+dx,2),('obY',116+dy,2),('obRender',4,1),('obColType',0x40|size,1)]:machine.put(a,f,v,n)
 							if 'Add_SpriteToCollisionResponseList' in machine.s:
 								machine.act('Add_SpriteToCollisionResponseList',a)
@@ -228,11 +234,12 @@ def main():
 			m.write('v_jpadholdlogical2',down if channel=='v_jpadholdlogical' else 0)
 			m.write(channel,held)
 			if mode==2:m.write('v_jpadholdlogical2',held)
-			height,width=(14,7) if rolling else (19,9)
+			stand = m.s['tails_height' if character == 1 else 'sonic_height']
+			height,width=(14,7) if rolling else (stand,9)
 			for field,value,size in (
 				('obRoutine',2,1),('character_id',character,1),
 				('obStatus',0x22|(4 if rolling else 0),1),('obAnim',roll if rolling else walk,1),
-				('obHeight',height,1),('obWidth',width,1),('default_y_radius',19,1),('default_x_radius',9,1),
+				('obHeight',height,1),('obWidth',width,1),('default_y_radius',stand,1),('default_x_radius',9,1),
 				('obX',600,2),('obY',200,2),('obInertia',speed,2),
 				('obVelX',vx,2),('obVelY',vy,2),('obAngle',angle,1),
 				('jumping',1,1),('flip_angle',9,1),('flip_turned',1,1),
@@ -241,8 +248,9 @@ def main():
 			act(routine,actor)
 			assert bool(m.get(actor,'obStatus')&4)==expected,(actor,speed,held,rolling,forced)
 			assert m.get(actor,'obAnim')==expected_anim,(actor,speed,vx,vy,held,expected_anim)
-			assert m.get(actor,'obHeight')==(14 if expected else 19)
-			assert m.get(actor,'obWidth')==(7 if expected else 9)
+			compact = expected_anim in (roll, duck)
+			assert m.get(actor,'obHeight')==(14 if compact else stand)
+			assert m.get(actor,'obWidth')==(7 if compact else 9)
 			assert m.get(actor,'obY',2)+m.get(actor,'obHeight')==200+height
 			assert not m.get(actor,'obStatus')&0x22
 			assert all(not m.get(actor,f) for f in ('jumping','flip_angle','flip_turned','flips_remaining','scroll_delay_counter'))

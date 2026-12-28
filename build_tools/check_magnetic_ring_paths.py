@@ -145,7 +145,9 @@ def native(a):
 					for locked in (False,True):
 						setup(owner,0);m.act('Touch_Rings',owner);obj=body();m.act('AttractedRing',obj)
 						height=19 if owner=='v_player' else 15
-						if pose=='roll':height=14
+						if pose in ('roll', 'duck'):
+							height = 14
+							m.put(owner, 'obWidth', 7)
 						if pose=='mini':m.put(owner,'default_y_radius',s['Player_MiniHeight']);height=s['Player_MiniHeight'];m.put(owner,'obWidth',5)
 						m.put(owner,'obHeight',height)
 						if pose=='duck':m.put(owner,'obAnim',s['AniIDSonAni_Duck'])

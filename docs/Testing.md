@@ -731,7 +731,7 @@ its subtype/VRAM tables here.
 | Running discs | `check_running_disc_shape.py`, `check_sbz_discs.py` | Native ellipse boundaries, signed speed/orbit arithmetic and owner release; real SMZ2/MMZ2 laps, rolling and jumping, with both characters/sizes, all MMZ eras and optional reversed/resized controllers |
 | Clearance/trapdoors | `check_duck_clearance.py`, `check_smz_trapdoor.py` | Native solid-object head clearance, Tails's roll-to-flight/swim transition on both collision paths as either player, and first-closed-frame trapdoor overlaps |
 | Terrain walls during carry | `check_rider_walls.py`, `check_rider_walls_game.py` | Native thick/thin walls, both directions/paths, partial-height corners, compact and miniature poses, combined own/carry motion, unchanged momentum/fractions, empty sweeps and bidirectional flush floor seams (including a one-pixel raised obstruction). The live fixture uses the representative SMZ1 girder at `$06A0,$0618`, compares the monitor at `$0697,$05F1`, and checks standing/ducking at the right wall with or without a disposable barrier. Shorter poses that first fit below the overhang must still be crushed when the girder raises them into it. `--walking-only` settles Sonic at the corner, then presses Left during the diagonal return and purely vertical rise on both paths, including reversing to walk away. `--smoke` checks Present Sonic only; `--probe` records an older ROM's failures. |
-| Rising terrain crushers | `check_rising_crushers.py`, `check_floating_platforms.py` | The native fixture checks ordinary position-driven lifts in both solidity modes and the GHZ4 rising trap. The live fixture stages Sonic, solo Tails and controller-2 Tails on the authored MMZ pistons. Both paths and all four eras cover a snug release on the first blocked frame, planted feet during charge and launch, fatal compact overlap, an open rise, and top-only versus side/bottom solidity. Where Tails fits standing on the corrected surface, the release fixture raises that piston one pixel. The Scrap Madness pass stages the same riders on the real return stroke of the 12 girders and eight stompers in act 1, plus the stomper at `$11E0,$01E0` in act 2. It uses the authored roofs and checks both collision paths in every era. Pass `--core`, `--system-directory` and optionally `--pal`. |
+| Rising terrain crushers | `check_rising_crushers.py`, `check_floating_platforms.py` | The native fixture checks ordinary position-driven lifts in both solidity modes and the GHZ4 rising trap. The live fixture stages Sonic, Knuckles, solo Tails and controller-2 Tails on the authored MMZ pistons. Both paths and all four eras cover a snug release on the first blocked frame, planted feet during charge and launch, fatal compact overlap, an open rise, and top-only versus side/bottom solidity. Where Tails fits standing on the corrected surface, the release fixture raises that piston one pixel. The Scrap Madness pass stages the same riders on the real return stroke of the 12 girders and eight stompers in act 1, plus the stomper at `$11E0,$01E0` in act 2. It uses the authored roofs and checks both collision paths in every era. Pass `--core`, `--system-directory` and optionally `--pal`. |
 | SMZ backgrounds | `check_smz_background.py` | Both acts, REV01 parallax rates, actual VDP scroll/tile words, camera wraps, pause and PAL timing |
 | Rolling tunnel entrances | `check_autospin.py` | Both actors, crossing axes and flips, with direction, speed and foot anchoring checks. `--core` walks into a real GHZ1 mouth and spindashes back through from the other side with Sonic and Tails. |
 | GHZ flowers and waterfalls | `check_ghz_flowers.py` | `--native` checks DMA timing, color indices and both crest priorities. `--core` checks uploads, neighboring banks, pause and both crest poses. Use `--act 1` through `4` and optional pre-change `--reference`. |
@@ -1127,8 +1127,15 @@ python build_tools/check_mecha_sonic.py --rom s2built.bin --listing md-main.lst 
 | `check_boss_shared_art.py` | Both pilots in both boss constructors, expressions/facings, source decompression, pod/head/exhaust pixels, DPLC capacity/cache/full-queue retry, scanline allowance, persistent exhaust and cleanup; `--reference-rom`/`--reference-listing` accepts pre-sharing `21c233e` or pre-DPLC `c13db77`; `--skdisasm` compares all four EggRobo source poses and palette roles |
 | `check_ehz_boss.py`, `check_ehz_boss_palette.py` | Compiled simultaneous mappings/banks; optional `--s2disasm SOURCE` for all original chassis tiles/frames, one-word masked load, pool retry and palette-clock preservation |
 | `check_ehz_s1_pod.py` | Both act loaders, docking, all eleven pilot poses in both facings, exact pod/glass VDP pixels, live palette/CRAM and foreground priority; `--pilot 1` uses EggRobo through the real constructor. Act 2 checks fight/hits, breakup, lift/ignition clearance, live burst art through all seven frames, escape cleanup, animal art at capsule release, all monitor tiles throughout the fight and capsule, and ordinary explosion art until the last animal leaves for results |
-| `check_ghz_boss.py` | Native pool/retry, deployment, timed flight, hits, breakup clock/debris, explosions, palette/music cleanup; `--core` adds the actual GHZ3 arena fight/results/capsule |
+| `check_ghz_boss.py` | Native pool/retry, deployment, timed flight, hits, breakup clock/debris, explosions, palette/music cleanup; `--core` adds the actual GHZ3 fight, capsule, pit boundaries and reset on entering GHZ1 |
 | `check_mecha_sonic.py` | Native floor/facing/counters, both actors, pool failures and projectiles; real SMZ2 trap/attacks, three uninterrupted head bounces, sixteen actual hits, fade/signpost/results and current-act music restoration on `Mystic-Island` |
+
+Run the GHZ3 game check with `--player 0`, `2` and `3` for Sonic, Tails
+and Knuckles. Add `--pal` for the other region. The fixture saves the arena
+before and after the defeat event and tests normal movement and recoil at
+Y `$5E0`, `$5E1` and `$600`. It presses Down from the last safe center,
+checks the left clamp, restores the fight, opens the capsule and requests
+a fresh act through the level loop. These probes stage the starting positions.
 
 `check_boss_shared_art.py --ghz-faces-only` enters GHZ3's real arena and lets
 its normal boss/music transition run. It compares the immutable decoded Eggman
@@ -1279,6 +1286,8 @@ MD/CD executors against independent floor/wall/ceiling planes, both solidity
 paths, miniature shafts and proposed growth. Non-character radii catch accidental
 preset assumptions. Resizing covers every pair of tested shapes at all 256
 angles, preserving the supported coordinate and both fractional coordinates.
+Duck checks cover the physical and touch rectangles, all four anchors,
+stationary rolling landings in a narrow shaft and blocked release retries.
 The independently computed angle rounding must match the assembled CD table.
 The same sweep covers attachment, jump clearance, the forward probe and wall
 response. Airborne fixtures cover left/right waist contact at all 16 tile
@@ -1343,7 +1352,8 @@ The native portion exercises both actors, both line axes, all lengths, the
 grounded-only flag, span boundaries, missing partners and Debug re-entry.
 
 `check_mini_players.py --core CORE --system-directory BIOS --output OUTPUT`
-uses the real shrink beam, then ordinary inputs for walking, charging, rolling,
+first checks standing, ducking, release and charging at full size. It then
+uses the real shrink beam and ordinary inputs for walking, ducking, charging, rolling,
 jumping and Knuckles gliding, as well as Tails flight and tired poses for
 both solo and controller-2 Tails.
 It reads the hardware SAT and uploaded body tiles to check grounded feet;

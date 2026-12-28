@@ -49,6 +49,25 @@ def body_pixels(g, actor):
 	return result
 
 
+def check_full_size(g, actor):
+	"""Check the physical center and the displayed foot on the same flat floor."""
+	start = g.save()
+	standing = g.get(actor, 'default_y_radius', 2)
+	for buttons, frames, pose in ((set(), 8, 'Wait'), ({5}, 10, 'Duck'),
+			(set(), 8, 'Wait'), ({5}, 4, 'Duck'), ({5, 0}, 4, 'Spindash')):
+		if actor == 'v_player':
+			g.buttons = buttons
+		else:
+			g.buttons2 = buttons
+		g.run(frames)
+		assert g.get(actor, 'obAnim') == g.s['AniIDSonAni_'+pose]
+		assert not g.get(actor, 'obStatus') & 4
+		assert g.get(actor, 'obHeight', 2) == (standing if pose == 'Wait' else 0x0E07)
+		assert g.get(actor, 'obY', 2)+g.get(actor, 'obHeight') == 0x5BF
+		assert max(y for _, y in body_pixels(g, actor)) == 0x5BF, (actor, pose)
+	g.restore(start)
+
+
 def main():
 	p = argparse.ArgumentParser(description=__doc__)
 	p.add_argument('--rom', type=Path, default=ROOT/'s2built.bin')
@@ -73,6 +92,7 @@ def main():
 		place(g, actor, 160, 0x5BF-g.get(actor, 'default_y_radius'), False)
 		g.put(actor, 'obAngle', 0)
 		g.write('Tails_CPU_idle_timer', 6000, 2)
+		check_full_size(g, actor)
 		spawn(g, 'MMZ_Laser', 160, 1240)
 		for _ in range(120):
 			g.run()
@@ -118,11 +138,13 @@ def main():
 		assert len(walk) >= 3, (stem, 'walking poses not exercised', walk)
 		g.video.save(args.output/f'{stem}-walking.png')
 		g.restore(form)
-		run({5}, 4)
+		run({5}, 10)
+		assert feet('ducking', 8)
+		assert not g.get(actor, 'obStatus') & 4
 		run({5, 0}, 2)
 		run({5}, 4)
 		assert g.get(actor, 'spindash_flag') == 1
-		assert feet('charging', 10)
+		assert feet('charging', 8)
 		dust = g.get(actor, 'player_dust_ptr', 2)
 		assert dust and g.get(dust, 'obAnim') == 0, (stem, 'giant dust still active')
 		g.video.save(args.output/f'{stem}-charging.png')
