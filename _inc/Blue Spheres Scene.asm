@@ -1119,13 +1119,13 @@ BlueSpheres_Render:
 		moveq	#Sprite_Table_Max-1,d7
 		bsr.w	BlueSpheres_DrawHUDIcons
 		; Earlier SAT links win sprite overlap; tile priority is unchanged.
-		; Two foxes: companion body and tail precede the primary group.
+		; Match Sonic & Tails ordering, inserting the primary tail before the primary body.
 		cmpi.w	#PlayerMode_TailsAndTails,(Player_mode).w
 		bne.s	.normalActors
-		bsr.w	BlueSpheres_DrawTails
 		bsr.w	BlueSpheres_DrawTail
-		bsr.w	BlueSpheres_DrawPrimaryTails
+		bsr.w	BlueSpheres_DrawTails
 		bsr.w	BlueSpheres_DrawPrimaryTail
+		bsr.w	BlueSpheres_DrawPrimaryTails
 		bra.s	.charactersDone
 .normalActors:
 		; Preserve the original S3&K ordering for other character modes.
