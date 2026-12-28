@@ -34,9 +34,9 @@ BonusPlayer_Main:	; Routine 0
 		move.w	#make_art_tile(ArtTile_Sonic,0,0),obGfx(a0)
 		move.b	#4,obRender(a0)
 		move.w	#$100,obPriority(a0)
-		clr.b	(Sonic_LastLoadedDPLC).w
-		clr.b	(Tails_LastLoadedDPLC).w
-		clr.b	(TailsTails_LastLoadedDPLC).w
+		st	(Sonic_LastLoadedDPLC).w
+		st	(Tails_LastLoadedDPLC).w
+		st	(TailsTails_LastLoadedDPLC).w
 		cmpi.w	#PlayerMode_TailsAndTails,(Player_mode).w
 		beq.s	.tails
 		cmpi.w	#PlayerMode_Tails,(Player_mode).w
@@ -47,6 +47,10 @@ BonusPlayer_Main:	; Routine 0
 		move.b	#Map_Tails_height,height_pixels(a0)
 		move.b	#Map_Tails_width,width_pixels(a0)
 		move.w	#make_art_tile(ArtTile_Tails,1,0),obGfx(a0)	; line 2 shares the normal orange ramp
+		cmpi.w	#PlayerMode_TailsAndTails,(Player_mode).w
+		bne.s	.tail_ready
+		move.w	#make_art_tile(ArtTile_Sonic,1,0),obGfx(a0)	; primary Tails DPLC uses Sonic's bank in mode 5
+.tail_ready:
 		move.l	#TailsTails,(v_player2tails).w
 		move.w	a0,(v_player2tails+obParent).w
 		move.b	#-1,(v_player2tails+objoff_38).w
