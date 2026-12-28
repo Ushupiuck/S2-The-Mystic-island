@@ -74,7 +74,8 @@ Z80 words remain packed, with no even-address padding requirement.
 | `$041-$05B` | Shared themes, menus and jingles |
 | `$05C-$07F` | Reserved music expansion |
 | `$080-$0E1` | 98 named SFX |
-| `$0E2-$179` | Available SFX / DAC SFX expansion |
+| `$0E2-$0EC` | 11 spindash revs |
+| `$0ED-$179` | Available SFX / DAC SFX expansion |
 | `$17A` | `CmdID_Distortion`: toggle Ristar sound-test ONCHI |
 | `$17B` | `CmdID_StopSFX` |
 | `$17C` | `CmdID_FadeOut` |
@@ -423,9 +424,43 @@ and music can cross a `$8000` ROM boundary.
 can write the immediate queue directly, bypassing priority arbitration; sound
 test also uses that immediate path. Both the level and rotating-stage bumper
 callers use `PlaySound`, so a `$70` bumper cannot replace the `$7F` Continue
-jingle. SFX priority is released only when all six FM/PSG SFX slots have stopped.
+jingle. Priority clears when all seven ordinary FM/PSG effect slots have stopped.
 Continue's FM4 lasts seven ticks longer than FM3/FM5; stopping another FM or PSG
 channel must preserve its priority. Equal-priority effects may still retrigger.
+
+Ordinary effects can use FM6. Music DAC yields to them, while explicit DAC
+effects retain their priority. `smpsHeaderSpecialSFX count` sets bit 7 of the
+channel count for lower-priority tracks on FM4, FM5 or PSG3/noise. These keep
+sequencing silently under ordinary effects and never take global priority.
+The seven ordinary and three special tracks share the ten saved-song slots
+with the 1-up backup. The MD handles continuous retriggers.
+
+When an ordinary effect ends, `zRestoreEffectOwner` first checks for an active
+special track. A sustained special note or PSG music note resumes at its
+current pitch, including detune and the last modulation offset. Reading the
+offset between steps must leave the duration and modulation counters alone.
+FM music gets its patch back and waits for the next note to key on.
+
+### FM instrument writes
+
+FM commands on the same event accumulate attenuation and patch changes.
+KeH commits them before key-off or a direct operator write. A patch upload
+contains the final total levels. Repeating a clean EF skips the upload.
+Direct operator writes and deferred negative attenuation force the next
+EF to reload. Bits 4–5 of the FM carrier byte mark pending writes and
+bit 7 marks a modified patch. PSG uses this byte only for noise.
+
+`zSendVoiceRegisters` must leave the data in place until the selected operator
+can read it. In Nuked OPN2 a complete scan takes 12 × 42 master clocks. The
+next address on **either** port can cut that short, leaving a multiplier,
+detune or envelope setting from the previous instrument. Check the interval
+from **data to next address** even when the register values all look correct.
+
+Keep the address increment after `LDI`. Two `DEC E` instructions, `ADD A,4`,
+a taken `DJNZ` and the next address store give 35 Z80 T-states (525 master
+clocks). B counts the operators and C starts at the same value so `LDI` never
+borrows from B. This timing check covers the operator scan in the emulator.
+It does not establish a general YM2612 busy time on hardware.
 
 ### Binary inputs
 
@@ -475,6 +510,28 @@ through directly into the frequency writer before the key-on command. The IRQ-to
 gap is filled by the ROM-voice helper, FM carrier-mask table and six bytes
 of streaming state. The DPCM table stays at $100, with an exact-address
 assertion instead of page alignment.
+
+The DAC pan shadow, MD-published ready flags, and resident/paged score base
+are stored in the immediate operands of their consuming instructions.
+The MD streaming code writes the latter two by symbol under bus ownership;
+other readers still address the same operand bytes. The vacated DAC pan
+vector byte holds the ready slot, preserving all fixed restart addresses.
+DAC request setup retains the sample number in B instead of rereading its
+pending-byte shadow. No sample playback loop is changed.
+
+Seven immutable driver tables (123 bytes) reside in the SFX ROM window:
+track pointers, command/coordination dispatch, default channel IDs and ONCHI
+sequence. The IRQ selects this bank before fades/dispatch; SEGA sample exit
+selects it before instrument restoration. The DAC decode table and fixed
+restart-vector data stay in RAM. All audio banks, including the last DAC
+bank, accept the existing generated largest-first compressed-art catalog;
+no asset has a fixed bank assignment. Audio takes precedence and placement
+flags prevent duplicate archives. The last bank still has no forced padding.
+
+The cache stays at 26 × 64 bytes ($680) including four voice slots.
+GHZ, EHZ and ALZ stream at this size. The extra $100 bytes before the
+cache are available for driver code. Keep the $1500 boundary when adding
+commands.
 
 The 128 PSG periods and twelve FM F-numbers live in the existing SFX ROM
 bank, in little-endian order. No additional bank switch is needed in the
@@ -651,7 +708,9 @@ python3 build_tools/check_sound_tools.py --mono /path/to/mono --bus-macros
 python3 build_tools/check_sound_playback.py --core /path/to/genesis_plus_gx_libretro.so \
 	--effects --jingles --priority --switches --startup
 python3 build_tools/check_sound_playback.py --core /path/to/genesis_plus_gx_libretro.so \
-  --pal --songs GHZ EHZ GGZ1 RRZ1 HTZ HPZ GRGZ2 LBZ2_S3 EndLevel ExtraLife
+	--pal --songs GHZ EHZ GGZ1 RRZ1 HTZ HPZ GRGZ2 LBZ2_S3 EndLevel ExtraLife
+python3 build_tools/check_sound_playback.py --core CORE --system-directory BIOS \
+	--demos --songs SBZ --timing --startup
 ```
 
 `check_sound_driver.py --core CORE --system-directory BIOS --mono MONO
@@ -663,8 +722,9 @@ sequence and unaffected SFX notes. It also executes the SEGA PCM loop at its
 original sample cadence and checks interrupts from either request byte. The
 pause fixture executes the actual IRQ dispatch and frozen DAC wait loops,
 checks FM/PSG restoration, track/priority/fade state and 1-up ownership, and
-counts 60 music updates from 50 PAL ticks. The
-PSG fixture checks the period used for Egg Utopia's transposed noise note. The live fixture assigns
+counts 60 music updates from 50 PAL ticks. It measures operator write spacing
+on all six FM channels and compares a resumed bend with uninterrupted playback
+on special FM4/FM5, special noise and music PSG1. The PSG fixture checks the period used for Egg Utopia's transposed noise note. The live fixture assigns
 music `$100`, its 1-up `$101` and SFX `$200`, preserves reserved flag bits,
 checks three-digit cursor rendering/wrapping, all seven global commands,
 UVB music/SFX with the first and last patches, special-stop restoration and
@@ -710,10 +770,21 @@ musical equivalence; they do not claim identical sub-frame YM/DAC write timing
 or reduced Z80 execution cost. Reports/state captures stay in the supplied
 ignored output directory.
 
+`check_sound_playback.py --demos` selects Nuked OPN2 in Genesis Plus GX and
+lets the title run through GHZ, CPZ, EHZ and HPZ before entering sound test.
+Run again with `--pal`. Each demo must use its listed zone, act and theme,
+load both music and effect patches and complete one sound IRQ per frame.
+The trace checks operator timing across scene changes using the same Z80
+exports as `--switches`. The report records patch counts and minimum spacing.
+This checks bus timing. Inspecting internal operator values requires separate
+core instrumentation.
+
 `check_sound_playback.py --startup` checks the actual 1,3,5,7 sound-test code,
 4/5/6 to entry 7, and a staged return to 7. The confirmation ring must have the
-same complete per-frame duration sequence as the ring played alone (36 SFX
-updates). The startup must finish and the Z80 IRQ must not remain busy across
+same complete per-frame duration sequence as the ring played alone.
+`RingSoundToggle` survives scene changes. The left ring lasts 36 SFX updates
+and the right lasts 37 because its first note lasts one extra tick.
+The startup must finish and the Z80 IRQ must not remain busy across
 an output-frame boundary in the opening window. WAV headers use the core's
 reported sample rate. These frame checks complement cycle-level diagnostics;
 they do not establish a worst-case IRQ budget for every score and gameplay load.
@@ -813,41 +884,3 @@ The editable SFX entries `BlueSphere`, `AllSpheres` and `Perfect` are the
 original S3&K effects 65, 66 and 68, appended after existing SFX. The two
 multi-channel fanfares are high-priority effects, not replacement background
 music. Source: sonicretro/skdisasm 5ce792968973cdf6a5b4858a01d28af9d9f151b7.
-
-The DAC pan shadow, MD-published ready flags, and resident/paged score base
-are stored in the immediate operands of their consuming instructions.
-The MD streaming code writes the latter two by symbol under bus ownership;
-other readers still address the same operand bytes. The vacated DAC pan
-vector byte holds the ready slot, preserving all fixed restart addresses.
-DAC request setup retains the sample number in B instead of rereading its
-pending-byte shadow. No sample playback loop is changed.
-
-Seven immutable driver tables (123 bytes) reside in the SFX ROM window:
-track pointers, command/coordination dispatch, default channel IDs and ONCHI
-sequence. The IRQ selects this bank before fades/dispatch; SEGA sample exit
-selects it before instrument restoration. The DAC decode table and fixed
-restart-vector data stay in RAM. All audio banks, including the last DAC
-bank, accept the existing generated largest-first compressed-art catalog;
-no asset has a fixed bank assignment. Audio takes precedence and placement
-flags prevent duplicate archives. The last bank still has no forced padding.
-
-The cache stays at 26 × 64 bytes ($680) including four voice slots.
-GHZ, EHZ and ALZ stream at this size. The extra $100 bytes before the
-cache are available for driver code. Keep the $1500 boundary when adding
-commands.
-
-FM commands on the same event accumulate attenuation and patch changes.
-KeH commits them before key-off or a direct operator write. A patch upload
-contains the final total levels. Repeating a clean EF skips the upload.
-Direct operator writes and deferred negative attenuation force the next
-EF to reload. Bits 4–5 of the FM carrier byte mark pending writes and
-bit 7 marks a modified patch. PSG uses this byte only for noise.
-
-Phase 5: ordinary SFX may use FM6 (music DAC yields, explicit DAC SFX
-retain existing priority), and special SFX use FM4/FM5/PSG3-noise. The
-header `smpsHeaderSpecialSFX count` sets bit 7 of the channel count. Special
-tracks sequence beneath ordinary effects without acquiring global priority.
-Seven normal plus three special tracks overlay the ten saved-song slots;
-all are suspended/discarded across 1-up as before. Normal termination restores
-an active special owner before music. MD-side continuous retriggering remains
-preferred; no separate native continuous subsystem is added.

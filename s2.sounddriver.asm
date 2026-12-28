@@ -861,42 +861,6 @@ zPlayDAC:
 
 ; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
 
-zUpdateTrack:
-zFMUpdateTrack:
-zPSGUpdateTrack:
-	dec	(ix+zTrack.DurationTimeout)
-	jr	nz,.hold
-	res	4,(ix+zTrack.PlaybackControl)
-	call	zReadMelodicNote
-	bit	7,(ix+zTrack.VoiceControl)
-	jr	nz,.psgNote
-	call	zFMPrepareNote
-	call	zFMNoteOn
-	jr	.fmEffects
-.psgNote:
-	call	zPSGDoNoteOn
-	call	zPSGDoVolFX
-	jr	.modulate
-.hold:
-	call	zNoteFillUpdate		; May unwind this update routine.
-	bit	7,(ix+zTrack.VoiceControl)
-	jr	z,.fmEffects
-	call	zPSGUpdateVolFX
-	jr	.modulate
-.fmEffects:
-	call	zUpdateFMEnvelope
-	call	zUpdatePanEnvelope
-.modulate:
-	call	zDoModulation		; May unwind this update routine.
-	bit	7,(ix+zTrack.VoiceControl)
-	jp	nz,zPSGUpdateFreq
-	jp	zFMUpdateFreq
-; End of function zFMUpdateTrack
-
-
-; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
-
-
 ;zsub_258
 zFMDoNext:
 zPSGDoNext:
@@ -1094,21 +1058,46 @@ zNoteFillUpdate:
 ; ||||||||||||||| S U B	R O U T	I N E |||||||||||||||||||||||||||||||||||||||
 
 
-;zsub_2FB
+zUpdateTrack:
+zFMUpdateTrack:
+zPSGUpdateTrack:
+	dec	(ix+zTrack.DurationTimeout)
+	jr	nz,.hold
+	res	4,(ix+zTrack.PlaybackControl)
+	call	zReadMelodicNote
+	bit	7,(ix+zTrack.VoiceControl)
+	jr	nz,.psgNote
+	call	zFMPrepareNote
+	call	zFMNoteOn
+	jr	.fmEffects
+.psgNote:
+	call	zPSGDoNoteOn
+	call	zPSGDoVolFX
+	jr	.modulate
+.hold:
+	call	zNoteFillUpdate		; May unwind this update routine.
+	bit	7,(ix+zTrack.VoiceControl)
+	jr	z,.fmEffects
+	call	zPSGUpdateVolFX
+	jr	.modulate
+.fmEffects:
+	call	zUpdateFMEnvelope
+	call	zUpdatePanEnvelope
+.modulate:
 zDoModulation:
-	pop	de				; keep return address -> de (MAY not return to caller)
-
+	; Last step of the melodic tick. An unchanged pitch returns directly
+	; to the track loop, otherwise write the new FM frequency or PSG period.
 	bit	1,(ix+zTrack.PlaybackControl)		; Is "track in rest"?
 	ret	nz				; If so, quit
 	bit	3,(ix+zTrack.PlaybackControl)		; Is modulation on?
 	ret	z				; If not, quit
 	bit	zPlayback_ModEnvelope,(ix+zTrack.PlaybackControl)
-	jp	nz,zDoModEnvelope
+	jr	nz,zDoModEnvelope
 	ld	a,(ix+zTrack.ModulationWait)		; 'ww' period of time before modulation starts
 	or	a
 	jr	z,+				; if zero, go to it!
 	dec	(ix+zTrack.ModulationWait)		; Otherwise, decrement timer
-	ret					; return if decremented (does NOT return to z*UpdateTrack!!)
+	ret
 +
 	dec	(ix+zTrack.ModulationSpeed)		; Decrement modulation speed counter
 	ret	nz				; Return if not yet zero
@@ -1132,40 +1121,31 @@ zDoModulation:
 	ld	l,(ix+zTrack.ModulationValLow)
 	ld	h,(ix+zTrack.ModulationValHigh)		; Get 16-bit modulation value
 
-	; This is a 16-bit sign extension for 'bc'
-	if	0
-	ld	b,0
-	ld	c,(ix+zTrack.ModulationDelta)		; Get current modulation change per step -> 'c'
-	bit	7,c
-	jp	z,+
-	ld	b,0FFh			; Sign extend if negative
-	else
-	ld	c,(ix+zTrack.ModulationDelta)		; Get current modulation change per step -> 'c'
-	ld	a, c
-	add	a, a			; sign bit into carry
-	sbc	a, a
-	ld	b, a			; b = sign extention
-	endif
-+
-	add	hl,bc			; Add to current modulation value
+	; Add the signed step to this track's running pitch offset.
+	ld	c,(ix+zTrack.ModulationDelta)
+	ld	a,c
+	add	a,a
+	sbc	a,a
+	ld	b,a
+	add	hl,bc
 zApplyModulationValue:
 	ld	(ix+zTrack.ModulationValLow),l
 	ld	(ix+zTrack.ModulationValHigh),h		; Store new 16-bit modulation value
-	ld	c,(ix+zTrack.FreqLow)		; frequency low byte -> c
-	ld	b,(ix+zTrack.FreqHigh)		; frequency high byte -> b
-	add	hl,bc			; Add modulation value
+zAddBaseFrequency:
+	ld	c,(ix+zTrack.FreqLow)
+	ld	b,(ix+zTrack.FreqHigh)
+	add	hl,bc
 	ex	de,hl
-	jp	(hl)			; WILL return to z*UpdateTrack
-; End of function zDoModulation
+	bit	7,(ix+zTrack.VoiceControl)
+	jp	nz,zPSGUpdateFreq
+	jp	zFMUpdateFreq
 
 zDoModEnvelope:
-	push	de			; Sequencer continuation
 	ld	a,(ix+zTrack.ModulationCfgWait)
 	ld	c,(ix+zTrack.ModulationSteps)
 	ld	hl,zmake68kPtr(Mod_EnvelopeIndex)
 	call	zReadEnvelope
 	ld	(ix+zTrack.ModulationSteps),c
-	pop	de
 	ret	c
 	sub	40h			; Signed offset encoded with bias $40
 	ld	l,a
@@ -1176,6 +1156,20 @@ zDoModEnvelope:
 
 ; ---------------------------------------------------------------------------
 
+; The outgoing SFX may release the channel between modulation steps.
+; Restore the current bend, leaving the next step and note timing alone.
+zRestoreHeldPitch:
+	ld	a,(ix+zTrack.PlaybackControl)
+	and	0Ah			; Modulation active and note not at rest?
+	cp	8
+	jr	nz,.plain
+	ld	l,(ix+zTrack.ModulationValLow)
+	ld	h,(ix+zTrack.ModulationValHigh)
+	jr	zAddBaseFrequency
+.plain:
+	bit	7,(ix+zTrack.VoiceControl)
+	jp	nz,zPSGDoNoteOn
+	; Fall through for an unmodulated FM owner.
 ;zloc_3E5
 zFMPrepareNote:
 	bit	1,(ix+zTrack.PlaybackControl)		; Is track in rest?
@@ -2429,7 +2423,7 @@ zSFXIndexResolved:
 	add	hl,bc
 	ex	hl,de
 .voicePointer:
-	ld	(zloc_A26+1),de	; store into the instruction after zloc_A26 (self-modifying code)
+	ld	(zSFXVoiceBase+1),de	; Shared by every FM channel in this header.
 	ld	c,(hl)							; Timing divisor -> 'c'
 	inc	hl
 	ld	b,(hl)							; Total channels used -> 'b'
@@ -2442,9 +2436,9 @@ zSFXIndexResolved:
 	or	a
 	ret	z			; Empty effect header.
 
-zloc_99F:
-	push	bc							; backup divisor/channel usage
-	push	hl							; save current position within sound (offset 04h)
+zLoadSFXChannel:
+	push	bc			; Channel count and tempo divider
+	push	hl			; Five-byte channel header
 
 	ld	a,(hl)			; Physical channel from the header.
 	call	zChannelTableOffset
@@ -2472,67 +2466,53 @@ zSpecialLoad:
 	jr	z,.selected
 	or	4			; Special starts muted under an existing normal SFX.
 .selected:
-	ld	(zSFXInitialControl+1),a
+	ld	(ix+zTrack.PlaybackControl),a
 	pop	af
 	call	zMarkMusicOverride
-	jr	.clear
+
+	; Fill the first seven bytes directly. The channel header supplies
+	; the physical channel, cursor, transpose and volume. C is the divider.
+	pop	hl
+	ld	a,c
+	push	ix
+	pop	de
+	inc	de
+	ldi				; VoiceControl
+	ld	(de),a			; TempoDivider
+	inc	de
+	ld	bc,zTrack.AMSFMSPan-zTrack.DataPointerLow
+	ldir
+
+	; Reset the remaining per-effect state, including modulation and loops.
+	push	hl
+	ld	l,e
+	ld	h,d
+	ld	(hl),0
+	inc	de
+	ld	c,zTrack.len-zTrack.AMSFMSPan-1	; LDIR above left B = 0.
+	ldir
+	pop	hl
+	ld	(ix+zTrack.DurationTimeout),1
+	ld	(ix+zTrack.StackPointer),zTrack.GoSubStack
+	bit	7,(ix+zTrack.VoiceControl)
+	jr	z,.fm
+	call	zPSGNoteOff		; Silence both PSG3/noise when taking ownership.
+	jr	zSFXNextHeader
 .skip:
 	pop	af
 	pop	hl
-	pop	bc
 	ld	de,5
 	add	hl,de
 	jr	zSFXNextHeader
-.clear:
-
-	; Now we're going to clear this SFX track...
-	ld	e,ixl
-	ld	d,ixu							; de = ix
-	ld	l,e								; hl = de (start of SFX track)
-	ld	h,d
-	ld	(hl),0							; store 00h on first byte of track
-	inc	de								; next byte...
-	push	de							; save 'de'
-	ld	bc,zTrack.len-1					; For all bytes in the track, minus 1 (since we're copying 00h from first byte)
-	ldir								; Clear track memory!
-	pop	de								; Restore 'de' (start of SFX track yet again)
-	pop	hl								; Get 'hl' back from way before (offset of sound in ROM + 04h)
-;	ld	a,e
-;	add	a,zTrack.PlaybackControl
-;	ld	e,a
-;	adc	a,d
-;	sub	e
-;	ld	d,a
-	ldi									; *de++ = *hl++ (write voice control byte) (sets whether is PSG or what)
-	pop	bc								; restore 'bc'...
-	push	bc							; ... Um, back it up again!
-zSFXInitialControl:
-	ld	a,80h
-	ld	(ix+zTrack.PlaybackControl),a
-	ld	(ix+zTrack.TempoDivider),c						; Set timing divisor of SFX track
-	ld	(ix+zTrack.DurationTimeout),1						; current duration timeout to 1 (will expire immediately and thus update)
-	ld	(ix+zTrack.StackPointer),zTrack.GoSubStack				; Reset track "gosub" stack
-	inc	de							; de += 1 (skip timing divisor; already set)
-	ld	bc,3
-	ldir						; while (bc-- > 0) *de++ = *hl++; (copy track address, default key offset)
-
-	ldi									; *de++ = *hl++ (channel volume)
-	bit	7,(ix+zTrack.VoiceControl)
-	jr	z,+
-	call	zPSGNoteOff		; Silence both PSG3/noise when taking ownership.
-	jr	++
-+
-	ld	(ix+zTrack.AMSFMSPan),0C0h						; Default panning / AMS / FMS settings (just L/R Stereo enabled)
-zloc_A26:
-	ld	de,0 ; "self-modified code"		; This will be modified to custom voice table address (possibly still 0000h)
-	ld	(ix+zTrack.VoicePtrLow),e						; low byte of custom voice table (for SFX)
-	ld	(ix+zTrack.VoicePtrHigh),d						; high byte of custom voice table (for SFX)
-+ 
-	pop	bc								; restore divisor (c) and channel counts (b0)
+.fm:
+	ld	(ix+zTrack.AMSFMSPan),0C0h
+zSFXVoiceBase:
+	ld	de,0			; Patched once per effect.
+	ld	(ix+zTrack.VoicePtrLow),e
+	ld	(ix+zTrack.VoicePtrHigh),d
 zSFXNextHeader:
-	dec	b								; One less FM channel
-	jp	nz,zloc_99F						; If more to go, loop!
-
+	pop	bc
+	djnz	zLoadSFXChannel
 	ret
 ; ---------------------------------------------------------------------------
 
@@ -3676,7 +3656,7 @@ zSetVoiceMusic:
 
 	; detune/coarse freq, all channels
 	sub	80h					; Subtract 80h from 'a' (Detune/coarse frequency of operator 1 register)
-	ld	bc,4			; Four operators.
+	ld	b,4			; Four operators.
 
 	call	zSendVoiceRegisters
 
@@ -3684,7 +3664,7 @@ zSetVoiceMusic:
 
 	; other regs up to just before "Total Level", all channels
 	add	a,10h				; we're at 40h+, now at 50h+ (RS/AR of operator 1 register)
-	ld	bc,16			; RS/AR, AM/D1R, D2R and D1L/RR.
+	ld	b,16			; RS/AR, AM/D1R, D2R and D1L/RR.
 
 	call	zSendVoiceRegisters
 
@@ -3700,7 +3680,7 @@ zSetVoiceMusic:
 	ld	de,zmake68kPtr(SSGEG_SynthesisProfiles)
 	add	hl,de
 	pop	af
-	ld	bc,4
+	ld	b,4
 	call	zSendVoiceRegisters
 	pop	hl
 
@@ -3727,17 +3707,19 @@ zloc_E65:
 	jp	zStoreTrackPan
 
 zSendVoiceRegisters:
-	; LDI writes the data port and sets P/V while BC is nonzero.
-	; The 16-bit decrements restore the address port without changing P/V.
+	; Give the YM a full operator scan between data and the next address.
+	; DEC E twice + ADD + taken DJNZ + LD (DE),A = 35 T-states (525
+	; master clocks). Moving ADD before LDI can drop a patch byte.
 	push	iy
 	pop	de
+	ld	c,b			; LDI counts down C without borrowing from DJNZ's B.
 -	ld	(de),a
-	add	a,4
 	inc	e
 	ldi
-	dec	de
-	dec	de
-	jp	pe,-
+	dec	e
+	dec	e
+	add	a,4
+	djnz	-
 	ret
 
 zSelectVoicePort:
@@ -3976,7 +3958,7 @@ zRestoreEffectOwner:
 	bit	7,(ix+zTrack.VoiceControl)
 	jr	nz,.psg
 	call	zSetVoiceMusic
-	call	zFMPrepareNote
+	call	zRestoreHeldPitch
 	call	zFMNoteOn
 	jr	.done
 .music:
@@ -3992,7 +3974,7 @@ zRestoreEffectOwner:
 	jr	.done
 .psg:
 	call	zRestoreNoise
-	call	zPSGDoNoteOn
+	call	zRestoreHeldPitch
 	; The normal tick advances envelopes. A fixed tone otherwise stays
 	; muted until another note even though its pitch was restored.
 	call	zPSGWriteFixedVolume

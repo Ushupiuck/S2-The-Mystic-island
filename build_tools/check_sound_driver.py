@@ -341,10 +341,12 @@ def native(core, rom, listing):
 	m.ram[s['zPALUpdTick']] = 3
 	tracks = bytes(m.ram[track_start:track_end])
 	writes = []
+	write_times = []
 
 	def trace_pause(addr,value):
 		if addr in (0x4000,0x4001,0x4002,0x4003,0x7F11):
 			writes.append((addr,value))
+			write_times.append(m.regs.cycles)
 		m.writer(addr,value)
 
 	trace = Write(trace_pause)
@@ -452,10 +454,63 @@ def native(core, rom, listing):
 		assert writes == [(0x7F11,v) for v in (0xC4,3,0xD6)], writes
 		assert m.ram[s['zSongPSG3']] == 0x80 and m.ram[s['zSongPSG3']+s['zTrack.DurationTimeout']] == 9
 
+		# A normal effect interrupts a bent, sustained note. The hidden
+		# owner keeps modulating, then resumes between modulation steps.
+		# Compare its pitch with the last write on an uninterrupted run.
+		def handoff(channel, owner, normal, delta, noise=False):
+			for label in (owner, normal):
+				at = s[label]
+				m.ram[at:at+s['zTrack.len']] = bytes(s['zTrack.len'])
+			if owner.startswith('zSpecial'):
+				load_effect(channel,special=True)
+			else:
+				field(owner,'PlaybackControl',0x80)
+				field(owner,'VoiceControl',channel)
+			field(owner,'PlaybackControl',0x88)
+			field(owner,'DurationTimeout',12)
+			field(owner,'FreqHigh',2)
+			field(owner,'FreqLow',3)
+			field(owner,'Detune',0xFC)
+			field(owner,'ModulationCfgSpeed',4)
+			field(owner,'ModulationSpeed',1)
+			field(owner,'ModulationSteps',6)
+			field(owner,'ModulationDelta',delta & 255)
+			if noise:
+				field(owner,'PSGNoise',0xE7)
+			at = s[owner]
+			initial = bytes(m.ram[at:at+s['zTrack.len']])
+			def advance():
+				writes.clear()
+				call('zUpdateTrack',ix=owner,iy=0x4000)
+				call('zUpdateTrack',ix=owner,iy=0x4000)
+				return writes.copy()
+			reference = advance()
+			assert len(reference) == (2 if channel & 128 else 4), reference
+			m.ram[at:at+s['zTrack.len']] = initial
+			load_effect(0xC0 if noise else channel)
+			assert not advance(), 'Muted track wrote to hardware'
+			assert m.ram[at] == 0x8C and m.ram[at+s['zTrack.ModulationSpeed']] == 3
+			call('zStopEffectTrack',ix=normal,iy=0x4000)
+			if channel & 128:
+				assert writes[-3:-1] == reference, (owner,reference,writes)
+			else:
+				assert writes[-6:-2] == reference, (owner,reference,writes[-6:])
+				assert writes[-2:] == [(0x4000,0x28),(0x4001,0xF0|channel)]
+			assert m.ram[at] == 0x88 and m.ram[at+s['zTrack.DurationTimeout']] == 10
+			assert m.ram[at+s['zTrack.ModulationSpeed']] == 3
+			m.ram[at] = 0
+
+		handoff(4,'zSpecial_FM4','zSFX_FM4',9)
+		handoff(5,'zSpecial_FM5','zSFX_FM5',-17)
+		handoff(0xE0,'zSpecial_PSG3','zSFX_PSG3',-7,noise=True)
+		handoff(0x80,'zSongPSG1','zSFX_PSG1',11)
+
 		# One upload for a run of signed volume deltas and EF. Verify
 		# every operator, TL, profile and pan byte on both YM ports.
 		m.ram[0x3300:0x3319] = bytes([7]+list(range(1,25)))
-		for voice in (0,5):
+		m.ram[s['zDACSFXPlaying']] = m.ram[s['zDACEnabled']] = 0
+		minimum_gap = None
+		for voice in (0,1,2,4,5,6):
 			m.ram[track:track+s['zTrack.len']] = bytes(s['zTrack.len'])
 			field('zSongFM1','VoiceControl',voice)
 			field('zSongFM1','VoicePtrHigh',0x33)
@@ -463,6 +518,7 @@ def native(core, rom, listing):
 			port = 0x4002 if voice & 4 else 0x4000
 			def event(code):
 				writes.clear()
+				write_times.clear()
 				m.ram[0x3100:0x3100+len(code)] = bytes(code)
 				field('zSongFM1','DataPointerLow',0)
 				field('zSongFM1','DataPointerHigh',0x31)
@@ -477,6 +533,14 @@ def native(core, rom, listing):
 			for reg, value in zip(regs,values):
 				expected.extend(((port,reg+(voice&3)),(port+1,value)))
 			assert event([0xE6,1,0xEF,0,0xE6,2,0xA5,7]) == expected, writes
+			# A correct byte stream can still leave the previous instrument
+			# audible. Each operator must see its data before the next
+			# address replaces it, for every phase of the 12-slot scan.
+			for i in range(0,len(expected),2):
+				if 0x30 <= writes[i][1] < 0xA0:
+					gap = write_times[i+2]-write_times[i+1]
+					assert gap >= 12*42, ('YM operator write cut short',voice,hex(writes[i][1]),gap)
+					minimum_gap = gap if minimum_gap is None else min(minimum_gap,gap)
 			assert not event([0xEF,0,0xA5,7])
 			assert event([0xED,0x30,0x64,0xEF,0,0xA5,7]) == [(port,0x30+(voice&3)),(port+1,0x64)]+expected
 	finally:
@@ -681,6 +745,7 @@ def native(core, rom, listing):
 		absolute_volume_values=512, legacy_carrier_levels=512,
 		absolute_carrier_levels=512, unaffected_modulator_levels=1024,
 		fm6_dac_ownership=True, psg_effect_restoration=True, fm_patch_ports=2,
+		minimum_operator_hold_clocks=minimum_gap, modulated_handoffs=4,
 		sega_pcm_and_word_interrupt=True, pause_irq_dispatch=True, pal_music_ticks=60, psg_noise_period=0x303,
 		universal_voices=s['UniversalVoice_Count'], onchi_music_notes=22,
 		unaffected_sfx_notes=22, onchi_psg_note_cases=cases, fm_hardware_command_cases=fm_command_cases, music_owned_lfo=True)

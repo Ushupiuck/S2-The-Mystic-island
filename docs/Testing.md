@@ -56,6 +56,12 @@ playlist is built in a disposable project copy. Existing-song regression checks
 compare actual musical states, while the final Hydrocity 1 import exercises
 the UVB through a complete score.
 
+For music and SFX sharing channels, run `check_sound_playback.py` with
+`--demos --songs SBZ --timing --startup` in both regions on Genesis Plus GX.
+The [sound checks](../build_tools/sound/README.md#validation) follow the full
+title demo rotation, including YM2612 operator writes across scene changes.
+The native driver checks compare held pitches before and after an interruption.
+
 For streaming changes, add `--timing` to `check_sound_playback.py` and run
 again with `--pal`. With no song filter it traces every score larger than
 the cache. For a focused run use `--songs GHZ EHZ ALZ GRGZ1 GRGZ2 GGZ1 RRZ1 Credits`.

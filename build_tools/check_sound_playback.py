@@ -26,6 +26,7 @@ p.add_argument('--jingles', action='store_true')
 p.add_argument('--priority', action='store_true', help='Check bumper/Continue SFX arbitration and priority release.')
 p.add_argument('--startup', action='store_true', help='Check cold/cached starts and the 1,3,5,7 confirmation ring cadence.')
 p.add_argument('--switches', action='store_true', help='Trace DPCM continuity while rapidly selecting different songs.')
+p.add_argument('--demos', action='store_true', help='Trace music and SFX through a full attract-mode rotation with Nuked OPN2.')
 p.add_argument('--timing', action='store_true', help='Trace Z80 IRQ completion through two loops of selected songs (default: every paged song).')
 p.add_argument('--pal', action='store_true')
 p.add_argument('--system-directory', type=Path)
@@ -36,7 +37,8 @@ source = project
 output = args.output or project / '.sound-build' / ('playback-pal' if args.pal else 'playback-ntsc')
 output.mkdir(parents=True, exist_ok=True)
 g = Genesis(args.core, args.rom, args.listing, output, args.pal,
-            system_directory=args.system_directory)
+	core_options={b'genesis_plus_gx_ym2612': b'nuked (ym2612)'} if args.demos else None,
+	system_directory=args.system_directory)
 
 class Geometry(C.Structure):
 	_fields_ = [('base_width', C.c_uint), ('base_height', C.c_uint), ('max_width', C.c_uint), ('max_height', C.c_uint), ('aspect_ratio', C.c_float)]
@@ -69,12 +71,86 @@ def step(count=1):
 		g.run()
 		assert not g.read('v_errortype'), ('CPU exception', g.frame, g.read('v_errortype'))
 
+
+def demo_rotation(rom):
+	"""Follow the title loop without state loads, including the title-card flag."""
+	regs = Z80Registers.in_dll(g.core, 'Z80')
+	write = C.CFUNCTYPE(None, C.c_uint, C.c_uint8)
+	slot = C.c_void_p.in_dll(g.core, 'z80_writemem')
+	original = slot.value
+	forward = write(original)
+	writes, edges = [], []
+
+	@write
+	def trace(address, value):
+		if 0x4000 <= address <= 0x4003:
+			writes.append((regs.cycles, address, value, regs.ix.d))
+		elif address == g.s['zMusicTickBusy']:
+			edges.append(value)
+		forward(address, value)
+
+	demos = []
+	entry = None
+	register = pending = None
+	clocks = 3420 * (313 if args.pal else 262)
+	slot.value = C.cast(trace,C.c_void_p).value
+	try:
+		for frame in range(20000):
+			writes.clear()
+			edges.clear()
+			step()
+			if g.read('v_gamemode',2) & 0x7FFF == g.s['Demo']:
+				if entry is None:
+					index = g.s['Demo_Levels'] + 2*len(demos)
+					zone, act = rom[index:index+2]
+					assert g.read('Current_ZoneAndAct',2) == (zone<<8 | act)
+					row = g.s['MusicList'] + 2*(zone*g.s['ActsPerZone']+act)
+					entry = dict(zone=zone, act=act, song=int.from_bytes(rom[row:row+2],'big'),
+						frames=0, music_patches=0, effect_patches=0, minimum_hold=clocks)
+				entry['frames'] += 1
+				assert edges == [1,0], ('Demo IRQ',entry,edges)
+				if entry['frames'] == 180:
+					assert current_music(g,rom,g.zram) == entry['song'], ('Wrong demo theme',entry)
+			elif entry is not None:
+				assert entry['frames'] >= 180 and entry['music_patches'] and entry['effect_patches'], entry
+				demos.append(entry)
+				print('Demo passed',entry,flush=True)
+				entry = None
+			# Check the next address on either port, even at a title transition.
+			for cycle, address, value, owner in writes:
+				now = frame*clocks + cycle
+				if not address & 1:
+					if pending is not None:
+						hold = now-pending
+						assert hold >= 12*42, ('Short YM operator write',g.frame,hex(register),hold)
+						if entry is not None:
+							entry['minimum_hold'] = min(entry['minimum_hold'],hold)
+						pending = None
+					register = value
+				elif register is not None and 0x30 <= register < 0xA0:
+					pending = now
+				elif entry is not None and register in (0xB0,0xB1,0xB2):
+					if g.s['zTracksStart'] <= owner < g.s['zTracksEnd']:
+						entry['music_patches'] += 1
+					elif g.s['zTracksSFXStart'] <= owner < g.s['zTracksSFXEnd']:
+						entry['effect_patches'] += 1
+			if demos and entry is None and not g.read('v_demonum',2) and g.title_ready():
+				assert len(demos) == 4 and all(d['minimum_hold'] < clocks for d in demos)
+				return demos
+		raise AssertionError(('Demo rotation never returned to title',demos,entry))
+	finally:
+		slot.value = original
+
+
 for _ in range(1800):
 	step()
 	if g.title_ready():
 		break
 else:
 	raise AssertionError('Title did not start')
+rom = args.rom.read_bytes()
+if args.demos:
+	demos = demo_rotation(rom)
 g.write('f_levselcheat', 1)
 g.enter_level_select()
 g.write('v_levselitem', g.s['LevelSelect_SoundItem'], 2)
@@ -83,9 +159,11 @@ g.video.save(output / 'sound-test.png')
 menu = g.save()
 ini = configparser.ConfigParser(interpolation=None)
 ini.read(source / 'sound/music/music.ini')
-rom = args.rom.read_bytes()
 streamed = 'Music_Index' in g.s
 report = {'region': 'PAL' if args.pal else 'NTSC', 'sample_rate': av.timing.sample_rate, 'emulator': g.emulator, 'rom_sha256': hashlib.sha256(rom).hexdigest(), 'songs': []}
+
+if args.demos:
+	report['demos'] = demos
 
 for index, name in enumerate(ini.sections(), 1):
 	if args.songs and name not in args.songs:
@@ -213,6 +291,10 @@ if args.startup:
 		for song in prior:
 			play(song)
 			step(90)
+		# The MD keeps alternating across scenes. A completed demo run
+		# can leave the right channel next even on the title screen.
+		right_ring = bool(g.read('RingSoundToggle'))
+		ring_track = g.s['zSFX_FM5' if right_ring else 'zSFX_FM4']
 		rows = []
 		chunks.clear()
 		capture = True
@@ -222,13 +304,16 @@ if args.startup:
 			step()
 			g.buttons = set()
 			rows.append({'busy': zr('zMusicTickBusy'), 'starting': zr('zMusicStarting'),
-				'ring_active': bool(zr('zSFX_FM4') & 128),
-				'ring_duration': zr(g.s['zSFX_FM4'] + g.s['zTrack.DurationTimeout'])})
+				'ring_active': bool(zr(ring_track) & 128),
+				'ring_duration': zr(ring_track + g.s['zTrack.DurationTimeout'])})
 		capture = False
 		durations = [row['ring_duration'] for row in rows if row['ring_active']]
 		if case == 'ring-alone':
 			baseline = durations
-			assert len(baseline) == 36, ('Ring reference length', baseline)
+			# Ring.asm holds the first note one tick longer than RingLeft.asm.
+			lengths = (5 if right_ring else 4, 5, 27)
+			expected = [t for length in lengths for t in range(length,0,-1)]
+			assert baseline == expected, ('Ring reference cadence', baseline)
 		elif case == 'code-1357':
 			assert durations == baseline, ('Held confirmation note', durations, baseline)
 			assert g.read('f_debugcheat'), 'The real sound-test cheat did not unlock'
