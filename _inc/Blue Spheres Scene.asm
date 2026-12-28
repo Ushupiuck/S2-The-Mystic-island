@@ -1118,18 +1118,23 @@ BlueSpheres_Render:
 .links:
 		moveq	#Sprite_Table_Max-1,d7
 		bsr.w	BlueSpheres_DrawHUDIcons
-		; S3&K actor priorities: tail $100, Tails $180, primary $200.
 		; Earlier SAT links win sprite overlap; tile priority is unchanged.
+		; Two foxes: primary body, primary tail, companion body, companion tail.
+		cmpi.w	#PlayerMode_TailsAndTails,(Player_mode).w
+		bne.s	.normalActors
+		bsr.w	BlueSpheres_DrawPrimaryTails
+		bsr.w	BlueSpheres_DrawPrimaryTail
+		bsr.w	BlueSpheres_DrawTails
+		bsr.w	BlueSpheres_DrawTail
+		bra.s	.charactersDone
+.normalActors:
+		; Preserve the original S3&K ordering for other character modes.
 		bsr.w	BlueSpheres_HasCompanion
 		beq.w	.drawTails
 		cmpi.w	#PlayerMode_Tails,(Player_mode).w
 		bne.w	.drawPrimary
 .drawTails:
 		bsr.w	BlueSpheres_DrawTail
-		cmpi.w	#PlayerMode_TailsAndTails,(Player_mode).w
-		bne.s	+
-		bsr.w	BlueSpheres_DrawPrimaryTail
-+
 		bsr.w	BlueSpheres_DrawTails
 		cmpi.w	#PlayerMode_Tails,(Player_mode).w
 		beq.w	.charactersDone
