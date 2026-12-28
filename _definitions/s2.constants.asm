@@ -1461,7 +1461,7 @@ v_timecent		= v_time+3			; time - frame within the second (0-59)
 v_score:		ds.l	1			; score
 MCD_status:		ds.b	1			; 0 absent, 1 ready, $FF failed
 MCD_dma_pending:	ds.b	1			; queued Word-RAM transfer
-			ds.b	1			; align Super_Sonic_flag with the following word
+Pit_death_disabled:	ds.b	1			; level event policy; zero enables bottomless-pit checks
 Super_Sonic_flag:	ds.b	1
 
 v_lastlamp:		ds.b	2			; number of the last lamppost you hit

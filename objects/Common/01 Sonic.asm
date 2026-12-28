@@ -1109,6 +1109,8 @@ Player_LevelBound:
 		cmp.w	d1,d0
 		bls.s	.clip_x
 .check_y:
+		tst.b	(Pit_death_disabled).w
+		bne.s	.return
 		; Use the larger of the current and target limits while the camera pans.
 		move.w	(Camera_Max_Y_pos).w,d0
 		cmp.w	(Camera_Max_Y_pos_target).w,d0
@@ -1118,7 +1120,7 @@ Player_LevelBound:
 		addi.w	#224,d0
 		cmp.w	obY(a0),d0
 		blt.s	.below_level
-		rts
+.return:	rts
 
 .clip_x:
 		move.w	d0,obX(a0)
@@ -2526,6 +2528,8 @@ loc_1077E:
 
 
 Sonic_HurtStop:
+		tst.b	(Pit_death_disabled).w
+		bne.s	.collision
 		; a2 needs to be set here, otherwise KillCharacter
 		; will access a dangling pointer!
 		movea.l	a0,a2
@@ -2542,6 +2546,7 @@ Sonic_HurtStop:
 		addi.w	#224,d0
 		cmp.w	obY(a0),d0
 		blo.w	KillCharacter
+.collision:
 		bsr.w	Sonic_DoLevelCollision
 		btst	#1,obStatus(a0)	; in_air
 		bne.s	.return

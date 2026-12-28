@@ -2127,6 +2127,7 @@ Level_LoadCommonArt:
 		jsr	(Load_LifeArtPLC).l
 
 Level_ClrRam:
+		clr.b	(Pit_death_disabled).w
 		move.b	(Current_Timezone).w,d2	; level selection survives clearing transient RAM
 		clr.w	(Debug_placement_mode).w	; retire the old cursor before creating the new player
 		clr.w	(Collision_response_list).l
@@ -6144,7 +6145,10 @@ loc_7672:
 
 DynResize_GHZ3_End:
 		move.w	(Camera_RAM).w,(Camera_Min_X_pos).w
-		rts
+		tst.b	(Boss_defeated_flag).w
+		beq.s	.return
+		st	(Pit_death_disabled).w
+.return:	rts
 ; ---------------------------------------------------------------------------
 
 DynResize_GHZ4:
