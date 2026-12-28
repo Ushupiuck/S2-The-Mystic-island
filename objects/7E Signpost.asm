@@ -60,7 +60,54 @@ Signpost:
 		beq.s	.return
 		lea	Ani_Signpost(pc),a1
 		jsr	(AnimateSprite).l
+		; Scratch art belongs to the finish only while a sign is nearby.
+		cmpi.b	#2,obRoutine(a0)
+		bne.w	.acquire
+		move.w	obX(a0),d0
+		sub.w	(Camera_X_pos).w,d0
+		addi.w	#$80,d0
+		cmpi.w	#$200+$80,d0
+		blo.w	.acquire
+		tst.b	signpost_art_owned(a0)
+		beq.s	.unload_check
+		bsr.w	Signpost_OtherArtOwner
+		bne.s	.release
+		; Let outstanding requests finish before restoring both act lists.
+		tst.l	(v_plc_buffer).w
+		bne.w	.return
+		movem.l	d1/a1-a2,-(sp)
+		jsr	(LoadLevelPrimaryPLC).l
+		jsr	(GetLevelArtHeader).l
+		moveq	#0,d0
+		move.b	4(a2),d0
+		beq.s	.restored
+		jsr	(LoadPLC).l
+.restored:
+		movem.l	(sp)+,d1/a1-a2
+.release:
+		clr.b	signpost_art_owned(a0)
+		st.b	signpost_loaded(a0)
+.unload_check:
 		out_of_range2	UnloadObject
+		rts
+.acquire:
+		out_of_range2	UnloadObject
+		tst.b	signpost_art_owned(a0)
+		bne.s	.art_ready
+		bsr.w	Signpost_OtherArtOwner
+		bne.s	.claim
+		; Do not race a queued restoration or other level art requests.
+		tst.l	(v_plc_buffer).w
+		bne.w	.return
+		moveq	#plcid_Signpost,d0
+		jsr	(LoadPLC).l
+		tst.w	d0
+		bmi.w	.return
+.claim:
+		st.b	signpost_art_owned(a0)
+.art_ready:
+		tst.l	(v_plc_buffer).w
+		bne.w	.return
 		tst.b	signpost_loaded(a0)
 		bpl.s	.stream
 		; The placement manager can spawn the post well offscreen. Allow
@@ -88,7 +135,29 @@ Signpost:
 .return:
 		rts
 
+Signpost_OtherArtOwner:
+		lea	(v_lvlobjspace).w,a1
+.loop:
+		cmpa.w	#v_lvlobjend,a1
+		bhs.s	.none
+		cmpa.w	a0,a1
+		beq.s	.next
+		cmpi.l	#Signpost,code(a1)
+		bne.s	.next
+		tst.b	signpost_art_owned(a1)
+		bne.s	.found
+.next:
+		lea	object_size(a1),a1
+		bra.s	.loop
+.none:
+		moveq	#0,d0
+		rts
+.found:
+		moveq	#1,d0
+		rts
+
 signpost_loaded = objoff_3A	; byte: DPLC cache
+signpost_art_owned = objoff_3B	; byte: shared scratch art claim
 signpost_hit_delay = objoff_30	; byte: shared 32-update hit cooldown
 signpost_sky_pending = objoff_31	; ignore overhead terrain during initial sky entry
 signpost_winner = objoff_32	; byte: this exit won, including after a fast launch
@@ -120,11 +189,10 @@ Signpost_Init:
 		bra.s	.peer
 .shared:
 		tst.b	signpost_winner(a1)
-		beq.s	.ready			; the first sign queued the common bonus art
+		beq.s	.ready			; the other exit is still eligible
 		jmp	(DeleteObject).l		; slot retry after another exit already won
 .load:
-		moveq	#plcid_Signpost,d0
-		jsr	(LoadPLC).l
+		; Art is requested by the proximity check, not the constructor.
 .ready:
 		st	signpost_loaded(a0)
 		addq.b	#2,obRoutine(a0)
