@@ -484,7 +484,14 @@ def main():
 
 	# Event-selected portrait: scene setup owns palette line two; the actual
 	# signpost animation, DPLC service, renderer and VBlank run normally.
-	sign=fixture(0);g.write('f_timecount',0);run(2)
+	sign=fixture(0);g.write('f_timecount',0)
+	# The approach waits for any level PLCs before it claims the scratch tiles.
+	for _ in range(120):
+		run()
+		if g.get(sign, 'signpost_art_owned') and g.get(sign, 'signpost_loaded') != 255:
+			break
+	else:
+		raise AssertionError('Signpost did not stream its first portrait')
 	g.put(sign,'obRoutine',8)
 	mecha=rom[g.s['Pal_MechaSonic']:g.s['Pal_MechaSonic']+32]
 	for i,colour in enumerate(mecha):g.write(g.s['v_palette']+32+i,colour)

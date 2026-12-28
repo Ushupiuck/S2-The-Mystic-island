@@ -57,7 +57,7 @@ Signpost:
 		move.w	Signpost_Index(pc,d0.w),d1
 		jsr	Signpost_Index(pc,d1.w)
 		tst.l	code(a0)		; a late alternate can retire in its constructor
-		beq.s	.return
+		beq.w	.return
 		lea	Ani_Signpost(pc),a1
 		jsr	(AnimateSprite).l
 		; Scratch art belongs to the finish only while a sign is nearby.

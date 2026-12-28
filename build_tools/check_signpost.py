@@ -70,13 +70,14 @@ def check_bonus_loading(m, setup, act):
 		for current_act in range(4):
 			obj = setup()
 			m.write('Current_ZoneAndAct', zone*256+current_act, 2)
-			act('Signpost_Init', obj)
+			act('Signpost', obj)
+			assert m.get(obj, 'signpost_art_owned')
 			assert m.read('v_plc_buffer', 4) == m.s['Kospm_Bonus'] | 0x80000000
 			assert m.read('v_plc_buffer', 6) & 65535 == m.s['ArtTile_Hidden_Points']*32
 			assert not int.from_bytes(m.cpu.mem_read((m.s['v_plc_buffer']+6)&0xFFFFFF, 4), 'big'), (zone, current_act, 'duplicate finish request')
 			for _ in range(12):
-				act('Signpost_Main', obj)
-			assert not int.from_bytes(m.cpu.mem_read((m.s['v_plc_buffer']+6)&0xFFFFFF, 4), 'big'), 'updates requeued the constructor PLC'
+				act('Signpost', obj)
+			assert not int.from_bytes(m.cpu.mem_read((m.s['v_plc_buffer']+6)&0xFFFFFF, 4), 'big'), 'updates requeued the approach PLC'
 
 	for who in ('v_player', 'v_player2'):
 		obj = setup(px=0x600)
@@ -156,7 +157,7 @@ def check_routes(m, act):
 		m.put('v_player', 'obX', 0x230, 2)
 		m.put('v_player', 'obStatus', 2)
 		for a in live.values():
-			act('Signpost_Init', a)
+			act('Signpost', a)
 		assert m.read('v_plc_buffer', 4) == s['Kospm_Bonus'] | 0x80000000
 		assert not any(m.cpu.mem_read((s['v_plc_buffer']+6) & 0xFFFFFF, 4)), 'duplicate bonus art'
 		return list(live.values())
@@ -249,7 +250,7 @@ def main():
 		assert bool(m.read('f_timecount')) == (delta >= 128)
 	checks.append('MMZ finish accepts high approaches and excludes lower paths from +128')
 	check_bonus_loading(m, setup, act)
-	checks.append('hidden bonuses: one constructor PLC in all 64 acts, no update/popup reload, either collector and ordinary visible lifetime')
+	checks.append('hidden bonuses: one approach PLC in all 64 acts, no update/popup reload, either collector and ordinary visible lifetime')
 	for word in (0,0xFFFC):
 		obj=setup(word);act('Signpost_Init',obj)
 		assert m.get(obj,'obRoutine')==2 and m.get(obj,'obY',2)==0x300 and m.read('f_timecount')

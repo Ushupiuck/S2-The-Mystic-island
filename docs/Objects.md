@@ -1137,7 +1137,9 @@ The stationary spin emits
 non-collectible ring sparkles through `Ring_Sparkle` directly, with the first
 sparkle frame and six-update timer initialized; it never calls the ring pickup
 constructor with an obsolete routine byte.
-The constructor queues `PLCKosM_Signpost` once per approach. It loads
+The signpost queues `PLCKosM_Signpost` when it comes into range. Nearby
+exits share the request. When the last waiting sign leaves range, it reloads
+the act lists after pending requests finish. The signpost list loads
 hidden finish awards at the same destination in every act. Portraits retain
 their existing frame DPLCs in the adjacent finish buffer; the giant ring keeps
 its raw frame streamer. The contiguous finish block ends before the vertical
