@@ -9,6 +9,8 @@ from itertools import product
 from pathlib import Path
 import struct
 
+from unicorn import UC_HOOK_CODE
+
 from level_layout import encode, kosinski_plus_decode
 from native_test_core import (Native, UC_M68K_REG_A1, UC_M68K_REG_D0,
 								UC_M68K_REG_D1, UC_M68K_REG_D2, UC_M68K_REG_D6)
@@ -69,6 +71,47 @@ class Fixture(Native):
 	def emerald_hill(self, act):
 		self.write('Camera_Min_Y_pos', 0x300, 2)
 		self.terrain('EHZ', act, 'EHZ' if act == 1 else 'EHZ2')
+
+
+def glide_sounds(n):
+	# The native harness stubs the sound queue. Sample the actual requests at entry.
+	requests = []
+	def record(cpu, address, size, unused):
+		requests.append((n.read('Level_frame_counter', 2), cpu.reg_read(UC_M68K_REG_D0) & 65535))
+	sound = n.s['PlaySound_Special']
+	hook = n.cpu.hook_add(UC_HOOK_CODE, record, begin=sound, end=sound)
+	try:
+		for left, phase in product((False, True), range(8)):
+			n.setup(lambda x, y: y >= 4, left=left, x=549, y=565)
+			n.write('Level_frame_counter', phase, 2)
+			requests.clear()
+			assert n.step(press=JUMP) == n.s['Knuckles_Sliding']
+			assert not requests, 'Touching down should not start the running skid'
+			expected = []
+			for tick in range(phase + 1, phase + 48):
+				n.write('Level_frame_counter', tick, 2)
+				if n.step() != n.s['Knuckles_Sliding']:
+					break
+				if tick % 8 == 0:
+					expected.append((tick, n.s['SndID_GroundSlide']))
+			assert len(expected) >= 3 and requests == expected, (phase, left, requests, expected)
+		# Letting go on an otherwise audible tick must be silent.
+		n.setup(lambda x, y: y >= 4, x=549, y=565)
+		requests.clear()
+		assert n.step(press=JUMP) == n.s['Knuckles_Sliding']
+		n.write('Level_frame_counter', 8, 2)
+		assert not n.step(0) and not requests
+		n.setup(lambda x, y: y >= 4, y=540)
+		requests.clear()
+		assert n.step(press=JUMP) == n.s['Knuckles_Gliding']
+		assert n.step(0) == n.s['Knuckles_Dropping']
+		for tick in range(20):
+			n.write('Level_frame_counter', tick, 2)
+			if not n.step(0):
+				break
+		assert requests == [(tick, n.s['SndID_GlideLand'])], requests
+	finally:
+		n.cpu.hook_del(hook)
 
 
 def movement(n):
@@ -739,7 +782,7 @@ def switch_lifetimes(n):
 
 if __name__ == '__main__':
 	machine = Fixture()
-	for check in (switch_lifetimes, movement, glide_release, walls, climb_pixels, contacts,
+	for check in (switch_lifetimes, movement, glide_release, glide_sounds, walls, climb_pixels, contacts,
 			interruptions, launches, dust, metallic_madness, graphics):
 		check(machine)
 		print(f'Knuckles {check.__name__} passed.')

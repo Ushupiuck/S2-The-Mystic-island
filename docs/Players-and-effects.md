@@ -42,6 +42,9 @@ for Knuckles. Terrain uses 10/10 radii during glide, slide and climb (5/5 for
 miniature Knuckles). Ordinary object handlers see the configured standing
 radii. A slide retains airborne control and emits skid dust at Y+6 every four
 ticks while full size, dry, with sufficient air and a free dust bank.
+On a supported slide, each moving update with `Level_frame_counter & 7 == 0`
+queues `GroundSlide`. Touchdown, stopping and sliding off an edge are silent.
+Landing from a glide drop queues `GlideLand` once. Running keeps its own skid.
 
 When jump is released during a descending glide, `Knuckles_Release` probes
 both standing foot positions at glide height. If the change in radius would

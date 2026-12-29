@@ -75,7 +75,8 @@ Z80 words remain packed, with no even-address padding requirement.
 | `$05C-$07F` | Reserved music expansion |
 | `$080-$0E1` | 98 named SFX |
 | `$0E2-$0EC` | 11 spindash revs |
-| `$0ED-$179` | Available SFX / DAC SFX expansion |
+| `$0ED-$0EE` | Knuckles ground slide and glide landing |
+| `$0EF-$179` | Available SFX / DAC SFX expansion |
 | `$17A` | `CmdID_Distortion`: toggle Ristar sound-test ONCHI |
 | `$17B` | `CmdID_StopSFX` |
 | `$17C` | `CmdID_FadeOut` |

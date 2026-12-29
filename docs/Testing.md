@@ -349,7 +349,10 @@ verify contact with the last empty column. It checks the four-update cadence
 in both directions, shared tile runs and the wall-jump origin. It covers monitor solidity
 and touch, bosses, projectiles, breakable walls, Dango, time generators,
 overhead grips, launch and tunnel interruptions, dust and the full and mini
-DPLC sequences. DMA is recorded at the queue boundary.
+DPLC sequences. DMA is recorded at the queue boundary. The sound check
+records requests for both slide directions at all eight starting phases,
+a release on the sound tick and a drop landing. Use sound test `$0ED` and
+`$0EE` to hear the effects.
 
 The glide release test loads the actual SMZ1 terrain on both paths with
 objects omitted. It checks both sides of the first two trapdoors. Separate

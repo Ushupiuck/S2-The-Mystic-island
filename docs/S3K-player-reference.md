@@ -26,6 +26,7 @@ vertical velocity is zero. Clearing inertia alone leaves that overlap intact.
 | Upstream site | Mystic Island treatment |
 |---|---|
 | `Knuckles_GlideControl`, four terrain distance helpers | The CD returns wall and floor contact in one pass. Object 01 tries the wall first, checks both grab sensors on the active path and restores the configured radii on exit. |
+| `sfx_GroundSlide`, `sfx_GlideLand` | Match the [slide and drop timing](Players-and-effects.md#knuckles) with local SMPS effects. The slide uses PSG noise. The landing combines noise and the existing block-push FM patch. |
 | `Knuckles_Climbing_Wall` | Keep S3&K's idle floor check. Separate the floor distance from the animation delta so waiting at a wall preserves the pose. Check headroom at the lip. |
 | `SolidObject_ChkBounds`, `SolidObject_InsideBottom`, `SolidObject_Squash` | Route the four-pixel top allowance to the landing test. Preserve lateral squash escape. The existing underside correction and source pointer for a crush already cover stationary climbers. |
 | `Touch_Rings`, `Check_CNZ_bumpers`, `TouchResponse` | Use the shared pose bounds for ducking. Mapping numbers differ for all three players. There is no separate CNZ bumper manager here. |
@@ -47,8 +48,8 @@ Island shares EHZ/HTZ definitions and has its own terrain numbering. The
 ## Remaining differences
 
 - Super/Hyper movement, transformation timing, the Hyper wall attack and
-  inverted gravity remain in the reference. The normal controller uses the
-  project's existing grab, skid and thump sounds.
+  inverted gravity remain in the reference. The two glide cues use Mystic
+  Island's own voicing.
 - The original demo restriction, slot-machine art and Tornado cutscene timing
   apply to KiS2's own scenes. The S2 spindash camera patch would require its
   corresponding camera data format.

@@ -1804,7 +1804,7 @@ Knuckles_Drop:
 		move.b	#15,move_lock(a0)	; the landing pose owns the standing shape
 		bsr.w	Player_ResetOnFloor2
 		move.b	#KnucklesAni_Land,obAnim(a0)
-		move.w	#SndID_Thump,d0
+		move.w	#SndID_GlideLand,d0
 		jmp	(PlaySound_Special).l
 .return:	rts
 
@@ -1818,8 +1818,6 @@ Knuckles_GlideLand:
 		move.b	#Knuckles_Sliding,knuckles_glide_flag(a0)
 		move.w	#KnucklesFrame_Slide,obFrame(a0)
 		clr.w	obVelY(a0)
-		move.w	#SndID_Skidding,d0
-		jsr	(PlaySound_Special).l
 		bra.w	Knuckles_HoldPose
 
 ; Stay in the airborne controller during the skid. Probe both feet even
@@ -1849,6 +1847,11 @@ Knuckles_Slide:
 .moving:
 		move.w	d0,obVelX(a0)
 		move.w	d0,obInertia(a0)
+		move.b	(Level_frame_counter+1).w,d0
+		andi.b	#7,d0
+		bne.w	Knuckles_HoldPose
+		move.w	#SndID_GroundSlide,d0
+		jsr	(PlaySound_Special).l
 		bra.w	Knuckles_HoldPose
 .stop:
 		clr.l	obVelX(a0)

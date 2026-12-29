@@ -108,6 +108,8 @@ SoundIndex:
 	zSoundIndexEntry	Snd_SpindashRev9,$70
 	zSoundIndexEntry	Snd_SpindashRevA,$70
 	zSoundIndexEntry	Snd_SpindashRevB,$70
+	zSoundIndexEntry	Snd_GroundSlide,$70
+	zSoundIndexEntry	Snd_GlideLand,$70
 
 Snd_Jump:	include "sound/SFX/Jump.asm"
 Snd_Checkpoint:	include "sound/SFX/Checkpoint.asm"
@@ -218,4 +220,6 @@ Snd_SpindashRev8:	include "sound/SFX/SpindashRev8.asm"
 Snd_SpindashRev9:	include "sound/SFX/SpindashRev9.asm"
 Snd_SpindashRevA:	include "sound/SFX/SpindashRevA.asm"
 Snd_SpindashRevB:	include "sound/SFX/SpindashRevB.asm"
+Snd_GroundSlide:	include "sound/SFX/GroundSlide.asm"
+Snd_GlideLand:	include "sound/SFX/GlideLand.asm"
 

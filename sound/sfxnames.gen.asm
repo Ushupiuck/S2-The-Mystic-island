@@ -108,6 +108,8 @@ SndNames:	offsetTable
 	offsetTableEntry.w	SndNam_SpindashRev9
 	offsetTableEntry.w	SndNam_SpindashRevA
 	offsetTableEntry.w	SndNam_SpindashRevB
+	offsetTableEntry.w	SndNam_GroundSlide
+	offsetTableEntry.w	SndNam_GlideLand
 
 SndNam_Jump:	songtext	"JUMP"
 SndNam_Checkpoint:	songtext	"CHECKPOINT"
@@ -218,4 +220,6 @@ SndNam_SpindashRev8:	songtext	"SPINDASH REV +8"
 SndNam_SpindashRev9:	songtext	"SPINDASH REV +9"
 SndNam_SpindashRevA:	songtext	"SPINDASH REV +10"
 SndNam_SpindashRevB:	songtext	"SPINDASH REV +11"
+SndNam_GroundSlide:	songtext	"GROUND SLIDE"
+SndNam_GlideLand:	songtext	"GLIDE LANDING"
 	even
