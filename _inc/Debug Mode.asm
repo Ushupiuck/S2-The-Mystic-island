@@ -302,6 +302,7 @@ Debug_ResetPlayerStats:
 		cmpi.b	#CharacterID_Tails,character_id(a1)
 		bne.s	.return
 		move.b	d0,tails_flight_energy(a1)
+		move.b	d0,player_air_follow(a1)
 		move.b	d0,tails_hidden(a1)
 .return:
 		rts

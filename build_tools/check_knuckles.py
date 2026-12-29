@@ -545,6 +545,7 @@ def interruptions(n):
 			n.put(obj, 'spindash_flag', 1)
 			n.put(obj, 'spindash_counter', 0x500, 2)
 			n.put(obj, 'double_jump_flag', 1)
+			n.put(obj, 'player_air_follow', n.s['AirFollow_Sustained'])
 		n.act('See_Spring', ball, {UC_M68K_REG_A1: board, UC_M68K_REG_D1: 2})
 		assert n.get(board, 'obStatus') == 0
 		for obj in (PLAYER, 'v_player2'):
@@ -553,6 +554,7 @@ def interruptions(n):
 			assert n.get(obj, 'obStatus') == (2 if released else 8)
 			assert n.get(obj, 'double_jump_flag') == n.get(obj, 'spindash_flag') == int(not released)
 			assert n.get(obj, 'spindash_counter', 2) == (0 if released else 0x500)
+			assert bool(n.get(obj, 'player_air_follow')) == (not released)
 
 	for mini, state in product((False, True), (1, 3)):
 		n.setup(mini=mini)

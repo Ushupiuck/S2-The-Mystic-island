@@ -566,6 +566,7 @@ Player_ResetForLaunch:
 		move.b	d0,spindash_flag(a1)
 		move.w	d0,spindash_counter(a1)
 		move.b	d0,double_jump_flag(a1)
+		move.b	d0,player_air_follow(a1)
 		bclr	#status.player.rolljumping,obStatus(a1)
 
 		tst.b	(Tails_CarryingPlayer_flag).w

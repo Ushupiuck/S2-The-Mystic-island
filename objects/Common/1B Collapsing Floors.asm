@@ -121,7 +121,7 @@ Floor_Static:
 		moveq	#16,d2
 		moveq	#17,d3
 		move.w	obX(a0),d4
-		bsr.w	SolidObject_OnPath
+		jsr	(SolidObject_OnPath).l
 		bra.s	Floor_Draw
 
 Floor_TopSupport:

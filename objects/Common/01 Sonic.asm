@@ -1479,6 +1479,7 @@ Player_Jump:
 		bclr	#5,obStatus(a0)
 		addq.l	#4,sp
 		move.b	#1,jumping(a0)
+		clr.b	player_air_follow(a0)
 		clr.b	double_jump_flag(a0)
 		clr.b	stick_to_convex(a0)
 		move.w	#SndID_Jump,d0
@@ -1583,6 +1584,7 @@ Sonic_ShieldMoves:
 		beq.s	.bubble
 		; Lightning shield: give Sonic a second upward impulse.
 		move.w	#-$580,obVelY(a0)
+		move.b	#AirFollow_Boost,player_air_follow(a0)
 		clr.b	jumping(a0)
 		move.w	#SndID_LightningAttack,d4
 		bra.s	.ability
@@ -1593,6 +1595,7 @@ Sonic_ShieldMoves:
 		clr.w	obVelX(a0)
 		clr.w	obInertia(a0)
 		move.w	#$800,obVelY(a0)
+		clr.b	player_air_follow(a0)	; a new dive ends the previous rebound
 		move.w	#SndID_BubbleAttack,d4
 .ability:
 		move.b	#1,double_jump_flag(a0)	; activate the ability; landing allows another use
@@ -1627,6 +1630,7 @@ Knuckles_TryGlide:
 		andi.b	#~((1<<status.player.rolling)|(1<<status.player.rolljumping)|(1<<status.player.pushing))&$FF,obStatus(a0)
 		clr.b	jumping(a0)
 		move.b	#Knuckles_Gliding,knuckles_glide_flag(a0)
+		move.b	#AirFollow_Sustained,player_air_follow(a0)
 		addi.w	#$200,obVelY(a0)
 		bpl.s	.fall
 		clr.w	obVelY(a0)
@@ -2384,6 +2388,7 @@ Player_ResetOnFloor:
 
 ; Reset on landing without triggering a shield ability.
 Player_ResetOnFloor2:
+		clr.b	player_air_follow(a0)
 		clr.b	double_jump_flag(a0)
 		tst.b	spindash_flag(a0)
 		bne.s	.reset			; forced rolls retain their ball and animation
@@ -2496,6 +2501,7 @@ Player_LandingStandstill:
 Sonic_BubbleBounce:
 		movem.l	d6/a1,-(sp)		; only this landing variant needs the sine/audio scratch
 		clr.b	double_jump_flag(a0)
+		move.b	#AirFollow_Boost,player_air_follow(a0)
 		move.w	#$780,d2
 		btst	#status.player.underwater,obStatus(a0)
 		beq.s	.speed

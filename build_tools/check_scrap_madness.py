@@ -82,7 +82,7 @@ def check_disc_laps(base):
 		assert all(g.read(disc + g.s['SMZ_disc_sonic_attached'] + player)
 				   for player in (0, 1)), 'Companion left the shared disc'
 		assert g.read('Tails_CPU_routine', 2) == 6 and not g.get('v_player2', 'jumping')
-		assert not g.read('v_errortype')
+		assert not g.get('v_player2', 'tails_flight_flag') and not g.read('v_errortype')
 		angle = g.get('v_player2', 'obAngle')
 		winding += (angle - previous_angle + 128) % 256 - 128
 		previous_angle = angle
@@ -116,6 +116,7 @@ def check_center_ledge(base):
 		for _ in range(260):
 			g.run()
 			assert g.read('Tails_CPU_routine', 2) == 6 and not g.read('v_errortype')
+			assert not g.get('v_player2', 'tails_flight_flag')
 			airborne = bool(g.get('v_player2', 'obStatus') & 2)
 			if was_airborne and not airborne:
 				landings.append(g.get('v_player2', 'obY', 2))

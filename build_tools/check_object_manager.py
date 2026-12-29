@@ -953,6 +953,88 @@ assert not m.cpu.reg_read(UC_M68K_REG_D5)&255
 assert m.get('v_player','obX',2)==x
 report['special_stage_negative_fraction_cannot_cross_wall_boundary']=True
 
+# A move grants one flight. Geometry alone (including high, fast ramp exits)
+# must leave ordinary jumps, step routing and the manual pad alone.
+def companion_flight():
+	lead, fox = 'v_player', 'v_player2'
+	def update():
+		m.act('Tails_CPU_CheckReach',fox,{UC_M68K_REG_A1:m.s[lead]})
+		return bool(m.cpu.reg_read(UC_M68K_REG_D0))
+	def setup_air(character, move, ability, height, dx=80, wet=0, wrap=False):
+		m.start()
+		m.write('Tails_CPU_routine',6,2)
+		m.put(lead,'character_id',character)
+		m.put(lead,'obStatus',2|wet)
+		m.put(lead,'obVelY',-0x800,2)
+		m.put(lead,'obVelX',0x800 if dx>0 else -0x800,2)
+		m.put(lead,'player_air_follow',move)
+		m.put(lead,'double_jump_flag',ability)
+		m.put(lead,'obX',600+dx,2)
+		m.put(fox,'character_id',m.s['CharacterID_Tails'])
+		m.put(fox,'obStatus',wet)
+		if wrap:
+			m.write('Camera_Min_Y_pos',65535,2)
+			m.put(lead,'obY',(-height//2)&2047,2)
+			m.put(fox,'obY',(-height//2+height)&2047,2)
+		else:
+			m.put(lead,'obY',400,2)
+			m.put(fox,'obY',400+height,2)
+	sustained, boost = m.s['AirFollow_Sustained'], m.s['AirFollow_Boost']
+	cases = 0
+	for dx, dy, wet, wrap in product((-80,0,80),(-105,-1,0,1,104,105,224),(0,64),(False,True)):
+		for character, move, ability, allowed in (
+				(0,0,0,False), (0,0,1,False), (0,boost,1,dy>104), (0,boost,0,dy>104),
+				(1,sustained,1,dy>=0), (1,sustained,12,dy>=0), (1,sustained,0,False),
+				(2,sustained,1,dy>=0), (2,sustained,2,False), (2,sustained,3,False),
+				(2,sustained,4,False), (2,sustained,5,False)):
+			setup_air(character,move,ability,dy,dx,wet,wrap)
+			m.put(lead,'jumping',int(not ability))
+			assert update()==allowed, (dx,dy,wet,wrap,character,move,ability)
+			assert m.get(fox,'tails_flight_flag')==int(allowed)
+			assert not m.get(fox,'obControl') and m.read('Tails_CPU_routine',2)==6
+			if allowed:
+				assert m.get(fox,'obStatus')&0x42==2|wet
+				assert m.get(fox,'obVelY',2)&0x8000
+				vx=m.get(fox,'obVelX',2)
+				assert (vx-65536 if vx&32768 else vx)==max(-6,min(6,dx))*256
+			cases+=1
+	for lock in ('manual','leader','companion','disc','spin','debug','hurt','descending'):
+		setup_air(0,boost,1,160)
+		if lock=='manual':m.write('Tails_CPU_idle_timer',1,2)
+		if lock=='leader':m.put(lead,'obControl',1)
+		if lock=='companion':m.put(fox,'obControl',1)
+		if lock=='disc':m.put(fox,'stick_to_convex',1)
+		if lock=='spin':m.put(fox,'spindash_flag',1)
+		if lock=='debug':m.write('Debug_placement_mode',1,2)
+		if lock=='hurt':m.put(lead,'obRoutine',4)
+		if lock=='descending':m.put(lead,'obVelY',0x800,2)
+		assert not update() and not m.get(fox,'tails_flight_flag'), lock
+	# An unused short boost expires at its apex. A later knock upwards
+	# is a new trajectory with no request to follow.
+	setup_air(0,boost,1,64)
+	assert not update()
+	m.put(lead,'obVelY',0,2)
+	assert not update()
+	m.put(lead,'obVelY',-0x800,2)
+	m.put(fox,'obY',600,2)
+	assert not update() and not m.get(fox,'tails_flight_flag')
+	for interruption in ('below','landed','spring'):
+		setup_air(1,sustained,1,160)
+		assert update()
+		m.put(fox,'tails_flight_energy',17)
+		assert update() and m.get(fox,'tails_flight_energy')==17
+		if interruption=='below':m.put(lead,'obY',561,2)
+		if interruption=='landed':m.act('Player_ResetOnFloor2',fox)
+		if interruption=='spring':m.act('Player_ResetForLaunch',fox,{UC_M68K_REG_A1:m.s[fox]})
+		assert not update() and not m.get(fox,'tails_flight_flag')
+		m.put(lead,'obY',400,2)
+		for _ in range(32):
+			assert not update() and not m.get(fox,'tails_flight_flag'), interruption
+		m.put(lead,'player_air_follow',sustained)
+		assert update()
+	return cases
+report['follow_flight_direction_reach_and_move_cases']=companion_flight()
+
 # An ordinary unreachable platform never becomes a timed flight trigger.
 for height in (24,48,132,256):
 	obj,ptr=setup(0x18,0)
@@ -1023,8 +1105,8 @@ for dy in (-384,-128,-16,-2,-1,0,1,2,16,128,384):
 	assert abs(new_dy)<abs(dy) if dy else new_dy==0
 report['respawn_vertical_pursuit_bounds_and_no_overshoot']=11
 
-# Local collapse flight has normal bounded movement in either direction,
-# including large inherited leader velocities and final one-pixel approach.
+# Local collapse flight stays level for lower history samples. Check both
+# horizontal directions, inherited speed and the final one-pixel approach.
 for dx,dy,velocity in product((-256,-32,-6,-1,1,6,32,256),
 								(-128,-16,-1,0,1,16,128),(-0x2000,-0x600,0,0x600,0x2000)):
 	m.start()
@@ -1036,7 +1118,7 @@ for dx,dy,velocity in product((-256,-32,-6,-1,1,6,32,256),
 	m.act('TailS3_loc_13C50','v_player2',{UC_M68K_REG_A1:m.s['v_player']})
 	new_dx=m.get('v_player2','obX',2)-600;new_dy=m.get('v_player2','obY',2)-200
 	assert abs(new_dx-dx)<=6 and abs(new_dy-dy)<=1,(dx,dy,velocity,new_dx,new_dy)
-	assert abs(new_dx)<abs(dx) and abs(new_dy)<=abs(dy)
+	assert abs(new_dx)<abs(dx) and new_dy==dy-int(dy>0)
 	assert new_dx*dx>=0 and new_dy*dy>=0
 report['collapse_flight_speed_bounds_and_no_overshoot']=280
 

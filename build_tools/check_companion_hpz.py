@@ -1,16 +1,23 @@
 #!/usr/bin/env python3
 """Exercise companion AI on the real Hidden Palace Act 1 terrain.
 
-The main routes use controller input from the level start. The platform route
-only positions the initial actors beside the actual placed ledges; it retains
-the level, objects, collision, camera, enemies and normal movement code.
+The ramps use controller input from the level start. A separate recovery
+case starts with a stopped slope lock. The platform route positions both
+actors beside the actual ledges and retains level, objects and movement.
 """
 from pathlib import Path
 import argparse
 import json
 from genesis_test_core import Genesis
 from check_object_course import boot_level
-from check_companion_followup import place, reset_cpu
+from check_companion_followup import place, reset_cpu, local_flight
+
+
+def slope_recovery(g, run_route):
+	# Reproduce the lock after sliding to rest. The CPU must charge, then
+	# release a real spindash, independent of the chute's forced roll.
+	g.put('v_player2', 'move_lock', 20)
+	run_route('stopped-slope-lock', [('wait-for-release', (), 160)], require_spin=True)
 
 
 def main():
@@ -19,8 +26,9 @@ def main():
         p.add_argument('--' + name, type=Path, required=True)
     p.add_argument('--pal', action='store_true')
     p.add_argument('--probe', action='store_true')
+    p.add_argument('--system-directory', type=Path)
     args = p.parse_args()
-    g = Genesis(args.core, args.rom, args.listing, args.output, args.pal)
+    g = Genesis(args.core, args.rom, args.listing, args.output, args.pal, system_directory=args.system_directory)
     boot_level(g, item=6)
     assert g.read('Current_ZoneAndAct', 2) == g.s['id_HPZ'] << 8
     assert not g.read('Player_mode', 2)
@@ -30,7 +38,7 @@ def main():
 
     def sample():
         r = {'frame': g.frame, 'cpu': g.read('Tails_CPU_routine', 2),
-             'reach': g.read(reach, 2), 'input2': g.read('v_jpadholdlogical2', 2)}
+             'reach': g.read(reach, 2), 'input2': g.read('v_jpadholdlogical2', 2), 'flight': local_flight(g)}
         for prefix, actor in (('s', 'v_player'), ('t', 'v_player2')):
             for key, field, size in (
                     ('x', 'obX', 2), ('y', 'obY', 2), ('status', 'obStatus', 1),
@@ -46,7 +54,7 @@ def main():
                 r[prefix + 'parent_x'] = g.get(parent, 'obX', 2)
         return r
 
-    def run_route(label, commands, require_spin=False, require_platforms=False):
+    def run_route(label, commands, require_spin=False, require_platforms=False, require_chute=False):
         trace, bad_flights = [], []
         spin_seen = spin_released = False
         for phase, buttons, frames in commands:
@@ -57,10 +65,12 @@ def main():
                 after = sample()
                 after['phase'] = phase
                 trace.append(after)
-                spin_seen |= bool(after['tspin'])
-                spin_released |= bool(before['tspin'] and not after['tspin'] and
+                spin_seen |= after['tspin'] == 1
+                spin_released |= bool(before['tspin'] == 1 and not after['tspin'] and
                                       after['tinertia'] and after['troutine'] == 2 and
                                       after['tstatus'] & 4)
+                if after['flight']:
+                    bad_flights.append(after)
                 if after['cpu'] == 4 and before['cpu'] in (6, 8) and after['sroutine'] < 6:
                     # Ordinary offscreen respawn enters through state 2.
                     # A direct takeoff must prove the actual collapsed parent.
@@ -78,6 +88,9 @@ def main():
         ok = not bad_flights and all(r['sroutine'] < 6 for r in trace)
         if require_spin:
             ok &= spin_seen and spin_released
+        forced = [r for r in trace if r['tspin'] == g.s['Player_TunnelRollFlag'] and r['tstatus'] & 4]
+        if require_chute:
+            ok &= any(r['tvx'] and r['tangle'] for r in forced)
         platforms = sorted({r['sparent_x'] for r in trace
                             if r.get('sparent_code') == g.s['Obj1A']})
         lead_jumps = sum(r['sjump'] and (i == 0 or not trace[i-1]['sjump'])
@@ -86,7 +99,7 @@ def main():
             ok &= 0xA10 in platforms and 0xA90 in platforms and lead_jumps >= 2
         row = {'case': label, 'passed': bool(ok), 'frames': len(trace),
                'unjustified_flights': len(bad_flights), 'spindash': spin_seen,
-               'spindash_release': spin_released,
+               'spindash_release': spin_released, 'tunnel_roll_frames': len(forced),
                'ground_slope_frames': sum(bool(r['tangle']) and not r['tstatus'] & 2 for r in trace),
                'jump_frames': sum(bool(r['tjump']) for r in trace),
                'platforms_ridden': platforms,
@@ -100,6 +113,8 @@ def main():
         if not args.probe:
             assert ok, row
 
+    slope_recovery(g, run_route)
+
     # Start, accelerate, stop fully, then make ordinary jumps onto the raised
     # walkway. This route includes slow motion and sustained running.
     approach = [('start-run', (7,), 64), ('full-stop', (), 80),
@@ -109,7 +124,7 @@ def main():
     for label, frames in (('ramp-from-rest', 64), ('ramp-with-momentum', 96)):
         g.restore(baseline)
         run_route(label, approach + [('climb-ramp', (7,), frames),
-                                    ('wait-for-companion', (), 500)], require_spin=True)
+                                    ('wait-for-companion', (), 500)], require_chute=True)
 
     # The two actual HPZ1 collapsing ledges at $A10/$A90. Do not replace the
     # layout or spawn stand-in objects. Start on their real collision surface.

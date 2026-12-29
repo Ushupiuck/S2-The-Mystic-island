@@ -211,7 +211,11 @@ tails_flight_energy:	equ $48     ; byte; half-frame flight budget
 conveyor_applied:	equ $49     ; byte; prevents stacked belt pushes in one player update
 knuckles_glide_turn:	equ tails_flight_energy	; angle, climb counter or ledge step
 knuckles_wall_x:	equ $4A		; word, detach if an object displaces the climber
-			; $4C-$4D are free in the player SST
+player_air_follow:	equ $4C		; move offered to the companion, bit 7 set once followed
+			; $4D is free in the player SST
+AirFollow_Boost:	equ 1		; upward impulse beyond a normal jump
+AirFollow_Sustained:	equ 2		; glide, flight or swimming
+AirFollow_Used:		equ 7		; one takeoff per maneuver
 ; ---------------------------------------------------------------------------
 ; Player identities in the SST, independent of the menu's team selection.
 CharacterID_Sonic:	equ 0
@@ -270,10 +274,15 @@ Tails_CPU_StepApproach:	equ 2	; jump towards the intermediate terrain ledge
 Tails_CPU_StepReturn:	equ 3	; jump from that ledge back to Sonic
 Tails_CPU_StepArrived:	equ 4	; settle near Sonic on the reached ledge
 Tails_CPU_CrumbleFlight:	equ -1	; approach state becomes the collapse marker in CPU flight state 4
-Tails_CPU_FlyHorizontalMax:	equ 6	; local collapse pursuit; offscreen respawn keeps stock speed
+Tails_CPU_FollowFlight:	equ -2	; local, collidable flight in normal CPU state 6
+Tails_CPU_FlySpacing:	equ 24	; leave room beside the leader
+Tails_CPU_FlyHorizontalMax:	equ 6	; local pursuit, in pixels per update
+Tails_CPU_FlyRiseMax:	equ 4
 Tails_CPU_CatchUpVerticalMax:	equ 6	; respawn flight must keep up with a descending camera
 Tails_FlightAttackMinAngle:	equ $20	; S3&K's upward contact sector
 Tails_FlightAttackArc:	equ $40
+Tails_CarryingP1:	equ 1	; companion carries the leader
+Tails_CarryingP2:	equ 2	; lead Tails carries the companion
 Tails_CarriedYOffset:	equ 28
 Sonic_CarriedFrameDelay:	equ 11
 SonicFrame_CarriedBase:	equ $D5		; five existing prototype carry/sway poses
@@ -289,7 +298,7 @@ Tails_CPU_reach_state:	equ v_player2tails+objoff_32	; word; 0 normal, 1 ledge ap
 Tails_CPU_target_X:	equ v_player2tails+objoff_44
 Tails_CPU_target_Y:	equ v_player2tails+objoff_46
 Tails_CPU_auto_jump_flag:	equ v_player2tails+objoff_39
-Tails_CarryingPlayer_flag:	equ v_player2tails+objoff_3C
+Tails_CarryingPlayer_flag:	equ v_player2tails+objoff_3C	; 0 or the passenger number
 Flying_carrying_Sonic_flag:	equ Tails_CarryingPlayer_flag
 Tails_Carry_RegrabDelay:	equ v_player2tails+objoff_3D
 Tails_Carry_SavedXSpeed:	equ v_player2tails+objoff_3E

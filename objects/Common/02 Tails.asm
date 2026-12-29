@@ -88,7 +88,7 @@ Obj02_Init:
 		clr.w	(Tails_CPU_reach_state).w
 		clr.w	(Tails_CPU_routine).w
 		clr.b	(Tails_CPU_auto_jump_flag).w
-		clr.w	(Flying_carrying_Sonic_flag).w
+		clr.w	(Tails_CarryingPlayer_flag).w
 		clr.b	(Tails_LastLoadedDPLC).w
 		clr.b	(TailsTails_LastLoadedDPLC).w	; reset body and tail caches together
 		bsr.w	Tails_ResetHistory
@@ -106,6 +106,14 @@ Obj02_Init:
 		move.b	#-1,objoff_38(a1)
 		; Run the first update now, so body art and the separate tail are ready
 		; together before the first Render_Sprites, as with Sonic's initialization.
+
+		bra.s	Obj02_Control
+
+Obj02_Modes:
+		dc.w Obj02_MdNormal-Obj02_Modes
+		dc.w Obj02_MdJump-Obj02_Modes
+		dc.w Obj02_MdRoll-Obj02_Modes
+		dc.w Obj02_MdJump-Obj02_Modes
 
 Obj02_Control:
 .normal:
@@ -134,8 +142,19 @@ Obj02_Control:
 		btst	#0,obControl(a0)
 		beq.s	+
 		clr.b	tails_flight_flag(a0)	; an object lock also cancels manual flight, as in S3&K
-		bsr.w	Tails_ReleaseCarry
 +
+		; Resolve one grip after both actors have moved and read their pads.
+		cmpa.w	#v_player2,a0
+		bne.s	.display
+		tst.b	tails_flight_flag(a0)
+		bne.s	.carry
+		tst.b	(Tails_CarryingPlayer_flag).w
+		bne.s	.carry
+		cmpi.w	#PlayerMode_TailsAndTails,(Player_mode).w
+		bne.s	.display
+.carry:
+		bsr.w	Tails_UpdateCarry
+.display:
 		bsr.w	Tails_Display
 		bsr.w	RecordTailsMoves
 		bsr.w	Tails_Water
@@ -163,12 +182,6 @@ Obj02_Control:
 		jsr	(TouchResponse).l
 .return:
 		rts
-Obj02_Modes:
-		dc.w Obj02_MdNormal-Obj02_Modes
-		dc.w Obj02_MdJump-Obj02_Modes
-		dc.w Obj02_MdRoll-Obj02_Modes
-		dc.w Obj02_MdJump2-Obj02_Modes
-
 Tails_Display:
 		move.b	flashtime(a0),d0
 		beq.s	.show
@@ -204,6 +217,8 @@ Tails_Control:
 		beq.s	.cpu
 		move.w	#Tails_CPU_ManualTime,(Tails_CPU_idle_timer).w
 .cpu:
+		cmpi.b	#Tails_CarryingP2,(Tails_CarryingPlayer_flag).w
+		beq.s	.return			; only physical pad 2 can jump out of the grip
 		lea	(v_player).w,a1
 		move.w	(Tails_CPU_routine).w,d0
 		cmpi.w	#8,d0
@@ -241,7 +256,12 @@ Tails_DetachStandingObject:
 		jsr	(Player_GetStandingObject).l
 		tst.l	code(a3)
 		beq.s	.return
-		bclr	#4,obStatus(a3)		; this object no longer has companion Tails as a rider
+		cmpa.w	#v_player,a0
+		beq.s	.primary
+		bclr	#status.npc.p2_standing,obStatus(a3)
+		rts
+.primary:
+		bclr	#status.npc.p1_standing,obStatus(a3)
 .return:
 		rts
 
@@ -276,22 +296,28 @@ RecordTailsMoves:
 		addq.b	#4,(Tails_Pos_Record_Index+1).w
 		jmp	(Sonic_RecordPos).l	; primary Tails also owns the shared camera history
 
+; Springs, Debug and damage can interrupt either end of a grip. Preserve
+; the caller's object registers and any newer control lock on the passenger.
 Tails_ReleaseCarry:
-		cmpa.w	#v_player,a0
-		bne.s	.check
-		cmpi.w	#PlayerMode_TailsAndTails,(Player_mode).w
+		tst.b	(Tails_CarryingPlayer_flag).w
 		beq.s	.return
-.check:
-		tst.b	(Flying_carrying_Sonic_flag).w
-		beq.s	.return
-		clr.b	(v_player+obControl).w
-		bset	#status.player.in_air,(v_player+obStatus).w
-		clr.w	(Flying_carrying_Sonic_flag).w
+		move.l	a1,-(sp)
+		lea	(v_player).w,a1
+		cmpi.b	#Tails_CarryingP2,(Tails_CarryingPlayer_flag).w
+		bne.s	.release
+		lea	(v_player2).w,a1
+.release:
+		clr.w	(Tails_CarryingPlayer_flag).w
+		cmpi.b	#3,obControl(a1)
+		bne.s	.restore
+		clr.b	obControl(a1)
+		bset	#status.player.in_air,obStatus(a1)
+.restore:
+		movea.l	(sp)+,a1
 .return:
 		rts
 
 Obj02_MdNormal:
-		bsr.s	Tails_ReleaseCarry
 		bsr.w	Tails_CheckSpindash
 		move.b	obHeight(a0),d0		; a spring can replace the animation
 		cmp.b	default_y_radius(a0),d0
@@ -311,7 +337,6 @@ Obj02_MdNormal_Skip:
 		jsr	(AnglePos).l
 		jmp	(Sonic_SlopeRepel).l
 Obj02_MdRoll:
-		bsr.w	Tails_ReleaseCarry
 		tst.b	spindash_flag(a0)
 		bne.s	.forced
 		bsr.w	Tails_Jump
@@ -322,8 +347,6 @@ Obj02_MdRoll:
 		jsr	(ObjectMove).l
 		jsr	(AnglePos).l
 		jmp	(Sonic_SlopeRepel).l
-Obj02_MdJump2:
-		bsr.w	Tails_ReleaseCarry
 Obj02_MdJump:
 		tst.b	tails_flight_flag(a0)
 		bne.s	Tails_FlyingSwimming
@@ -338,17 +361,7 @@ Tails_FlyingSwimming:
 		jsr	(Player_LevelBound).l
 		jsr	(ObjectMove).l
 		bsr.w	Tails_JumpAngle
-		bsr.w	Tails_DoLevelCollision
-		cmpa.w	#v_player,a0
-		beq.s	.return
-		tst.b	tails_flight_flag(a0)
-		beq.w	Tails_ReleaseCarry
-		lea	(Flying_carrying_Sonic_flag).w,a2
-		lea	(v_player).w,a1
-		move.w	(v_jpadholdlogical).w,d0
-		bra.w	Tails_Carry_Sonic
-.return:
-		rts
+		bra.w	Tails_DoLevelCollision
 
 ; Each character owns an air/countdown object; the companion uses air_left.
 ; Only the primary character controls drowning music and the shared camera.
@@ -577,20 +590,15 @@ TailS3_loc_13CBA:
 TailS3_loc_13CBE:
 		move.w	obY(a0),d1
 		sub.w	(Tails_CPU_target_Y).w,d1
-		tst.w	(Camera_Min_Y_pos).w
-		bpl.s	.vertical_distance_ready
-		; Follow the shortest signed distance across the level's Y seam.
-		; Otherwise a respawn above a near-zero target flies through the
-		; entire level and can time out before reaching a moving Sonic.
-		addi.w	#(Level_YWrapMask+1)/2,d1
-		andi.w	#Level_YWrapMask,d1
-		subi.w	#(Level_YWrapMask+1)/2,d1
-.vertical_distance_ready:
-		tst.w	d1
+		bsr.w	Tails_CPU_WrapHeight
 		beq.s	TailS3_loc_13CD2
 		moveq	#1,d2
 		cmpi.w	#Tails_CPU_CrumbleFlight,(Tails_CPU_reach_state).w
-		beq.s	.vertical_ready		; local ledge rescue keeps its one-pixel vertical step
+		bne.s	.respawn
+		tst.w	d1
+		bmi.s	TailS3_loc_13CD2	; an older, lower history sample cannot pull him down
+		bra.s	.vertical_ready		; local rescue rises one pixel at a time
+.respawn:
 		move.w	d1,d2
 		bpl.s	.vertical_distance
 		neg.w	d2
@@ -891,14 +899,165 @@ TailS3_sub_13ECA:
 		rts
 ; End of function TailS3_sub_13ECA
 
-; Keep horizontal steering during normal jumps towards a higher ledge.
-; Only an actually fragmented ledge can interrupt that jump with local flight.
-; d0 = 1 if take-off began. Manual controller 2 input always takes precedence.
+; Share the shortest signed vertical distance with local ledge rescues.
+; d1 = height of the live leader above Tails (positive means up).
+Tails_CPU_LeaderHeight:
+		move.w	obY(a0),d1
+		sub.w	obY(a1),d1
+Tails_CPU_WrapHeight:
+		tst.w	(Camera_Min_Y_pos).w
+		bpl.s	.ready
+		addi.w	#(Level_YWrapMask+1)/2,d1
+		andi.w	#Level_YWrapMask,d1
+		subi.w	#(Level_YWrapMask+1)/2,d1
+.ready:
+		tst.w	d1
+		rts
+
+; Only the moves themselves offer flight. Height, airtime, spring launches
+; and ordinary jumping never do. Keep collision and the normal energy budget.
+Tails_CPU_FollowLeader:
+		tst.b	player_air_follow(a1)
+		beq.w	.stop
+		btst	#status.player.in_air,obStatus(a1)
+		beq.w	.stop
+		cmpi.b	#2,obRoutine(a1)
+		bne.w	.stop
+		tst.b	obControl(a1)
+		bne.w	.stop
+		tst.b	(Tails_CarryingPlayer_flag).w
+		bne.w	.stop
+		tst.w	(Debug_placement_mode).w
+		bne.w	.stop
+		tst.b	stick_to_convex(a0)
+		bne.w	.stop
+		tst.b	spindash_flag(a0)
+		bne.w	.stop
+		move.b	player_air_follow(a1),d0
+		andi.b	#$7F,d0
+		cmpi.b	#AirFollow_Boost,d0
+		beq.s	.boost
+		tst.b	double_jump_flag(a1)
+		beq.w	.stop
+		cmpi.b	#CharacterID_Knuckles,character_id(a1)
+		bne.s	.follow			; all Tails flap and swim phases count
+		cmpi.b	#Knuckles_Gliding,knuckles_glide_flag(a1)
+		bne.w	.stop			; stop on drop, slide or wall contact
+		bra.s	.follow
+.boost:
+		tst.w	obVelY(a1)
+		bmi.s	.rising_boost
+		clr.b	player_air_follow(a1)	; an unrelated later impulse cannot reuse this boost
+		bra.w	.stop
+.rising_boost:
+		bsr.w	Tails_CPU_LeaderHeight
+		cmpi.w	#Tails_CPU_FollowFlight,(Tails_CPU_reach_state).w
+		beq.s	.direction
+		cmpi.w	#Tails_CPU_DirectJumpHeight,d1
+		ble.w	.stop
+		bra.s	.direction
+.follow:
+		bsr.w	Tails_CPU_LeaderHeight
+.direction:
+		tst.w	d1
+		bmi.w	.stop			; never fly towards a lower target
+		move.w	d1,d4
+		cmpi.w	#Tails_CPU_FollowFlight,(Tails_CPU_reach_state).w
+		beq.s	.airborne
+		tst.b	player_air_follow(a1)
+		bmi.w	.ordinary		; already followed this move
+		tst.b	tails_flight_flag(a0)
+		bne.w	.ordinary		; never commandeer manual flight
+		bsr.w	Tails_StartFlight
+		bmi.w	.ordinary		; stay compact until there is headroom
+		bset	#AirFollow_Used,player_air_follow(a1)
+		bsr.w	Tails_DetachStandingObject
+		bclr	#status.player.pushing,obStatus(a0)
+		bset	#status.player.in_air,obStatus(a0)
+		clr.b	obAngle(a0)
+		clr.b	jumping(a0)
+		clr.b	move_lock(a0)
+		clr.w	obInertia(a0)
+		clr.b	(Tails_CPU_auto_jump_flag).w
+		move.w	#Tails_CPU_FollowFlight,(Tails_CPU_reach_state).w
+.airborne:
+		tst.b	tails_flight_flag(a0)
+		beq.w	.stop			; a landing or launch interrupted this flight
+		tst.b	tails_flight_energy(a0)
+		beq.s	.handled		; normal tired descent until landing
+		; Close an eighth of the remaining distance, capped before shifting.
+		; Leave a small gap and let gravity handle the last part of a glide.
+		move.w	obX(a1),d0
+		sub.w	obX(a0),d0
+		bpl.s	.right
+		neg.w	d0
+		bset	#status.player.x_flip,obStatus(a0)
+		bra.s	.distance
+.right:
+		bclr	#status.player.x_flip,obStatus(a0)
+.distance:
+		subi.w	#Tails_CPU_FlySpacing,d0
+		bhs.s	.limit
+		moveq	#0,d0
+.limit:
+		cmpi.w	#Tails_CPU_FlyHorizontalMax*8,d0
+		bls.s	.speed
+		moveq	#Tails_CPU_FlyHorizontalMax*8,d0
+.speed:
+		lsl.w	#5,d0
+		btst	#status.player.x_flip,obStatus(a0)
+		beq.s	.horizontal
+		neg.w	d0
+.horizontal:
+		move.w	d0,obVelX(a0)
+		subq.w	#8,d4
+		bgt.s	.rising
+		moveq	#0,d4
+		tst.w	obVelY(a1)
+		ble.s	.lift
+		cmpi.w	#$100,obVelY(a0)
+		blo.s	.handled		; allow gentle drift, never inherit a fast fall
+		bra.s	.lift
+.rising:
+		cmpi.w	#Tails_CPU_FlyRiseMax*8,d4
+		ble.s	.lift
+		moveq	#Tails_CPU_FlyRiseMax*8,d4
+.lift:
+		lsl.w	#5,d4
+		neg.w	d4
+		subi.w	#Tails_FlightGravity,d4
+		move.w	d4,obVelY(a0)
+.handled:
+		moveq	#1,d0
+		rts
+.stop:
+		cmpi.w	#Tails_CPU_FollowFlight,(Tails_CPU_reach_state).w
+		bne.s	.ordinary
+		clr.w	(Tails_CPU_reach_state).w
+		tst.b	tails_flight_flag(a0)
+		beq.s	.ordinary
+		clr.b	tails_flight_flag(a0)
+		clr.b	obAnim(a0)
+.ordinary:
+		moveq	#0,d0
+		rts
+
+; d0 = 1 while flight owns the update. Controller 2 takes precedence.
+; Ordinary jumps, step approaches and fragmented ledges keep their own paths.
 Tails_CPU_CheckReach:
 		tst.w	(Tails_CPU_idle_timer).w
 		bne.w	.reset
 		tst.b	obControl(a0)
 		bne.w	.reset			; a scripted object owns the companion's movement
+		tst.b	player_air_follow(a1)
+		bgt.s	.follow
+		cmpi.w	#Tails_CPU_FollowFlight,(Tails_CPU_reach_state).w
+		bne.s	.ordinary
+.follow:
+		bsr.w	Tails_CPU_FollowLeader
+		tst.w	d0
+		bne.w	.done
+.ordinary:
 		tst.b	obControl(a1)
 		bmi.w	.reset
 		move.w	obX(a1),d0
@@ -919,10 +1078,9 @@ Tails_CPU_CheckReach:
 		beq.s	.check_lead
 		eor.w	d1,d0
 		bmi.s	.check_lead		; only a horizontal jump towards the lead player
-		move.w	obY(a0),d0
-		sub.w	obY(a1),d0
-		cmpi.w	#Tails_CPU_ReachHeight,d0
-		blt.s	.check_lead		; a jump already level with/above Sonic needs no flight
+		bsr.w	Tails_CPU_LeaderHeight
+		cmpi.w	#Tails_CPU_ReachHeight,d1
+		blt.s	.check_lead		; paired ledges still within the jump need no rescue
 		bsr.w	Tails_CPU_TargetHasCollapsed
 		tst.w	d0
 		beq.s	.check_lead
@@ -931,6 +1089,7 @@ Tails_CPU_CheckReach:
 		move.w	obY(a0),d0		; take off here; do not teleport to Sonic
 		bsr.w	TailS3_loc_13B78
 		moveq	#1,d0
+.done:
 		rts
 .check_lead:
 		btst	#status.player.in_air,obStatus(a1)
@@ -1231,7 +1390,47 @@ TailS3_locret_13FBE:
 ; ---------------------------------------------------------------------------
 
 
-Tails_Carry_Sonic:
+; Run from the companion slot. A live grip has priority over a new pickup.
+; When both foxes are flying, only the higher one can reach the other.
+Tails_UpdateCarry:
+		lea	(Tails_CarryingPlayer_flag).w,a2
+		lea	(v_player).w,a1
+		cmpi.b	#Tails_CarryingP1,(a2)
+		beq.s	.companion
+		cmpi.w	#PlayerMode_TailsAndTails,(Player_mode).w
+		bne.s	.companion
+		tst.b	tails_flight_flag(a1)
+		beq.s	.companion
+		cmpi.b	#2,obRoutine(a1)
+		bne.w	Tails_ReleaseCarry
+		tst.b	obControl(a1)
+		bne.w	Tails_ReleaseCarry
+		tst.b	tails_flight_flag(a0)
+		beq.s	.primary
+		bsr.w	Tails_CPU_LeaderHeight
+		bmi.s	.companion
+.primary:
+		tst.b	(f_lockctrl).w
+		bne.w	Tails_ReleaseCarry
+		move.w	(v_jpadhold2).w,d0	; never let the AI spend a passenger jump
+		move.l	a0,-(sp)
+		exg	a0,a1
+		bsr.s	Tails_CarryPlayer
+		movea.l	(sp)+,a0
+		rts
+.companion:
+		tst.b	tails_flight_flag(a0)
+		beq.w	Tails_ReleaseCarry
+		cmpi.b	#Tails_CarryingP2,(a2)
+		beq.w	Tails_ReleaseCarry
+		cmpi.w	#Tails_CPU_FollowFlight,(Tails_CPU_reach_state).w
+		bne.s	.pickup
+		rts				; never grab the leader during CPU pursuit
+.pickup:
+		move.w	(v_jpadholdlogical).w,d0
+
+; a0 carrier, a1 passenger, a2 shared grip, d0 passenger held/pressed.
+Tails_CarryPlayer:
 		; Preserve the normal hand/body spacing for mixed and miniature forms.
 		; Compute it once for the pickup/attached paths, without form checks.
 		moveq	#0,d2
@@ -1250,8 +1449,8 @@ Tails_Carry_Sonic:
 		move.w	(Tails_Carry_SavedYSpeed).w,d1
 		cmp.w	obVelY(a1),d1
 		bne.s	TailS3_loc_14460
-		tst.b	obControl(a1)
-		bmi.s	TailS3_loc_1446A
+		cmpi.b	#3,obControl(a1)
+		bne.w	TailS3_loc_1446A
 		; A gate can switch either actor while the grip is active.
 		move.b	obTopSolidBit(a0),d1
 		cmp.b	obTopSolidBit(a1),d1
@@ -1260,10 +1459,10 @@ Tails_Carry_Sonic:
 		beq.w	TailS3_loc_14474
 		clr.b	obControl(a1)
 		clr.b	(a2)
-		move.b	#$12,Tails_Carry_RegrabDelay-Flying_carrying_Sonic_flag(a2)
+		move.b	#$12,Tails_Carry_RegrabDelay-Tails_CarryingPlayer_flag(a2)
 		andi.w	#(button_up_mask|button_down_mask|button_left_mask|button_right_mask)<<8,d0
 		beq.w	TailS3_loc_14410
-		move.b	#$3C,Tails_Carry_RegrabDelay-Flying_carrying_Sonic_flag(a2)
+		move.b	#$3C,Tails_Carry_RegrabDelay-Tails_CarryingPlayer_flag(a2)
 
 TailS3_loc_14410:
 		btst	#button_left+8,d0
@@ -1293,11 +1492,13 @@ TailS3_loc_14460:
 		move.b	#0,jumping(a1)
 
 TailS3_loc_14466:
+		cmpi.b	#3,obControl(a1)
+		bne.s	TailS3_loc_1446A
 		clr.b	obControl(a1)
 
 TailS3_loc_1446A:
 		clr.b	(a2)
-		move.b	#$3C,Tails_Carry_RegrabDelay-Flying_carrying_Sonic_flag(a2)
+		move.b	#$3C,Tails_Carry_RegrabDelay-Tails_CarryingPlayer_flag(a2)
 		rts
 ; ---------------------------------------------------------------------------
 
@@ -1347,12 +1548,12 @@ TailS3_loc_144F8:
 		move.w	obFrame(a1),d0
 		bsr.w	Perform_Player_DPLC
 		move.l	obVelX(a0),d0			; both signed velocities form one pair
-		move.l	d0,(v_player+obVelX).w
+		move.l	d0,obVelX(a1)
 		move.l	d0,(Tails_Carry_SavedXSpeed).w
 		; The flight update only needs its actor and the object-loop counter
 		; when the passenger's collision and landing callback return.
 		movem.l	d7/a0,-(sp)
-		lea	(v_player).w,a0
+		movea.l	a1,a0
 		cmpi.b	#CharacterID_Tails,character_id(a0)
 		bne.s	.sonic_collision
 		bsr.w	Tails_DoLevelCollision
@@ -1388,9 +1589,9 @@ AniRaw_Tails_Carry:
 ; ---------------------------------------------------------------------------
 
 TailS3_loc_14534:
-		tst.b	Tails_Carry_RegrabDelay-Flying_carrying_Sonic_flag(a2)
+		tst.b	Tails_Carry_RegrabDelay-Tails_CarryingPlayer_flag(a2)
 		beq.s	TailS3_loc_14542
-		subq.b	#1,Tails_Carry_RegrabDelay-Flying_carrying_Sonic_flag(a2)
+		subq.b	#1,Tails_Carry_RegrabDelay-Tails_CarryingPlayer_flag(a2)
 		bne.w	TailS3_locret_1459C
 
 TailS3_loc_14542:
@@ -1401,6 +1602,7 @@ TailS3_loc_14542:
 		bhs.w	TailS3_locret_1459C
 		move.w	obY(a1),d1
 		sub.w	obY(a0),d1
+		bsr.w	Tails_CPU_WrapHeight
 		sub.w	d2,d1
 		subq.w	#4,d1
 TailS3_loc_1456C:
@@ -1418,32 +1620,40 @@ TailS3_loc_1456C:
 		cmp.b	obTopSolidBit(a1),d0
 		bne.s	TailS3_locret_1459C	; behind the cover, beyond Tails's reach
 		bsr.s	TailS3_sub_1459E
+		move.b	#Tails_CarryingP1,(a2)
+		cmpa.w	#v_player,a1
+		beq.s	.grab
+		move.b	#Tails_CarryingP2,(a2)
+		clr.w	(Tails_CPU_reach_state).w
+		clr.b	(Tails_CPU_auto_jump_flag).w
+		move.w	#6,(Tails_CPU_routine).w
+.grab:
 		move.w	#SndID_TailsGrab,d0
-		jsr	(PlaySound_Special).l
-		move.b	#1,(a2)
+		jmp	(PlaySound_Special).l
 
 TailS3_locret_1459C:
 		rts
-; End of function Tails_Carry_Sonic
+; End of function Tails_CarryPlayer
 
 
 ; =============== S U B R O U T I N E =======================================
 
 
 TailS3_sub_1459E:
-		clr.w	obVelX(a1)
-		clr.w	obVelY(a1)
+		exg	a0,a1
+		bsr.w	Tails_DetachStandingObject
+		exg	a0,a1
 		clr.w	obInertia(a1)
 		clr.w	obAngle(a1)
 		move.w	obX(a0),obX(a1)
 		move.w	obY(a0),obY(a1)
 		add.w	d2,obY(a1)
 		clr.b	double_jump_flag(a1)
+		clr.b	player_air_follow(a1)
 		move.w	#AniIDSonAni_Carried<<8,obAnim(a1)
 		move.w	#SonicFrame_CarriedFirst,obFrame(a1)
 		cmpi.b	#CharacterID_Tails,character_id(a1)
 		bne.s	.not_fox
-		clr.b	tails_flight_flag(a1)
 		move.w	#AniIDSonAni_Hang2<<8,obAnim(a1)
 		move.w	#$50,obFrame(a1)
 		bra.s	.picked_up
@@ -1519,9 +1729,7 @@ TailS3_loc_14860:
 		beq.s	TailS3_loc_1488C
 		btst	#status.player.underwater,obStatus(a0)
 		beq.s	TailS3_loc_14886
-		cmpa.w	#v_player,a0
-		beq.s	TailS3_loc_14886
-		tst.b	(Flying_carrying_Sonic_flag).w
+		tst.b	(Tails_CarryingPlayer_flag).w
 		bne.s	TailS3_loc_1488C
 
 TailS3_loc_14886:
@@ -1553,9 +1761,7 @@ Tails_Set_Flying_Animation:
 		moveq	#$21,d0
 
 TailS3_loc_148C4:
-		cmpa.w	#v_player,a0
-		beq.s	TailS3_loc_148CC
-		tst.b	(Flying_carrying_Sonic_flag).w
+		tst.b	(Tails_CarryingPlayer_flag).w
 		beq.s	TailS3_loc_148CC
 		addq.b	#2,d0
 
@@ -1599,9 +1805,7 @@ TailS3_loc_14914:
 		moveq	#$26,d0
 
 TailS3_loc_1491E:
-		cmpa.w	#v_player,a0
-		beq.s	TailS3_loc_14926
-		tst.b	(Flying_carrying_Sonic_flag).w
+		tst.b	(Tails_CarryingPlayer_flag).w
 		beq.s	TailS3_loc_14926
 		moveq	#$27,d0
 
@@ -2157,21 +2361,29 @@ Tails_Test_For_Flight:
 		beq.s	.return
 
 .checkroll:
-		btst	#status.player.rolling,obStatus(a0)
-		beq.s	.start
-		; Keep the roll when the standing hitbox would overlap terrain.
+		bsr.s	Tails_StartFlight
+		bmi.s	.return
+		bra.w	Tails_Set_Flying_Animation
+.return:
+		rts
+
+; Both physical and CPU takeoff need the same clearance and energy budget.
+; Return N set when unfolding would overlap terrain.
+Tails_StartFlight:
 		move.w	default_y_radius(a0),d0
+		cmp.w	obHeight(a0),d0
+		beq.s	.start
 		jsr	(Player_ResizeRoom).l
 		bmi.s	.return
 		move.w	default_y_radius(a0),d0
 		jsr	(Player_Resize).l
-		bclr	#status.player.rolling,obStatus(a0)
-
 .start:
+		bclr	#status.player.rolling,obStatus(a0)
 		bclr	#status.player.rolljumping,obStatus(a0)
 		move.b	#1,tails_flight_flag(a0)
+		move.b	#AirFollow_Sustained,player_air_follow(a0)
 		move.b	#Tails_FlightBudget,tails_flight_energy(a0)
-		bra.w	Tails_Set_Flying_Animation
+		moveq	#0,d0
 .return:
 		rts
 ; ---------------------------------------------------------------------------
@@ -2276,7 +2488,7 @@ Tails_DoLevelCollision:
 ; ---------------------------------------------------------------------------
 
 Obj02_Hurt:
-		bsr.w	Tails_ReleaseCarry	; recoil must not leave Sonic locked in midair
+		bsr.w	Tails_ReleaseCarry	; release the passenger before recoil
 		clr.b	tails_hidden(a0)		; hurt recoil draws the body unconditionally
 		bsr.w	Player_ChkInvincibility
 		bsr.w	Player_ChkSpeedShoes

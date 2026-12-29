@@ -721,7 +721,7 @@ its subtype/VRAM tables here.
 | Player interactions | `check_player_interactions.py` | All ground angles/held-frame delays for pushing, character tumble ranges and independent wall speeds/contacts; `--core` adds EHZ corkscrews, controller-2 Tails wall breaks in both acts and the SMZ1 glide release replay |
 | Top-only platforms | `check_smz_vanishing.py` | Rise/side pass-through, landing/ride height, disappearing support and adjacent-platform transfers for Sonic, primary Tails and sidekick Tails. Both slot orders/directions and rolling radii; shared flat/alternate/sloped support entries. `--core` checks actual foot and camera Y through the seam; repeat with `--pal`. |
 | Companion | `check_companion_followup.py`, `check_companion_hpz.py`, `check_companion_sbz.py` | Ledges/bridges/collapse, manual takeover, real HPZ routes, SMZ carrier transfer/captured catch-up; see fixture limits below |
-| Carrying Sonic or Knuckles | `check_tails_carry.py` | Knuckles pickup, grip poses sampled once per level update and jump-off. Real electrocuter hurt/death, carried-player release/landing, independent MMZ paths, movement locks `$01/$03/$81` and resumed gravity; `--probe` records old failures |
+| Flight and carrying | `check_tails_carry.py` | Both twin carry directions, grip poses, jump-off, real electrocuter hurt/death, release, MMZ paths and locks. Controller-triggered glide, flight, takeover, shield moves, underwater rebound and straight/diagonal springs. `--probe` can run the older carry cases on earlier builds. |
 | Shields, stars and water | `check_elemental_shields.py`, `check_magnetic_ring_paths.py`, `check_invisible_hazards.py`, `check_player_effects.py`, `check_water_effects.py`, `check_shared_followup.py` | Exact RAM/VRAM sources, regular/lost-ring frames, effect transitions, splashes/countdown cleanup, water DMA sharing/retry/pause, disc, one-way spring and trapdoor contacts, plus carrier/tail alignment |
 | Late effect positions | `check_tunnel_shields.py` | Shared automatic-path math across nine speeds/all signs and both actors; `--previous-rom/--previous-listing` compares all eight full routes, staggered entry and death cancellation. Exactly one update for all 113 slots, final-owner shields/stars and live SMZ2 tunnels; `--stars`, `--player 2`, `--tunnel 2` (horizontal route; default crosses Y wrap) |
 | Lifetime and giant ring | `check_object_lifetimes.py`, `check_giant_ring_entry.py` | Unload/delete, capsule terminal and collapsing-ledge cleanup, complete conveyor groups and actual giant-ring contact through the last flash frame |
@@ -919,6 +919,17 @@ fixtures with `--pal` for 50 Hz. `check_companion_followup.py`
 accepts `--system-directory` and applies GHZ1's `$200` foreground translation
 to the platform, actors and camera. Its moving ledge installs the cached
 movement displacement after the lead player boards.
+
+The companion checks distinguish recovery (CPU state 4) from local flight
+in state 6. `check_object_manager.py` covers the signed Y boundary, both
+directions across the wrap seam, the boost threshold and interruptions.
+`check_scrap_madness.py --companion-only` checks the shared disc and all three
+two-jump approaches to the center ledge with flight disabled by the route
+conditions. `check_companion_hpz.py` checks the real chute's forced roll
+(`$80`) on both ramp approaches. A separate stopped movement lock at spawn
+exercises the CPU's actual spindash charge (`$01`) and release. Both scripts
+support `--pal`. Supply `--system-directory` for the HPZ runner or place the
+system files in the output directory for the Scrap Madness runner.
 
 Hanging gameplay fixtures retain the real GHZ4 terrain while consuming placement
 flags to keep unrelated hazards out of the controlled scene. Camera bounds keep

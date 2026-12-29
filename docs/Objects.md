@@ -869,7 +869,8 @@ notable shared-service fields are:
 | `$48` | 1 | `tails_flight_energy` or `knuckles_glide_turn` (turn angle, climb timer or pull-up step) |
 | `$49` | 1 | `conveyor_applied` |
 | `$4A` | 2 | `knuckles_wall_x` for horizontal displacement while climbing |
-| `$4C-$4D` | 2 | Free in the player SST |
+| `$4C` | 1 | `player_air_follow`, [companion flight trigger](Players-and-effects.md#tails-and-companion-control) and used bit |
+| `$4D` | 1 | Free in the player SST |
 
 Word/long operands must be even and fit within `$00-$4F`. Object-private `objoff_XX`
 aliases name actual offsets; check the services using them before adding state.

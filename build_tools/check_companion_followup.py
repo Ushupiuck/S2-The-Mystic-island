@@ -54,11 +54,16 @@ def reset_cpu(g):
     g.write('Tails_CPU_auto_jump_flag', 0)
 
 
+def local_flight(g):
+	# Active flight in normal CPU state 6 has no recovery-state transition.
+	return bool(g.get('v_player2', 'tails_flight_flag'))
+
+
 def state(g):
     return {f: g.get('v_player2', f, n) for f, n in
             [('obX', 2), ('obY', 2), ('obVelX', 2), ('obVelY', 2),
              ('obStatus', 1), ('obControl', 1), ('obRoutine', 1)]} | {
-        'cpu': g.read('Tails_CPU_routine', 2),
+        'cpu': g.read('Tails_CPU_routine', 2), 'flight': local_flight(g),
         'input': g.read('v_jpadholdlogical2', 2)}
 
 
@@ -114,7 +119,7 @@ def main():
         for tick in range(480):
             g.run()
             sample = state(g)
-            flew |= sample['cpu'] == 4
+            flew |= sample['cpu'] == 4 or sample['flight']
             jumping = bool(g.get('v_player2', 'jumping'))
             jumps += jumping and not was_jumping
             was_jumping = jumping
@@ -140,7 +145,7 @@ def main():
     g.buttons2 = {6}
     g.run(120)
     finish('manual-control-no-ai-takeoff', g.read('Tails_CPU_routine', 2) == 6 and
-           g.read('Tails_CPU_idle_timer', 2) > 0, final=state(g))
+           g.read('Tails_CPU_idle_timer', 2) > 0 and not local_flight(g), final=state(g))
 
     g.restore(baseline)
     place(g, 'v_player', 168, shift + 800)
@@ -149,7 +154,7 @@ def main():
     flew = False
     for tick in range(240):
         g.run()
-        flew |= g.read('Tails_CPU_routine', 2) == 4
+        flew |= g.read('Tails_CPU_routine', 2) == 4 or local_flight(g)
     finish('flat-ground-no-ai-takeoff', not flew, final=state(g))
 
     for action in ('run', 'jump', 'fall'):
@@ -209,7 +214,7 @@ def main():
             ok &= descending_jump_flight
         else:
             ok &= falling_release
-        ok &= max_flight_dx <= 6 and max_flight_dy <= 1
+        ok &= max_flight_dx <= 6 and max_flight_dy <= 1 and not any(r['flight'] for r in trace)
         finish('collapsed-ledge-' + action, ok, jumped=jumped, flew=flew,
                max_flight_dx=max_flight_dx, max_flight_dy=max_flight_dy,
                descending_jump_flight=descending_jump_flight,
@@ -311,7 +316,7 @@ def main():
                     g.put(actor, 'obInertia', speed, 2)
                 g.buttons = {7}
                 broken, trace = set(), []
-                flew = jumped = crumble_flight = crossed = False
+                flew = jumped = pursued = crumble_flight = crossed = False
                 for tick in range(480):
                     g.run()
                     for obj in range(g.s['v_lvlobjspace'] & 65535,
@@ -322,6 +327,7 @@ def main():
                             broken.add(g.get(obj, 'obX', 2))
                     sample = state(g)
                     flew |= sample['cpu'] == 4
+                    pursued |= sample['flight']
                     jumped |= bool(g.get('v_player2', 'jumping'))
                     crumble_flight |= (sample['cpu'] == 4 and
                                        g.read('Tails_CPU_reach_state', 2) == 65535)
@@ -333,12 +339,12 @@ def main():
                 # If Tails misses the rock and falls offscreen, the existing
                 # respawn flight remains valid. It must not be tagged as a
                 # collapse rescue. Riding cases need neither jump nor flight.
-                ok = crossed and bool(broken) and not crumble_flight
+                ok = crossed and bool(broken) and not (pursued or crumble_flight)
                 if entry == 'riding':
                     ok &= not flew and not jumped and len(broken) == 2
                 label = f'ghz1-double-ledge-{entry}-{speed:X}-{phase}'
                 detail = {'case': label, 'passed': bool(ok), 'flew': flew,
-                          'jumped': jumped, 'crumble_flight': crumble_flight,
+                          'jumped': jumped, 'crumble_flight': crumble_flight, 'local_flight': pursued,
                           'crossed': crossed, 'broken': sorted(broken)}
                 cases.append(detail)
                 (args.output / (label + '-trace.json')).write_text(json.dumps(trace))

@@ -209,7 +209,7 @@ TwistingPathway_Cage:
 		lea	cage_phase_p2(a0),a2
 		moveq	#4,d6
 		bsr.s	TwistingPathway_CagePlayer
-		bra.w	MarkObjGone2
+		jmp	(MarkObjGone2).l
 
 TwistingPathway_CagePlayer:
 		btst	d6,obStatus(a0)

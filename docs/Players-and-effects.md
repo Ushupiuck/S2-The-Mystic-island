@@ -192,8 +192,15 @@ sheet's `$E8-$EA` grip fallback. A forced drop keeps the carrier's
 pose until landing. Tails's hurt handler releases the passenger's control lock
 before recoil, and object-controlled movement cancels active manual flight
 before releasing any passenger. Neither path waits for Tails to land.
-The carrying offset is the two standing radii minus six pixels: 28 pixels for
-the normal pair, adjusted for either mixed-size pairing or two miniatures.
+In Tails & Tails either fox can carry the other. Object 02 resolves the
+grip once, after both actors move. `Tails_CarryingPlayer_flag` stores the
+passenger number (1 or 2), with zero for no grip. The higher flying fox can
+pick up the other. The passenger's controller owns jump-off and direction.
+CPU pursuit cannot pick up the leader or issue a passenger jump.
+
+The carrying offset is the sum of the standing radii minus six pixels.
+Full-size Sonic or Knuckles hangs 28 pixels below Tails. Two full-size
+foxes use 24 pixels. Mixed or miniature pairs use their own radii.
 Jumping out of the grip uses the shared roll transition and preserves the
 passenger's form. Pickup and sustained flight require the same collision path.
 If a switch separates the pair, Tails lets go with the normal regrab delay.
@@ -246,6 +253,24 @@ and suppresses ordinary positional steering and auto-jumps. The existing
 or disc release clears it and restores normal following. Controller 2 can
 still jump off on demand.
 
+The leader sets `player_air_follow` when a move starts. `AirFollow_Sustained`
+allows flight or swimming alongside a gliding Knuckles or flying/swimming
+Tails. Only the glide phase qualifies. `AirFollow_Boost` allows pursuit
+during an upward impulse once the leader rises more than
+`Tails_CPU_DirectJumpHeight` (104 pixels) above the companion. Lightning's
+second jump and the upward bubble rebound supply that impulse. A new dive
+ends it. Ordinary jumps, ramps, springs, see-saws and horizontal fire dashes
+supply no trigger. Height alone leaves the step route intact.
+
+Tails can take off toward a level or higher leader. He checks the live
+signed Y gap, including the wrap seam. A successful takeoff sets bit 7 of
+the move byte, so an interrupted flight cannot restart on the same move.
+CPU state 6 uses `Tails_CPU_FollowFlight` in the reach word while steering.
+The normal flight controller retains headroom checks, solid collisions,
+underwater state, energy and manual takeover. Steering leaves 24 pixels of
+horizontal space, caps horizontal speed at six pixels per update and rise
+at four. If the target moves below Tails, gravity takes over.
+
 Local collapse flight requires an actually fragmenting retained ledge/floor,
 Sonic running or deliberately jumping away, horizontal separation within
 128 pixels and Sonic at least 24 pixels above Tails. A descending deliberate
@@ -254,7 +279,8 @@ not qualify. The code validates one retained object's full pointer/state,
 without scanning the pool. Controller 2 still wins. Reaching grounded Sonic
 resumes following; a lead fall ends the tagged flight.
 
-Local pursuit is bounded to six horizontal and one vertical pixel per update.
+Collapse rescue moves up to six pixels horizontally and one pixel upward
+per update. A lower recorded sample leaves Tails level.
 Ordinary respawn flight uses its original horizontal pursuit and vertical
 `min(abs(dy)/16+1,6)`, without overshoot.
 In vertically wrapping acts, flight uses the shortest signed Y distance across

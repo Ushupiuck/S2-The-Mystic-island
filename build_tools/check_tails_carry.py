@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise Tails carry transitions through real SMZ and MMZ game frames.
+"""Exercise Tails pursuit and carry transitions through SMZ and MMZ game frames.
 
 Fixtures position actors and an electrocuter; pickup, zap timing, damage,
 recoil, release, gravity, landings and graphics execute in the built ROM.
@@ -13,6 +13,134 @@ from genesis_test_core import Genesis
 from check_object_course import boot_level
 from check_ehz_terrain import clear_scene
 from check_companion_followup import isolate, place, reset_cpu, spawn
+
+
+def flight_cases(g, title, finish):
+	lead, fox = 'v_player', 'v_player2'
+	def scene(mode):
+		g.restore(title)
+		boot_level(g, zone=g.s['id_SMZ'], player=mode)
+		isolate(g)
+		reset_cpu(g)
+		g.write('v_rings', 2, 2)
+		g.write('Camera_X_pos', 0, 2)
+		g.write('Camera_Y_pos', 470, 2)
+		return g.save()
+
+	def jump(actor, x, y, wet=0):
+		place(g, actor, x, y)
+		g.put(actor, 'obStatus', 6 | wet)
+		g.put(actor, 'obHeight', 0x0E07, 2)
+		g.put(actor, 'obAnim', g.s['AniIDSonAni_Roll'])
+		g.put(actor, 'jumping', 1)
+
+	def following():
+		return (g.read('Tails_CPU_reach_state', 2) == (g.s['Tails_CPU_FollowFlight'] & 65535)
+			and g.get(fox, 'tails_flight_flag') and not g.get(fox, 'obControl'))
+
+	twins = scene(g.s['PlayerMode_TailsAndTails'])
+	for carrier, passenger, grip in ((lead, fox, 2), (fox, lead, 1)):
+		g.restore(twins)
+		jump(carrier, 160, 564)
+		place(g, passenger, 160, 600)
+		control = 'buttons' if carrier == lead else 'buttons2'
+		setattr(g, control, {0})
+		g.run_level_updates(3)
+		setattr(g, control, set())
+		g.run_level_updates(4)
+		setattr(g, control, {0})  # carrier flaps, passenger stays put
+		g.run_level_updates(3)
+		finish(f'Twins, P{grip} passenger', g.read('Tails_CarryingPlayer_flag') == grip and
+			g.get(passenger, 'obControl') == 3 and g.get(passenger, 'obFrame', 2) == 0x50 and
+			g.get(passenger, 'obX', 2) == g.get(carrier, 'obX', 2) and
+			g.get(passenger, 'obY', 2) - g.get(carrier, 'obY', 2) == 24 and
+			g.get(passenger, 'obVelX', 4) == g.get(carrier, 'obVelX', 4))
+		g.video.save(g.output / f'twins-p{grip}-passenger.png')
+		attached = g.save()
+		setattr(g, 'buttons2' if passenger == fox else 'buttons', {0, 7})
+		g.run_level_updates()
+		finish(f'Twins, P{grip} directed release', not g.read('Tails_CarryingPlayer_flag') and
+			not g.get(passenger, 'obControl') and g.get(passenger, 'jumping') and
+			g.get(passenger, 'obVelX', 2) == 0x200 and g.get(passenger, 'obVelY', 2) == 0xFC80 and
+			g.read('Tails_Carry_RegrabDelay') == 60)
+		g.restore(attached)
+		g.put(carrier, 'obControl', 1)
+		g.run_level_updates(2)
+		finish(f'Twins, P{grip} released on carrier lock', not g.read('Tails_CarryingPlayer_flag')
+			and not g.get(passenger, 'obControl') and g.get(carrier, 'obControl') == 1)
+
+	for label, initial in (('flight', twins), ('glide', scene(g.s['PlayerMode_KnucklesAndTails']))):
+		g.restore(initial)
+		jump(lead, 160, 500)
+		place(g, fox, 78, 612)
+		g.buttons = {0}
+		g.run_level_updates(18)
+		finish(label + ' pursuit', following() and g.get(fox, 'obY', 2) < 560 and
+			g.get(fox, 'obX', 2) > 78 and not g.get(fox, 'jumping') and
+			0 < g.get(fox, 'tails_flight_energy') < g.s['Tails_FlightBudget'])
+		g.video.save(g.output / (label + '-pursuit.png'))
+		in_air = g.save()
+		g.buttons2 = {6}
+		g.run_level_updates(2)
+		finish(label + ' manual takeover', not following() and g.read('Tails_CPU_idle_timer', 2)
+			and g.get(fox, 'tails_flight_flag') and g.read('v_jpadholdlogical2') & 4)
+		if label == 'glide':
+			g.restore(in_air)
+			g.run_level_updates(2)
+			finish('glide release ends pursuit', not following() and not g.get(fox, 'tails_flight_flag'))
+
+	sonic = scene(0)
+	for shield, label in ((0, 'insta'), (0x11, 'fire'), (0x21, 'lightning')):
+		g.restore(sonic)
+		jump(lead, 160, 500)
+		place(g, fox, 78, 612)
+		g.put(lead, 'obStatusSecondary', shield)
+		g.buttons = {0}
+		g.run_level_updates(4)
+		finish(label + ' at large separation', bool(following()) == (shield == 0x21)
+			and g.get(lead, 'double_jump_flag'))
+
+	# Keep the first CPU jump tick away from the fixture's landing. The real
+	# floor reverses the dive, with the underwater speed and gravity in use.
+	g.restore(sonic)
+	g.write('Timer_frames', 1, 2)
+	g.write('Camera_Y_pos', 1030, 2)
+	g.write('Water_flag', 1)
+	g.write('v_waterpos1', 280, 2)
+	jump(lead, 248, 1140, 64)
+	g.put(lead, 'obStatusSecondary', 0x41)
+	place(g, fox, 206, 1180)
+	g.put(fox, 'obStatus', 66)
+	g.buttons = {0}
+	dived = swam = False
+	for _ in range(70):
+		g.run_level_updates()
+		if g.get(lead, 'double_jump_flag'):
+			dived = True
+			assert not g.get(fox, 'tails_flight_flag')
+		if following():
+			assert not g.get(lead, 'double_jump_flag') and g.get(lead, 'obVelY', 2) & 0x8000
+			swam = g.get(fox, 'obAnim') == 0x26 and g.get(fox, 'obVelY', 2) & 0x8000
+			break
+	finish('underwater dive ignored, high rebound followed', dived and swam)
+
+	for subtype, dx, dy in ((0, 0, 28), (0x30, 12, 49)):
+		g.restore(sonic)
+		g.write('Camera_Y_pos', 1030, 2)
+		spring = spawn(g, 'Springs', 270, 1152, subtype)
+		g.run_level_updates(2)
+		place(g, lead, 270 + dx, 1152 - dy)
+		place(g, fox, 200, 1180)
+		g.put(lead, 'obVelY', 0x300, 2)
+		launched = False
+		for _ in range(14):
+			g.run_level_updates()
+			# Diagonal springs retain a component of the incoming velocity.
+			launched |= bool(g.get(spring, 'Spring_sfxTimer') and g.get(lead, 'obVelY', 2) & 0x8000
+				and (not subtype or g.get(lead, 'obVelX', 2) > 0x800))
+			assert not g.get(fox, 'tails_flight_flag')
+		finish(f'spring {subtype:02X} keeps ordinary pursuit', launched and
+			g.get(fox, 'obY', 2) - g.get(lead, 'obY', 2) > g.s['Tails_CPU_DirectJumpHeight'])
 
 
 def main():
@@ -217,6 +345,11 @@ def main():
 					g.get('v_player', 'obControl') == (3 if still_together else 0) and
 					(still_together or g.read('Tails_Carry_RegrabDelay') > 0) and
 					bool(g.get('v_player2', 'tails_flight_flag')), after=sample())
+
+	if 'Tails_CPU_FollowFlight' in g.s:
+		flight_cases(g, title, finish)
+	elif not args.probe:
+		raise AssertionError('Missing companion flight support')
 
 	(args.output / 'report.json').write_text(json.dumps({'passed': all(row['passed'] for row in rows),
 		'region': 'PAL' if args.pal else 'NTSC', 'checks': rows}, indent=2) + '\n')
