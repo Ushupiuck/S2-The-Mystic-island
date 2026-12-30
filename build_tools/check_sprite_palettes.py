@@ -28,7 +28,7 @@ def main():
 	assert not (ROOT/'palette/Sonic and Tails.bin').exists(), 'Obsolete duplicate player palette'
 	assert struct.unpack('>16H', player) == (
 		0,0x222,0x06C,0x08C,0x0AC,0x4CE,0xEEE,0xECC,
-		0xCAA,0x866,0xEA4,0xC42,0x820,0x00E,0x008,0x004)
+		0xCAA,0x866,0xE66,0xC42,0x820,0x42E,0x208,0x204)
 	# Ordinary, scattered and rotating-stage rings share the eight-frame art.
 	stage_palette = (ROOT/'palette/Special Stage.bin').read_bytes()
 	assert stage_palette[36:46] == player[4:14], 'Stage line 2 shares the player orange/white ramp'
@@ -70,6 +70,9 @@ def main():
 		for _,size,word,_ in row:
 			assert (word&2047)+((size>>2)+1)*((size&3)+1) <= len(cat)//32
 
+	from build_ghz4_water_palette import tint
+	assert (ROOT/'palette/GHZ4 Underwater.bin').read_bytes() == tint(player+(ROOT/'palette/GHZ.bin').read_bytes())
+	assert (ROOT/'palette/GHZ4 Underwater Cycle.bin').read_bytes() == tint((ROOT/'palette/GHZ Water.bin').read_bytes())
 	from build_underwater_palettes import outputs
 	for path, data in outputs():
 		assert path.read_bytes() == data, path
@@ -97,9 +100,9 @@ def main():
 	colors = {c for byte in raw for c in (byte >> 4, byte & 15)}
 	assert colors <= {0,1,6,7,8,9,13,14,15}, ('spring borrows per-act colors',colors)
 	results = struct.unpack('>64H',(ROOT/'palette/Special Stage Results.bin').read_bytes())
-	# The Special Stage results retain their original blue ramp for now.
+	# The results screen retains its private blue and red ramps.
 	result_player = list(struct.unpack('>16H', player))
-	result_player[10:13] = (0xE66, 0xC42, 0x822)
+	result_player[10:16] = (0xE66, 0xC42, 0x822, 0x00E, 0x008, 0x004)
 	assert results[1:16] == tuple(result_player[1:])
 	assert results[29:32] == (0x0EE,0x088,0x044)
 	gems = frames((ROOT/'mappings/sprite/SSR Emeralds.bin').read_bytes())
