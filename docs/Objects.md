@@ -1214,15 +1214,20 @@ SST's last two bytes, the free byte `$3D` and flag bits 0/1; no object/RAM alloc
 
 Defeat fades the boss music. Mecha stays collapsed and harmless until the
 act unloads. His electrical effects stop sounding offscreen. The exit loader
-can recycle his spark under slot pressure and waits for the art, switch and
-Eggman before unlocking the arena. The ambush sign is the only sign here.
+can recycle his spark under slot pressure. The ambush sign is the only
+sign here. `SMZ_ExitSetup` calls `Load_EndOfAct` once. SMZ2 uses the slide-out
+states of the results card and deletes all seven pieces without advancing
+the act. `SMZ_ExitWait` then loads the exit art and stages the trap before
+releasing the camera and controls.
 
 ### Scrap Madness Act 2 exit
 
 `objects/S1/Scrap Madness Exit.asm` adapts objects 82 and 83 from
 `Ushupiuck/s1disasm` (AS, `05d86b9a`). When the lead gets within 128 pixels,
 Eggman laughs for 180 updates, crouches for 15 and leaps onto the switch.
-The switch depresses as he lands. One solid object supports both players
+The switch base ends at Y `$5BF`, just above the floor at `$5C0`. His shoes
+meet the raised cap at `$5B0` and follow it six pixels down to `$5B6` on the
+next update. One solid object supports both players
 across eight 32-pixel blocks. Each borrow from subtracting `$0E` from its
 byte timer removes the leftmost block and spawns up to four fragments.
 Debris allocation never gates the fall. Only player one can advance through

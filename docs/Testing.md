@@ -188,7 +188,7 @@ python build_tools/check_object_manager.py
 | `check_render_flips.py` | Assembled SAT output for ordinary and attached word frames through `$FFFF`, packed fourth-child X, byte scripts, scenery rows, art cache misses and retries, mixed flips, changing cameras, RAM patch operands, scene resets and slide profiles |
 | `check_sprite_bounds.py`, `check_sprite_assets.py` | Compiled mapping geometry, initialization bounds, SST operands and art/DPLC ranges; static scans cannot prove register aliases/runtime indices |
 | `check_ghz_vram.py` | All 64 act PLC selections, sprite-bank overlap, spring/support/spike order, seesaws, boss banks and optional mounted-button art |
-| `check_sprite_palettes.py` | Shared slots, spring attributes, underwater regeneration, private stage/results art and emeralds; `--reference REV` is a migration-specific RGB comparison |
+| `check_sprite_palettes.py` | Shared slots, spring attributes, underwater regeneration, private stage/results art and emeralds. `--s1disasm SOURCE` compares decoded Basaran and SMZ2 Eggman pixels. `--reference REV` checks migration-specific RGB values. |
 | `check_card_art.py` | Card/signpost glyphs and DPLCs, queue backpressure, all 600 finish times, secret-bonus tally and Mecha's masked palette load |
 | `check_raw_plc.py` | Raw PLC size and address boundaries, DMA queue backpressure, ordered transfers and queue drain |
 | `check_end_art.py` | Typed resident PLC admission, codec tags, register preservation, yield/retry and final-DMA ownership; `--native` or `--core CORE` |
@@ -894,7 +894,18 @@ vertical translation. Video frames are not assumed to equal object updates.
 
 `check_debug_states.py --zone 3 --act 2` covers EHZ2's private palette and HUD.
 `check_water_effects.py --player 2` selects primary Tails; `--companion` selects
-following Tails. `check_shared_followup.py` checks the current ROM without a
+following Tails.
+
+Run `check_water_effects.py --labyrinth` with the usual ROM, listing, core,
+BIOS and output arguments. Holding Right from Act 3's start must wrap and
+land on the return slope. The air checks stage the player and water level,
+then use the real boss trigger, countdown and surface code. They check for
+an active FM channel on the expected song after 1, 2, 160 and 700 updates
+from the warning, both before and inside the boss area. Act 2 then checks
+the authored bats' VRAM, first palette row and FM5 voice. Repeat with
+`--player 2` and `--pal` for Tails and PAL coverage.
+
+`check_shared_followup.py` checks the current ROM without a
 fixed historical art snapshot. Its moving LZ camera compares the palette split
 with the displayed foreground scroll and water height. `--probe` records failures.
 
@@ -1196,7 +1207,7 @@ python build_tools/check_mecha_sonic.py --rom s2built.bin --listing md-main.lst 
 | `check_ehz_boss.py`, `check_ehz_boss_palette.py` | Compiled simultaneous mappings/banks; optional `--s2disasm SOURCE` for all original chassis tiles/frames, one-word masked load, pool retry and palette-clock preservation |
 | `check_ehz_s1_pod.py` | Both act loaders, docking, all eleven pilot poses in both facings, exact pod/glass VDP pixels, live palette/CRAM and foreground priority; `--pilot 1` uses EggRobo through the real constructor. Act 2 checks fight/hits, breakup, lift/ignition clearance, live burst art through all seven frames, escape cleanup, animal art at capsule release, all monitor tiles throughout the fight and capsule, and ordinary explosion art until the last animal leaves for results |
 | `check_ghz_boss.py` | Native pool/retry, deployment, timed flight, hits, breakup clock/debris, explosions, palette/music cleanup; `--core` adds the actual GHZ3 fight, capsule, pit boundaries and reset on entering GHZ1 |
-| `check_mecha_sonic.py` | Native floor/facing/counters, both actors, pool failures and projectiles; real SMZ2 trap/attacks, three uninterrupted head bounces, sixteen staged hits, music fade and restart, exit VRAM, controller-driven walk past the wreck, switch, eight blocks and EHZ1 entry without a lost life or results card |
+| `check_mecha_sonic.py` | Native floor/facing/counters, both actors, pool failures and projectiles; real SMZ2 trap/attacks, three uninterrupted head bounces, sixteen staged hits, music fade, one time/ring tally, all seven pieces clearing before unlock, exit VRAM and palette, Eggpod lens comparison, both switch heights, controller-driven walk, eight blocks and EHZ1 entry without losing a life |
 
 Run the GHZ3 game check with `--player 0`, `2` and `3` for Sonic, Tails
 and Knuckles. Add `--pal` for the other region. The fixture saves the arena

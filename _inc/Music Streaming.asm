@@ -18,6 +18,20 @@ MusicPacked macro filename
 	binclude	filename
 	endm
 
+; The countdown and its replacement share one outstanding music request.
+; A new song clears the immediate queue during startup, and a splash or
+; inhalation can reuse the SFX queue on the very same frame. The driver's
+; deferred song word survives both and is consumed when its score is ready.
+Music_QueueAir:
+		disable_ints
+		stopZ80
+		waitZ80
+		bsr.s	Music_QueueHint
+		WriteZ80Word d0,zMusicSongRequest
+		startZ80
+		enable_ints
+		rts
+
 ; PlayMusic/PlaySound already own the bus. Publish a cached score now so
 ; resurfacing and other common returns can use the very next sound tick.
 Music_QueueHint:

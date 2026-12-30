@@ -4349,7 +4349,7 @@ LevelSizeArray:
 		dc.w $0000, $2ABF, $0200, $0700	; GHZ4: reach the water below the entrance gap
 		dc.w $0000, $3FFF, $0000, $0720	; LZ1
 		dc.w $0000, $3FFF, $0000, $0720	; LZ2
-		dc.w $0000, $3FFF, $0000, $0800	; LZ3
+		dc.w $0000, $3FFF, $FF00, $0800	; LZ3: vertical waterfall loop
 		dc.w $0000, $3FFF, $0000, $0720	; LZ4
 		dc.w $0000, $3FFF, $0000, $0720	; CPZ1 (MZ1)
 		dc.w $0000, $3FFF, $0000, $0720	; CPZ2 (MZ2)
@@ -8313,7 +8313,7 @@ loc_12300:
 		move.w	#MusID_Boss,d0
 
 loc_1230A:
-		jsr	(PlayMusic).l
+		jsr	(Music_QueueAir).l
 
 loc_12310:
 		move.w	#30,(v_air).w

@@ -678,16 +678,34 @@ def game(args):
 	run(3);fade_start=zram[g.s['zAbsVar.FadeOutCounter']]
 	assert 0<fade_start<=0x28,('Boss music did not start fading',fade_start)
 	phases=set()
-	for t in range(800):
+	bonus=None
+	tally_music=False
+	card_states=set()
+	for t in range(2400):
 		run()
 		if g.get(boss,'code')==g.s['MechaSonic']:
 			phase=g.get(boss,'MS_phase');phases.add(phase)
 			if phase==7 and t%8==0:g.video.save(args.output/'game/defeat.png')
-			if phase==9 and not g.read('f_timecount'):
-				assert not zram[g.s['zAbsVar.FadeOutCounter']]
-				assert not zram[g.s['zSongFM1.PlaybackControl']]&128
-		assert not objects('Signpost') and not g.get('v_endcard','code')
+			if phase==9:assert not zram[g.s['zAbsVar.FadeOutCounter']]
+		assert not objects('Signpost')
+		assert g.read('Current_ZoneAndAct',2)==(g.s['id_SMZ']<<8)|1
 		if g.read('Dynamic_Resize_Routine')==g.s['SMZ_ExitWalk']:break
+		assert g.read('f_lockscreen') and not g.read('f_timecount')
+		if g.get('v_endcard','code') or g.get('v_endcardring','code'):
+			assert g.read('f_lockctrl') and not objects('SMZ_Eggman')
+			if bonus is None:
+				assert g.read('v_ringbonus',2)==g.read('v_rings',2)*10>0
+				bonus=g.read('v_timebonus',2)+g.read('v_ringbonus',2)
+			state=g.get('v_endcardring','obRoutine')
+			if state==6 and state not in card_states:g.video.save(g.output/'tally.png')
+			card_states.add(state)
+			tally_music |= playing_song()==song_entry('MusID_EndLevel')
+	else:raise AssertionError(('Arena stayed locked',phases,card_states))
+	assert {4,6,12,14}<=card_states and tally_music,(card_states,tally_music)
+	assert not any(g.get(g.s['v_endcard']+i*g.s['object_size'],'code') for i in range(7))
+	assert not g.read('f_lockctrl') and not g.read('v_timebonus',2) and not g.read('v_ringbonus',2)
+	assert g.read('v_score',4)==score+100+bonus
+	checks.append('results award the time and ring bonuses once and clear all seven pieces before the exit opens')
 	assert {5,6,7,9}<=phases and not g.read('f_lockscreen'),phases
 	assert g.read('Camera_Max_X_pos',2)==g.s['SMZ_ExitX']==g.read('Tails_Max_X_pos',2)
 	assert g.read('f_timecount')
@@ -705,15 +723,37 @@ def game(args):
 	song_offset=g.s['MusicList']+2*(g.s['ActsPerZone']*g.s['id_SMZ']+1)
 	assert playing_song()==int.from_bytes(rom[song_offset:song_offset+2],'big')
 	from import_ehz2_pp_background import nemesis
+	from check_sprite_palettes import check_player_line
+	from check_boss_shared_art import raster,face_banks
+	check_player_line(g)
+	assert not (g.get(button,'obGfx',2)|g.get(egg,'obGfx',2))&0x6000
 	for bank,source in [('ArtTile_SMZ_ExitEggman','Boss - Eggman in SBZ2 & FZ'),('ArtTile_SMZ_ExitButton','Platform button')]:
 		raw=nemesis((ROOT/'art/nemesis'/(source+'.nem')).read_bytes())
 		assert g.read_vram(g.s[bank]*32,len(raw))==raw,bank
+	def pixels(actor,count,size):
+		base=g.get(actor,'obGfx',2)&2047
+		tiles=g.read_vram(base*32,size*32)
+		return [raster(row,[(0,tiles)]) for row in frames(rom,g.get(actor,'obMap',4),count)]
+	def lenses(image):
+		blues={(x,y):c for (x,y),(line,c) in image.items() if line==0 and c in (10,11,12)}
+		top=min(y for x,y in blues)
+		return {(x,y-top):c for (x,y),c in blues.items()}
+	poses=pixels(egg,5,144)
+	caps=pixels(button,2,8)
+	cockpit=frames(rom,g.s['Map_GHZBoss_Cockpit'],g.s['BossFace_FrameCount'])
+	base=g.s['ArtTile_Eggman']
+	for pose,head in enumerate((0,2,2,0,0)):
+		face=[p for p in cockpit[head] if base+(p[2]&2047)>=g.s['ArtTile_EggmanFace']]
+		assert lenses(poses[pose])==lenses(raster(face,face_banks(rom,g.s,head),base))
+	switch_y=g.get(button,'obY',2)
+	assert all(switch_y+max(y for x,y in cap)==0x5BF for cap in caps)
+	assert g.get(egg,'obY',2)+max(y for x,y in poses[0])==0x5BF
 	plate=frames((ROOT/'mappings/sprite/SMZ VanP.bin').read_bytes())[0]
 	assert len(plate)==1 and plate[0][1]==0xF
 	assert (plate[0][2]&2047)+g.s['ArtTile_SMZ_Atlas']==g.s['ArtTile_SMZ_ExitFloor']
 	g.video.save(g.output/'unlocked.png')
 	g.buttons={7}
-	steps=[];frames=set();stood=False;pressed=False;debris=False
+	steps=[];frames=set();stood=False;debris=False;contact=set()
 	for tick in range(720):
 		run()
 		if g.read('Current_ZoneAndAct',2)!=((g.s['id_SMZ']<<8)|1):break
@@ -732,11 +772,17 @@ def game(args):
 		if not steps or steps[-1]!=step:
 			steps.append(step)
 			g.video.save(g.output/f'blocks-{step}.png')
-		pressed |= bool(g.get(button,'obFrame'))
 		if not debris:debris=len(objects('SMZ_FloorFragment'))>=4
-		if step:assert pressed and g.get(egg,'obRoutine')==4
+		phase=g.read('Dynamic_Resize_Routine')
+		if phase>=g.s['SMZ_ExitPress']:
+			cap=g.get(button,'obFrame')
+			contact.add(cap)
+			assert cap==int(phase==g.s['SMZ_ExitBreak'])
+			assert g.get(egg,'obY',2)+max(y for x,y in poses[pose])+1==switch_y+min(y for x,y in caps[cap])
+		if step:assert phase==g.s['SMZ_ExitBreak'] and g.get(egg,'obRoutine')==4
 	else:raise AssertionError('Lead never fell into the next level')
 	g.buttons=set()
+	assert contact=={0,1},contact
 	assert frames==set(range(5)) and stood and debris and steps==list(range(9)),(frames,stood,debris,steps)
 	assert g.read('Current_ZoneAndAct',2)==g.s['id_EHZ']<<8
 	for _ in range(600):

@@ -11,9 +11,9 @@ BankArtPlaced_Nem_PP_Tamabboh set 0
 BankArtPlaced_Nem_Gator set 0
 BankArtPlaced_Kospm_Yadrin set 0
 BankArtPlaced_Nem_Crawl set 0
-BankArtPlaced_Kospm_Basaran set 0
 BankArtPlaced_Kospm_Rhinobot set 0
 BankArtPlaced_Kospm_BBat set 0
+BankArtPlaced_Kospm_Basaran set 0
 BankArtPlaced_Kospm_BallhogH set 0
 BankArtPlaced_Kospm_Buzz set 0
 BankArtPlaced_Nem_PP_Mosqui set 0
@@ -65,9 +65,9 @@ SoundBankArtLimit set limit
 	PackBankArtFile Nem_Gator,"art/nemesis/Enemy Gator.nem",$391,BankArtPlaced_Nem_Gator
 	PackBankArtFile Kospm_Yadrin,"art/moduled kosinski/Enemy Yadrin.kospm",$38C,BankArtPlaced_Kospm_Yadrin
 	PackBankArtFile Nem_Crawl,"art/nemesis/Enemy Crawl.nem",$370,BankArtPlaced_Nem_Crawl
-	PackBankArtFile Kospm_Basaran,"art/moduled kosinski/Enemy Basaran.kospm",$33E,BankArtPlaced_Kospm_Basaran
 	PackBankArtFile Kospm_Rhinobot,"art/moduled kosinski/Enemy Rhinobot.kospm",$33C,BankArtPlaced_Kospm_Rhinobot
 	PackBankArtFile Kospm_BBat,"art/moduled kosinski/Enemy BBat.kospm",$338,BankArtPlaced_Kospm_BBat
+	PackBankArtFile Kospm_Basaran,"art/moduled kosinski/Enemy Basaran.kospm",$338,BankArtPlaced_Kospm_Basaran
 	PackBankArtFile Kospm_BallhogH,"art/moduled kosinski/Enemy Ballhog (Horizontal).kospm",$32E,BankArtPlaced_Kospm_BallhogH
 	PackBankArtFile Kospm_Buzz,"art/moduled kosinski/Enemy Buzz Bomber.kospm",$32C,BankArtPlaced_Kospm_Buzz
 	PackBankArtFile Nem_PP_Mosqui,"art/nemesis/PP Mosqui.nem",$320,BankArtPlaced_Nem_PP_Mosqui

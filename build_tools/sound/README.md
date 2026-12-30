@@ -76,7 +76,8 @@ Z80 words remain packed, with no even-address padding requirement.
 | `$080-$0E1` | 98 named SFX |
 | `$0E2-$0EC` | 11 spindash revs |
 | `$0ED-$0EE` | Knuckles ground slide and glide landing |
-| `$0EF-$179` | Available SFX / DAC SFX expansion |
+| `$0EF` | Basaran flap (S1 effect C0, FM5) |
+| `$0F0-$179` | Available SFX / DAC SFX expansion |
 | `$17A` | `CmdID_Distortion`: toggle Ristar sound-test ONCHI |
 | `$17B` | `CmdID_StopSFX` |
 | `$17C` | `CmdID_FadeOut` |
@@ -114,6 +115,8 @@ through Sound Test alongside [Crystal Egg Zone](#nineko-pack) (`CrystalEgg`,
 `$022`), [Star Light Zone](#star-light-zone) (`SLZ`, `$023`) and
 [Star Light Zone Act 2](#star-light-zone-act-2) (`SLZ2`, `$024`).
 `LBZ1_S3` and `LBZ2_S3` are prototype arrangements.
+Basaran's horizontal flight requests `BasaranFlap` every 16 VBlanks.
+Its two FM5 pulses and local patch come from the project's S1 C0 effect.
 The old waterfall request had no SFX entry; its callers now explicitly queue
 `SoundID_None` until an actual effect is supplied.
 
@@ -619,6 +622,14 @@ eight leading F6 jumps, F7 counted loops, F8 calls and E3 returns. It holds
 the bus, checks the tick is idle, and updates the live cursor, loop counters
 and return stack using byte accesses. It stops before any musical command.
 Live modulation and cross-page instrument reads still use local Z80 state.
+
+The drowning warning and the return after refilling air use
+`Music_QueueAir`. It publishes the song hint and writes the full
+`zMusicSongRequest` while holding the bus. The request survives a simultaneous
+splash or inhalation and the clearing of the immediate queue at song startup.
+While `zMusicStarting` is set, `zFinishMusicTick` leaves the page-zero request
+in the shared mailbox. A deferred song or lookahead hint can be posted once
+the header is ready.
 
 Fresh starts are asynchronous. KeH retires the outgoing music without muting
 active SFX, requests its initial cache, and returns to the ordinary SFX/DAC

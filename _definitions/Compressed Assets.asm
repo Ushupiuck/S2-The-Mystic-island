@@ -690,7 +690,7 @@ MCD_CompressedAssets:
 	dc.l Kospm_BallhogV,Kospm_BallhogV+$16A	; art/moduled kosinski/Enemy Ballhog (Vertical).kospm
 	endif
 	if defined(Kospm_Basaran)
-	dc.l Kospm_Basaran,Kospm_Basaran+$33E	; art/moduled kosinski/Enemy Basaran.kospm
+	dc.l Kospm_Basaran,Kospm_Basaran+$338	; art/moduled kosinski/Enemy Basaran.kospm
 	endif
 	if defined(Kospm_Bomb)
 	dc.l Kospm_Bomb,Kospm_Bomb+$1F2	; art/moduled kosinski/Enemy Bomb.kospm
@@ -1455,7 +1455,7 @@ MCD_CompressedAssets:
 	dc.l Nem_Eagle,Nem_Eagle+$13E	; art/nemesis/Flicky/Eagle.nem
 	endif
 	if defined(Nem_Eggman)
-	dc.l Nem_Eggman,Nem_Eggman+$83A	; art/nemesis/Boss - Eggman in SBZ2 & FZ.nem
+	dc.l Nem_Eggman,Nem_Eggman+$862	; art/nemesis/Boss - Eggman in SBZ2 & FZ.nem
 	endif
 	if defined(Nem_EndEm)
 	dc.l Nem_EndEm,Nem_EndEm+$1ED	; art/nemesis/Ending - Emeralds.nem

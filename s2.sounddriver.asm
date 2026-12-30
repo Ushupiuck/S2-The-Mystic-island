@@ -3057,6 +3057,11 @@ zFinishMusicTick:
 	or	a
 	jr	z,.return
 .post:
+	; Page zero and this hint share the mailbox. Let the pending header
+	; finish first or a quick second song can strand both in silence.
+	ld	hl,zMusicStarting
+	bit	0,(hl)
+	jr	nz,.return
 	push	af
 	xor	a
 	ld	(zMusicLookahead),a

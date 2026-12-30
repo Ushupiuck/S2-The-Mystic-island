@@ -515,6 +515,9 @@ recovery, invincibility expiry and GHZ/EHZ boss cleanup share `GetLevelMusic`,
 preserving act selection. Invincibility/boss music retains
 priority; one-up jingles restore the driver's saved context. Sound formats
 and importing belong in [the sound guide](../build_tools/sound/README.md).
+When the primary player regains air during the warning, the locked boss
+theme takes precedence over invincibility and the act track. The return
+request survives both the splash and a countdown still starting up.
 GHZ, EHZ and Mecha Sonic request the driver's fade-out command on defeat,
 before their existing escape, reward or results handoffs.
 
@@ -898,6 +901,10 @@ private EHZ2 sheets unless intentionally replacing those edits.
 
 ## Labyrinth art
 
+Act 3 uses camera limits `$FF00/$0800` on Y. The negative minimum enables
+the engine's `$800` vertical wrap. The opening waterfall crosses the bottom
+of the 16-row foreground and meets the return slope at the top.
+
 All four acts and eras of Rustic Ruins/LZ use the Tidal Tempest Present
 background. The editable bank starts with empty slot `$00`. Slots `$01-$114`
 hold 69 foreground groups in Sonic 1 order, skipping the old background
@@ -971,13 +978,14 @@ quarter at `$1F00` uses existing slot `$CF` with full solidity on B. The
 Present also uses `$CF` on A at `$1E00` in place of the first stair piece.
 The other three eras use both stair pieces. The importer reapplies the floor.
 The last room's pipe backdrop contains high-priority tiles, so its actors,
-tails and sign are drawn above that backdrop. After Mecha falls, both players
-can move right to the original SBZ2 switch room. The clock and act music
-resume. The camera
-can scroll to X `$2050` and its left limit advances with it from `$1EB0`.
+tails and sign are drawn above that backdrop. After Mecha falls, the arena
+stays locked for the time and ring tally. Once the results have slid away
+and the exit objects are ready, controls, clock and act music resume. Both
+players can move right to the SBZ2 switch room. The camera can scroll to
+X `$2050` and its left limit advances with it from `$1EB0`.
 [Eggman's trap](Objects.md#scrap-madness-act-2-exit) opens the floor
 at `$2000..$20FF`. The lead's fall advances directly through the SMZ2 entry
-in `LevelOrder`, currently Emerald Hill Act 1. There is no results tally.
+in `LevelOrder`, currently Emerald Hill Act 1.
 
 Imported families `$A0-$AF` cover the junction, disc,
 belts, trapdoors, saws, stompers, vanishing platforms, flames, electricity,

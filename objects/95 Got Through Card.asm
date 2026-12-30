@@ -109,8 +109,10 @@ Got_ChkBonus:
 		jsr	(PlaySound_Special).l	; play "ker-ching" sound
 		addq.b	#2,obRoutine(a0)
 		cmpi.w	#(id_SBZ<<8)+1,(Current_ZoneAndAct).w
+		beq.s	.slide
+		cmpi.w	#(id_SMZ<<8)+1,(Current_ZoneAndAct).w
 		bne.s	Got_SetDelay
-		addq.b	#4,obRoutine(a0)
+.slide:		addq.b	#4,obRoutine(a0)
 
 Got_SetDelay:
 		move.b	#180,obTimeFrame(a0) ; set time delay to 3 seconds
@@ -280,6 +282,8 @@ Got_Move2:	; Routine $E
 ; ---------------------------------------------------------------------------
 
 Got_SBZ2:
+		cmpi.w	#(id_SMZ<<8)+1,(Current_ZoneAndAct).w
+		beq.w	DeleteObject	; SMZ_ExitWait handles the camera and music
 		cmpi.w	#4,obFrame(a0)
 		bne.w	DeleteObject
 		addq.b	#2,obRoutine(a0)

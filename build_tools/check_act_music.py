@@ -71,7 +71,7 @@ def main():
 
     for index, expected in enumerate(ids):
         for routine, stop in (('GetLevelMusic', None), ('Level_PlayBgm', 'PlaySound'),
-                              ('ResumeMusic', 'PlayMusic')):
+                              ('ResumeMusic', 'Music_QueueAir')):
             g.restore(base)
             g.write('Current_ZoneAndAct', (index // 4) * 256 + index % 4, 2)
             g.write('v_air', 5, 2)
@@ -142,10 +142,10 @@ def main():
         g.write('v_air', 5, 2)
         g.put('v_player2', 'obStatusSecondary', 2 if invincible else 0)
         g.write('f_lockscreen', int(boss))
-        assert act('ResumeMusic', 'PlayMusic') == (g.s['PlayMusic'], expected)
+        assert act('ResumeMusic', 'Music_QueueAir') == (g.s['Music_QueueAir'], expected)
     g.restore(base)
     g.write('v_air', 13, 2)
-    assert act('ResumeMusic', 'PlayMusic') == (0xFF7F00, 0x1234)
+    assert act('ResumeMusic', 'Music_QueueAir') == (0xFF7F00, 0x1234)
 
     # Resume complete emulator frames only from a genuine frame boundary.
     g.restore(base)

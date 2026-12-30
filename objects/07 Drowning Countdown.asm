@@ -206,7 +206,7 @@ MouthBubbles_Countdown:
 		cmpa.w	#v_player,a2
 		bne.s	loc_12152
 		move.w	#MusID_Countdown,d0
-		jsr	(PlaySound).l
+		jsr	(Music_QueueAir).l
 
 loc_12152:
 		subq.b	#1,objoff_36(a0)

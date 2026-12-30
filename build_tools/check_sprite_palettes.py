@@ -19,9 +19,43 @@ from level_layout import decode
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def check_player_line(g):
+	"""Compare the resident first row and, on GX, hardware CRAM with the editable palette."""
+	expected=struct.unpack('>16H',(ROOT/'palette/SonicAndTails.bin').read_bytes())
+	assert tuple(g.read(g.s['Normal_palette']+2*i,2) for i in range(16))==expected
+	if g.emulator.startswith('Genesis Plus GX'):
+		import ctypes as C
+		cram=(C.c_uint16*64).in_dll(g.core,'cram')
+		assert tuple(((v&7)<<1)|((v&0x38)<<2)|((v&0x1C0)<<3) for v in cram[:16])==expected
+
+
+def check_s1_sprites(source):
+	"""Check the two authored conversions against original S1 tile indices."""
+	from sprite_palette import PLAYER_FROM_S1,remap_pixels
+	bat=moduled_art(ROOT/'art/moduled kosinski/Enemy Basaran.kospm')
+	pilot='Boss - Eggman in SBZ2 & FZ.nem'
+	egg=nemesis((ROOT/'art/nemesis'/pilot).read_bytes())
+	assert len(bat)==41*32 and len(egg)==144*32
+	assert set(bat.hex())==set('0146789abcde')
+	assert set(egg.hex())==set('012456789abcdef')
+	if not source:return
+	# Keep both endpoints, merging only the two middle wing blues.
+	blues=list(PLAYER_FROM_S1)
+	blues[4]=blues[3]
+	assert bat==remap_pixels(nemesis((source/'artnem/Enemy Basaran.nem').read_bytes()),blues)
+	original=nemesis((source/'artnem'/pilot).read_bytes())
+	expected=bytearray(remap_pixels(original,PLAYER_FROM_S1))
+	# Tile 3 is the profile lens. The laughing poses use their own three blues.
+	lens=list(range(16))
+	lens[12],lens[11]=11,10
+	expected[3*32:4*32]=remap_pixels(expected[3*32:4*32],lens)
+	assert egg==expected
+
+
 def main():
 	p = argparse.ArgumentParser(description=__doc__)
 	p.add_argument('--reference')
+	p.add_argument('--s1disasm',type=Path,help='Check Basaran and SMZ2 Eggman against the original Nemesis sheets')
 	p.add_argument('--output', type=Path)
 	args = p.parse_args()
 	player = (ROOT/'palette/SonicAndTails.bin').read_bytes()
@@ -113,7 +147,8 @@ def main():
 	raw_gems = (ROOT/'art/uncompressed/Results emeralds.unc').read_bytes()
 	assert len(raw_gems) == 28*32
 	assert moduled_art(ROOT/'art/moduled kosinski/Results emeralds.kospm') == raw_gems
-	checks = dict(shared_level_rows=len(names),spring_frames=len(springs[0]),
+	check_s1_sprites(args.s1disasm)
+	checks = dict(s1_sprite_sources=bool(args.s1disasm),shared_level_rows=len(names),spring_frames=len(springs[0]),
 				  spring_tiles=46,results_emeralds=7,caterkiller_frames=len(cat_frames))
 	if args.reference:
 		@lru_cache(None)

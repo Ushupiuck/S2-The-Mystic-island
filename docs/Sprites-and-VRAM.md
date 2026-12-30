@@ -702,6 +702,19 @@ LZ's per-act module lists load the resident bank; another zone must load it too.
 
 ## Effects and UI ownership
 
+### Basaran and the Scrap Madness exit
+
+Both compressed sheets are editable in their final player-palette indices.
+The build packs them directly. For an S1 reimport start from `PLAYER_FROM_S1`
+in `build_tools/sprite_palette.py`. The S2 table assigns different roles to
+source slots `4/E/F`.
+
+* `art/moduled kosinski/Enemy Basaran.kospm` maps wing shades `2/3/4/5` to
+  `C/B/B/A`. Merging the middle pair keeps the light tip and dark outline.
+* `art/nemesis/Boss - Eggman in SBZ2 & FZ.nem` keeps skin in `5/2`, reds in
+  `D/E/F` and trim in `4`. Tile 3 uses the Eggpod's brighter profile lenses
+  (`B/A`). The laughing frames retain all three lens blues.
+
 ### Shared Eggman heads and exhaust
 
 Eggman uses this same complete Sonic 1 pod for every boss unless the owner

@@ -267,7 +267,10 @@ elif args.case == 'normal':
 			assert vram((g.s['ArtTile_Lives_Counter']+4+tile)*32,32)==name[tile*32:(tile+1)*32]
 	# Each normal, blinking and Debug label uses its character's mapping.
 	for i,row in enumerate(frames(rom,g.s['Map_Obj21_internal'],8)):
-		assert row[-2][3] == 0 and row[-1][3] == (17 if i>=4 else 16)
+		# The icon and three label pieces precede two separate digit sprites.
+		x=17 if i>=4 else 16
+		assert [(y,dx) for y,_,_,dx in row[-6:]]==[
+			(64,0),(64,x),(64,x+16),(64,x+24),(72,x+16),(72,x+24)],(i,row[-6:])
 	for field,value,size in [('obX',272,2),('obControl',1,1),('obStatus',0,1),
 							  ('obVelX',0,2),('obVelY',0,2),('obInertia',0,2)]:
 		g.put('v_player',field,value,size)

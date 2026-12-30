@@ -2,16 +2,41 @@
 ; objects 82/83. The floor owns solidity for both actors and shrinks from
 ; the left. Four independent pieces per broken block are optional effects.
 SMZ_ExitWalk	= 2	; Dynamic_Resize_Routine after the arena
-SMZ_ExitPress	= 3	; switch starts moving under Eggman
+SMZ_ExitPress	= 3	; Eggman's shoes meet the raised switch
 SMZ_ExitBreak	= 4	; Eggman has landed, arm the pit transition
 SMZ_ExitX	= $2050
 SMZ_ExitY	= $510
 SMZ_ExitGap	= SMZ_ExitX-$50
 SMZ_ExitTimer	= objoff_30	; Eggman's word delay
 
-; Stage the whole scene before opening the right edge. A full queue or
-; object pool retries just the missing step, never a second floor.
+SMZ_ExitGround	= SMZ_ExitY+$B0
+SMZ_ButtonY	= SMZ_ExitGround-5	; last opaque row is at +4
+SMZ_EggStandY	= SMZ_ExitGround-28	; shoes end at +27
+SMZ_EggPressY	= SMZ_ButtonY-11-28	; raised button starts at -11
+SMZ_EggLandY	= SMZ_ButtonY-5-28	; pressed button starts at -5
+
+; Hold the arena through the normal results sequence. Only the later fall
+; through the false floor can advance the act.
 SMZ_ExitSetup:
+		tst.l	(v_endcard+code).w
+		bne.s	.return
+		move.l	#SMZ_ExitWait,code(a0)
+		move.b	#PlayerInputLock_Automatic,(f_lockctrl).w
+		clr.w	(v_jpadholdlogical).w
+		clr.w	(v_jpadholdlogical2).w
+		jmp	(Load_EndOfAct).l
+.return:	rts
+
+; Wait for the last card piece to slide off before staging the exit.
+; A full queue or object pool retries just the missing step.
+SMZ_ExitWait:
+		lea	(v_endcard).w,a1
+		moveq	#(v_endcardoval-v_endcard)/object_size,d0
+.wait:
+		tst.l	code(a1)
+		bne.s	.return
+		lea	object_size(a1),a1
+		dbf	d0,.wait
 		moveq	#plcid_EggmanSBZ2,d0
 		jsr	(LoadPLC).l
 		tst.w	d0
@@ -28,7 +53,7 @@ SMZ_ExitLoad:
 		bne.w	.return
 		move.l	#SMZ_Eggman,code(a1)
 		move.w	#SMZ_ExitX+$110,obX(a1)
-		move.w	#SMZ_ExitY+$94,obY(a1)
+		move.w	#SMZ_EggStandY,obY(a1)
 		move.l	#Map_SMZEggman,obMap(a1)
 		move.w	#make_art_tile(ArtTile_SMZ_ExitEggman,0,1),obGfx(a1)
 		move.b	#Map_SMZEggman_width,width_pixels(a1)
@@ -41,7 +66,7 @@ SMZ_ExitLoad:
 		bne.w	.return
 		move.l	#SMZ_ExitButton,code(a1)
 		move.w	#SMZ_ExitX+$E0,obX(a1)
-		move.w	#SMZ_ExitY+$AC,obY(a1)
+		move.w	#SMZ_ButtonY,obY(a1)
 		move.l	#Map_PlatformButton,obMap(a1)
 		move.w	#make_art_tile(ArtTile_SMZ_ExitButton,0,1),obGfx(a1)
 		move.b	#Map_PlatformButton_width,width_pixels(a1)
@@ -60,13 +85,14 @@ SMZ_ExitLoad:
 		move.w	#SMZ_ExitX,(Camera_Max_X_pos).w
 		move.w	#SMZ_ExitX,(Tails_Max_X_pos).w
 		clr.b	(f_lockscreen).w
+		clr.b	(f_lockctrl).w
 		move.b	#1,(f_timecount).w
 		jsr	(GetLevelMusic).l
 		jmp	(PlayMusic).l
 .return:	rts
 
 SMZ_ExitButton:
-		cmpi.b	#SMZ_ExitPress,(Dynamic_Resize_Routine).w
+		cmpi.b	#SMZ_ExitBreak,(Dynamic_Resize_Routine).w
 		blo.s	.draw
 		move.w	#1,obFrame(a0)
 .draw:		jmp	(DisplaySprite).l
@@ -97,25 +123,28 @@ SMZ_Eggman:
 		move.w	#-$FC,obVelX(a0)
 		move.w	#-$3C0,obVelY(a0)
 .fly:
+		cmpi.b	#SMZ_ExitPress,(Dynamic_Resize_Routine).w
+		beq.s	.land
 		cmpi.w	#SMZ_ExitX+$E2,obX(a0)
 		bgt.s	.gravity
 		clr.w	obVelX(a0)
 .gravity:
 		addi.w	#$24,obVelY(a0)
-		bmi.s	.move
-		cmpi.w	#SMZ_ExitY+$85,obY(a0)
-		blo.s	.move
+		jsr	(ObjectMove).l
+		tst.w	obVelY(a0)
+		bmi.s	.draw
+		cmpi.w	#SMZ_EggPressY,obY(a0)
+		blo.s	.draw
+		; Clamp on first contact. Follow the cap down six pixels next tick.
+		move.w	#SMZ_EggPressY,obY(a0)
 		move.b	#SMZ_ExitPress,(Dynamic_Resize_Routine).w
-		cmpi.w	#SMZ_ExitY+$8B,obY(a0)
-		blo.s	.move
-		move.w	#SMZ_ExitY+$8B,obY(a0)
+		bra.s	.draw
+.land:
+		move.w	#SMZ_EggLandY,obY(a0)
 		clr.w	obVelY(a0)
 		move.b	#SMZ_ExitBreak,(Dynamic_Resize_Routine).w
 		move.b	#4,obRoutine(a0)
 		move.b	#1,obAnim(a0)
-		bra.s	.draw
-.move:
-		jsr	(ObjectMove).l
 .draw:
 		lea	SMZ_EggAnimation(pc),a1
 		jsr	(AnimateSprite).l

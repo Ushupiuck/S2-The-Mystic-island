@@ -3,11 +3,106 @@
 from pathlib import Path
 import argparse,json,struct
 from genesis_test_core import Genesis
-from check_object_course import boot_level
+from check_object_course import boot_level,objects
+
+
+def labyrinth(g,mode,rom):
+	"""Use the real slide, then stage air timing and the Act 2 bat encounter."""
+	from check_companion_followup import place
+	from check_music_sequences import current_music
+	from check_sprite_palettes import check_player_line
+	from convert_s1_ss_background import moduled_art
+	s=g.s
+	boot_level(g,zone=s['id_LZ'],act=2,player=mode)
+	start=g.save()
+	lives=g.read('v_lives')
+	g.buttons={7}
+	wrapped=False
+	for tick in range(520):
+		prev=g.get('v_player','obY',2)
+		g.run_level_updates()
+		y=g.get('v_player','obY',2)
+		assert g.get('v_player','obRoutine')<6 and g.read('v_lives')==lives,('waterfall death',tick,y)
+		if prev>0x780 and y<0x80:wrapped=True
+		if wrapped and y<0x200 and g.read('Camera_Y_pos',2)<0x180 and not g.get('v_player','obStatus')&2:
+			break
+	else:raise AssertionError('Did not wrap and land on the return slope')
+	g.video.save(g.output/'return-slope.png')
+
+	def song():
+		return current_music(g,rom,g.zram)
+
+	# Reach the real lock trigger and let the ordinary water/bubble objects
+	# start the warning. Vary only the time spent waiting to surface.
+	entry=s['MusicList']+2*(s['id_LZ']*s['ActsPerZone']+2)
+	results=[]
+	for boss,x,water,phase in ((False,0x1790,0x508,2),(True,0x1DA0,0x608,4)):
+		g.restore(start)
+		g.write('v_wtr_routine',phase)
+		for name in ('v_waterpos1','v_waterpos2','v_waterpos3'):g.write(name,water,2)
+		place(g,'v_player',x,water+42)
+		g.put('v_player','obControl',1)
+		g.write('Camera_X_pos',x-160,2)
+		g.write('Camera_Y_pos',water+42-96,2)
+		g.write('Screen_redraw_flag',1)
+		g.run_level_updates(100)
+		assert bool(g.read('f_lockscreen'))==boss
+		expected=s['MusID_Boss'] if boss else int.from_bytes(rom[entry:entry+2],'big')
+		assert song()==expected and g.get('v_player','obStatus')&64
+		g.write('v_air',12,2)
+		g.put('v_sonicbubbles','objoff_3C',0,2)
+		previous=0
+		for wait in (1,2,160,700):
+			g.run_level_updates(wait-previous)
+			previous=wait
+			if wait>=160:assert song()==s['MusID_Countdown']
+			if wait==160:assert g.zram[s['zSongFM1.PlaybackControl']]&128
+			before=g.save()
+			air=g.read('v_air',2)
+			assert air<12 and g.get('v_player','obRoutine')==2
+			g.put('v_player','obY',g.read('v_waterpos1',2)-32,2)
+			g.put('v_player','obVelY',0xFA00,2)
+			g.run_level_updates()
+			assert g.read('v_air',2)==30 and not g.get('v_player','obStatus')&64
+			assert g.get('v_splash','code')==s['Splash']
+			g.run_level_updates(30)
+			assert song()==expected and g.zram[s['zSongFM1.PlaybackControl']]&128,(boss,wait,air,expected,song())
+			assert not g.zram[s['zMusicStarting']]
+			results.append(dict(boss=boss,updates=wait,air=air,song=song()))
+			g.restore(before)
+
+	g.write('v_gamemode',s['SegaScreen'],2)
+	g.run()
+	boot_level(g,zone=s['id_LZ'],act=1,player=mode)
+	place(g,'v_player',0x159,0x11C)
+	g.put('v_player','obControl',1)
+	g.put('v_player','flashtime',0xFF)
+	g.write('Camera_X_pos',0xB9,2)
+	g.write('Camera_Y_pos',0xBC,2)
+	g.write('Screen_redraw_flag',1)
+	bank=moduled_art(Path(__file__).resolve().parents[1]/'art/moduled kosinski/Enemy Basaran.kospm')
+	address=s['Snd_BasaranFlap']
+	voice=(address+int.from_bytes(rom[address:address+2],'little'))&0x7FFF|0x8000
+	track=s['zSFX_FM5']
+	ptr=track+s['zTrack.VoicePtrLow']
+	for _ in range(130):
+		g.run_level_updates()
+		if not g.zram[track]&128 or int.from_bytes(bytes(g.zram[ptr:ptr+2]),'little')!=voice:continue
+		assert any(g.get(b,'Basaran_phase')==4 and not g.get(b,'obGfx',2)&0x6000 for b in objects(g,0x62))
+		assert g.read_vram(s['ArtTile_Basaran']*32,len(bank))==bank
+		check_player_line(g)
+		g.video.save(g.output/'basaran.png')
+		break
+	else:raise AssertionError('Basaran never played its FM5 flap')
+	return dict(slide_landing_update=tick+1,music_returns=results,bat_fm5=True)
+
+
+
 p=argparse.ArgumentParser(description=__doc__)
 p.add_argument('--rom',type=Path,required=True);p.add_argument('--listing',type=Path,required=True)
 p.add_argument('--core',type=Path,required=True);p.add_argument('--output',type=Path,required=True)
 p.add_argument('--pal',action='store_true');p.add_argument('--player',type=int,choices=(0,2),default=0)
+p.add_argument('--labyrinth',action='store_true',help='Check the Act 3 waterfall and air music, plus the Act 2 bat')
 p.add_argument('--course',action='store_true');p.add_argument('--companion',action='store_true')
 p.add_argument('--system-directory',type=Path,help='Optional BIOS directory for Mode 1 checks')
 args=p.parse_args();pal=args.pal;mode=args.player;course=args.course
@@ -18,6 +113,13 @@ breath='v_tailsbubbles' if args.companion else 'v_sonicbubbles'
 bank=0xFE00 if args.companion else 0xFC00
 label='Companion Tails' if args.companion else ('Tails' if mode else 'Sonic')
 g=Genesis(args.core,args.rom,args.listing,args.output,pal,system_directory=args.system_directory)
+if args.labyrinth:
+	if args.companion or course:p.error('Use --labyrinth separately from --companion and --course')
+	report=labyrinth(g,mode,args.rom.read_bytes())
+	g.close()
+	(args.output/'report.json').write_text(json.dumps(report,indent=2)+'\n')
+	print(report)
+	raise SystemExit
 boot_level(g,item=10 if course else 6,player=mode)
 if not args.companion:g.put('v_player2','layout_id',0)
 rom=args.rom.read_bytes()
