@@ -135,7 +135,7 @@ def check_actor_sprite_order(g):
         g.s['PlayerMode_Tails']: ['tail', 'tails'],
         g.s['PlayerMode_Knuckles']: ['sonic'],  # shared primary art bank
         g.s['PlayerMode_KnucklesAndTails']: ['tail', 'tails', 'sonic'],
-        g.s['PlayerMode_TailsAndTails']: ['tail', 'primary_tail', 'tails', 'sonic'],
+        g.s['PlayerMode_TailsAndTails']: ['tail', 'tails', 'primary_tail', 'sonic'],
     }[g.read('Player_mode', 2)]
     base = g.s['vram_sprites']
     tail = g.s['ArtTile_BSph_TailsTail']
