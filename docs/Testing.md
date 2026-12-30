@@ -465,25 +465,37 @@ python build_tools/check_plane_engine.py --rom s2built.bin --listing md-main.lst
 python build_tools/check_plane_streaming.py --rom s2built.bin --listing md-main.lst --core /path/to/core.so --system-directory /path/to/mode1-fixture --output test-results/planes/game
 ```
 
-To reproduce the GHZ regrouping check, use the AS checkout of
+To check the original 256×256 groups, use the AS checkout of
 `Ushupiuck/s1disasm` at `05d86b9af90b01d68b53a3e5e1d15aaca8cec953` with
-`map256/GHZ.unc` and `levels/ghz{1,2,3,bg}.bin`. The reference is Mystic
-Island immediately before the regrouping.
+`map256/GHZ.unc`, `map256/SBZ (JP1).unc` and `map256/LZ.unc`. Keep the
+associated `levels/` files, including `sbz3.bin` for the fourth LZ act.
+The references are Mystic Island revisions before the respective migrations.
 
 ```sh
 python build_tools/regroup_ghz_chunks.py --s1disasm /path/to/s1disasm --reference 3a046069
+python build_tools/regroup_smz_chunks.py --s1disasm /path/to/s1disasm --reference 737777ff
+python build_tools/regroup_lz_chunks.py --s1disasm /path/to/s1disasm --reference 737777ff
 python build_tools/check_ghz4_loops.py --rom s2built.bin --listing md-main.lst --core /path/to/core.so --system-directory /path/to/mode1-fixture --output test-results/ghz-loops
 ```
 
-The first command checks the historical migration, including unplaced
-definitions, block remaps, the seven earlier solidity edits, the original
-Mystic Island loop, both wall paths and all 16 foreground/background pairs.
-It compares the [regrouped bank](Levels.md#green-hill-chunk-groups), archives
-and object lists byte for byte. Only use `--write` on pre-migration data.
-Later level edits belong in the editable assets. For comparisons across this
-renumbering use the migration check instead of comparing equal slot numbers.
-The second command runs on the current build. Add `--player 2` for solo Tails
-or `--pal` for 50 Hz. Wall approaches start from staged positions.
+The three migration checks compare the editable banks, archives, layouts
+and affected object lists byte for byte. Use each zone's historical check
+across the renumbering since equal slot numbers can name different pieces.
+Only use `--write` with untouched inputs. Later edits belong in the assets.
+
+- [GHZ](Levels.md#green-hill-chunk-groups) checks unplaced definitions, block
+  remaps, seven earlier solidity edits, loop, wall and water paths. The last
+  command stages wall approaches and runs the loop on the current build.
+  Add `--player 2` for solo Tails or `--pal` for 50 Hz.
+- [SMZ](Levels.md#scrap-madness) checks the common groups, industrial
+  backgrounds and individual arena overrides. With reference `737777ff`,
+  `check_smz_art.py` compares both stored paths to the old pieces and checks
+  the selected path at each placement, allowing the shared girder correction.
+  `check_rising_crushers.py` walks the ledges at all twelve girders.
+- [LZ](Levels.md#labyrinth-art) checks the four edited foregrounds in every
+  era and the repeating Tidal Tempest background. Run
+  `python build_tools/build_underwater_palettes.py --check` for the palette.
+  Check the flood beyond camera X `$0600` in Act 3 and the waterline in Act 4.
 
 The terrain audit compares reusable chunks, tile pixels/attributes, both
 collision paths and all act/era selections through remapped IDs. Protected

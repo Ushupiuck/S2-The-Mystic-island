@@ -91,23 +91,23 @@ def from_s2(data):
     bh=next(h for h in (1,2,4,8,16) if all(bg[y]==bg[y%h] for y in range(16)))
     return [row[:fw] for row in fg[:fh]],compact_background([row[:bw] for row in bg[:bh]])
 
-def to_s2(fg,bg):
-    """Expand old-world coordinates for importers/oracles; never a runtime fallback."""
-    fw,fh=dimensions(fg);bw,bh=dimensions(bg)
-    if fw>128 or fh>16 or any(v>255 for p in (fg,bg) for row in p for v in row):
-        raise ValueError('Layout does not fit the old S2 fixture format')
-    out=bytearray(4096)
-    for y in range(16):
-        for x in range(128):
-            out[y*256+x]=fg[y][x] if y<fh and x<fw else 0
-            out[y*256+128+x]=bg[y%bh][x%bw]
-    return bytes(out)
+def to_s2(fg,bg, *, word_ids=False):
+	"""Expand old-world coordinates for importers/oracles; never a runtime fallback."""
+	fw,fh=dimensions(fg);bw,bh=dimensions(bg)
+	if fw>128 or fh>16 or (not word_ids and any(v>255 for p in (fg,bg) for row in p for v in row)):
+		raise ValueError('Layout does not fit the old S2 fixture format')
+	out=[0]*4096 if word_ids else bytearray(4096)
+	for y in range(16):
+		for x in range(128):
+			out[y*256+x]=fg[y][x] if y<fh and x<fw else 0
+			out[y*256+128+x]=bg[y%bh][x%bw]
+	return out if word_ids else bytes(out)
 
 
-def project_s2(data):
-    """Old-world fixture/oracle projection, accepting either source revision."""
-    if data[:2] == b'PL':
-        return to_s2(*decode(data))
-    if len(data) != 4096:
-        raise ValueError('Expected a plane layout or former S2 fixture')
-    return data
+def project_s2(data, *, word_ids=False):
+	"""Project either revision onto old coordinates, optionally retaining word IDs."""
+	if data[:2] == b'PL':
+		return to_s2(*decode(data), word_ids=word_ids)
+	if len(data) != 4096:
+		raise ValueError('Expected a plane layout or former S2 fixture')
+	return data

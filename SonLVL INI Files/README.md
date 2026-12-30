@@ -45,7 +45,14 @@ The four Twilight Hill sections overlay the flower heads, stalk and waterfall cr
 from the [animated terrain sources](../docs/Levels.md#terrain-and-tile-animation).
 Their [61 Green Hill groups](../docs/Levels.md#green-hill-chunk-groups) start at
 chunk `$01`, four 128×128 cells each. Keep the empty quadrants when editing.
-Move the matching path switchers with the wall or loop.
+Move the matching path switchers with the wall, loop or dry bank.
+
+[Scrap Madness](../docs/Levels.md#scrap-madness) keeps 59 foreground groups
+in each act bank before its own background. Act 2's two edited stair pieces
+at `$105-$106` remain individual cells. Keep the local path switchers with
+the first girder shaft and the arena floor.
+[Rustic Ruins](../docs/Levels.md#labyrinth-art) has 69 foreground groups,
+two Tidal Tempest groups shared across all acts and the spare at `$11D`.
 
 `Common/LevelLayout.cs` supports the current Mode 1 independent-plane format.
 Resize FG and BG separately, up to 256 by 32 chunks each within a combined

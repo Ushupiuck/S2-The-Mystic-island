@@ -89,7 +89,10 @@ for act in (3, 4):
 		assert group(plane, x, 0x400) == [0x4D, 0x4E, 0x4F, 0x50]
 	rows = decode((ROOT / f'level/objects/GHZ_{act}.bin').read_bytes())
 	swappers.append([(x, y, mask, subtype) for x, y, obj, mask, subtype in rows if obj == 0x0A])
-assert swappers[0] == swappers[1]
+# Act 3 switches to the dry path at the entrance. The Act 4 raft uses A.
+assert [row for row in swappers[0] if row[0] >= 0x300] == swappers[1]
+assert [(x, y, s) for x, y, mask, s in swappers[0] if x < 0x300] == [
+	(0x80, 0x8600, 0x0B), (0x180, 0x8500, 0x0F), (0x180, 0x8700, 0x17), (0x280, 0x8600, 0x13)]
 assert [(x, y, s) for x, y, mask, s in swappers[1] if 0x1000 <= x < 0x1180] == [
 	(0x1080, 0x550, 0x91), (0x1108, 0x540, 0x11), (0x1108, 0x5A0, 0x10)]
 assert all(row[2] == 0xE0 for row in swappers[1])

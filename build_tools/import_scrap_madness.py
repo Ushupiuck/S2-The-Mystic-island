@@ -2,7 +2,7 @@
 """Rebuild Scrap Madness assets from sonicretro/s1disasm (REV01).
 
 The source checkout is read-only. Geometry keeps S1's tiles, blocks and
-collision shapes; 256px chunks become deduplicated 128px chunks. Ring groups
+collision shapes. Each 256px group keeps four 128px slots. Ring groups
 become the existing ring-manager format, while placement IDs/flags become
 Mystic Island's eight-byte format with word subtypes and time masks.
 """
@@ -13,6 +13,8 @@ import re
 import struct
 from collections import Counter
 from convert_s1_ss_background import enigma, kosinski_plus, kosinski_plus_decode
+from s1_chunk_groups import gates
+from level_layout import CHUNKS, compact_background, save as save_layout
 from ring_layout import RingGroup, encode as encode_rings
 from sprite_palette import ENEMY_FROM_LEGACY, remap_line
 from terrain_collision import read_bank, remap_geometry, S1_BANK_FILES
@@ -121,10 +123,6 @@ def classic_kosinski(data):
 
 
 def pack(path, raw):
-    if str(path).startswith("level/layout/"):
-        from level_layout import from_s2, save
-        save(ROOT/path, *from_s2(raw))
-        return
     packed = bytes(kosinski_plus(raw))
     assert kosinski_plus_decode(packed)[0] == raw
     (ROOT/path).parent.mkdir(parents=True, exist_ok=True)
@@ -219,6 +217,80 @@ def remap_player_art(name, raw, lookup):
 	return remap_pixels(raw, lookup)
 
 
+def sbz_terrain(source):
+	"""Read full 256px records from either AS JP1 or the REV01 checkout."""
+	path = source/'map256/SBZ (JP1).unc'
+	raw = path.read_bytes() if path.exists() else classic_kosinski(
+		(source/'map256/SBZ (REV01).kos').read_bytes())
+	# $4C-$52 in JP1 are zero padding. Keep empty quadrants within all
+	# actual groups, including the unplaced $23 and $33.
+	if len(raw) % 512 or len(raw) < 0x4B*512 or any(raw[0x4B*512:]):
+		raise ValueError('Expected the 75 nonempty Scrap Brain records')
+	chunks = [bytes(128)]
+	for record in struct.iter_unpack('>256H', raw[:0x4B*512]):
+		for first in (0, 8, 128, 136):
+			words = []
+			for y in range(8):
+				start = first + y*16
+				for word in record[start:start+8]:
+					# Keep the existing empty-block normalization, flips and
+					# duplicated solidity bits. Every quadrant gets its own ID.
+					value = (word & 0x3FF) | (word & 0x1800) >> 1 | ((word >> 13) & 3)*0x5000
+					words.append(value if value & 0xF3FF else 0)
+			chunks.append(struct.pack('>64H', *words))
+
+	def plane(name):
+		data = (source/f'levels/{name}.bin').read_bytes()
+		width, height = data[0]+1, data[1]+1
+		assert len(data) == 2+width*height
+		rows = []
+		for y in range(height*2):
+			row = []
+			for x in range(width*2):
+				group = data[2+(y//2)*width+x//2] & 127
+				assert group <= 0x4B
+				row.append(1+4*(group-1)+2*(y%2)+x%2 if group else 0)
+			rows.append(row)
+		return rows
+
+	layouts = [(plane(f'sbz{a}'), compact_background(plane(f'sbz{a}bg'))) for a in (1, 2)]
+	return chunks, layouts
+
+
+def act_slots(count, layouts):
+	# Preserve every foreground definition, followed by only this act's
+	# background. Include all four quadrants of each definition in order.
+	foreground = {0}
+	backgrounds = {1: set(), 2: set()}
+	for act in (1, 2):
+		for fg, bg in layouts[act].values():
+			foreground.update(v for row in fg for v in row)
+			backgrounds[act].update(v for row in bg for v in row)
+	common = set(range(count)) - ((backgrounds[1] | backgrounds[2]) - foreground)
+	return {a: sorted(common)+sorted(backgrounds[a]-common) for a in (1, 2)}
+
+
+def smz_gates(act):
+	# Keep B local to the first girder shaft or the last stretch of steel.
+	return gates(0x660, 0x670, 192) if act == 1 else gates(0x1FC0, 0x5C0)
+
+
+def girder_ledges(cells, chunk_map, fg):
+	"""Restore the rider fixes to the bottom row beside each moving girder."""
+	# The two central quarters repeat at all four shafts. The corners are
+	# ordinary steel elsewhere, so only change B inside the first perimeter.
+	for y in range(11, 14):
+		columns = ((7,) if y == 12 else range(4, 8), range(8), (0, 1, 7), (0,))
+		for x, positions in enumerate(columns, 11):
+			slot = chunk_map[fg[y][x]]
+			words = list(cells[slot])
+			mask = 0x5000 if x in (12, 13) else 0x4000
+			for col in positions:
+				assert words[56+col] & 0xA000 == 0xA000
+				words[56+col] |= mask
+			cells[slot] = tuple(words)
+
+
 def split_art(art, blocks, chunks, layouts, collisions, blank):
 	"""Write act banks with the complete shared foreground authoring set.
 
@@ -229,21 +301,13 @@ def split_art(art, blocks, chunks, layouts, collisions, blank):
 	"""
 	constants = (ROOT/'_definitions/s2.constants.asm').read_text()
 	smoke = int(re.search(r'^ArtTile_SMZ_Smoke1:\s*equ\s+\$([0-9A-Fa-f]+)', constants, re.M)[1],16)
-	# Both acts retain all foreground authoring pieces. Only opposite-act
-	# background-only chunks are omitted; layout use is not a deletion rule.
-	foreground = set()
-	backgrounds = {1:set(), 2:set()}
-	for act in (1,2):
-		for data in layouts[act].values():
-			foreground.update(data[y*256+x] for y in range(16) for x in range(128))
-			backgrounds[act].update(data[y*256+128+x] for y in range(16) for x in range(128))
-	common = set(range(len(chunks)//128)) - ((backgrounds[1] | backgrounds[2]) - foreground)
 	report = []
-	for act in (1, 2):
-		selected = sorted(common) + sorted(backgrounds[act] - common)
-		assert selected[0] == 0 and len(selected) <= 256
+	for act, selected in act_slots(len(chunks)//128, layouts).items():
+		assert selected[0] == 0 and len(selected) <= CHUNKS
 		chunk_map = {old: new for new, old in enumerate(selected)}
 		cells = [struct.unpack_from('>64H', chunks, old*128) for old in selected]
+		if act == 1:
+			girder_ledges(cells, chunk_map, next(iter(layouts[act].values()))[0])
 		block_ids = sorted(set(range(6)) | {word & 0x3FF for row in cells for word in row})
 		block_map = {old: new for new, old in enumerate(block_ids)}
 		words = [struct.unpack_from('>4H', blocks, old*8) for old in block_ids]
@@ -265,8 +329,8 @@ def split_art(art, blocks, chunks, layouts, collisions, blank):
 						  (f'mappings/128x128/SMZ{act}', act_chunks)):
 			(ROOT/(path+'.unc')).write_bytes(raw)
 			pack(path+'.kosp', raw)
-		for path, data in layouts[act].items():
-			pack(path, bytes(chunk_map[n] for n in data))
+		for path, planes in layouts[act].items():
+			save_layout(ROOT/path, *([[chunk_map[n] for n in row] for row in plane] for plane in planes))
 		for path, data in collisions[act].items():
 			(ROOT/path).write_bytes(b''.join(data[n*2:n*2+2] for n in block_ids))
 		if act == 1:
@@ -287,45 +351,9 @@ def geometry(source, write_metadata=True):
 	words = [(word & 0xF800) | ((word & 0x7FF) + 16)
 		if 0 < word & 0x7FF < 0x2A9 else word for word in words]
 	blocks = struct.pack('>'+str(len(words))+'H', *words)
-	old = classic_kosinski((source/'map256/SBZ (REV01).kos').read_bytes())
-	assert len(old) % 512 == 0 and len(blocks) <= 0x1800
-	chunks = [bytes(128)]
-	chunk_ids = {chunks[0]: 0}
-	halves = {(0, x, y): 0 for x in range(2) for y in range(2)}
-	# Decode every authored chunk, including unplaced foreground pieces.
-	for cell in range(1,len(old)//512+1):
-		for qy in range(2):
-			for qx in range(2):
-				words = []
-				for by in range(8):
-					for bx in range(8):
-						offset = (cell-1)*512 + (qy*8+by)*32 + (qx*8+bx)*2
-						word = struct.unpack_from('>H',old,offset)[0]
-						assert word & 0x3FF < len(blocks)//8
-						word = ((word&0x3FF) | (word&0x1800)>>1 |
-							(word&0x6000)>>1 | (word&0x6000)<<1)
-						# Flipping transparent, non-solid block zero adds no geometry.
-						words.append(word if word & 0xF3FF else 0)
-				chunk = struct.pack('>64H', *words)
-				if chunk not in chunk_ids:
-					chunk_ids[chunk] = len(chunks)
-					chunks.append(chunk)
-				halves[cell,qx,qy] = chunk_ids[chunk]
-	assert len(chunks) <= 256, len(chunks)
-	layouts = []
-	for act in (1,2):
-		layout = bytearray(4096)
-		for bg in (False,True):
-			data = (source/f'levels/sbz{act}{"bg" if bg else ""}.bin').read_bytes()
-			width,height = data[0]+1,data[1]+1
-			assert len(data) == width*height+2
-			for cy in range(16):
-				for cx in range(128):
-					if not bg and (cx >= width*2 or cy >= height*2):
-						continue
-					cell = data[2 + (cy//2 % height)*width + cx//2 % width] & 127
-					layout[cy*256 + (128 if bg else 0) + cx] = halves[cell,cx&1,cy&1]
-		layouts.append(bytes(layout))
+	chunks, layouts = sbz_terrain(source)
+	assert len(blocks) <= 0x1800
+	assert all(w & 0x3FF < len(blocks)//8 for chunk in chunks for w, in struct.iter_unpack('>H', chunk))
 	collisions = (source/'collide/SBZ.bin').read_bytes()
 	assert len(collisions) <= len(blocks)//8
 	collisions += bytes(len(blocks)//8-len(collisions))
@@ -387,7 +415,9 @@ def placements(source):
 				subtype = legacy_disc_subtype(subtype)
 			# S1 flags are Y bits 14/15; S3&K uses bits 13/14.
 			objects.append((x,(y&0xFFF)|((y&0xC000)>>1),OBJECTS[oid],subtype))
-		objects = sorted(row for row in objects if row not in TERRAIN_BARRIERS[act])
+		objects = [row for row in objects if row not in TERRAIN_BARRIERS[act]]
+		objects.extend((x, y, oid, sub) for x, y, oid, _, sub in smz_gates(act))
+		objects.sort()
 		rings = sorted(set(rings))
 		assert len(objects) <= 768
 		(ROOT/f'level/objects/SMZ_{act}.bin').write_bytes(

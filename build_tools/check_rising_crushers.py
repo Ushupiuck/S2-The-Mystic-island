@@ -214,10 +214,10 @@ def scrap_madness(g, initial, era, player, actors, output):
 			seek(g, x, y)
 			if oid == 0xAA:
 				support = find_support(g, 'SMZ_Girder', ('SMZ_gird_origX', 'SMZ_gird_origY'), x, y)
-				if (x, y) == (0x6A0, 0x618):
-					clean = g.save()
-					walk_girder_lip(g, support, x, y, actors)
-					g.restore(clean)
+				# Every girder shaft now uses the same corrected ledge tops.
+				clean = g.save()
+				walk_girder_lip(g, support, x, y, actors)
+				g.restore(clean)
 				# Start at the down/right corner, facing the real diagonal return leg.
 				fields = (
 					('obX', (x+96)<<16, 4), ('obY', (y+48)<<16, 4),

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Rebuild underwater character colors from the live shared palette.
 
-HPZ retains its violet cast; LZ4 retains its pink cast. Their lower two authored
-level rows stay editable. GHZ4's separate generator tints all four GHZ rows.
+HPZ retains its violet cast and LZ4 retains its pink cast. LZ4 also imports
+four colors from the Tidal Tempest background. GHZ4's separate generator tints all four GHZ rows.
 """
 from pathlib import Path
 import struct
@@ -58,20 +58,24 @@ def lz_palette():
 
 
 def outputs():
-    source = (ROOT / 'palette/SonicAndTails.bin').read_bytes()
-    for main, legacy, cast in (
-            ('HPZ Underwater.bin', 'HPZ Sonic Underwater.bin', (2, 0, 7)),
-            ('LZ4 Underwater.bin', 'LZ4 Sonic Underwater.bin', (6, 0, 6))):
-        colors = tint(source, cast)
-        old = (ROOT / 'palette' / main).read_bytes()
-        act = 'HPZ' if main.startswith('HPZ') else 'LZ4'
-        secondary = tint((ROOT / f'palette/{act}.bin').read_bytes()[:32], cast)
-        secondary = old[32:34] + secondary[2:]
-        yield ROOT / 'palette' / main, colors + secondary + old[64:]
-        yield ROOT / 'palette' / legacy, colors
-    labyrinth = lz_palette()
-    yield ROOT / 'palette/LZ Underwater.bin', labyrinth
-    yield ROOT / 'palette/LZ Sonic Underwater.bin', labyrinth[:32]
+	labyrinth = lz_palette()
+	source = (ROOT / 'palette/SonicAndTails.bin').read_bytes()
+	for main, legacy, cast in (
+			('HPZ Underwater.bin', 'HPZ Sonic Underwater.bin', (2, 0, 7)),
+			('LZ4 Underwater.bin', 'LZ4 Sonic Underwater.bin', (6, 0, 6))):
+		colors = tint(source, cast)
+		old = (ROOT / 'palette' / main).read_bytes()
+		act = 'HPZ' if main.startswith('HPZ') else 'LZ4'
+		secondary = tint((ROOT / f'palette/{act}.bin').read_bytes()[:32], cast)
+		secondary = old[32:34] + secondary[2:]
+		# Line 3 colors B-E belong to Tidal Tempest. Color F is
+		# shared with the SBZ3 foreground and keeps its Act 4 highlight.
+		if act == 'LZ4':
+			old = old[:118] + labyrinth[118:126] + old[126:]
+		yield ROOT / 'palette' / main, colors + secondary + old[64:]
+		yield ROOT / 'palette' / legacy, colors
+	yield ROOT / 'palette/LZ Underwater.bin', labyrinth
+	yield ROOT / 'palette/LZ Sonic Underwater.bin', labyrinth[:32]
 
 
 def main():

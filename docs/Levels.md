@@ -70,10 +70,8 @@ conveyor/grip/button at `$0180,$0520`, moving mixed spring pair at `$0400,$0480`
 ICZ rail/monitor swing at `$0680,$0380`, and square-moving spike platform at
 `$0900,$0480`. These are ordinary SonLVL-editable placements; detailed stress
 fixtures remain disposable. Act 4's lower camera limit is `$0700`, allowing
-the entrance-gap water to be reached before the death plane. Its banks use
-standalone chunks `$F9-$FE` with side collision on the solid fill below the old wall
-edge, preventing rafts from entering decorative terrain interiors. All four
-era layouts select these copies; existing chunks and their artwork are unchanged.
+the entrance-gap water to be reached before the death plane. The [shared bank pieces](#green-hill-chunk-groups)
+have side collision below the old wall edge to keep rafts out of the terrain.
 Its act-specific art kit loads only the swinging platform/ball, the packed
 spring atlas, the shared handhold/chain bank and the portable button, in addition to common
 HUD/monitor/spike/effect/animal/player art. Its module list is explicitly empty;
@@ -122,9 +120,12 @@ when an actor crosses it. Starting inside in Debug can skip that crossing.
 
 The groups keep Mystic Island's [block and collision data](#terrain-and-tile-animation),
 including the existing solidity edits in `$02`, `$1F` and `$20`. The present
-Act 3 arena and Act 4 water banks retain their individual cell overrides.
-Slots `$F5-$F8` are free, `$F9-$FE` hold the water banks and `$FF` retains
-its previous contents. See [migration checks](Testing.md#terrain-and-independent-planes).
+Act 3 arena retains its individual cell overrides. The raft's wall probes
+always use A. Shared slots `$39`, `$3B`, `$51`, `$53`, `$57` and `$D3` therefore
+carry the Act 4 bank fixes on A. Keep the matching `$0A` perimeters around
+dry placements to select B there and return to A on exit. Slots `$F5-$FE`
+are free. The unplaced piece at `$FF` remains available.
+See [migration checks](Testing.md#terrain-and-independent-planes).
 
 ## Metallic Madness import (experimental)
 
@@ -897,7 +898,15 @@ private EHZ2 sheets unless intentionally replacing those edits.
 
 ## Labyrinth art
 
-Rustic Ruins/LZ uses a Tidal Tempest background with its edited LZ terrain art.
+All four acts and eras of Rustic Ruins/LZ use the Tidal Tempest Present
+background. The editable bank starts with empty slot `$00`. Slots `$01-$114`
+hold 69 foreground groups in Sonic 1 order, skipping the old background
+`$32-$39` and keeping unplaced group `$07`. Each group uses the same quadrant
+order as [Green Hill](#green-hill-chunk-groups). The groups use Mystic Island's
+edited art and collision. A layout can replace just one quadrant. Two Tidal
+Tempest groups at `$115-$11C` form the repeating 4×2 background. The previous
+unplaced piece at `$FF` now occupies `$11D`.
+
 Many tiles removed from the end of S1's original sheet belonged to the enormous
 LZ4/SBZ3 lift. Restoring its original object would also need the missing art;
 the current sheet is not a complete stock-S1 bank. The restored LZ1 conveyors
@@ -915,24 +924,24 @@ not a claim that every tile's pixels are unique.
 ## Scrap Madness
 
 Acts 1/2 retain S1 SBZ foreground, industrial backgrounds, collision and hazards.
-The S1 converter deduplicates 256-pixel chunks into the current 128-pixel format.
+The importer splits each 256×256 definition into four consecutive slots in
+[Green Hill order](#green-hill-chunk-groups), including empty quadrants.
 Each act has independent editable `8x8 - SMZ1/SMZ2.unc` tiles and
 `SMZ1/SMZ2.unc` block/chunk sheets, with matching Kosinski+ archives. Act 1
-contains its outside background; Act 2 contains its inside background. Each
-bank keeps the full common foreground authoring collection, including unplaced
-chunks, plus its own background. Only opposite-act background-only chunks are
-excluded; layout use is not a reason to delete a foreground definition. The
-current sheets retain 188 common foreground chunks, including custom arena
-geometry, and compact their referenced blocks/static tiles. Transparent,
-non-solid flipped block-zero cells normalize to the canonical empty chunk. All four era headers and SonLVL
-select the corresponding bank. Collision indices are remapped with the blocks.
+contains its outside background and Act 2 its inside background. Both start
+with empty slot `$00` and 59 foreground groups at `$01-$EC` (SBZ `$01-$33`
+and `$44-$4B`, including unplaced `$23` and `$33`). The all-zero source padding
+at `$4C-$52` is omitted. Act 1 adds ten background groups at `$ED-$114`
+and Act 2 adds six at `$ED-$104`. Each bank keeps its existing block IDs,
+tile art and collision indices. All four era headers and SonLVL select the
+corresponding bank.
 The source sheets are editable inputs. Recompress an edited `.unc` sheet
 alongside the edit. A full S1 import deliberately rebuilds and splits them again.
 
 | Act | Static tiles, including reserved prefix | Blocks | Chunks | Static upload saved versus the shared 697-tile bank |
 | --- | ---: | ---: | ---: | ---: |
-| 1 | 643 | 498 | 239 | 54 tiles / 1,728 bytes |
-| 2 | 573 | 454 | 212 | 124 tiles / 3,968 bytes |
+| 1 | 643 | 498 | 277 | 54 tiles / 1,728 bytes |
+| 2 | 573 | 454 | 263 | 124 tiles / 3,968 bytes |
 
 Tile zero and water slots `$001-$010` retain their fixed positions. External
 smoke, junction and sprite banks do not move. Both banks fit below the resident `$2B9` atlas; object allocations are unchanged. Splitting duplicates
@@ -955,11 +964,12 @@ the current song before Boss 3 starts. Both players' arena limits stay in sync;
 the vertical boundary advances by at most two pixels per update from either
 approach, including odd camera coordinates. Ordinary tracking may move faster
 within the remaining bounds. Flight height uses the final arena Y.
-`build_smz2_mecha_arena.py` makes three private chunk copies: inside
-`$1E40..$1F7F`, raised steps above `$05C0` are cleared and existing steel
-block 5 supplies a flat, fully solid floor on both collision paths. The
-approach before `$1E40`, other acts and the act's blocks/shared profiles are unchanged.
-All four time variants receive the floor; the SMZ importer reapplies it.
+`build_smz2_mecha_arena.py` keeps two edited stair pieces at `$105-$106`.
+Inside `$1E40..$1F7F`, steel block 5 supplies the floor at `$05C0`. The last
+quarter at `$1F00` uses existing slot `$CF` with full solidity on B. The
+`$0A` perimeter at X `$1EC0..$20C0`, Y `$04C0..$06C0` selects that path.
+Present also uses `$CF` on A at `$1E00` in place of the first stair piece.
+The other three eras use both stair pieces. The importer reapplies the floor.
 The last room's pipe backdrop contains high-priority tiles, so its actors,
 tails and sign are drawn above that backdrop. After Mecha falls, both players
 can move right to the original SBZ2 switch room. The clock and act music
@@ -982,11 +992,13 @@ Act 2 drops the cap at `$11E0,$01B0` above the stomper at `$11E0,$01E0`.
 Act 1 also drops the twelve right-wall barriers beside those girders: the
 shared carry response now stops standing or ducking riders at the terrain
 wall. The importer omits these exact placements along with the ceiling caps.
-Act 1 gives the ledge tops beside
-the `$06A0` girder shaft full solidity on both paths at Y `$05F0`, `$0670`
-and `$06F0`. The ledges catch a player walking left above the shaft while
-the opening still lets the girder crush riders under the roof. Eleven private
-chunk copies apply this terrain edit across all four eras.
+Act 1 gives the ledge tops in SBZ groups `$03` and `$05` full solidity on
+both paths at all twelve girders. This lets a rider walk off to the left
+while the opening still allows a crush under the roof. Five surrounding
+steel quarters also need solid tops beside the `$06A0` shaft at Y `$05F0`,
+`$0670` and `$06F0`. Their B path is selected locally by the `$0A` perimeter
+at X `$0560..$0760`, Y `$05B0..$0730`. They keep their usual sides and
+undersides elsewhere. All four eras share the same corrections.
 
 All twelve act-2 swinging spikeballs use `$76/$77`: family `$7x` hurts on every
 side with no standing surface. Family `$5x` retains solid-top/harmful-underside
@@ -1100,7 +1112,8 @@ skin shade uses slot 3; duplicate black pixels use slot 1. CPZ acts load no badn
 `build_underwater_palettes.py` rebuilds character rows from the live default:
 25% violet RGB (2,0,7) for HPZ and pink (6,0,6) for LZ4, in 0–7 channel units.
 The second sprite row uses the same tint of its current act palette; the lower
-two authored underwater rows remain editable. GHZ4 retains its separate
+two rows keep their authored colors except for the LZ4 background slots below.
+GHZ4 retains its separate
 four-row teal generator. Regenerate these after editing character colors.
 
 Rustic Ruins Acts 1–3 use a dedicated full `LZ Underwater.bin`; Act 4 retains
@@ -1110,6 +1123,8 @@ gray/yellow roles. Tidal Tempest Present's background uses the separately
 editable 16-color `palette/LZ Background Underwater.bin` at its existing final
 row. Its blue/purple ramps retain distinct red/purple masonry shadows; do not
 apply S1's unrelated final-row color deltas to this imported scenery.
+Act 4 copies only slots `$B-$E` of that row. Its foreground shares the
+highlight at `$F` and retains the SBZ3 value there.
 Source binaries live in `palette/sources/`:
 S1 Sonic blob 5135434b6ab82242a1b4daa19bbc00571f9a97dc,
 LZ normal 0c09d23e36ae5dda5f8d11b4cbce5259e7e62edb, underwater

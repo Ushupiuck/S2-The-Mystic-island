@@ -8,18 +8,20 @@ The resulting .unc, layouts and objects remain directly editable.
 import argparse
 from pathlib import Path
 import struct
-import subprocess
+from s1_chunk_groups import Migration, WORDS, gates, on_path, pair_paths
 
-from convert_s1_ss_background import kosinski_plus, kosinski_plus_decode
-from level_layout import decode, encode
-from object_layout import ALL_TIMEZONES, decode as objects, encode as pack_objects
-
-ROOT = Path(__file__).resolve().parents[1]
-BANK = Path('mappings/128x128/GHZ.unc')
 WALL, CLOSED = 0x14, 0x2C
 LOOP, BACK = 0x35, 0x36
-WATER = (0xC4, 0xC5, 0xC6, 0xC7, 0xE6, 0xE7)
-WORDS = struct.Struct('>64H')
+# Original quarter in the new bank -> old Act 4 bank fix.
+WATER = {0xD3: 0xC4, 0x39: 0xC5, 0x3B: 0xC6, 0x57: 0xC7, 0x51: 0xE6, 0x53: 0xE7}
+# The raft's object wall probes always read A. Keep the dry geometry
+# on B around other occurrences, clear of the loop entrances.
+DRY = {
+	1: ((0x1B30, 0x480, 512), (0x2000, 0x600), (0x2330, 0x600)),
+	2: ((0x0200, 0x400), (0x0600, 0x400), (0x0830, 0x400), (0x1D30, 0x480)),
+	3: ((0x0180, 0x600), (0x0EA0, 0x380, 512), (0x2100, 0x600), (0x2530, 0x600)),
+	4: ((0x0EA0, 0x380, 512), (0x2100, 0x600), (0x2530, 0x600)),
+}
 
 
 def quadrants(chunk):
@@ -48,15 +50,6 @@ def legacy_groups(raw):
 	return groups
 
 
-def pair_paths(a, b):
-	result = []
-	for left, right in zip(WORDS.unpack(a), WORDS.unpack(b)):
-		if (left ^ right) & 0xFFF or any((w >> 12 & 3) != w >> 14 for w in (left, right)):
-			raise ValueError('Expected identical art and single-path source geometry')
-		result.append((left & 0x3FFF) | (right & 0xC000))
-	return WORDS.pack(*result)
-
-
 def regroup(old, groups):
 	# Slot zero always stays empty. Each subsequent group is TL, TR, BL, BR.
 	new = [old[0]]
@@ -70,11 +63,12 @@ def regroup(old, groups):
 			first[CLOSED] = first[WALL]
 		else:
 			new.extend(old[i] for i in ids)
-	# Leave one complete group free ahead of the standalone water fixes and $FF.
+	# Keep the unused tail and the editor piece at $FF.
 	if len(new) != 0xF5 or any(old[0]) or any(any(p) for p in old[0xE8:0xFF]):
 		raise ValueError('Expected the original GHZ bank and empty spare range')
-	new.extend([old[0]]*4)
-	new.extend(old[i] for i in WATER)
+	for slot, fix in WATER.items():
+		new[slot] = pair_paths(old[fix], new[slot])
+	new.extend([old[0]]*10)
 	new.append(old[0xFF])
 	if len({b''.join(new[i:i+4]) for i in set(first.values())}) != 61:
 		raise ValueError('Repeated full GHZ group')
@@ -107,7 +101,7 @@ def check_bank(raw, new, first):
 			if 0x15B <= block <= 0x18D:
 				block -= 2
 			solid = edits.get((n, x, y), (word >> 13) & 3)
-			bit = 14 if n == CLOSED else 12
+			bit = 14 if n == CLOSED or slot in WATER else 12
 			if (actual & 0xFFF) != (block | flip) or (actual >> bit) & 3 != solid:
 				raise ValueError(f'Unexpected S1 difference at ${n:02X} ({x},{y})')
 
@@ -120,7 +114,19 @@ def source_plane(source, act):
 	return [data[i:i+width] for i in range(2, len(data), width)]
 
 
-def convert(plane, original, shift, old, new, groups, first):
+def check_water_path(piece, x, y, dry_areas, use_b):
+	# All edited blocks, including the ones at a shared quarter's edge,
+	# must lie on the intended side of the dry-area switchers.
+	for i, word in enumerate(WORDS.unpack(piece)):
+		if (word >> 12) & 3 == word >> 14:
+			continue
+		px, py = x*128+(i%8)*16+8, y*128+(i//8)*16+8
+		inside = any(abs(px-cx) < 256 and abs(py-cy) < (height[0] if height else 256)
+			for cx, cy, *height in dry_areas)
+		assert inside == use_b, ('Unexpected water path', px, py)
+
+
+def convert(plane, original, shift, old, new, groups, first, dry_areas=()):
 	# Intact quadrants retain their own slot even when identical or blank.
 	# The custom GHZ3 ending and GHZ4 basin override individual cells.
 	result = []
@@ -129,7 +135,7 @@ def convert(plane, original, shift, old, new, groups, first):
 		for x, cell in enumerate(row):
 			n = original[(y-shift)//2][x//2] & 0x7F if y >= shift else 0
 			q = (y%2)*2+x%2
-			if n and groups[n][q] == cell:
+			if n and (groups[n][q] == cell or WATER.get(first[n]+q) == cell):
 				dest = first[n]+q
 			else:
 				dest = new.index(old[cell])
@@ -137,17 +143,17 @@ def convert(plane, original, shift, old, new, groups, first):
 			if before != after:
 				# Every old word, with its active solidity mirrored to both
 				# lanes, must be recoverable on the selected path.
-				bit = 14 if n == CLOSED else 12
-				recovered = WORDS.pack(*((w & 0xFFF) | ((w >> bit) & 3)*0x5000
-					for w in WORDS.unpack(after)))
-				if n not in (WALL, CLOSED) or recovered != before:
+				use_b = n == CLOSED or (dest in WATER and cell != WATER[dest])
+				if dest in WATER and shift:
+					check_water_path(after, x, y, dry_areas, use_b)
+				if on_path(after, use_b) != before:
 					raise ValueError(f'Unexpected geometry change at {x},{y}')
 			out.append(dest)
 		result.append(out)
 	return result
 
 
-def switches(original):
+def switches(original, act):
 	# A 512px perimeter around the lower half. Each line loads at any Y so
 	# fast jumps, glides and returning partners can approach from either side.
 	for y, row in enumerate(original):
@@ -155,10 +161,9 @@ def switches(original):
 			if n not in (WALL, CLOSED):
 				continue
 			cx, cy = x*256+128, y*256+512+192
-			for dx, dy, subtype in ((-256, 0, 0x0B), (256, 0, 0x13),
-									(0, -256, 0x0F), (0, 256, 0x17)):
-				# Ordinary copies also reset a path carried back from a loop.
-				yield cx+dx, (cy+dy) | 0x8000, 0x0A, ALL_TIMEZONES, subtype if n == CLOSED else subtype & 7
+			yield from gates(cx, cy, secondary=n == CLOSED)
+	for area in DRY[act]:
+		yield from gates(*area)
 
 
 def main():
@@ -167,54 +172,21 @@ def main():
 	p.add_argument('--reference', required=True, help='Pre-migration Git commit')
 	p.add_argument('--write', action='store_true', help='Migrate untouched inputs instead of verifying')
 	args = p.parse_args()
-	ref = subprocess.check_output(['git', 'rev-parse', '--verify', '--end-of-options',
-		args.reference+'^{commit}'], cwd=ROOT, text=True).strip()
-	inputs, outputs = {}, {}
-
-	def read(path):
-		inputs[path] = subprocess.check_output(['git', 'show', f'{ref}:{path.as_posix()}'], cwd=ROOT)
-		return inputs[path]
-
-	def packed(path, raw):
-		data = bytes(kosinski_plus(raw, optimal=True))
-		if kosinski_plus_decode(data)[0] != raw:
-			raise ValueError(f'Failed to repack {path}')
-		outputs[path] = data
-
+	migration = Migration(args.reference)
 	source = (args.s1disasm/'map256/GHZ.unc').read_bytes()
 	groups = legacy_groups(source)
-	raw = read(BANK)
-	if len(raw) != 0x8000 or kosinski_plus_decode(read(BANK.with_suffix('.kosp')))[0] != raw:
-		raise ValueError('Expected matching original GHZ source and archive')
-	old = [raw[i:i+128] for i in range(0, len(raw), 128)]
+	old = migration.bank('GHZ')
 	new, first = regroup(old, groups)
 	check_bank(source, new, first)
-	outputs[BANK] = b''.join(new)
-	packed(BANK.with_suffix('.kosp'), outputs[BANK])
+	migration.save_bank('GHZ', new)
 	back = source_plane(args.s1disasm, 'bg')
 	for act in range(1, 5):
 		original = source_plane(args.s1disasm, min(act, 3))
-		for era in ('', 'past', 'good future', 'bad future'):
-			path = Path('level/layout')/era/f'GHZ_{act}.kosp'
-			fg, bg = decode(kosinski_plus_decode(read(path))[0])
-			fg = convert(fg, original, 4, old, new, groups, first)
-			bg = convert(bg, back, 0, old, new, groups, first)
-			packed(path, encode(fg, bg))
-		path = Path(f'level/objects/GHZ_{act}.bin')
-		rows = objects(read(path))
-		rows.extend(switches(original))
-		outputs[path] = pack_objects(sorted(rows, key=lambda r: r[0]))
-
-	# Check the complete set before writing any file. A later editor save
-	# must never be silently reverted by rerunning this historical migration.
-	for path, data in outputs.items():
-		live = (ROOT/path).read_bytes()
-		if live != data and not (args.write and live == inputs[path]):
-			raise ValueError(f'{path} differs from the expected regrouping')
-	if args.write:
-		for path, data in outputs.items():
-			if data != inputs[path]:
-				(ROOT/path).write_bytes(data)
+		for fg, bg in migration.layouts(f'GHZ_{act}'):
+			fg[:] = convert(fg, original, 4, old, new, groups, first, DRY[act])
+			bg[:] = convert(bg, back, 0, old, new, groups, first)
+		migration.switches(f'GHZ_{act}', switches(original, act))
+	migration.finish(args.write)
 	print(f'{len(set(first.values()))} groups, {len(new)} slots, all 16 layouts and 4 object lists checked.')
 
 

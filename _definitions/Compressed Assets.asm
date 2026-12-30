@@ -57,7 +57,7 @@ MCD_CompressedAssets:
 	dc.l BLevel_GHZ3,BLevel_GHZ3+$363	; level/layout/bad future/GHZ_3.kosp
 	endif
 	if defined(BLevel_GHZ4)
-	dc.l BLevel_GHZ4,BLevel_GHZ4+$36A	; level/layout/bad future/GHZ_4.kosp
+	dc.l BLevel_GHZ4,BLevel_GHZ4+$363	; level/layout/bad future/GHZ_4.kosp
 	endif
 	if defined(BLevel_HPZ1)
 	dc.l BLevel_HPZ1,BLevel_HPZ1+$44D	; level/layout/bad future/HPZ_1.kosp
@@ -180,16 +180,16 @@ MCD_CompressedAssets:
 	dc.l BLevel_LV0F4,BLevel_LV0F4+$82	; level/layout/bad future/LV0F_4.kosp
 	endif
 	if defined(BLevel_LZ1)
-	dc.l BLevel_LZ1,BLevel_LZ1+$2B9	; level/layout/bad future/LZ_1.kosp
+	dc.l BLevel_LZ1,BLevel_LZ1+$2D9	; level/layout/bad future/LZ_1.kosp
 	endif
 	if defined(BLevel_LZ2)
-	dc.l BLevel_LZ2,BLevel_LZ2+$1FD	; level/layout/bad future/LZ_2.kosp
+	dc.l BLevel_LZ2,BLevel_LZ2+$235	; level/layout/bad future/LZ_2.kosp
 	endif
 	if defined(BLevel_LZ3)
-	dc.l BLevel_LZ3,BLevel_LZ3+$3A1	; level/layout/bad future/LZ_3.kosp
+	dc.l BLevel_LZ3,BLevel_LZ3+$3E0	; level/layout/bad future/LZ_3.kosp
 	endif
 	if defined(BLevel_LZ4)
-	dc.l BLevel_LZ4,BLevel_LZ4+$2C5	; level/layout/bad future/LZ_4.kosp
+	dc.l BLevel_LZ4,BLevel_LZ4+$2FB	; level/layout/bad future/LZ_4.kosp
 	endif
 	if defined(BLevel_MTZ1)
 	dc.l BLevel_MTZ1,BLevel_MTZ1+$10F	; level/layout/bad future/MTZ_1.kosp
@@ -204,10 +204,10 @@ MCD_CompressedAssets:
 	dc.l BLevel_MTZ4,BLevel_MTZ4+$82	; level/layout/bad future/MTZ_4.kosp
 	endif
 	if defined(BLevel_SMZ1)
-	dc.l BLevel_SMZ1,BLevel_SMZ1+$3D9	; level/layout/bad future/SMZ_1.kosp
+	dc.l BLevel_SMZ1,BLevel_SMZ1+$3EB	; level/layout/bad future/SMZ_1.kosp
 	endif
 	if defined(BLevel_SMZ2)
-	dc.l BLevel_SMZ2,BLevel_SMZ2+$41B	; level/layout/bad future/SMZ_2.kosp
+	dc.l BLevel_SMZ2,BLevel_SMZ2+$454	; level/layout/bad future/SMZ_2.kosp
 	endif
 	if defined(BLevel_SMZ3)
 	dc.l BLevel_SMZ3,BLevel_SMZ3+$82	; level/layout/bad future/SMZ_3.kosp
@@ -222,7 +222,7 @@ MCD_CompressedAssets:
 	dc.l BMap128_EHZ,BMap128_EHZ+$2D4C	; mappings/128x128/EHZ.kosp
 	endif
 	if defined(BMap128_GHZ)
-	dc.l BMap128_GHZ,BMap128_GHZ+$1FA1	; mappings/128x128/GHZ.kosp
+	dc.l BMap128_GHZ,BMap128_GHZ+$1F4C	; mappings/128x128/GHZ.kosp
 	endif
 	if defined(BMap128_HPZ)
 	dc.l BMap128_HPZ,BMap128_HPZ+$1C1E	; mappings/128x128/HPZ.kosp
@@ -231,7 +231,7 @@ MCD_CompressedAssets:
 	dc.l BMap128_HTZ,BMap128_HTZ+$28D0	; mappings/128x128/HTZ.kosp
 	endif
 	if defined(BMap128_LZ)
-	dc.l BMap128_LZ,BMap128_LZ+$1EEE	; mappings/128x128/LZ.kosp
+	dc.l BMap128_LZ,BMap128_LZ+$2058	; mappings/128x128/LZ.kosp
 	endif
 	if defined(BMap128_MTZ)
 	dc.l BMap128_MTZ,BMap128_MTZ+$2A8C	; mappings/128x128/MTZ.kosp
@@ -393,7 +393,7 @@ MCD_CompressedAssets:
 	dc.l GLevel_GHZ3,GLevel_GHZ3+$363	; level/layout/good future/GHZ_3.kosp
 	endif
 	if defined(GLevel_GHZ4)
-	dc.l GLevel_GHZ4,GLevel_GHZ4+$36A	; level/layout/good future/GHZ_4.kosp
+	dc.l GLevel_GHZ4,GLevel_GHZ4+$363	; level/layout/good future/GHZ_4.kosp
 	endif
 	if defined(GLevel_HPZ1)
 	dc.l GLevel_HPZ1,GLevel_HPZ1+$44D	; level/layout/good future/HPZ_1.kosp
@@ -516,16 +516,16 @@ MCD_CompressedAssets:
 	dc.l GLevel_LV0F4,GLevel_LV0F4+$82	; level/layout/good future/LV0F_4.kosp
 	endif
 	if defined(GLevel_LZ1)
-	dc.l GLevel_LZ1,GLevel_LZ1+$2B9	; level/layout/good future/LZ_1.kosp
+	dc.l GLevel_LZ1,GLevel_LZ1+$2D9	; level/layout/good future/LZ_1.kosp
 	endif
 	if defined(GLevel_LZ2)
-	dc.l GLevel_LZ2,GLevel_LZ2+$1FD	; level/layout/good future/LZ_2.kosp
+	dc.l GLevel_LZ2,GLevel_LZ2+$235	; level/layout/good future/LZ_2.kosp
 	endif
 	if defined(GLevel_LZ3)
-	dc.l GLevel_LZ3,GLevel_LZ3+$3A1	; level/layout/good future/LZ_3.kosp
+	dc.l GLevel_LZ3,GLevel_LZ3+$3E0	; level/layout/good future/LZ_3.kosp
 	endif
 	if defined(GLevel_LZ4)
-	dc.l GLevel_LZ4,GLevel_LZ4+$2C5	; level/layout/good future/LZ_4.kosp
+	dc.l GLevel_LZ4,GLevel_LZ4+$2FB	; level/layout/good future/LZ_4.kosp
 	endif
 	if defined(GLevel_MTZ1)
 	dc.l GLevel_MTZ1,GLevel_MTZ1+$10F	; level/layout/good future/MTZ_1.kosp
@@ -540,10 +540,10 @@ MCD_CompressedAssets:
 	dc.l GLevel_MTZ4,GLevel_MTZ4+$82	; level/layout/good future/MTZ_4.kosp
 	endif
 	if defined(GLevel_SMZ1)
-	dc.l GLevel_SMZ1,GLevel_SMZ1+$3D9	; level/layout/good future/SMZ_1.kosp
+	dc.l GLevel_SMZ1,GLevel_SMZ1+$3EB	; level/layout/good future/SMZ_1.kosp
 	endif
 	if defined(GLevel_SMZ2)
-	dc.l GLevel_SMZ2,GLevel_SMZ2+$41B	; level/layout/good future/SMZ_2.kosp
+	dc.l GLevel_SMZ2,GLevel_SMZ2+$454	; level/layout/good future/SMZ_2.kosp
 	endif
 	if defined(GLevel_SMZ3)
 	dc.l GLevel_SMZ3,GLevel_SMZ3+$82	; level/layout/good future/SMZ_3.kosp
@@ -558,7 +558,7 @@ MCD_CompressedAssets:
 	dc.l GMap128_EHZ,GMap128_EHZ+$2D4C	; mappings/128x128/EHZ.kosp
 	endif
 	if defined(GMap128_GHZ)
-	dc.l GMap128_GHZ,GMap128_GHZ+$1FA1	; mappings/128x128/GHZ.kosp
+	dc.l GMap128_GHZ,GMap128_GHZ+$1F4C	; mappings/128x128/GHZ.kosp
 	endif
 	if defined(GMap128_HPZ)
 	dc.l GMap128_HPZ,GMap128_HPZ+$1C1E	; mappings/128x128/HPZ.kosp
@@ -567,7 +567,7 @@ MCD_CompressedAssets:
 	dc.l GMap128_HTZ,GMap128_HTZ+$28D0	; mappings/128x128/HTZ.kosp
 	endif
 	if defined(GMap128_LZ)
-	dc.l GMap128_LZ,GMap128_LZ+$1EEE	; mappings/128x128/LZ.kosp
+	dc.l GMap128_LZ,GMap128_LZ+$2058	; mappings/128x128/LZ.kosp
 	endif
 	if defined(GMap128_MTZ)
 	dc.l GMap128_MTZ,GMap128_MTZ+$2A8C	; mappings/128x128/MTZ.kosp
@@ -942,7 +942,7 @@ MCD_CompressedAssets:
 	dc.l Level_GHZ3,Level_GHZ3+$36F	; level/layout/GHZ_3.kosp
 	endif
 	if defined(Level_GHZ4)
-	dc.l Level_GHZ4,Level_GHZ4+$36A	; level/layout/GHZ_4.kosp
+	dc.l Level_GHZ4,Level_GHZ4+$363	; level/layout/GHZ_4.kosp
 	endif
 	if defined(Level_HPZ1)
 	dc.l Level_HPZ1,Level_HPZ1+$44D	; level/layout/HPZ_1.kosp
@@ -1065,16 +1065,16 @@ MCD_CompressedAssets:
 	dc.l Level_LV0F4,Level_LV0F4+$82	; level/layout/LV0F_4.kosp
 	endif
 	if defined(Level_LZ1)
-	dc.l Level_LZ1,Level_LZ1+$2B9	; level/layout/LZ_1.kosp
+	dc.l Level_LZ1,Level_LZ1+$2D9	; level/layout/LZ_1.kosp
 	endif
 	if defined(Level_LZ2)
-	dc.l Level_LZ2,Level_LZ2+$1FD	; level/layout/LZ_2.kosp
+	dc.l Level_LZ2,Level_LZ2+$235	; level/layout/LZ_2.kosp
 	endif
 	if defined(Level_LZ3)
-	dc.l Level_LZ3,Level_LZ3+$3A1	; level/layout/LZ_3.kosp
+	dc.l Level_LZ3,Level_LZ3+$3E0	; level/layout/LZ_3.kosp
 	endif
 	if defined(Level_LZ4)
-	dc.l Level_LZ4,Level_LZ4+$2C5	; level/layout/LZ_4.kosp
+	dc.l Level_LZ4,Level_LZ4+$2FB	; level/layout/LZ_4.kosp
 	endif
 	if defined(Level_MTZ1)
 	dc.l Level_MTZ1,Level_MTZ1+$10F	; level/layout/MTZ_1.kosp
@@ -1089,10 +1089,10 @@ MCD_CompressedAssets:
 	dc.l Level_MTZ4,Level_MTZ4+$82	; level/layout/MTZ_4.kosp
 	endif
 	if defined(Level_SMZ1)
-	dc.l Level_SMZ1,Level_SMZ1+$3C4	; level/layout/SMZ_1.kosp
+	dc.l Level_SMZ1,Level_SMZ1+$3EB	; level/layout/SMZ_1.kosp
 	endif
 	if defined(Level_SMZ2)
-	dc.l Level_SMZ2,Level_SMZ2+$40E	; level/layout/SMZ_2.kosp
+	dc.l Level_SMZ2,Level_SMZ2+$453	; level/layout/SMZ_2.kosp
 	endif
 	if defined(Level_SMZ3)
 	dc.l Level_SMZ3,Level_SMZ3+$82	; level/layout/SMZ_3.kosp
@@ -1113,7 +1113,7 @@ MCD_CompressedAssets:
 	dc.l Map128_EHZ2,Map128_EHZ2+$2EA2	; mappings/128x128/EHZ2.kosp
 	endif
 	if defined(Map128_GHZ)
-	dc.l Map128_GHZ,Map128_GHZ+$1FA1	; mappings/128x128/GHZ.kosp
+	dc.l Map128_GHZ,Map128_GHZ+$1F4C	; mappings/128x128/GHZ.kosp
 	endif
 	if defined(Map128_HPZ)
 	dc.l Map128_HPZ,Map128_HPZ+$1C1E	; mappings/128x128/HPZ.kosp
@@ -1122,7 +1122,7 @@ MCD_CompressedAssets:
 	dc.l Map128_HTZ,Map128_HTZ+$28D0	; mappings/128x128/HTZ.kosp
 	endif
 	if defined(Map128_LZ)
-	dc.l Map128_LZ,Map128_LZ+$1EEE	; mappings/128x128/LZ.kosp
+	dc.l Map128_LZ,Map128_LZ+$2058	; mappings/128x128/LZ.kosp
 	endif
 	if defined(Map128_MMZ1_BadFuture)
 	dc.l Map128_MMZ1_BadFuture,Map128_MMZ1_BadFuture+$3916	; mappings/128x128/MMZ1 Bad Future.kosp
@@ -1155,10 +1155,10 @@ MCD_CompressedAssets:
 	dc.l Map128_MTZBlank,Map128_MTZBlank+$E	; mappings/128x128/MTZ Blank.kosp
 	endif
 	if defined(Map128_SMZ1)
-	dc.l Map128_SMZ1,Map128_SMZ1+$280C	; mappings/128x128/SMZ1.kosp
+	dc.l Map128_SMZ1,Map128_SMZ1+$2427	; mappings/128x128/SMZ1.kosp
 	endif
 	if defined(Map128_SMZ2)
-	dc.l Map128_SMZ2,Map128_SMZ2+$24E9	; mappings/128x128/SMZ2.kosp
+	dc.l Map128_SMZ2,Map128_SMZ2+$230D	; mappings/128x128/SMZ2.kosp
 	endif
 	if defined(Map128_SMZBlank)
 	dc.l Map128_SMZBlank,Map128_SMZBlank+$E	; mappings/128x128/SMZ Blank.kosp
@@ -1698,7 +1698,7 @@ MCD_CompressedAssets:
 	dc.l PLevel_GHZ3,PLevel_GHZ3+$363	; level/layout/past/GHZ_3.kosp
 	endif
 	if defined(PLevel_GHZ4)
-	dc.l PLevel_GHZ4,PLevel_GHZ4+$36A	; level/layout/past/GHZ_4.kosp
+	dc.l PLevel_GHZ4,PLevel_GHZ4+$363	; level/layout/past/GHZ_4.kosp
 	endif
 	if defined(PLevel_HPZ1)
 	dc.l PLevel_HPZ1,PLevel_HPZ1+$44D	; level/layout/past/HPZ_1.kosp
@@ -1821,16 +1821,16 @@ MCD_CompressedAssets:
 	dc.l PLevel_LV0F4,PLevel_LV0F4+$82	; level/layout/past/LV0F_4.kosp
 	endif
 	if defined(PLevel_LZ1)
-	dc.l PLevel_LZ1,PLevel_LZ1+$2B9	; level/layout/past/LZ_1.kosp
+	dc.l PLevel_LZ1,PLevel_LZ1+$2D9	; level/layout/past/LZ_1.kosp
 	endif
 	if defined(PLevel_LZ2)
-	dc.l PLevel_LZ2,PLevel_LZ2+$1FD	; level/layout/past/LZ_2.kosp
+	dc.l PLevel_LZ2,PLevel_LZ2+$235	; level/layout/past/LZ_2.kosp
 	endif
 	if defined(PLevel_LZ3)
-	dc.l PLevel_LZ3,PLevel_LZ3+$3A1	; level/layout/past/LZ_3.kosp
+	dc.l PLevel_LZ3,PLevel_LZ3+$3E0	; level/layout/past/LZ_3.kosp
 	endif
 	if defined(PLevel_LZ4)
-	dc.l PLevel_LZ4,PLevel_LZ4+$2C5	; level/layout/past/LZ_4.kosp
+	dc.l PLevel_LZ4,PLevel_LZ4+$2FB	; level/layout/past/LZ_4.kosp
 	endif
 	if defined(PLevel_MTZ1)
 	dc.l PLevel_MTZ1,PLevel_MTZ1+$10F	; level/layout/past/MTZ_1.kosp
@@ -1845,10 +1845,10 @@ MCD_CompressedAssets:
 	dc.l PLevel_MTZ4,PLevel_MTZ4+$82	; level/layout/past/MTZ_4.kosp
 	endif
 	if defined(PLevel_SMZ1)
-	dc.l PLevel_SMZ1,PLevel_SMZ1+$3D9	; level/layout/past/SMZ_1.kosp
+	dc.l PLevel_SMZ1,PLevel_SMZ1+$3EB	; level/layout/past/SMZ_1.kosp
 	endif
 	if defined(PLevel_SMZ2)
-	dc.l PLevel_SMZ2,PLevel_SMZ2+$41B	; level/layout/past/SMZ_2.kosp
+	dc.l PLevel_SMZ2,PLevel_SMZ2+$454	; level/layout/past/SMZ_2.kosp
 	endif
 	if defined(PLevel_SMZ3)
 	dc.l PLevel_SMZ3,PLevel_SMZ3+$82	; level/layout/past/SMZ_3.kosp
@@ -1863,7 +1863,7 @@ MCD_CompressedAssets:
 	dc.l PMap128_EHZ,PMap128_EHZ+$2D4C	; mappings/128x128/EHZ.kosp
 	endif
 	if defined(PMap128_GHZ)
-	dc.l PMap128_GHZ,PMap128_GHZ+$1FA1	; mappings/128x128/GHZ.kosp
+	dc.l PMap128_GHZ,PMap128_GHZ+$1F4C	; mappings/128x128/GHZ.kosp
 	endif
 	if defined(PMap128_HPZ)
 	dc.l PMap128_HPZ,PMap128_HPZ+$1C1E	; mappings/128x128/HPZ.kosp
@@ -1872,7 +1872,7 @@ MCD_CompressedAssets:
 	dc.l PMap128_HTZ,PMap128_HTZ+$28D0	; mappings/128x128/HTZ.kosp
 	endif
 	if defined(PMap128_LZ)
-	dc.l PMap128_LZ,PMap128_LZ+$1EEE	; mappings/128x128/LZ.kosp
+	dc.l PMap128_LZ,PMap128_LZ+$2058	; mappings/128x128/LZ.kosp
 	endif
 	if defined(PMap128_MTZ)
 	dc.l PMap128_MTZ,PMap128_MTZ+$2A8C	; mappings/128x128/MTZ.kosp
