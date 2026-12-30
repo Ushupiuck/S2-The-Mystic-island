@@ -11,6 +11,7 @@ import json
 from pathlib import Path
 import struct
 
+import asm_listing
 from check_caterkiller import CpuPrefix
 from check_object_course import boot_level
 from genesis_test_core import Genesis
@@ -54,7 +55,9 @@ class Executor:
 		else:
 			memory = self.prg if address < 0x80000 else self.word
 			base = address if address < 0x80000 else address-0x80000
-		return bytes(memory[(base+i)^1] for i in range(size))
+		if size == 2 and not base & 1:
+			return bytes((memory[base+1], memory[base]))
+		return Genesis.read_bus_bytes(memory, base, size)
 
 	def word_to_cd(self):
 		self.main.cycles = self.sub.cycles = 0
@@ -104,14 +107,13 @@ class Executor:
 		self.write('MCD_ObjectFrameMinY_Sub', 0xFF00 if wrap else 0, 2)
 		self.write('MCD_ObjectFrameTimeZone_Sub', era)
 		self.write('MCD_ObjectFrameEnabled_Sub', int(enabled))
-		bits = bytearray(s['MCD_ObjectSlotBytes'])
-		for slot in range(free):
-			bits[slot//8] |= 1 << (slot % 8)
-		self.write('MCD_ObjectFrameSlots_Sub', bytes(bits))
+		assert 0 <= free <= s['MCD_ObjectSlotCount']
+		bits = ((1 << free)-1).to_bytes(s['MCD_ObjectSlotBytes'], 'little')
+		self.write('MCD_ObjectFrameSlots_Sub', bits)
 		cost = self.act('MCD_SubObjectsFrame')
 		count = int.from_bytes(self.read('MCD_ObjectReply_Sub', 2), 'big')
-		assert count <= free <= s['MCD_ObjectSlotCount']
-		reply = self.read('MCD_ObjectReply_Sub', 4+count*12)
+		assert count <= free
+		reply = self.read('MCD_ObjectReply_Sub', 4+count*s['MCD_ObjectSpawnSize'])
 		state = self.read('MCD_ObjectRespawn_Sub', s['MCD_ObjectPlacementCount']*s['MCD_ObjectTimeCount'])
 		if enabled and 'MCD_SubObjects_Main.compare_x' in s:
 			for label, expected, size in (
@@ -131,7 +133,7 @@ class Executor:
 		self.g.close()
 
 
-def run(a, rom, listing, name):
+def run(a, rom, listing, name, capacity):
 	e = Executor(a, rom, listing, a.output/name)
 	result, costs = [], []
 	# Dense mixed-era rows also carry full IDs, word subtypes, flips, bypass-Y
@@ -151,18 +153,18 @@ def run(a, rom, listing, name):
 			e.load(rows)
 			for era in (0, 1, 2, 3, 0, 2, 1, 3):
 				for i, (x, y) in enumerate(path):
-					free = (0, 3, 90, 45)[i % 4]
+					free = (0, min(3, capacity), capacity, (capacity+1)//2)[i % 4]
 					cost, reply = e.frame(x, y, era, wrap, free)
 					result.append(reply)
 					costs.append(dict(wrap=wrap, era=era, x=x, y=y, free=free, **cost))
 				# An unchanged camera must still retry a pool that just acquired space.
-				for free in (0, 90):
+				for free in (0, capacity):
 					cost, reply = e.frame(x, y, era, wrap, free)
 					result.append(reply)
 					costs.append(dict(wrap=wrap, era=era, x=x, y=y, free=free, retry=True, **cost))
 				# Disabled jobs must retain replies/state and patched operands even
 				# when their unused snapshot contains another camera/era.
-				cost, reply = e.frame(x+128, y+128, (era+1) % 4, wrap, 90, enabled=False)
+				cost, reply = e.frame(x+128, y+128, (era+1) % 4, wrap, capacity, enabled=False)
 				result.append(reply)
 				costs.append(dict(wrap=wrap, era=era, disabled=True, **cost))
 				if era == 2:
@@ -170,7 +172,7 @@ def run(a, rom, listing, name):
 			# Wrap permissions are a current-frame input, not a level-long patch.
 			for x, y, era, live_wrap in ((256, 0, 0, True), (384, 1920, 1, False),
 					(256, 1920, 1, True), (128, 0, 3, False)):
-				cost, reply = e.frame(x, y, era, live_wrap, 90)
+				cost, reply = e.frame(x, y, era, live_wrap, capacity)
 				result.append(reply)
 				costs.append(dict(wrap=live_wrap, era=era, wrap_change=True, **cost))
 		return result, costs
@@ -192,17 +194,23 @@ def main():
 	if bool(a.before_rom) != bool(a.before_listing):
 		p.error('Supply both --before-rom and --before-listing')
 	a.output.mkdir(parents=True, exist_ok=True)
-	current, costs = run(a, a.rom, a.listing, 'current')
+	# Feed both executors identical snapshots even across a reserved-slot change.
+	capacity = asm_listing.symbols(a.listing)['MCD_ObjectSlotCount']
+	if a.before_listing:
+		capacity = min(capacity, asm_listing.symbols(a.before_listing)['MCD_ObjectSlotCount'])
+	current, costs = run(a, a.rom, a.listing, 'current', capacity)
 	report = dict(frames=len(current), cycles=sum(row['cycles'] for row in costs), costs=costs,
 		scope='CD executor only; staged inputs; excludes transport/frame scheduling/bus contention')
 	if a.before_rom:
-		previous, old_costs = run(a, a.before_rom, a.before_listing, 'before')
+		previous, old_costs = run(a, a.before_rom, a.before_listing, 'before', capacity)
 		assert current == previous, 'Placement replies or persistent state differ from the original loader'
 		old_total = sum(row['cycles'] for row in old_costs)
 		report.update(reference_cycles=old_total, cycles_saved=old_total-report['cycles'],
 			camera_reads=sum(row['camera_reads'] for row in costs),
 			reference_camera_reads=sum(row['camera_reads'] for row in old_costs), reference_costs=old_costs)
-		assert report['cycles_saved'] > 0, 'Complete executor sweep did not improve'
+		if report['cycles_saved'] <= 0:
+			raise SystemExit(f"Placement replies and state match, but the executor must use fewer "
+							 f"cycles than the reference (before {old_total}, current {report['cycles']}).")
 	(a.output/'report.json').write_bytes((json.dumps(report, indent=2)+'\n').replace('\n', '\r\n').encode())
 	print(json.dumps({key: value for key, value in report.items() if key not in ('costs', 'reference_costs')}))
 

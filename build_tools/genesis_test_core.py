@@ -4,9 +4,11 @@ Uses the core's real 68000/VDP/Z80 and saves RGB screenshots. RAM writes are
 explicit test-fixture positioning/state setup, never replacements for code.
 """
 from pathlib import Path
+from array import array
 import ctypes as C
 import hashlib
 import json
+import struct
 import numpy as np
 import asm_listing
 from PIL import Image
@@ -159,19 +161,10 @@ class Genesis:
 		def video(data,width,height,pitch):
 			if not data:
 				return
-			if self.pixel_format == 1:
-				pixels = np.frombuffer(C.string_at(data,pitch*height),'<u4').reshape(height,pitch//4)[:,:width]
-				rgb = np.stack([(pixels>>16)&255, (pixels>>8)&255, pixels&255], -1)
-				self.video = Image.fromarray(rgb.astype('uint8'))
-				return
-			pixels = np.frombuffer(C.string_at(data,pitch*height),'<u2').reshape(height,pitch//2)[:,:width]
-			if self.pixel_format == 2:
-				rgb = np.stack([(pixels>>11 &31)*255//31,
-								(pixels>>5 &63)*255//63,(pixels&31)*255//31],-1)
-			else:
-				rgb = np.stack([(pixels>>10 &31)*255//31,
-								(pixels>>5 &31)*255//31,(pixels&31)*255//31],-1)
-			self.video = Image.fromarray(rgb.astype('uint8'))
+			# The pointer is valid only inside this callback. Keep an owned,
+			# pitched snapshot for readers and leave duplicate frames untouched.
+			self._raw_frame = (C.string_at(data, pitch*height), width, height, pitch, self.pixel_format)
+			self._video = None
 
 		self.callbacks = [ENV(environment),VIDEO(video),AUDIO(lambda a,b:None),
 							BATCH(lambda data,frames:frames),POLL(lambda:None),
@@ -210,6 +203,60 @@ class Genesis:
 		self.core.retro_serialize.restype = C.c_bool
 		self.core.retro_unserialize.restype = C.c_bool
 
+	@property
+	def video(self):
+		if self._raw_frame is not None:
+			data, width, height, pitch, fmt = self._raw_frame
+			if fmt == 1:
+				pixels = np.frombuffer(data, '<u4').reshape(height, pitch//4)[:, :width]
+				rgb = np.stack([(pixels>>16)&255, (pixels>>8)&255, pixels&255], -1)
+			else:
+				pixels = np.frombuffer(data, '<u2').reshape(height, pitch//2)[:, :width]
+				red_shift, green_mask = (11, 63) if fmt == 2 else (10, 31)
+				rgb = np.stack([(pixels>>red_shift & 31)*255//31,
+								(pixels>>5 & green_mask)*255//green_mask, (pixels & 31)*255//31], -1)
+			self._video = Image.fromarray(rgb.astype('uint8'))
+			self._raw_frame = None
+		return self._video
+
+	@video.setter
+	def video(self, image):
+		# Some fixtures restore a previously saved image explicitly.
+		self._video = image
+		self._raw_frame = None
+
+	@staticmethod
+	def read_bus_bytes(memory, address, size):
+		"""Read a contiguous span in bus order, including odd starts and ends."""
+		end = address + size
+		if address < 0 or size < 0 or end > len(memory):
+			raise IndexError((address, size))
+		if isinstance(memory, WordSwappedVRAM):
+			return bytes(memoryview(memory.memory).cast('B')[address:end])
+		words = array('H')
+		words.frombytes(memoryview(memory).cast('B')[address & ~1:(end+1) & ~1])
+		words.byteswap()
+		offset = address & 1
+		return words.tobytes()[offset:offset+size]
+
+	def read_vram(self, address, size):
+		return self.read_bus_bytes(self.vram, address, size)
+
+	def read_bytes(self, name, size):
+		memory, address = self.memory(name)
+		return self.read_bus_bytes(memory, address, size)
+
+	def live_slots(self):
+		"""Snapshot the dynamic pool once per scan, in dispatch order."""
+		start = self.s['v_lvlobjspace'] & 65535
+		end = self.s['v_lvlobjend'] & 65535
+		stride, offset = self.s['object_size'], self.s['code']
+		data = self.read_bytes(start, end-start)
+		codes = struct.iter_unpack(f'>{offset}xI{stride-offset-4}x', data)
+		for address, (code,) in zip(range(start, end, stride), codes):
+			if code:
+				yield address, code
+
 	def memory(self, name):
 		address = (self.s[name] if isinstance(name, str) else name) & 0xFFFFFF
 		# Fixture-only address window for all 512 KiB of physical PRG RAM.
@@ -237,7 +284,15 @@ class Genesis:
 
 	def read(self, name, size=1):
 		memory, address = self.memory(name)
-		return int.from_bytes(bytes(memory[(address+i)^1] for i in range(size)), 'big')
+		if size == 1:
+			return memory[address ^ 1]
+		if not address & 1:
+			if size == 2:
+				return memory[address+1]<<8 | memory[address]
+			if size == 4:
+				return (memory[address+1]<<24 | memory[address]<<16 |
+						memory[address+3]<<8 | memory[address+2])
+		return int.from_bytes(self.read_bus_bytes(memory, address, size), 'big')
 
 	def write(self, name, value, size=1):
 		memory, address = self.memory(name)

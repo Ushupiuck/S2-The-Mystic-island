@@ -614,8 +614,7 @@ def scenery_game(args):
 		g.run(32)
 		assert not g.read('v_errortype')
 
-	def vram(offset, length):
-		return bytes(g.vram[(offset+i)^1] for i in range(length))
+	vram = g.read_vram
 
 	def animal_sprites():
 		# Follow the hardware SAT links. An allocated SST is not a draw.
@@ -840,7 +839,7 @@ def past_panel_frames(g, source):
 	previous = None
 	crops = {}
 	for _ in range(90):
-		raw = bytes(g.vram[(first*32+i)^1] for i in range(128))
+		raw = g.read_vram(first*32, 128)
 		assert raw in expected, 'Past panel retained its numbered placeholder'
 		frame = expected.index(raw)
 		if previous is not None and frame != previous:
@@ -1158,7 +1157,7 @@ def check_twin_art_upload(g):
 	base = g.s['ArtTile_MMZ2_TwinWalker']*32
 	for _ in range(24):
 		assert not g.read('v_errortype')
-		uploaded = bytes(g.vram[(base+i)^1] for i in range(len(raw)))
+		uploaded = g.read_vram(base, len(raw))
 		if g.read('TwinWalker_ArtFrame') == 0 and uploaded == raw:
 			return
 		g.run()
@@ -1609,7 +1608,7 @@ def size_laser_game(args):
 				start = s['Art_Mini'+name]+(run&0xFFF)*32
 				bank = s['ArtTile_'+bank_name]*32
 				length = ((run>>12)+1)*32
-				assert bytes(g.vram[(bank+i)^1] for i in range(length)) == g.rom[start:start+length]
+				assert g.read_vram(bank, length) == g.rom[start:start+length]
 				mini = g.save()
 				# Approach the authored 24-pixel tunnel on its real terrain.
 				for state, small in ((stage,False),(mini,True)):

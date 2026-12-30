@@ -132,7 +132,7 @@ def floor_batch_checks(args):
 							if i == 17:
 								n.write('Vint_runcount', tick+1, 4)
 							if n.get(slot, 'code') == n.s['LostRing_Move']:
-								n.act('LostRing_Move', slot, {UC_M68K_REG_D7: 89-i})
+								n.act('LostRing_Move', slot, {UC_M68K_REG_D7: len(pool)-1-i})
 						states.append([(n.get(slot, 'code'), n.get(slot, 'obX', 4), n.get(slot, 'obY', 4),
 							n.get(slot, 'obVelY', 2), n.get(slot, 'obDelayAni')) for slot in pool[:count]])
 					assert states[0] == states[1], (path, wrap, count, gap_slot, tick, 'prefetch changed movement')
@@ -151,8 +151,8 @@ def check(args):
 			velocities.extend(((vx & 65535, vy & 65535), (-vx & 65535, vy & 65535)))
 	assert len(velocities) == 32
 	cases = 0
-	for owner_index in (0, 7, 45, 89):
-		for available in (1, 9, 90):
+	for owner_index in (0, 7, (len(pool)+1)//2, len(pool)-1):
+		for available in (1, 9, len(pool)):
 			for count in (0, 1, 2, 16, 17, 31, 32, 99, 999):
 				for water in (0, 64):
 					m.start()

@@ -759,7 +759,8 @@ def game(a):
 			obj=spawn(g,'Monitor',g.get(actor,'obX',2),g.get(actor,'obY',2),kind)
 			run();g.put(obj,'code',s['Monitor_Break']);g.put(obj,'obRoutine',4)
 			g.put(obj,'obParent',s[actor]&65535,2);run(40)
-		def vram(dest,n):return bytes(g.vram[(dest+i)^1] for i in range(n))
+		vram = g.read_vram
+		lightning_tail = (ROOT/'art/uncompressed/Lightning Shield.unc').read_bytes()[-160:]
 		def art(slot):
 			descriptor=g.get(slot,'shield_data',4)
 			table,source=struct.unpack_from('>II',rom,descriptor+8)
@@ -772,7 +773,7 @@ def game(a):
 				word=int.from_bytes(rom[cue+2+2*index:cue+4+2*index],'big')
 				start=source+(word&4095)*32;length=((word>>12)+1)*32
 				if source&0xFF0000==0xFF0000:
-					data.extend(g.read(start+i) for i in range(length))
+					data.extend(g.read_bytes(start, length))
 				else:data.extend(rom[start:start+length])
 			return bytes(data)
 		mixed=[];sampled=0
@@ -792,9 +793,8 @@ def game(a):
 					bank=(g.get(slot,'obGfx',2)&2047)*32
 					assert vram(bank,len(data))==data,(first,second,slot,tag)
 					if g.get(slot,'shield_kind')==2:
-						assert vram(bank+27*32,5*32)==(ROOT/'art/uncompressed/Lightning Shield.unc').read_bytes()[-160:]
+						assert vram(bank+27*32,5*32)==lightning_tail
 					seen[slot].add(g.get(slot,'obFrame'));sampled+=1
-				run(0)
 			assert all(len(v)>=3 for v in seen.values()),seen
 			g.video.save(g.output/f'mixed-{first}-{second}.png')
 			mixed.append(dict(sonic=first,tails=second,frames={k:sorted(v) for k,v in seen.items()}))

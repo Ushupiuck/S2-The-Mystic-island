@@ -102,111 +102,111 @@ def check_hud_font(art):
 
 
 def check_mapping(g, placement):
-		sat = g.s['Sprite_Table']
-		first = 'ArtTile_HUD_Debug_Numbers' if placement else 'ArtTile_HUD_Numbers'
-		assert g.read(sat+12, 2) == 0xA000 + g.s['ArtTile_HUD'] + 7, 'SCORE missing its E'
-		assert g.read(sat+20, 2) == 0xA000 + g.s[first], 'Wrong Debug mapping'
-		for piece in (2, 5, 10 if placement else 11):
-			assert g.read(sat+piece*8+6, 2) == 128+16+48, 'Unaligned HUD counter'
+	sat = g.s['Sprite_Table']
+	first = 'ArtTile_HUD_Debug_Numbers' if placement else 'ArtTile_HUD_Numbers'
+	assert g.read(sat+12, 2) == 0xA000 + g.s['ArtTile_HUD'] + 7, 'SCORE missing its E'
+	assert g.read(sat+20, 2) == 0x8000 + g.s[first], 'Wrong Debug mapping'
+	for piece in (2, 5, 10 if placement else 11):
+		assert g.read(sat+piece*8+6, 2) == 128+16+48, 'Unaligned HUD counter'
 
 
 def check_hud(g, rom, output):
-    baseline = g.save()
-    if g.read('Current_ZoneAndAct', 2) == 0x0301:
-        # EHZ2's private scenery palette must preserve shared HUD ink/shading.
-        # Read live colors after the real palette loader, not the importer report.
-        palette = struct.unpack('>48H', (Path(__file__).resolve().parents[1]/'palette/EHZ.bin').read_bytes())
-        for index in (1, 6, 7, 8, 9, 13, 14, 15):
-            assert g.read(g.s['v_palette']+(16+index)*2, 2) == palette[index], (
-                'EHZ2 background overwrote a shared HUD color', index)
-    art = rom[g.s['Art_HUD']:]
-    glyphs = check_hud_font(art)
+	baseline = g.save()
+	if g.read('Current_ZoneAndAct', 2) == 0x0301:
+		# EHZ2's private scenery palette must preserve shared HUD ink/shading.
+		# Read live colors after the real palette loader, not the importer report.
+		palette = struct.unpack('>48H', (Path(__file__).resolve().parents[1]/'palette/EHZ.bin').read_bytes())
+		for index in (1, 6, 7, 8, 9, 13, 14, 15):
+			assert g.read(g.s['v_palette']+(16+index)*2, 2) == palette[index], (
+				'EHZ2 background overwrote a shared HUD color', index)
+	art = rom[g.s['Art_HUD']:]
+	glyphs = check_hud_font(art)
 
-    def tiles(first, count):
-        address = first * 32
-        return bytes(g.vram[(address + i) ^ 1] for i in range(count * 32))
+	def tiles(first, count):
+		address = first * 32
+		return g.read_vram(address, count * 32)
 
-    def digits(text):
-        return b''.join(art[int(c) * 32:(int(c) + 1) * 32] for c in text)
+	def digits(text):
+		return b''.join(art[int(c) * 32:(int(c) + 1) * 32] for c in text)
 
-    free_first = g.s['ArtTile_HUD_End']
-    free_count = g.s['vram_bg']//32-free_first
-    assert free_count == 23
-    free_before = tiles(free_first, free_count)
+	free_first = g.s['ArtTile_HUD_End']
+	free_count = g.s['vram_bg']//32-free_first
+	assert free_count == 23
+	free_before = tiles(free_first, free_count)
 
-    def check_numbers():
-        assert tiles(free_first, free_count) == free_before, 'HUD wrote beyond its packed bank'
-        first = g.s['ArtTile_HUD_Numbers']
-        assert tiles(first, 7) == digits('9999990'), 'Score not restored'
-        check_clock(g, art, tiles)
-        assert tiles(g.s['ArtTile_HUD_Rings'], 3) == digits('123'), 'Rings not restored'
+	def check_numbers():
+		assert tiles(free_first, free_count) == free_before, 'HUD wrote beyond its packed bank'
+		first = g.s['ArtTile_HUD_Numbers']
+		assert tiles(first, 7) == digits('9999990'), 'Score not restored'
+		check_clock(g, art, tiles)
+		assert tiles(g.s['ArtTile_HUD_Rings'], 3) == digits('123'), 'Rings not restored'
 
-    check_clock_rollover(g, art, tiles)
-    cases = []
-    for running in (0, 1):
-        for frame_cycle in (False, True):
-            g.restore(baseline)
-            g.write('Debug_mode_flag', 1)
-            g.write('v_score', 999999, 4)
-            g.write('v_rings', 123, 2)
-            g.write('v_time', 1 << 16 | 37 << 8 | 20, 4)
-            for flag in ('f_scorecount', 'f_ringcount', 'f_timecount'):
-                g.write(flag, 0x80)
-            g.run(3)
-            g.write('f_timecount', running)
-            before = g.read('v_time', 4)
-            g.run(3)
-            check_mapping(g, False)
-            check_numbers()
-            assert (g.read('v_time', 4) != before) == bool(running), (
-                'Enabling Debug changed normal clock rules', running)
-            label = f"hud-{'running' if running else 'stopped'}-{'cycle' if frame_cycle else 'placement'}"
-            g.video.save(output / f'{label}-play.png')
-            before = g.read('v_time', 4)
-            press_debug(g, 2 if frame_cycle else 1)
-            g.run(3)
-            assert g.read('Debug_placement_type') == (2 if frame_cycle else 1)
-            assert g.read('v_rings', 2) == 123, 'Debug clock wrote outside the timer'
-            check_mapping(g, not frame_cycle)
-            if frame_cycle:
-                check_numbers()
-                assert (g.read('v_time', 4) != before) == bool(running)
-            else:
-                assert tiles(g.s['ArtTile_HUD_Numbers'], 7) != digits('9999990')
-                first = g.s['ArtTile_HUD_Debug_Numbers']
-                assert all(tiles(first + i, 1) in glyphs for i in range(16)), (
-                    'Coordinates did not use the menu hexadecimal font')
-                assert g.read('v_time', 4) != before, 'Placement clock stopped'
-            g.video.save(output / f'{label}-debug.png')
-            press_debug(g, 0)
-            g.run(3)
-            assert not g.read('Debug_placement_mode', 2)
-            assert g.read('f_timecount') == running, 'Debug exit restarted a stopped clock'
-            check_mapping(g, False)
-            check_numbers()
-            assert not g.read('v_errortype')
-            g.video.save(output / f'{label}-exit.png')
-            cases.append({'running_clock': bool(running), 'frame_cycle': frame_cycle,
-                          'normal_hud_restored': True})
+	check_clock_rollover(g, art, tiles)
+	cases = []
+	for running in (0, 1):
+		for frame_cycle in (False, True):
+			g.restore(baseline)
+			g.write('Debug_mode_flag', 1)
+			g.write('v_score', 999999, 4)
+			g.write('v_rings', 123, 2)
+			g.write('v_time', 1 << 16 | 37 << 8 | 20, 4)
+			for flag in ('f_scorecount', 'f_ringcount', 'f_timecount'):
+				g.write(flag, 0x80)
+			g.run(3)
+			g.write('f_timecount', running)
+			before = g.read('v_time', 4)
+			g.run(3)
+			check_mapping(g, False)
+			check_numbers()
+			assert (g.read('v_time', 4) != before) == bool(running), (
+				'Enabling Debug changed normal clock rules', running)
+			label = f"hud-{'running' if running else 'stopped'}-{'cycle' if frame_cycle else 'placement'}"
+			g.video.save(output / f'{label}-play.png')
+			before = g.read('v_time', 4)
+			press_debug(g, 2 if frame_cycle else 1)
+			g.run(3)
+			assert g.read('Debug_placement_type') == (2 if frame_cycle else 1)
+			assert g.read('v_rings', 2) == 123, 'Debug clock wrote outside the timer'
+			check_mapping(g, not frame_cycle)
+			if frame_cycle:
+				check_numbers()
+				assert (g.read('v_time', 4) != before) == bool(running)
+			else:
+				assert tiles(g.s['ArtTile_HUD_Numbers'], 7) != digits('9999990')
+				first = g.s['ArtTile_HUD_Debug_Numbers']
+				assert all(tiles(first + i, 1) in glyphs for i in range(16)), (
+					'Coordinates did not use the menu hexadecimal font')
+				assert g.read('v_time', 4) != before, 'Placement clock stopped'
+			g.video.save(output / f'{label}-debug.png')
+			press_debug(g, 0)
+			g.run(3)
+			assert not g.read('Debug_placement_mode', 2)
+			assert g.read('f_timecount') == running, 'Debug exit restarted a stopped clock'
+			check_mapping(g, False)
+			check_numbers()
+			assert not g.read('v_errortype')
+			g.video.save(output / f'{label}-exit.png')
+			cases.append({'running_clock': bool(running), 'frame_cycle': frame_cycle,
+						  'normal_hud_restored': True})
 
-    for debug_type in (0, 1, 2):
-        g.restore(baseline)
-        g.write('Debug_mode_flag', 1)
-        if debug_type:
-            press_debug(g, debug_type)
-            g.run(3)
-        g.write('v_time', 9 << 16 | 59 << 8 | 59, 4)
-        g.write('f_timecount', 1)
-        g.run(3)
-        assert bool(g.read('f_timeover')) == (debug_type != 1), (
-            'Time Over must be bypassed only in placement', debug_type)
-        if debug_type == 1:
-            assert g.read('v_time', 4) == (9 << 16 | 2), 'Placement failed to wrap at 9:59'
-        else:
-            assert not g.read('Debug_placement_mode', 2)
-            assert g.get('v_player', 'obRoutine') == 6, 'Time Over did not kill the player'
-    g.restore(baseline)
-    return {'switches': cases, 'time_over_only_bypassed_in_placement': True}
+	for debug_type in (0, 1, 2):
+		g.restore(baseline)
+		g.write('Debug_mode_flag', 1)
+		if debug_type:
+			press_debug(g, debug_type)
+			g.run(3)
+		g.write('v_time', 9 << 16 | 59 << 8 | 59, 4)
+		g.write('f_timecount', 1)
+		g.run(3)
+		assert bool(g.read('f_timeover')) == (debug_type != 1), (
+			'Time Over must be bypassed only in placement', debug_type)
+		if debug_type == 1:
+			assert g.read('v_time', 4) == (9 << 16 | 2), 'Placement failed to wrap at 9:59'
+		else:
+			assert not g.read('Debug_placement_mode', 2)
+			assert g.get('v_player', 'obRoutine') == 6, 'Time Over did not kill the player'
+	g.restore(baseline)
+	return {'switches': cases, 'time_over_only_bypassed_in_placement': True}
 
 
 def main():

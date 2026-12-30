@@ -40,6 +40,18 @@ runners need NumPy, Pillow and a Genesis Plus GX libretro library exporting the
 RAM/VRAM and CPU symbols used by `genesis_test_core.py`; ordinary distributed
 cores may omit them. No graphical frontend is needed.
 
+The shared runner keeps a copy of the most recent video buffer and converts it
+to RGB on the first access to `g.video`. A duplicate frame keeps the previous
+image. Use `g.read_bytes(address, size)` and `g.read_vram(address, size)` for
+contiguous reads in bus order. `g.live_slots()` takes a snapshot of the dynamic
+object pool. Start a new scan after advancing the game or changing RAM.
+
+Native fixtures intercept DMA and CD request boundaries. Use
+`machine.watch_code(callback, *labels)` for additional addresses. Subclasses
+that override `hook` or `dispatch_hook` still receive every instruction.
+Memory access checks remain active in both modes. The listing reader caches
+the symbol table by content and returns a separate dictionary to each fixture.
+
 The shared libretro runner also reads stock ClownMDEmu's advertised RAM maps.
 Its VRAM API exposes bytes in VDP order; `WordSwappedVRAM` preserves the existing
 fixtures' Genesis Plus GX word-storage indexing for both reads and writes.
@@ -197,7 +209,7 @@ python build_tools/build_seesaw_art.py --check
 python build_tools/build_ehz_waterfall_art.py --check
 python build_tools/build_ehz_reflection_art.py --check
 python build_tools/build_ehz2_waterfall_art.py --check
-python build_tools/pack_scrap_sprites.py --check
+python build_tools/pack_scrap_sprites.py --source /path/to/s1disasm --rom s2built.bin --listing md-main.lst --check
 ```
 
 The atlas check decodes legacy Nemesis source sheets; the runtime atlas
@@ -637,7 +649,7 @@ python build_tools/check_collision_response.py --rom s2built.bin --listing md-ma
 python build_tools/check_collision_response_game.py --rom s2built.bin --listing md-main.lst --core /path/to/core.so --system-directory /path/to/mode1-fixture --output test-results/collision/game
 ```
 
-Native checks cover insertion ordering/duplicates, overflow, all 90 candidates,
+Native checks cover insertion ordering/duplicates, overflow, the full dynamic pool,
 both actors, invisible hitboxes, composite/deleted/disabled rejection and late
 children. A matching previous pair compares every size at inside/touching/outside
 boundaries, rolling/ducking and response categories in list/dense modes; sound
@@ -1237,7 +1249,8 @@ a worst case on every call path.
 
 The dispatch check runs every command/high-byte/request combination with job
 stubs destroying all registers except SP/result. Optional `--core CORE
---system-directory BIOS --output report.json` measures isolated sub-CPU overhead;
+--system-directory BIOS --output report.json` measures isolated sub-CPU overhead
+for all routed commands, including headroom and batch floor probes.
 `--baseline-rom`/`--baseline-listing` compare a prior dispatcher. Frozen MD/fixed
 jobs do not measure full RPC or game performance.
 
@@ -1249,12 +1262,16 @@ python build_tools/check_cd_objects.py --core /path/to/genesis_plus_gx_libretro.
 
 It stages mixed-era placements, free-slot snapshots and subroutine return
 boundaries, then executes the real sub-68000 instructions in Genesis Plus GX.
+The listing supplies the dynamic capacity. A comparison uses the smaller
+capacity for both runs so the two executors receive identical slot masks.
 Cases cover both X directions, vertical strips/jumps, Y seams, all four eras,
 Good/Bad Future's shared state bank, pool exhaustion/retry, preserved-table
 reloads, disabled jobs and changing wrap permission. It asserts the actual
 self-modified opcode/operand bytes and compares complete spawn replies plus
-all three persistent-state banks against the old ROM. Omit both `--before-*`
-arguments for a current-build smoke run; add `--pal` for that region. Costs
+all three persistent-state banks against the old ROM. The comparison also
+requires a strictly lower total sub-CPU cycle count. A tie fails even when
+the Python runner itself is faster. Omit both `--before-*` arguments for a
+current-build smoke run; add `--pal` for that region. Costs
 include the executor's slot scan and setup, but exclude main-CPU transport,
 terrain drawing, frame scheduling and real hardware bus contention. Camera-read
 counts come from the executed instructions, not static source occurrences.
@@ -1442,23 +1459,29 @@ plane streaming in both acts and compiled VRAM checks in both regions.
 
 ## Disposable object course
 
-The course remains useful for broad lifecycle/contact and instrumented execution
-coverage. Its builder copies the checkout, substitutes a flat LZ2 course and
-switches diagnostic art banks; output must be **outside the checkout**. Object
-bodies remain unmodified. Hooks preserve registers/CCR and record actual routine
-execution using a per-slot last-code cache. The image is not a performance
-reference or proof of art coexistence in populated levels.
+The builder copies the checkout and replaces LZ2 with a flat course in the copy.
+Choose an output directory **outside the checkout**. The builder uses the
+normal platform tools and keeps the ROM, listing, placement manifest and build
+log. The temporary checkout is removed on exit. Add `--keep-source` to retain
+the instrumented copy in a new `source` subdirectory for inspection. Windows
+uses the bundled Lua interpreter. Other hosts look for `lua5.4`, `lua` or `texlua`.
+
+The recorder observes the ordinary, touch and unrolled live dispatch paths.
+It preserves registers and CCR and caches the last routine pointer per slot.
+The sweep checks each selected placement and requires execution evidence
+for every distinct placement ID. Use the regular game build for timing and
+for checking art banks in populated levels.
 
 ```sh
 python build_tools/build_object_course.py --output /tmp/mystic-object-course
-python build_tools/check_object_course.py --build /tmp/mystic-object-course --core /path/to/core.so --output test-results/course/sweep
-python build_tools/check_object_interactions.py --build /tmp/mystic-object-course --core /path/to/core.so --output test-results/course/contacts
+python build_tools/check_object_course.py --build /tmp/mystic-object-course --core /path/to/core.so --system-directory /path/to/mode1-fixture --output test-results/course/sweep
+python build_tools/check_object_interactions.py --build /tmp/mystic-object-course --core /path/to/core.so --system-directory /path/to/mode1-fixture --output test-results/course/contacts
 python build_tools/check_object_contexts.py --build /tmp/mystic-object-course --core /path/to/core.so --system-directory /path/to/mode1-fixture --output test-results/course/stage --case stage
 ```
 
-The builder currently invokes Linux x86-64 tools and `texlua`; its host tool
-selection needs adaptation for native Windows. Sweep/contacts support `--pal
---player 2`, `--bank N` narrows the sweep, and `--filter REGEX` narrows contacts.
+The sweep and contact runners support `--pal` and `--player 2`. Use `--bank N`
+to narrow the sweep or `--filter REGEX` to select contacts. Each writes one
+report at the end. Keep each region and player combination in its own directory.
 Contexts also offers `--case warp --player 2`; stage success/ownership is staged,
 while real emerald pickup is covered by `check_seventh_emerald.py`.
 
@@ -1475,22 +1498,28 @@ Keep JSON, screenshots, WAVs, ROM hashes and matrices in explicit output folders
 region/player options with evidence. Do not commit generated snapshots to docs.
 
 ```sh
-python build_tools/summarize_object_course.py --run Sonic-NTSC=test-results/course/sweep/report.json --output test-results/course/coverage
+python build_tools/summarize_object_course.py --run Sonic-NTSC=test-results/course/sweep/report.json --run contacts=test-results/course/contacts/report.json --output test-results/course/coverage
 ```
 
-The summarizer inventories current source against supplied reports; it neither
-runs the game nor verifies that old reports match the current ROM. Repeat
-`--run name=path`, `--boss GHZ-name=path`/`EHZ-name=path`, `--demo name=path` and
-`--conveyor name=path` (live LZ `$1F` report) as needed. Missing required coverage
-fails; helper IDs infer no certification and W.I.P. remains inventoried only.
+The summarizer matches recorded IDs to the ordered `Obj_Index` in `md-main.asm`.
+Supply reports from the matching build. It rejects failed cases and missing
+execution evidence for listed placements. It reports partial coverage for files
+that define several constructors. Add `--require-all` to fail if any placement
+ID in the included object sources lacks evidence, even outside the selected runs.
+
+Repeat `--run name=path` for other regions, players or contexts. Supplementary
+`--boss GHZ-name=path` or `EHZ-name=path`, `--demo name=path` and
+`--conveyor name=path` reports retain their own checks. Only the recorder
+contributes to the executed ID set. Directly dispatched helpers and W.I.P.
+sources remain visible in the inventory.
 
 Known limits:
 
 - `check_companion_sbz.py` offers `--probe` and lacks a PAL flag.
 - Full revised-AI low/normal/high routes and the rare solo-Tails/backtracking
   monitor route remain incomplete. Focused tests do not establish those outcomes.
-- Gator lifecycle/rendering does not certify its broken gameplay. The title
-  palette handler is unfinished/unspawned. Multi-body chains, controller handover
+- Gator lifecycle/rendering does not certify its broken gameplay. Use
+  `check_title_palette_controller.py` for the fixed title palette slot. Multi-body chains, controller handover
   and custom released-body recipes are not implemented/covered by platform tests.
 - Source/editor API checks do not certify an interactive SonLVL desktop run.
   Emulation does not establish physical Mega-CD or commercial-BIOS compatibility.

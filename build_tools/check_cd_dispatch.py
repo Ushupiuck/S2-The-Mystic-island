@@ -27,70 +27,70 @@ ROUTES = {3: 0, 4: 1, 5: 2, 6: 3, 7: 4, 8: 4, 9: 5, 10: 5,
 
 
 def timing(core, rom, listing, directory, output):
-    """Measure wait-entry to ack on the real emulated sub-CPU, with fixed jobs.
+	"""Measure wait-entry to ack on the real emulated sub-CPU, with fixed jobs.
 
-    Main-CPU execution is frozen during these isolated slices. This measures
-    dispatcher cost, not complete mailbox latency or a game-wide speedup.
-    """
-    import ctypes as C
-    from genesis_test_core import Genesis
-    from check_caterkiller import CpuPrefix
-    g = Genesis(core, rom, listing, output, system_directory=directory)
-    for _ in range(1600):
-        g.run()
-        assert not g.read('v_errortype')
-        if g.title_ready():
-            break
-    else:
-        raise AssertionError('Timing fixture did not reach the real Mode 1 title')
-    assert g.read('MCD_status') == 1
-    prg = g.memory_domains['PRGRAM']
-    # Public cd_hw_t layout: PRG, both Word-RAM views, backup RAM, ASIC registers.
-    gate = (C.c_uint8 * 512).from_address(C.addressof(prg) + 0x102000)
-    main = CpuPrefix.in_dll(g.core, 'm68k')
-    sub = CpuPrefix.in_dll(g.core, 's68k')
-    g.core.s68k_set_reg.argtypes = [C.c_int, C.c_uint]
-    g.core.s68k_get_reg.argtypes = [C.c_int]
-    g.core.s68k_get_reg.restype = C.c_uint
-    g.core.s68k_run.argtypes = [C.c_uint]
-    for i, name in enumerate(JOBS):
-        if name not in g.s:
-            continue
-        code = (bytes.fromhex('7C817E42') if i in (3, 4, 6, 9, 10, 11, 12, 13, 14, 15) else b'')
-        code += bytes.fromhex('70004E75')
-        for j, byte in enumerate(code):
-            prg[(g.s[name] + j) ^ 1] = byte
+	Main-CPU execution is frozen during these isolated slices. This measures
+	dispatcher cost, not complete mailbox latency or a game-wide speedup.
+	"""
+	import ctypes as C
+	from genesis_test_core import Genesis
+	from check_caterkiller import CpuPrefix
+	g = Genesis(core, rom, listing, output, system_directory=directory)
+	for _ in range(1600):
+		g.run()
+		assert not g.read('v_errortype')
+		if g.title_ready():
+			break
+	else:
+		raise AssertionError('Timing fixture did not reach the real Mode 1 title')
+	assert g.read('MCD_status') == 1
+	prg = g.memory_domains['PRGRAM']
+	# Public cd_hw_t layout: PRG, both Word-RAM views, backup RAM, ASIC registers.
+	gate = (C.c_uint8 * 512).from_address(C.addressof(prg) + 0x102000)
+	main = CpuPrefix.in_dll(g.core, 'm68k')
+	sub = CpuPrefix.in_dll(g.core, 's68k')
+	g.core.s68k_set_reg.argtypes = [C.c_int, C.c_uint]
+	g.core.s68k_get_reg.argtypes = [C.c_int]
+	g.core.s68k_get_reg.restype = C.c_uint
+	g.core.s68k_run.argtypes = [C.c_uint]
+	for i, name in enumerate(JOBS):
+		if name not in g.s:
+			continue
+		code = (bytes.fromhex('7C817E42') if i in (3, 4, 6, 9, 10, 11, 12, 13, 14, 15) else b'')
+		code += bytes.fromhex('70004E75')
+		for j, byte in enumerate(code):
+			prg[(g.s[name] + j) ^ 1] = byte
 
-    def gateword(offset, value):
-        gate[offset ^ 1] = value >> 8
-        gate[(offset + 1) ^ 1] = value & 255
+	def gateword(offset, value):
+		gate[offset ^ 1] = value >> 8
+		gate[(offset + 1) ^ 1] = value & 255
 
-    costs = {}
-    for command in (*range(19), *range(0x20, 0x2E), 255):
-        g.core.s68k_pulse_reset()
-        main.cycles = sub.cycles = 0
-        main.end = 0xFFFFFFFF  # prohibit recursive main-CPU execution from Gate Array writes
-        for cpu in (main, sub):
-            for i in range(3):
-                cpu.poll[i] = 0
-        gateword(0x10, command)
-        gateword(0x12, 0x1357)
-        gateword(0x1E, 65535)
-        gateword(0x2E, 0)
-        for register, value in ((17, 0x2700), (15, g.s['MCD_SubStack_Top']),
-                                (7, 0), (16, g.s['MCD_SubEntry.wait'])):
-            g.core.s68k_set_reg(register, value)
-        for _ in range(200):
-            if gate[0x2E] == gate[0x2F] == 255:
-                break
-            g.core.s68k_run(sub.cycles + 1)
-        else:
-            raise AssertionError(('Timing command stalled', command))
-        assert g.core.s68k_get_reg(15) == g.s['MCD_SubStack_Top']
-        assert not sub.cycles % 4  # four 50-MHz master clocks per sub-68000 cycle
-        costs[f'{command:02X}'] = sub.cycles // 4
-    g.close()
-    return costs
+	costs = {}
+	for command in (0, 1, 2, *sorted(ROUTES), 255):
+		g.core.s68k_pulse_reset()
+		main.cycles = sub.cycles = 0
+		main.end = 0xFFFFFFFF  # prohibit recursive main-CPU execution from Gate Array writes
+		for cpu in (main, sub):
+			for i in range(3):
+				cpu.poll[i] = 0
+		gateword(0x10, command)
+		gateword(0x12, 0x1357)
+		gateword(0x1E, 65535)
+		gateword(0x2E, 0)
+		for register, value in ((17, 0x2700), (15, g.s['MCD_SubStack_Top']),
+								(7, 0), (16, g.s['MCD_SubEntry.wait'])):
+			g.core.s68k_set_reg(register, value)
+		for _ in range(200):
+			if gate[0x2E] == gate[0x2F] == 255:
+				break
+			g.core.s68k_run(sub.cycles + 1)
+		else:
+			raise AssertionError(('Timing command stalled', command))
+		assert g.core.s68k_get_reg(15) == g.s['MCD_SubStack_Top']
+		assert not sub.cycles % 4  # four 50-MHz master clocks per sub-68000 cycle
+		costs[f'{command:02X}'] = sub.cycles // 4
+	g.close()
+	return costs
 
 
 def main():

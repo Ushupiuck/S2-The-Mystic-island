@@ -12,14 +12,12 @@ ROOT = Path(__file__).resolve().parents[1]
 def native(rom, listing):
 	m = Native(rom, listing)
 	sounds = []
-	original_hook = m.hook
 
 	def hook(cpu, address, size, unused):
 		if address == m.s['PlaySound_Special']:
 			sounds.append(cpu.reg_read(UC_M68K_REG_D0) & 65535)
-		original_hook(cpu, address, size, unused)
 
-	m.hook = hook
+	m.watch_code(hook, 'PlaySound_Special')
 	cases = ((1, 3, 5, 7), (1, 1, 3, 5, 7), (1, 3, 1, 3, 5, 7),
 				(1, 3, 5, 6), (1, 3, 7, 5), (1, 3, 0, 5, 7), (0x11, 3, 5, 7), (0x101, 0x103, 0x105, 0x107),
 				(0x101, 3, 5, 7), (1, 0x103, 5, 7), (1, 3, 0x105, 7), (1, 3, 5, 0x107))
@@ -82,7 +80,6 @@ def native_pause(rom,listing):
 		m.cpu.mem_write(m.s[label],bytes.fromhex('4E75'))
 	inputs=[]
 	events=[]
-	original=m.hook
 
 	def hook(cpu,address,size,unused):
 		if address==m.s['WaitForVint']:
@@ -93,9 +90,8 @@ def native_pause(rom,listing):
 			events.append('pause')
 		elif address==m.s['UnpauseSoundDriver']:
 			events.append('resume')
-		original(cpu,address,size,unused)
 
-	m.hook=hook
+	m.watch_code(hook, 'WaitForVint', 'PauseSoundDriver', 'UnpauseSoundDriver')
 	A,B,C,START=(m.s[name] for name in ('btnA','btnB','btnC','btnStart'))
 
 	def reset(enabled=1):

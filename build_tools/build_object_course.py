@@ -3,8 +3,8 @@
 
 The course uses real S3 placements, the real manager, renderer and PLC queues.
 Only this copied build gets a flat floor, the course placements/art banks, and
-an object execution coverage array in retired respawn RAM. No object code is
-stubbed. Run with --output /absolute/path, then check_object_course.py.
+an execution recorder in free RAM. Run with --output /absolute/path, then
+check_object_course.py. Add --keep-source to inspect the instrumented copy.
 """
 from pathlib import Path
 import argparse
@@ -13,7 +13,9 @@ import re
 import shutil
 import struct
 import subprocess
+import sys
 import tempfile
+
 import asm_listing
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -33,6 +35,11 @@ def instrument_entries(root):
 	before = '\t\tmovea.l\td0,a1\n\t\tjsr\t(a1)'
 	assert text.count(before)==2, 'Review ordinary and touch dispatch hooks'
 	text = text.replace(before, '\t\tjsr\t(ObjectTest_RecordExecution).l\n'+before)
+	# Experimental dispatches ordinary active slots through this unrolled
+	# macro. Record after selecting a0, before the pointer load restores CCR.
+	live = '\t\tlea\t(slotaddr).w,a0\n'
+	if 'RunLiveObjectSlot macro' in text:
+		text = replace_once(text, live, live+'\t\tjsr\t(ObjectTest_RecordExecution).l\n')
 	# The extra call pushes the dense fallback out of short-branch range.
 	text = replace_once(text, 'bmi.s\tRunTouchObject_RunDense', 'bmi.w\tRunTouchObject_RunDense')
 	p.write_text(text, newline='\r\n')
@@ -158,10 +165,6 @@ def generate(root, banks):
 	placements.append('\tdc.w $FFFF,0,0,0')
 	(root / '_inc/Object Test Placements.asm').write_text('\n'.join(placements)+'\n', newline='\r\n')
 	asm.extend([
-				'ObjectTest_DoorArt: binclude "build_tools/object_course_art/door.nem"',
-				'\teven',
-				'ObjectTest_FloorArt: binclude "build_tools/object_course_art/floor.nem"',
-				'\teven',
 				'ObjectTest_LZArt: binclude "art/kosinski/level/8x8 - LZ.unc"',
 				'ObjectTest_GHZArt: binclude "art/kosinski/level/8x8 - GHZ.unc"',
 				'ObjectTest_CPZArt: binclude "art/kosinski/level/8x8 - CPZ.unc"',
@@ -173,16 +176,26 @@ def generate(root, banks):
 def main():
 	parser = argparse.ArgumentParser(description=__doc__)
 	parser.add_argument('--output', required=True, type=Path)
+	parser.add_argument('--keep-source', action='store_true',
+			help='Keep the instrumented checkout under a new source directory')
 	args = parser.parse_args()
 	output = args.output.resolve()
 	if output == ROOT or ROOT in output.parents:
 		parser.error('--output must be outside the checkout (the builder copies it)')
 	output.mkdir(parents=True, exist_ok=True)
-	root = output / 'source'
-	if root.exists():
-		shutil.rmtree(root)
-	shutil.copytree(ROOT, root, ignore=shutil.ignore_patterns(
-		'.git', '*.lst', 's2built*.bin', '*-pass.bin', '__pycache__'))
+	if args.keep_source:
+		root = output/'source'
+		if root.exists():
+			parser.error(f'{root} already exists. Choose a fresh output directory to keep the source.')
+		build(output, root)
+	else:
+		with tempfile.TemporaryDirectory(prefix='course-', dir=output) as work:
+			build(output, Path(work))
+
+
+def build(output, root):
+	shutil.copytree(ROOT, root, dirs_exist_ok=True, ignore=shutil.ignore_patterns(
+		'.git', 'test-results', '*.lst', 's2built*.bin', '*-pass.bin', '__pycache__'))
 	banks = generate(root, json.loads(COURSE.read_text())['banks'])
 	# Prepare real CD decoder inputs; MD staging is not resident terrain.
 	from level_layout import save
@@ -210,6 +223,12 @@ def main():
 							'RingPos_LZ2:\tdc.w RingLayout_End,0')
 	source = replace_once(source, '\t\tbinclude\t"startpos/LZ_2.bin"\t; LZ2',
 							'\t\tdc.w $80,$4ED\t; test-course LZ2')
+	# The compressed span table tests defined(label) as it is assembled.
+	# Both course-only Nemesis inputs must already have labels at that point.
+	table = '\t\tinclude "_definitions/Compressed Assets.asm"'
+	source = replace_once(source, table,
+		'ObjectTest_DoorArt: binclude "build_tools/object_course_art/door.nem"\n\t\teven\n'
+		'ObjectTest_FloorArt: binclude "build_tools/object_course_art/floor.nem"\n\t\teven\n'+table)
 	source = replace_once(source, 'EndOfRom:\n',
 							'\t\tinclude "_inc/Object Test Course.asm"\nEndOfRom:\n')
 	mainfile.write_text(source, newline='\r\n')
@@ -226,40 +245,35 @@ def main():
 		text, count = re.subn(r'('+symbol+r':\s*equ\s+)[^;\n]+',r'\g<1>'+value+' ',text)
 		assert count == 1, symbol
 	constants.write_text(text, newline='\r\n')
-	# Give the diagnostic image its own output names, and never accept an old
-	# gameplay ROM paired with fresh placement metadata/listing.
-	build=root/'build.lua'
-	script=build.read_text().replace('"s2built"','"object-course"').replace('"s2built.bin"','"object-course.bin"')
-	script=script.replace('common.build_rom("md-main", "object-course", "",',
-							'common.build_rom("md-main", "object-course", "-OLIST object-course.lst",')
-	build.write_text(script, newline='\r\n')
-	for name in ('object-course.bin','object-course.lst'):
-		(root/name).unlink(missing_ok=True)
-	# Run executable copies outside the checkout. This also avoids changing
-	# tracked binary modes or having a workspace sync reset them between passes.
-	with tempfile.TemporaryDirectory(prefix='mystic-object-tools-') as directory:
-		tools = Path(directory)
-		shutil.copytree(root/'build_tools/Linux-x86_64', tools, dirs_exist_ok=True)
-		for name in ('asl', 'p2bin'):
-			(tools/name).chmod(0o755)
-		common = root/'build_tools/lua/common.lua'
-		script = common.read_text()
-		hook = '\tlocal platform_directory, executable_suffix = get_platform_specific_info_memoised()\n'
-		script = replace_once(script, hook, hook + '\tplatform_directory = "' + tools.as_posix() + '/"\n')
-		common.write_text(script, newline='\r\n')
-		result = subprocess.run(['texlua','build.lua'],cwd=root,capture_output=True,text=True)
-	(output/'build.log').write_text(result.stdout+result.stderr, newline='\r\n')
-	if result.returncode or not (root/'object-course.lst').exists() or 'Symbol Table' not in (root/'object-course.lst').read_text():
-		raise SystemExit(f'Build failed; see {output}/build.log')
-	symbols=asm_listing.symbols(root/'object-course.lst')
-	image=(root/'object-course.bin').read_bytes()
+	# The copy excludes all existing build outputs. Let the normal build
+	# select its host tools and keep assembler, symbols and header in sync.
+	# Rename only the completed pair exported from this disposable checkout.
+	if sys.platform == 'win32':
+		lua = str(root/'build_tools/lua/lua.exe')
+	else:
+		lua = shutil.which('lua5.4') or shutil.which('lua') or shutil.which('texlua')
+		if not lua:
+			raise SystemExit('Install Lua 5.4 or texlua for the disposable build')
+	with (output/'build.log').open('wb') as log:
+		result = subprocess.run([lua, 'build.lua'], cwd=root, stdout=log, stderr=subprocess.STDOUT)
+	rom = root/'s2built.bin'
+	listing = root/'md-main.lst'
+	if result.returncode or not listing.exists() or not rom.exists():
+		raise SystemExit(f'Build failed. See {output}/build.log')
+	symbols = asm_listing.symbols(listing, require_table=True)
+	image = rom.read_bytes()
 	expected=b''.join(struct.pack('>HHBBH',o['world_x'],o.get('y',0x4C0)|o.get('flags',0),
 						int(o['id'],16),0xE0,o.get('subtype',0)) for b in banks for o in b['objects'])+bytes.fromhex('FFFF000000000000')
+	spans = dict(struct.iter_unpack('>II', image[symbols['MCD_CompressedAssets']:symbols['MCD_CompressedAssets_End']]))
+	for kind in ('Door', 'Floor'):
+		start = symbols[f'ObjectTest_{kind}Art']
+		size = (root/f'build_tools/object_course_art/{kind.lower()}.nem').stat().st_size
+		assert spans.get(start) == start+size, f'{kind} missing from the course CD decompressor table'
 	base=symbols['ObjPos_LZ2']
 	assert image[base:base+len(expected)]==expected,'Built ROM does not match course placements'
 	assert len(image)>=symbols['EndOfRom'],'Built ROM does not match its listing extent'
-	for name in ('object-course.bin','object-course.lst'):
-		shutil.copyfile(root/name,output/name)
+	shutil.copyfile(rom, output/'object-course.bin')
+	shutil.copyfile(listing, output/'object-course.lst')
 	(output/'course.json').write_text(json.dumps({'banks':banks},indent=2)+'\n', newline='\r\n')
 	print(f'Object course: {output}/object-course.bin ({sum(len(b["objects"]) for b in banks)} placements)')
 

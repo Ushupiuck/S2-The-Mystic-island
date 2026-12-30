@@ -39,9 +39,7 @@ class Native:
 		rom = Path(rom) if rom is not None else ROOT / 's2built.bin'
 		listing = Path(listing) if listing is not None else ROOT / 'md-main.lst'
 		data = rom.read_bytes()
-		listing = listing.read_text()
-		assert 'Symbol Table' in listing, 'Build must finish before testing its listing'
-		self.s = asm_listing.parse_symbols(listing)
+		self.s = asm_listing.symbols(listing, require_table=True)
 		self.respawn_base = 1
 		self.stack = (self.s['v_systemstack'] & 0xFFFFFF) - 4
 		self.cpu = Uc(UC_ARCH_M68K, UC_MODE_BIG_ENDIAN)
@@ -73,8 +71,20 @@ class Native:
 			self.cpu.mem_write(self.s[label], bytes.fromhex('4E75'))
 		self.cpu.hook_add(UC_HOOK_MEM_READ | UC_HOOK_MEM_WRITE, self.bus)
 		self.cpu.hook_add(UC_HOOK_MEM_READ_UNMAPPED | UC_HOOK_MEM_WRITE_UNMAPPED, self.alias)
-		self.cpu.hook_add(UC_HOOK_CODE, self.dispatch_hook)
 		self.uploads = []
+		# Subclass probes can observe arbitrary PCs. Plain fixtures only need
+		# the two CD call boundaries and queued DMA. Keep bus guards unconditional.
+		if type(self).hook is Native.hook and type(self).dispatch_hook is Native.dispatch_hook:
+			self.watch_code(self.dispatch_hook, 'QueueDMATransfer')
+			if 'MCD_TerrainRequest' in self.s:
+				self.watch_code(self.dispatch_hook, 'MCD_TerrainRequest', 'MCD_WaitReply')
+		else:
+			self.cpu.hook_add(UC_HOOK_CODE, self.dispatch_hook)
+
+	def watch_code(self, callback, *labels):
+		"""Observe selected instruction addresses without tracing every opcode."""
+		for address in {self.s[label] for label in labels}:
+			self.cpu.hook_add(UC_HOOK_CODE, callback, begin=address, end=address)
 
 	def sub_bus(self, cpu, access, address, size, value, unused):
 		# CD absolute-word mailbox operands sign-extend just like MD RAM.

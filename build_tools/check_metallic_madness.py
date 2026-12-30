@@ -145,6 +145,9 @@ def animation_checks(args,act=1):
 	n=Native(args.rom,args.listing);rom=args.rom.read_bytes()
 	_,reference=animations(args.source,(ROOT/'_definitions/s2.constants.asm').read_text(),act)
 	writes=updates=0
+	# The source files are immutable for this comparison. Cache raw bytes by
+	# path, since multiple streams can request different lengths of one file.
+	art = {}
 	for era,(key,title,_) in enumerate(ERAS):
 		n.start();n.write('Current_ZoneAndAct',0xF00+act-1,2);n.write('Current_Timezone',era)
 		initial=(ROOT/'palette/SonicAndTails.bin').read_bytes()+(ROOT/f'palette/MMZ{act} {title}.bin').read_bytes()
@@ -179,7 +182,10 @@ def animation_checks(args,act=1):
 					step=stream['steps'][stream['frame']]
 					stream['time']=step['duration']
 					stream['frame']=(stream['frame']+1)%len(stream['steps'])
-					raw=(args.source/files[stream['source'][step['frame']]]).read_bytes()[:stream['count']*32]
+					path = args.source/files[stream['source'][step['frame']]]
+					if path not in art:
+						art[path] = path.read_bytes()
+					raw = art[path][:stream['count']*32]
 					expected.append((stream['tile']*32,raw))
 			n.act('Animate_Tiles')
 			actual=[(dest&65535,rom[address:address+(length&65535)*2]) for address,dest,length in n.uploads]
@@ -653,7 +659,7 @@ def game(args):
 						assert actual==expected,(era,index,plane,sx,sy,wx,wy,hex(actual),hex(expected))
 						samples+=1
 			for tile_base,count,permitted in animated:
-				pixels=bytes(g.vram[(tile_base*32+i)^1] for i in range(count*32))
+				pixels=g.read_vram(tile_base*32, count*32)
 				assert pixels in permitted,(era,index,tile_base,'animated VRAM payload')
 			g.video.save(args.output/f'game/era{era}-scene{index}.png')
 		report.append(dict(era=title,scenes=len(poses),visible_tiles=samples))
@@ -964,7 +970,7 @@ def platform_game(args):
 	g=Genesis(args.core,args.rom,args.listing,args.output/'objects',args.pal,
 		system_directory=args.system_directory)
 	initial=g.save();report=[]
-	def raw_vram(base,raw):assert bytes(g.vram[(base*32+i)^1] for i in range(len(raw)))==raw,('resident-bank',hex(base))
+	def raw_vram(base,raw):assert g.read_vram(base*32, len(raw))==raw,('resident-bank',hex(base))
 	def setup(code,sub):
 		isolate(g);g.placement_write(0,int.from_bytes(b'\x80'*g.placement_capacity(),'big'),g.placement_capacity())
 		for actor in ('v_player','v_player2'):place(g,actor,600,400);g.put(actor,'obControl',0x81)
@@ -1204,7 +1210,8 @@ def hazard_native(args):
 						assert n.get(root,'obY',2)==600+sine[phase>>2]*amplitude//256
 						count+=1
 	# Actual source radius rather than blindly keeping a foreign collision index.
-	rom=(R/'s2built.bin').read_bytes();at=n.s['Touch_Sizes']+(n.s['Touch_Size_MMZSaw_ID']-1)*2;assert rom[at:at+2]==bytes((28,28))
+	at = n.s['Touch_Sizes']+(n.s['Touch_Size_MMZSaw_ID']-1)*2
+	assert n.cpu.mem_read(at, 2) == bytes((28,28))
 	return dict(source_motion_updates=count,source_height_cases=2048,source_saw_half_size=28,object_loop_counter_preserved=True)
 
 def configured_saws(args):

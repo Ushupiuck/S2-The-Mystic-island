@@ -155,10 +155,10 @@ if a.art_cache_gameplay:
 	assert g.read('v_ssangle', 2) != first_angle
 	frame = g.read('v_ani1_prev')
 	bank = g.s['ArtTile_SS_Rings'] * 32
-	assert bytes(g.vram[(bank+i)^1] for i in range(128)) == ring_art[frame*128:(frame+1)*128]
+	assert g.read_vram(bank, 128) == ring_art[frame*128:(frame+1)*128]
 	sparkles = nemesis((ROOT/'art/nemesis/Ring Sparkles.nem').read_bytes())
 	bank = g.s['ArtTile_SS_Sparkles'] * 32
-	assert bytes(g.vram[(bank+i)^1] for i in range(len(sparkles))) == sparkles
+	assert g.read_vram(bank, len(sparkles)) == sparkles
 	g.video.save(a.output/'art-cache-stage.png')
 	passed('Rotating stage restores its poisoned ring source and uploads the live frame')
 	# Stage the exit request; subsequent tally, return and reload execute normally.
@@ -226,7 +226,7 @@ def queue(source, dest, words):
 
 
 def vram():
-	return bytearray(g.vram[i ^ 1] for i in range(65536))
+	return bytearray(g.read_vram(0, 65536))
 
 
 def written(before, dest, data):

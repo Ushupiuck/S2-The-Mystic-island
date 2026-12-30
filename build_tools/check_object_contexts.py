@@ -4,7 +4,7 @@ from pathlib import Path
 import argparse
 import json
 from genesis_test_core import Genesis
-from check_object_course import boot_level,position
+from check_object_course import boot_level, position, recorded_ids
 
 
 def main():
@@ -22,7 +22,7 @@ def main():
 	def step(frames=1):
 		g.run(frames)
 		assert not g.read('v_errortype'), ('CPU exception',g.frame)
-		executed.update(i for i in range(1,256) if g.read(g.s['ObjectTest_Executed']+i))
+		executed.update(recorded_ids(g))
 	if args.case=='warp':
 		boot_level(g,player=args.player)
 		g.put('v_player2','layout_id',0);position(g,192)

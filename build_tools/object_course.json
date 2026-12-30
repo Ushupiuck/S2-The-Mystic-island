@@ -6,7 +6,7 @@
       {"name":"Checkpoint", "id":"79", "x":512, "y":1256, "subtype":1},
       {"name":"Invincibility monitor", "id":"12", "x":640, "y":1264, "subtype":7},
       {"name":"Speed monitor", "id":"12", "x":768, "y":1264, "subtype":6},
-      {"name":"Bubble maker", "id":"09", "x":880, "y":1256,"subtype":128}],
+      {"name":"Bubble maker", "id":"08", "x":880, "y":1256,"subtype":128}],
 			"art":[["kos","Kospm_MonitorBodies","ArtTile_Monitor"],["kos","Kospm_Lamppost","ArtTile_Lamppost"],["nem","Nem_WaterBubbles","ArtTile_Bubbles"]]},
     {"name":"Springs and spikes", "objects":[
       {"name":"Up spring", "id":"14", "x":256, "y":1264},
@@ -17,9 +17,9 @@
 			"art":[["nem","Nem_Springs","ArtTile_Springs"],["kos","Kospm_Spikes","ArtTile_Spikes"]]},
     {"name":"Morph and path controllers", "objects":[
       {"name":"Morphing platform", "id":"20", "x":256, "y":1200},
-      {"name":"Vertical path switch", "id":"03", "x":480, "subtype":27,"flags":32768},
-      {"name":"Horizontal path switch", "id":"03", "x":608, "subtype":31,"flags":32768},
-      {"name":"Spiral", "id":"06", "x":768, "y":1200}],
+      {"name":"Vertical path switch", "id":"0A", "x":480, "subtype":27,"flags":32768},
+      {"name":"Horizontal path switch", "id":"0A", "x":608, "subtype":31,"flags":32768},
+      {"name":"Spiral", "id":"0B", "x":768, "y":1200}],
       "art":[["nem","Nem_MorphingPlatform","ArtTile_MorphingOrbs"]]},
     {"name":"Multipart moving platforms", "objects":[
       {"name":"Hanging platform", "id":"17", "x":256, "y":1088, "subtype":4,"flags":32768},
@@ -30,7 +30,7 @@
       {"name":"Moving platform", "id":"18", "x":192, "y":1216, "subtype":130},
       {"name":"CPZ platform", "id":"19", "x":416, "y":1216},
       {"name":"Collapsing platform", "id":"1A", "x":576, "y":1216},
-      {"name":"Tilting platform", "id":"0B", "x":768, "y":1216, "subtype":16}],
+      {"name":"Tilting platform", "id":"0C", "x":768, "y":1216, "subtype":16}],
       "art":[["nem","Nem_CPZ_Platform1","ArtTile_CPZ_Platform"],["raw","ObjectTest_GHZArt+$3B*32","$3B",5440],["raw","ObjectTest_CPZArt","0",1536]]},
     {"name":"Waterfall and scenery", "objects":[
       {"name":"Tall waterfall", "id":"1E", "x":256, "y":1152, "subtype":16,"flags":32768},
@@ -46,7 +46,7 @@
       "art":[["nem","Nem_GHZ_BWall","$590"],["nem","Nem_GHZ_SWall","ArtTile_GHZ_Edge_Wall"],["nem","ObjectTest_FloorArt","$2B8"],["nem","ObjectTest_DoorArt","ArtTile_SBZ_Door"]],
       "limitations":"The test uses SBZ's four-tile floor artwork with the shared S1 floor mappings; original MZ floor artwork is level art."},
     {"name":"GHZ ground enemies", "objects":[
-      {"name":"Moto Bug", "id":"40", "x":256, "y":1248},
+      {"name":"Moto Bug", "id":"40", "x":256, "y":1248, "subtype":1},
       {"name":"Crabmeat", "id":"61", "x":448, "y":1248},
       {"name":"Ball Hog horizontal", "id":"21", "x":640, "y":1248},
       {"name":"Ball Hog vertical", "id":"21", "x":768, "y":1248, "subtype":17}],
@@ -81,7 +81,7 @@
     {"name":"Bumper seesaw and flapdoor", "objects":[
       {"name":"Bumper", "id":"47", "x":256, "y":1184},
       {"name":"Seesaw", "id":"5E", "x":512, "y":1248},
-      {"name":"Flapdoor", "id":"0C", "x":768, "y":1216}],
+      {"name":"Flapdoor", "id":"0D", "x":768, "y":1216}],
       "art":[["nem","Nem_Bumper","ArtTile_Bumper"],["nem","Nem_Seesaw","ArtTile_HTZ_Seesaw"],["kos","Kospm_FlapDoor","ArtTile_LZ_Flapping_Door"]]},
     {"name":"Level exit and giant rings", "objects":[
       {"name":"Hidden bonus", "id":"7D", "x":256, "y":1232},
