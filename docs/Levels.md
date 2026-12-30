@@ -930,9 +930,13 @@ block 5 supplies a flat, fully solid floor on both collision paths. The
 approach before `$1E40`, other acts and the act's blocks/shared profiles are unchanged.
 All four time variants receive the floor; the SMZ importer reapplies it.
 The last room's pipe backdrop contains high-priority tiles, so its actors,
-tails and sign are drawn above that backdrop. The original foreground still
-supplies the floor. The real falling sign invokes the existing SMZ2
-results/next-act route; the collapsed boss retains his palette until transition.
+tails and sign are drawn above that backdrop. After Mecha falls, both players
+can move right to the original SBZ2 switch room. The clock and act music
+resume. The camera
+can scroll to X `$2050` and its left limit advances with it from `$1EB0`.
+[Eggman's trap](Objects.md#scrap-madness-act-2-exit) opens the floor
+at `$2000..$20FF`. The lead's fall advances directly through the SMZ2 entry
+in `LevelOrder`, currently Emerald Hill Act 1. There is no results tally.
 
 Imported families `$A0-$AF` cover the junction, disc,
 belts, trapdoors, saws, stompers, vanishing platforms, flames, electricity,

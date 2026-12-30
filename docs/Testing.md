@@ -692,8 +692,8 @@ hits and debris expiry in empty/full pools, and independently drawn children
 deleted by their owners in either allocation order. Direct Aquis wing/cling
 deletion and live projectiles/debris must retain their normal return paths.
 The owner-teardown cases immediately reuse the SST with a live code pointer and
-null mappings, then run the actual renderer. The Mecha sign test exercises its full-pool spark
-recycling path. See [Objects](Objects.md#display-queues-and-object-lifetime) for
+null mappings, then run the actual renderer. The Mecha exit test exercises full-pool spark
+recycling for the trap controller. See [Objects](Objects.md#display-queues-and-object-lifetime) for
 the lifetime contract.
 
 ```sh
@@ -1154,7 +1154,7 @@ python build_tools/check_mecha_sonic.py --rom s2built.bin --listing md-main.lst 
 | `check_ehz_boss.py`, `check_ehz_boss_palette.py` | Compiled simultaneous mappings/banks; optional `--s2disasm SOURCE` for all original chassis tiles/frames, one-word masked load, pool retry and palette-clock preservation |
 | `check_ehz_s1_pod.py` | Both act loaders, docking, all eleven pilot poses in both facings, exact pod/glass VDP pixels, live palette/CRAM and foreground priority; `--pilot 1` uses EggRobo through the real constructor. Act 2 checks fight/hits, breakup, lift/ignition clearance, live burst art through all seven frames, escape cleanup, animal art at capsule release, all monitor tiles throughout the fight and capsule, and ordinary explosion art until the last animal leaves for results |
 | `check_ghz_boss.py` | Native pool/retry, deployment, timed flight, hits, breakup clock/debris, explosions, palette/music cleanup; `--core` adds the actual GHZ3 fight, capsule, pit boundaries and reset on entering GHZ1 |
-| `check_mecha_sonic.py` | Native floor/facing/counters, both actors, pool failures and projectiles; real SMZ2 trap/attacks, three uninterrupted head bounces, sixteen actual hits, fade/signpost/results and current-act music restoration on `Mystic-Island` |
+| `check_mecha_sonic.py` | Native floor/facing/counters, both actors, pool failures and projectiles; real SMZ2 trap/attacks, three uninterrupted head bounces, sixteen staged hits, music fade and restart, exit VRAM, controller-driven walk past the wreck, switch, eight blocks and EHZ1 entry without a lost life or results card |
 
 Run the GHZ3 game check with `--player 0`, `2` and `3` for Sonic, Tails
 and Knuckles. Add `--pal` for the other region. The fixture saves the arena
@@ -1217,9 +1217,14 @@ one start per maintained pair, kind changes, pool recovery and no maintenance
 retrigger. The real fight checks that the Roll voice reaches the FM4 SFX track
 and produces PCM, with actual YM2612 key-on writes on Genesis Plus GX.
 Game `--approach above`/`below` exercises camera entry, `--companion` selects
-second-actor hits, and `--player 2 --pal` selects primary Tails/PAL. Counter
+second-actor hits in modes 0, 4 and 5. Use `--player` with any of the six modes
+(0 through 5) and add `--pal` for PAL timing. Counter
 scenes retain real charges and contact; the repeated-bounce sequence repairs
-neither position nor cooldown after its initial setup.
+neither position nor cooldown after its initial setup. The separate defeat
+test stages each attacker and parks both actors clear of the counter laser
+between hits. After positioning them near the wreck, controller input takes
+the lead through the switch room. Native checks also cover an early fall,
+a fall left of the gap and the companion falling first.
 
 ## Mega-CD checks
 

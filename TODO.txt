@@ -29,7 +29,7 @@ Use GHZ4's sparse object layout for disposable runtime fixtures; restore the mat
 Give GHZ4 its own minimal object-test PLC/Debug kit instead of the copied Act 1-3 scenery/badnik loads; preserve the authored layout and terrain < DONE
 Retire LZ1's six and GHZ1's four temporary Ballhog placements; comment out the test PLC/Debug entries while preserving Scrap Madness's ten authored Ballhogs and their assets < DONE
 Design distinct terrain/art/objects for the newly enabled zone slots and four-act templates; MTZ1 remains the existing unfinished test stage, MTZ2-4 and SMZ3-4 are safe editable starters, and LV0A1 currently showcases imported PP enemies < NEXT level-content work
-Design the remaining Scrap Madness act-2 ending/cutscene beyond the implemented trap signpost, 16-hit Mecha fight and falling reward signpost
+Restore the Sonic 1 switch and collapsing floor after the Scrap Madness act-2 Mecha fight, with the fall going to EHZ1 for now < DONE
 Add inverse-gravity player physics/collision before enabling S3&K's Debug gravity-reversal cheat < FUTURE engine feature
 Add cached DMA switching between interleaved S3 horizontal spike art and linear S1 horizontal spike art in the shared bank, after the S3&K object-manager migration; handle preloading, backtracking and visible-bank ownership < FUTURE, separate task
 Finish the remaining MMZ1/2 mechanisms and enemies, including the size-changing emitters and miniature player states. Authored rings, signposts, poles, generators and MMZ2 transport routes are integrated.

@@ -2141,7 +2141,6 @@ ArtTile_Eggman_Weapons:		equ $434	; 42 shared S1 boss-weapon tiles immediately a
 ArtTile_BossWeapons:		equ ArtTile_Eggman_Weapons ; alternative prepared S2 weapon banks share this start
 ArtTile_Eggman_Button:		equ $4A4
 ArtTile_Eggman_Spikeball:	equ $518
-ArtTile_Eggman_Trap_Floor:	equ $518
 ArtTile_EggmanFace:		equ $42C	; 8 streamed head tiles immediately after the 60-tile pod; through $433
 ArtTile_Eggman_Exhaust:		equ ArtTile_Monitor-25 ; $510-$528, immediately before monitor art
 
@@ -2386,6 +2385,12 @@ ArtTile_MMZ2_BadFuture_Anim5:	equ $269
 
 ArtTile_SMZ_Atlas:	equ $2B9 ; exclusive level machinery, 282 tiles
 ArtTile_SMZ_Atlas_End:	equ $3D3
+ArtTile_SMZ_ExitEggman:	equ ArtTile_SMZ_Atlas	; $90 tiles after the arena
+ArtTile_SMZ_ExitButton:	equ ArtTile_SMZ_ExitEggman+$90
+ArtTile_SMZ_ExitFloor:	equ ArtTile_SMZ_Atlas_End-16	; VanP frame 0
+	if ArtTile_SMZ_ExitButton+8>ArtTile_SMZ_ExitFloor
+		fatal "SMZ2 exit art overlaps the collapsing floor"
+	endif
 ArtTile_SMZ_Caterkiller:	equ $3D3 ; 16 tiles
 ; $3E3-$40C: horizontal Ballhog (42 tiles)
 ; $40D-$414: portable button (8 tiles)

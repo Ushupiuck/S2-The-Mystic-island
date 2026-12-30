@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Standard Mecha Sonic: upstream motion oracle and real SMZ2 trap/fight/results.
+"""Standard Mecha Sonic: upstream motion oracle and real SMZ2 trap, fight and Eggman exit.
 
 Game scenes use the authored placement and controller input for the crossing.
 Focused actor positioning supplies jumping hits; this is not a full playthrough.
@@ -73,15 +73,37 @@ def native(args):
 	for slot in pool:m.put(slot,'code',m.s['MS_Return'])
 	m.put(body,'code',m.s['MechaSonic']);m.put(body,'MS_phase',8)
 	m.put(body,'MS_script',m.s['MS_AnimDefeat'],4);m.put(body,'MS_history',50)
-	m.act('MS_Reward',body,{n.UC_M68K_REG_D7:0x55})
+	m.act('MS_OpenExit',body,{n.UC_M68K_REG_D7:0x55})
 	assert m.get(body,'code')==m.s['MechaSonic']
-	m.put(pool[-1],'code',0);m.act('MS_Reward',body,{n.UC_M68K_REG_D7:0x55})
+	m.put(pool[-1],'code',0);m.act('MS_OpenExit',body,{n.UC_M68K_REG_D7:0x55})
 	assert m.get(body,'code')==m.s['MechaSonic'] and m.get(body,'MS_phase')==9
-	assert m.get(pool[-1],'code')==m.s['Signpost'] and m.get(pool[-1],'obSubtype')==1
+	assert m.get(pool[-1],'code')==m.s['SMZ_ExitSetup']
 	for _ in range(300):m.act('MechaSonic',body)
-	assert m.get(body,'code')==m.s['MechaSonic'] and sum(m.get(o,'code')==m.s['Signpost'] for o in pool)==1
+	assert m.get(body,'code')==m.s['MechaSonic'] and sum(m.get(o,'code')==m.s['SMZ_ExitSetup'] for o in pool)==1
 	assert m.cpu.reg_read(n.UC_M68K_REG_D7)==0x55
-	checks.append('defeat retries one falling sign, retains body/palette/effects and preserves dispatcher D7')
+	checks.append('defeat retries a single exit controller, retains body/palette/effects and preserves dispatcher D7')
+	# Check the shared player boundary independently of the walk through the room.
+	sm2=(m.s['id_SMZ']<<8)|1
+	gap=m.s['SMZ_ExitGap']
+	opened=m.s['SMZ_ExitBreak']
+	for actor,state,x,advance in [('v_player',m.s['SMZ_ExitPress'],gap,False),
+								('v_player',opened,gap-1,False),
+								('v_player2',opened,gap,False),
+								('v_player',opened,gap,True)]:
+		m.start()
+		m.write('Current_ZoneAndAct',sm2,2)
+		m.write('Camera_Max_X_pos',m.s['SMZ_ExitX'],2)
+		m.write('Camera_Max_Y_pos',m.s['SMZ_ExitY'],2)
+		m.write('Dynamic_Resize_Routine',state)
+		m.write('v_lastlamp',5)
+		m.put(actor,'obX',x,2)
+		m.put(actor,'obY',m.s['SMZ_ExitY']+225,2)
+		m.act('Player_LevelBound',actor)
+		assert m.read('Current_ZoneAndAct',2)==(m.s['id_EHZ']<<8 if advance else sm2)
+		assert m.read('Level_Inactive_flag',2)==int(advance)
+		assert m.read('v_lastlamp')==(0 if advance else 5)
+		assert m.get(actor,'obRoutine')==(2 if advance else 6)
+	checks.append('only the lead below the open trap advances and clears the checkpoint')
 	m.start();body,child=pool[-1],pool[0]
 	for f,v,z in [('code',m.s['MechaSonic'],4),('MS_phase',4,1),('MS_hitbox',child,2),('obX',0x1E80,2),('obY',0x5A0,2),('obFrame',0,1),('obRender',4,1)]:m.put(body,f,v,z)
 	m.put(child,'code',m.s['MS_HeadHitbox']);m.put(child,'MS_parent',body,2)
@@ -153,12 +175,12 @@ def native(args):
 	m.cpu.mem_write(palette,b'\x0e\x88');m.put(body,'obRender',5)
 	m.act('MS_Spark',spark);m.act('MS_Spark',spark)
 	assert m.get(spark,'obX',2)==0x1E84 and m.get(spark,'obRender')&1
-	# A full pool with only the optional spark available still delivers results.
+	# A full pool with only the optional spark available still starts the exit sequence.
 	m.put(body,'MS_script',m.s['MS_AnimDefeat'],4)
-	m.put(body,'MS_phase',8);m.act('MS_Reward',body)
-	assert m.get(body,'MS_phase')==9 and m.get(spark,'code')==m.s['Signpost']
+	m.put(body,'MS_phase',8);m.act('MS_OpenExit',body)
+	assert m.get(body,'MS_phase')==9 and m.get(spark,'code')==m.s['SMZ_ExitSetup']
 	assert not m.get(body,'MS_sign',2)
-	checks.append('persistent defeat spark, exact alternating offsets, mirrored stance and full-pool reward priority')
+	checks.append('persistent defeat spark, exact alternating offsets, mirrored stance and full-pool exit priority')
 
 	for pal,ticks in ((0,30),(0x40,25)):
 		m.start();body,sign=pool[:2]
@@ -382,7 +404,7 @@ def game(args):
 	from genesis_test_core import Genesis
 	from check_object_course import boot_level
 	from check_music_sequences import current_music
-	from check_companion_followup import place
+	from check_companion_followup import place, reset_cpu
 	g=Genesis(args.core,args.rom,args.listing,args.output/'game',args.pal,system_directory=args.system_directory)
 	zram=g.zram
 	rom=args.rom.read_bytes()
@@ -391,11 +413,12 @@ def game(args):
 	def playing_song():
 		return current_music(g,rom,zram)
 	boot_level(g,zone=g.s['id_SMZ'],act=1,player=args.player)
+	assert g.read('Player_mode',2)==args.player
 	pool=list(range(g.s['v_lvlobjspace']&65535,g.s['v_lvlobjend']&65535,g.s['object_size']))
 	def objects(label):return [o for o in pool if g.get(o,'code')==g.s[label]]
 	def run(count=1):
 		for _ in range(count):g.run();assert not g.read('v_errortype'),('CPU exception',g.frame)
-	actors=['v_player'] if args.player==2 else ['v_player','v_player2']
+	actors=['v_player','v_player2'] if args.player in (0,4,5) else ['v_player']
 	for j,actor in enumerate(actors):
 		place(g,actor,0x1E10 if j==0 else 0x1E80,0x530 if j==0 else 0x5AD,j==0);g.put(actor,'obControl',0 if j==0 else 1)
 	g.write('Camera_X_pos',0x1E40,2);g.write('Camera_Y_pos',0x500,2);g.write('v_rings',99,2);g.write('f_ringcount',1)
@@ -622,7 +645,7 @@ def game(args):
 	# Keep the callback alive through the remainder of the fight.
 	g.callbacks[3]=Batch(lambda data,count:count);g.core.retro_set_audio_sample_batch(g.callbacks[3])
 	checks.append('actual attacks run the Roll FM4 voice with PCM output; Genesis Plus GX also verifies YM key-on writes')
-	checks.append('all standard attack states run on live SMZ2 terrain without spawning the reward')
+	checks.append('all standard attack states run on live SMZ2 terrain before the exit opens')
 	attacker='v_player2' if args.companion else 'v_player'
 	assert attacker in actors
 	score=g.read('v_score',4)
@@ -634,12 +657,19 @@ def game(args):
 		hp=g.get(boss,'obColProp');x=g.get(boss,'obX',2);y=g.get(boss,'obY',2)
 		offset=6 if g.get(boss,'obRender')&1 else -6
 		shape=g.get(boss,'obColType')&0x3F
-		radius=args.rom.read_bytes()[g.s['Touch_Sizes']+(shape-1)*2+1]
+		radius=rom[g.s['Touch_Sizes']+(shape-1)*2+1]
+		if args.companion:
+			# Parking P2 above the camera can arm offscreen recovery.
+			reset_cpu(g)
+			g.write('Tails_CPU_idle_timer',6000,2)
 		place(g,attacker,x+offset,y-radius-11)
 		for f,v,z in [('obVelY',0x400,2),('obStatus',6,1),('obAnim',2,1),('obHeight',14,1),('obWidth',7,1),('jumping',1,1)]:g.put(attacker,f,v,z)
 		run()
 		assert g.get(boss,'obColProp')==hp-1,(hit,hp,g.get(boss,'obColProp'),g.get(boss,'obFrame'),g.get(attacker,'obRoutine'))
-		place(g,attacker,0x1E60,0x510);g.put(attacker,'obControl',1)
+		# Keep parked actors out of the vertical counter laser's path.
+		for actor in actors:
+			place(g,actor,0x1EE0,0x4D0)
+			g.put(actor,'obControl',1)
 		run()
 		if hit==0:g.video.save(args.output/'game/hit-flash.png')
 	assert g.read('v_score',4)==score+100
@@ -653,39 +683,70 @@ def game(args):
 		if g.get(boss,'code')==g.s['MechaSonic']:
 			phase=g.get(boss,'MS_phase');phases.add(phase)
 			if phase==7 and t%8==0:g.video.save(args.output/'game/defeat.png')
-		if objects('Signpost'):break
-	assert {5,6,7}<=phases and objects('Signpost'),phases
-	assert not zram[g.s['zAbsVar.FadeOutCounter']]
-	assert not zram[g.s['zSongFM1.PlaybackControl']]&128
-	reward=objects('Signpost')[0]
-	assert g.get(reward,'obSubtype')==1 and objects('MechaSonic')==[boss]
-	assert g.get(boss,'MS_phase')==9 and not g.read('f_lockscreen')
-	for j,actor in enumerate(actors):place(g,actor,0x1E90-j*0x20,0x5AD,False)
-	for t in range(1000):
+			if phase==9 and not g.read('f_timecount'):
+				assert not zram[g.s['zAbsVar.FadeOutCounter']]
+				assert not zram[g.s['zSongFM1.PlaybackControl']]&128
+		assert not objects('Signpost') and not g.get('v_endcard','code')
+		if g.read('Dynamic_Resize_Routine')==g.s['SMZ_ExitWalk']:break
+	assert {5,6,7,9}<=phases and not g.read('f_lockscreen'),phases
+	assert g.read('Camera_Max_X_pos',2)==g.s['SMZ_ExitX']==g.read('Tails_Max_X_pos',2)
+	assert g.read('f_timecount')
+	egg,=objects('SMZ_Eggman')
+	button,=objects('SMZ_ExitButton')
+	floor,=objects('SMZ_FalseFloor')
+	lives=g.read('v_lives')
+	# Release the staged attacker. Only controller input moves the lead from
+	# the wreck through the corridor and across the false floor.
+	for j,actor in enumerate(actors):
+		place(g,actor,0x1E90-j*0x20,0x5C0-1-g.get(actor,'default_y_radius'),False)
+	g.buttons2=set()
+	if len(actors)>1:reset_cpu(g)
+	run(45)
+	song_offset=g.s['MusicList']+2*(g.s['ActsPerZone']*g.s['id_SMZ']+1)
+	assert playing_song()==int.from_bytes(rom[song_offset:song_offset+2],'big')
+	from import_ehz2_pp_background import nemesis
+	for bank,source in [('ArtTile_SMZ_ExitEggman','Boss - Eggman in SBZ2 & FZ'),('ArtTile_SMZ_ExitButton','Platform button')]:
+		raw=nemesis((ROOT/'art/nemesis'/(source+'.nem')).read_bytes())
+		assert g.read_vram(g.s[bank]*32,len(raw))==raw,bank
+	plate=frames((ROOT/'mappings/sprite/SMZ VanP.bin').read_bytes())[0]
+	assert len(plate)==1 and plate[0][1]==0xF
+	assert (plate[0][2]&2047)+g.s['ArtTile_SMZ_Atlas']==g.s['ArtTile_SMZ_ExitFloor']
+	g.video.save(g.output/'unlocked.png')
+	g.buttons={7}
+	steps=[];frames=set();stood=False;pressed=False;debris=False
+	for tick in range(720):
 		run()
-		if g.get('v_endcard','code')==g.s['GotThrough'] and g.get('v_endcard','obRoutine'):
-			run(60);g.video.save(args.output/'game/results.png')
-			assert g.get(boss,'code')==g.s['MechaSonic'] and g.get(boss,'MS_phase')==9
-			assert g.get(boss,'obFrame')==15 and g.get(boss,'obY',2)==0x5A0
-			break
-	else:raise AssertionError('no final falling-sign results')
-	assert g.get(reward,'obFrame')==(1 if args.player==2 else 0)
-	# Follow the ordinary results route all the way to the next level's load.
-	for _ in range(1800):
+		if g.read('Current_ZoneAndAct',2)!=((g.s['id_SMZ']<<8)|1):break
+		assert not objects('Signpost') and not g.get('v_endcard','code')
 		assert g.get(boss,'code')==g.s['MechaSonic'] and g.get(boss,'MS_phase')==9
-		run()
-		if g.read('Current_ZoneAndAct',2)!=((g.s['id_SMZ']<<8)|1):
-			break
-	else:raise AssertionError('Results never handed off to the next level')
+		assert not g.get(boss,'obColType') and g.get(boss,'obFrame')==15
+		assert g.get('v_player','obRoutine')<6,('pit death',tick)
+		pose=g.get(egg,'obFrame')
+		if pose not in frames:
+			g.video.save(g.output/f'eggman-{pose}.png')
+			frames.add(pose)
+		if g.get(floor,'code')==g.s['SMZ_FalseFloor']:
+			stood |= bool(g.get(floor,'obStatus')&8)
+			step=g.get(floor,'obFrame')
+		else:step=8
+		if not steps or steps[-1]!=step:
+			steps.append(step)
+			g.video.save(g.output/f'blocks-{step}.png')
+		pressed |= bool(g.get(button,'obFrame'))
+		if not debris:debris=len(objects('SMZ_FloorFragment'))>=4
+		if step:assert pressed and g.get(egg,'obRoutine')==4
+	else:raise AssertionError('Lead never fell into the next level')
+	g.buttons=set()
+	assert frames==set(range(5)) and stood and debris and steps==list(range(9)),(frames,stood,debris,steps)
+	assert g.read('Current_ZoneAndAct',2)==g.s['id_EHZ']<<8
 	for _ in range(600):
 		run()
 		if not objects('MechaSonic') and g.read('Level_started_flag') and g.read('v_gamemode',2)==g.s['Level']:break
 	else:raise AssertionError('The next level did not finish loading')
-	assert not objects('MechaSonic')
-	assert g.read('Current_ZoneAndAct',2)==g.s['id_EHZ']<<8
-	g.video.save(args.output/'game/next-level.png')
-
-	checks.append(f'sixteen real {attacker} hits, 1000 points, defeat bursts/collapse/sparks, then falling sign and character results')
+	assert g.read('v_lives')==lives and not g.read('v_lastlamp')
+	assert not g.read('Dynamic_Resize_Routine') and not g.read('f_lockscreen')
+	g.video.save(g.output/'next-level.png')
+	checks.append(f'sixteen real {attacker} hits, 1000 points, collapsed Mecha, Eggman switch, eight blocks and safe EHZ1 entry')
 	return checks
 
 def main():
@@ -693,8 +754,10 @@ def main():
 	for name in ('rom','listing','output'):p.add_argument('--'+name,type=Path,required=True)
 	p.add_argument('--core',type=Path);p.add_argument('--system-directory',type=Path);p.add_argument('--skdisasm',type=Path)
 	p.add_argument('--approach',choices=('level','above','below'),default='level')
-	p.add_argument('--player',type=int,choices=(0,2),default=0);p.add_argument('--pal',action='store_true');p.add_argument('--companion',action='store_true');p.add_argument('--native',action='store_true')
-	a=p.parse_args();a.output.mkdir(parents=True,exist_ok=True);checks=[]
+	p.add_argument('--player',type=int,choices=range(6),default=0);p.add_argument('--pal',action='store_true');p.add_argument('--companion',action='store_true');p.add_argument('--native',action='store_true')
+	a=p.parse_args()
+	if a.companion and a.player not in (0,4,5):p.error('--companion requires a two-character mode')
+	a.output.mkdir(parents=True,exist_ok=True);checks=[]
 	if a.native:checks+=native(a)
 	if a.core:checks+=game(a)
 	assert checks

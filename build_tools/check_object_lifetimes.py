@@ -314,7 +314,7 @@ if args.game_zone is None:
 	checks.append(['hanging child and smashed Mecha sign retire every queued header'])
 
 	# Mecha's full-pool fallback immediately reuses a formerly displayed spark
-	# for a not-yet-initialized sign. A nonzero code check cannot catch this.
+	# for the exit loader. A nonzero code check cannot catch this.
 	m.start()
 	root, child = pool[10], pool[0]
 	for obj in pool:
@@ -324,10 +324,10 @@ if args.game_zone is None:
 	m.put(child, 'code', m.s['MS_Spark'], 4)
 	m.put(child, 'MS_parent', root, 2)
 	m.cpu.mem_write(queue, b'\0\2'+(child & 65535).to_bytes(2, 'big'))
-	m.act('MS_Reward', root)
-	assert m.get(child, 'code') == m.s['Signpost'] and not m.get(child, 'obMap', 4)
+	m.act('MS_OpenExit', root)
+	assert m.get(child, 'code') == m.s['SMZ_ExitSetup'] and not m.get(child, 'obMap', 4)
 	assert m.cpu.mem_read(queue, 2) == b'\0\0'
-	checks.append(['Mecha full-pool sign fallback cannot inherit the retired spark display'])
+	checks.append(['Mecha full-pool exit loader cannot inherit the retired spark display'])
 
 	# One relative loop retains the positions of all six authored S1 groups.
 	bases = [(0xE80, 0x358), (0xF80, 0x2C8), (0x1080, 0x258),

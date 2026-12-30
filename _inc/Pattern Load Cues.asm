@@ -67,7 +67,7 @@ ptr_PLC_HTZAnimals:	dc.w PLC_HTZAnimals-ArtLoadCues
 ptr_PLC_SSResult:	dc.w PLC_SSResult-ArtLoadCues
 ptr_PLC_Ending:		dc.w PLC_S1SpecialStage-ArtLoadCues
 ptr_PLC_TryAgain:	dc.w PLC_S1SpecialStage-ArtLoadCues
-ptr_PLC_EggmanSBZ2:	dc.w PLCKosM_Boss-ArtLoadCues+PLCKos_IndexFlag
+ptr_PLC_EggmanSBZ2:	dc.w PLC_EggmanSBZ2-ArtLoadCues
 ptr_PLC_FZBoss:		dc.w PLCKosM_Boss-ArtLoadCues+PLCKos_IndexFlag
 ptr_PLC_Capsule:	dc.w PLCKosM_Capsule-ArtLoadCues+PLCKos_IndexFlag
 ptr_PLC_GHZBoss:	dc.w PLCKosM_GHZBoss-ArtLoadCues+PLCKos_IndexFlag
@@ -894,6 +894,12 @@ PLC_SMZ1_Extra_End:	plccheck PLC_SMZ1_Extra,0
 ; PATTERN LOAD REQUEST LISTS
 ; Scrap Madness - Act 2
 ; ---------------------------------------------------------------------------
+; Mecha's streamed body overwrote the ordinary button bank.
+PLC_EggmanSBZ2:		dc.w (PLC_EggmanSBZ2_End-PLC_EggmanSBZ2-2)/6-1
+		plcm	Nem_Eggman,		ArtTile_SMZ_ExitEggman
+		plcm	Nem_PlatformButton,	ArtTile_SMZ_ExitButton
+PLC_EggmanSBZ2_End:	plccheck PLC_EggmanSBZ2,0
+
 PLC_SMZ2_Main:		dc.w (PLC_SMZ2_Main_End-PLC_SMZ2_Main-2)/6-1
 		plcm	Nem_PlatformButton,	ArtTile_SMZ_Button
 		plcm	Nem_Kemusi,	ArtTile_SMZ_Kemusi

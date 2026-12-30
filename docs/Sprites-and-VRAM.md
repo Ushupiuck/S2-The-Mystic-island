@@ -1237,8 +1237,11 @@ portion of the SMZ object atlas after the last hazards have left the window.
 The boss-explosion PLC uses the existing `$581` bank; player/effect, signpost,
 terrain, HUD and plane allocations are preserved. The body caches a frame
 only after its complete DMA is queued and hides/retries on backpressure.
-Palette line two belongs to Mecha through defeat and results. The collapsed
-body keeps its electrical palette/sparks until the next level loads.
+Palette line two stays with Mecha until the next level loads. After defeat
+`PLC_EggmanSBZ2` reuses idle machinery slots for the existing Eggman art at
+`$2B9-$348` and the switch at `$349-$350` on palette line zero. The original
+button bank is under Mecha's body. The floor and fragments reuse the intact
+32×32 vanishing platform tile set at `$3C3-$3D2` (VanP frame 0).
 The entry dash uses floor radius `$1F`: frame 2 has the same 32-pixel foot
 baseline as the standing frames, despite its shorter upper silhouette.
 

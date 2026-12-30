@@ -1135,14 +1135,7 @@ Player_LevelBound:
 		movea.l	a0,a2			; damage routines use the actor in a2
 		cmpa.w	#v_player,a0
 		bne.w	KillCharacter
-		cmpi.w	#(id_SBZ<<8)+1,(Current_ZoneAndAct).w
-		bne.w	KillCharacter
-		cmpi.w	#$2000,obX(a0)
-		blo.w	KillCharacter
-		clr.b	(v_lastlamp).w
-		move.w	#1,(Level_Inactive_flag).w
-		move.w	#(id_LZ<<8)+3,(Current_ZoneAndAct).w
-		rts
+		jmp	(SMZ_CheckPitExit).l
 ; ---------------------------------------------------------------------------
 
 ; End of function Player_LevelBound

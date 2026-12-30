@@ -6499,6 +6499,8 @@ DynResize_SBZ2:
 		bset	#7,(v_player1tails+obGfx).w
 		tst.b	(Dynamic_Resize_Routine).w
 		beq.w	.return
+		cmpi.b	#SMZ_ExitWalk,(Dynamic_Resize_Routine).w
+		bhs.w	.exitCamera
 		move.w	#MS_ArenaX,(Camera_Min_X_pos).w
 		move.w	#MS_ArenaX,(Camera_Max_X_pos).w
 		move.w	#MS_ArenaY,(Camera_Max_Y_pos_target).w
@@ -6535,6 +6537,19 @@ DynResize_SBZ2:
 		move.w	(Camera_Max_Y_pos).w,(Tails_Max_Y_pos).w
 .return:	rts
 
+; Keep the approach playable. Once the gap enters view the left edge
+; follows the camera so the player cannot retreat behind a broken floor.
+.exitCamera:
+		move.w	(Camera_X_pos).w,d0
+		cmpi.w	#SMZ_ExitX-$1A0,d0
+		blo.s	.cameraDone
+		move.w	d0,(Camera_Min_X_pos).w
+		move.w	d0,(Tails_Min_X_pos).w
+		cmpi.w	#SMZ_ExitX-$F0,d0
+		blo.s	.cameraDone
+		move.b	#1,(f_lockscreen).w
+.cameraDone:	rts
+
 .legacy:
 		moveq	#0,d0
 		move.b	(Dynamic_Resize_Routine).w,d0
@@ -6566,8 +6581,8 @@ loc_7AF4:
 		bne.s	loc_7AD2.return
 		move.l	#ObjNull,code(a1) ; load object 83 (collapsing block object in S1)
 		addq.b	#2,(Dynamic_Resize_Routine).w
-		moveq	#plcid_EggmanSBZ2,d0
-		jmp	(LoadPLC).l		; load SBZ2 Eggman patterns
+		moveq	#plcid_Boss,d0		; keep HTZ2's existing generic boss art
+		jmp	(LoadPLC).l
 ; ---------------------------------------------------------------------------
 
 loc_7B12:
@@ -8348,6 +8363,7 @@ loc_12310:
 		include	"objects/S1/7D Hidden Bonuses.asm"
 		include	"objects/7E Signpost.asm"
 		include "objects/Mecha Sonic.asm"
+		include "objects/S1/Scrap Madness Exit.asm"
 		include	"objects/49 EHZ Waterfalls.asm"
 		include	"objects/Enemies/4D Rhinobot.asm"
 		include	"objects/Enemies/4F Splats.asm"
@@ -13490,6 +13506,7 @@ Map_MechaEffects:	binclude "mappings/sprite/Mecha Sonic effects.bin"
 Map_MechaSignDebris:	binclude "mappings/sprite/Mecha signpost debris.bin"
 		even
 		include "mappings/spriteDPLC/Mecha Sonic.asm"
+		include "mappings/sprite/Scrap Madness Exit.asm"
 		even
 
 ; $90 Credits

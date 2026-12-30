@@ -127,6 +127,14 @@ Got_AddBonus:
 ; ===========================================================================
 
 Got_NextLevel:	; Routine $A
+		bsr.s	LevelOrder_Advance
+		tst.w	d0
+		bne.s	Got_ChkSS
+		move.w	#SegaScreen,(v_gamemode).w
+		bra.w	DisplaySprite
+
+; Shared with the SMZ2 pit exit. Both routes use the editable act order.
+LevelOrder_Advance:
 		move.b	(Current_Zone).w,d0
 		andi.w	#$F,d0
 		lsl.w	#3,d0
@@ -136,16 +144,12 @@ Got_NextLevel:	; Routine $A
 		add.w	d1,d0
 		move.w	LevelOrder(pc,d0.w),d0 ; load level from level order array
 		move.w	d0,(Current_ZoneAndAct).w	; set level number
-		tst.w	d0
-		bne.s	Got_ChkSS
-		move.w	#SegaScreen,(v_gamemode).w
-		bra.w	DisplaySprite
-; ===========================================================================
-
-Got_ChkSS:
 		clr.b	(Current_Timezone).w	; a new act starts in Present
 		clr.b	(TimeWarp_GoodFuture).l
 		clr.b	(v_lastlamp).w	; clear	lamppost counter
+		rts
+
+Got_ChkSS:
 		tst.b	(f_bigring).w	; has Sonic jumped into	a giant	ring?
 		beq.s	VBla_08A	; if not, branch
 		clr.b	(v_bsph_entry).w	; normal giant-ring progression

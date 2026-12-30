@@ -2,7 +2,7 @@
 ; MD CPU: standard Sky Sanctuary Mecha Sonic, skdisasm 73de97c6b55055bcb8089c1d55d006b02136f163.
 ; The original attack states, animation scripts, acceleration and hitboxes are
 ; retained outside the landing-camp and repeated-head-hit counters below.
-; SMZ2 supplies a placed-sign ambush and falling-sign/results handoff.
+; SMZ2 supplies a placed-sign ambush and the handoff to the SBZ2 trap room.
 ; Knuckles's distinct Master Emerald rematch is not part of this entry point.
 ; ---------------------------------------------------------------------------
 MS_timer = objoff_2E             ; word: wait counter
@@ -103,7 +103,7 @@ MechaSonic:
 MS_Phases:
 	dc.w MS_Init-MS_Phases,MS_Loading-MS_Phases,MS_AwaitPortrait-MS_Phases
 	dc.w MS_Strike-MS_Phases,MS_RunFight-MS_Phases,MS_DefeatWait-MS_Phases
-	dc.w MS_DefeatFall-MS_Phases,MS_Crumple-MS_Phases,MS_Reward-MS_Phases
+	dc.w MS_DefeatFall-MS_Phases,MS_Crumple-MS_Phases,MS_OpenExit-MS_Phases
 	dc.w MS_Remains-MS_Phases
 
 MS_Init:
@@ -345,10 +345,10 @@ MS_Crumple:
 		subq.w	#1,MS_timer(a0)
 		bpl.w	MS_Return
 		move.b	#8,MS_phase(a0)
-MS_Reward:
+MS_OpenExit:
 		jsr	(FindFreeObj).l
 		beq.s	.create
-		; A persistent effect must not starve the mandatory results sign.
+		; Recycle only our own queued spark if the exit controller needs its slot.
 		movea.w	MS_spark(a0),a1
 		cmpi.l	#MS_Spark,code(a1)
 		bne.w	MS_Return
@@ -363,14 +363,9 @@ MS_Reward:
 		jsr	(FindFreeObj).l
 		bne.w	MS_Return
 .create:
-		move.l	#Signpost,code(a1)
-		move.w	(Camera_X_pos).w,d0
-		addi.w	#$A0,d0
-		move.w	d0,obX(a1)
-		move.w	#1,obSubtype(a1)
+		move.l	#SMZ_ExitSetup,code(a1)
 		move.b	#9,MS_phase(a0)
-		move.b	#2,(Dynamic_Resize_Routine).w
-		clr.b	(f_lockscreen).w
+		rts
 MS_Remains:
 		; Keep the collapsed body, palette and electrical effects until unload.
 		bsr.w	MS_RawAnimate
@@ -640,6 +635,11 @@ MS_Spark:
 .y:
 		add.w	obY(a1),d1
 		move.w	d1,obY(a0)
+		cmpi.b	#SMZ_ExitWalk,(Dynamic_Resize_Routine).w
+		blo.s	.sound
+		tst.b	obRender(a1)
+		bpl.w	MS_Return
+.sound:
 		move.w	#SndID_MechaSpark,d0
 		jsr	(PlaySound_Special).l
 		jmp	(DisplaySprite).l

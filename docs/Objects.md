@@ -1212,11 +1212,22 @@ the final defeating hit cannot fire one. Balls validate the owner, retire above
 the screen and disappear when the fight ends. These counters use the existing
 SST's last two bytes, the free byte `$3D` and flag bits 0/1; no object/RAM allocation grows.
 
-Defeat fades the boss music. After the defeat sequence, Mecha creates one
-ordinary `$0001` falling sign, then stays collapsed at the landing position with
-his palette and electrical sparks until the level unloads. This final state has
-no touch collision and cannot create another reward. Only the sign can award
-the act-clear results.
+Defeat fades the boss music. Mecha stays collapsed and harmless until the
+act unloads. His electrical effects stop sounding offscreen. The exit loader
+can recycle his spark under slot pressure and waits for the art, switch and
+Eggman before unlocking the arena. The ambush sign is the only sign here.
+
+### Scrap Madness Act 2 exit
+
+`objects/S1/Scrap Madness Exit.asm` adapts objects 82 and 83 from
+`Ushupiuck/s1disasm` (AS, `05d86b9a`). When the lead gets within 128 pixels,
+Eggman laughs for 180 updates, crouches for 15 and leaps onto the switch.
+The switch depresses as he lands. One solid object supports both players
+across eight 32-pixel blocks. Each borrow from subtracting `$0E` from its
+byte timer removes the leftmost block and spawns up to four fragments.
+Debris allocation never gates the fall. Only player one can advance through
+the open pit. Ordinary falls elsewhere still use normal death handling.
+
 The separate `Obj_SSZ2_Boss` Master Emerald-powered Knuckles rematch and SSZ's
 ending cinematics are different source sequences, not this encounter.
 See [the arena](Levels.md#scrap-madness) and
