@@ -495,12 +495,11 @@ neither image needs a level palette edit. The generator also builds DA's thirty
 viewport mappings and the combined `art/uncompressed/Pull chain.unc` editor
 atlas. Edit the separate handhold/chain sources, not that generated atlas.
 
-`ArtTile_HangingSurface = $40D` occupies `$81A0-$8320` (twelve tiles). All four LZ
-Extra PLCs load it in space released by the conveyor. GHZ4 loads it in its own
-sparse test kit, with an empty badnik module list. Other GHZ acts retain their
-complete badnik loads. Other acts must
-load/reserve this art explicitly before using visible rows; hide-art bit `$0400`
-requires no handhold bank. Classic/platform-spawned grips remain invisible.
+`ArtTile_HangingSurface = $434` occupies twelve tiles at `$8680-$87FF`.
+All four LZ Extra PLCs load it immediately after the shared pilot. GHZ4
+uses the same bank above its staircase and below Yadrin. Other GHZ acts
+retain their complete badnik loads. Reserve this art explicitly before using
+visible rows elsewhere. Hide-art bit `$0400` requires no handhold bank. Classic/platform-spawned grips remain invisible.
 
 D9 uses seven original FBZ hanging/traversal poses. Tails already has the S3&K
 frames `$80-$85/$91`. Sonic's existing 251-frame table uses different IDs and
@@ -674,16 +673,25 @@ see [the EHZ example](Importing-objects.md#arena-and-art-lifetime).
 GHZ packs its bridge/scenery/badnik art after its terrain. Newtron uses one
 complete 85-tile bank at `$43D-$491`; Chopper follows at `$492-$4B1`. They
 use the former Ballhog reservation, clear of the shared spring atlas. Wall caps reuse
-terrain tile `$D1`. HPZ keeps `ArtTile_Splats = $418`, resident bubbles at
-`$45C-$493`, and BBat at `$494-$4CD` (bytes `$9280-$99C0`), below the spring bank.
-Use the actual PLCs/constants for other zone banks, not an older address table.
-SMZ's atlas, junction and smoke lifetimes are in [Levels](Levels.md#scrap-madness).
+terrain tile `$D1`. SMZ's atlas, junction and smoke lifetimes are in
+[Levels](Levels.md#scrap-madness).
 
-LZ's conveyor uses 32 tiles at `$3ED-$40C`: one shared 16-tile wheel, then
-eight tiles each for normal and spiked platforms. This releases `$40D-$43C`
-(48 tiles / 1,536 bytes); the hanging handhold/chain bank now occupies its first twelve tiles.
-All wheels share one animation clock and DPLC cache;
-the first wheel processed in a game frame services the bank. Animation advances
+Every LZ and HPZ act keeps the 56 water bubble tiles at `$3B8-$3EF`
+(bytes `$7700-$7DFF`), ending immediately before the Eggmobile at `$3F0`.
+Mouth bubbles, collectible bubbles and emitters retain the same mappings
+through boss entry. Countdown numbers still stream into the owner's dust
+bank. LZ3 queues only the hull, exhaust and capsule. The pilot uses its
+usual DPLC. The chase uses ordinary fiery explosions, so the animal and
+explosion tiles stay resident for the capsule.
+
+HPZ's emerald ends at `$3B1`. Splats uses `$418-$434`, Caterkiller uses
+`$435-$444` in HPZ and CPZ, and BBat stays at `$494-$4CD` in HPZ.
+
+LZ's conveyor uses 32 tiles at `$348-$367`, immediately after the flap door.
+One 16-tile wheel precedes the normal and spiked platforms, eight tiles each.
+Morphing orbs occupy `$368-$36F` and the harpoon uses `$370-$381`.
+All wheels share one animation clock and DPLC cache. The first wheel
+processed in a game frame services the bank. Animation advances
 every four active frames; wheel count does not multiply uploads. Switch reversal
 changes the shared clock's direction. The common atomic loader reserves both
 possible DMA entries; a full queue preserves the cached art and retries on the

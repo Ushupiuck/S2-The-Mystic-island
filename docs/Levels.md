@@ -480,7 +480,7 @@ shared post-card phase. Animal art retains slots `$5E0` and `$5F2`.
 
 Shared HUD, monitors and checkpoints retain their own lifecycle. Resident boss,
 capsule, explosion, signpost bonus and Mecha effect art use the named
-`PLCKosM_Boss`, `GHZBoss`, `Capsule`, `Explode`, `ExplosionWall`, `Signpost` and
+`PLCKosM_Boss`, `GHZBoss`, `LZBoss`, `Capsule`, `Explode`, `ExplosionWall`, `Signpost` and
 `MechaSonic` lists in the same file. Edit their explicit `plreqKosM` entries.
 The old `plcid_*` event IDs still address these lists through typed index entries;
 there is one payload per list, with `PLC_*` labels retained as address aliases. The Kosinski module index also has separately named act lists,
@@ -904,6 +904,19 @@ private EHZ2 sheets unless intentionally replacing those edits.
 Act 3 uses camera limits `$FF00/$0800` on Y. The negative minimum enables
 the engine's `$800` vertical wrap. The opening waterfall crosses the bottom
 of the 16-row foreground and meets the return slope at the top.
+
+In Act 3, `DynResize_LZ3` starts the [Labyrinth chase](Objects.md#labyrinth-chase)
+once camera X reaches `$1CA0` with Y below `$0600`. It retries if a ship
+slot or the complete `plcid_LZBoss` request is unavailable. The water event
+sets its approach target to `$608` and raises it to `$128` from camera X
+`$1E00`. The right limit starts at `$202F`. The original two-pixel escape
+step takes it past `boss_lz_end` to `$2031` for both players.
+
+The Act 3 object file includes the nine shaft harpoons and two capsule
+records from Sonic 1's `objpos/lz3.bin` in all eras. The placements use MI harpoon ID `$C2`
+and capsule ID `$3E` at X `$20D0`. The remaining stage placements,
+including the shaft's gargoyles and stationary block, are still unported.
+The capsule starts the regular tally and advances to Act 4.
 
 All four acts and eras of Rustic Ruins/LZ use the Tidal Tempest Present
 background. The editable bank starts with empty slot `$00`. Slots `$01-$114`

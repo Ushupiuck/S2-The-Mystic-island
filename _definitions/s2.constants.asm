@@ -1959,7 +1959,7 @@ ArtTile_GHZ_Edge_Wall:	equ $4CE	; eight tiles after the GHZ hidden bonuses; cap 
 
 
 ; Shared
-ArtTile_MZ_SYZ_Caterkiller:	equ $3D0
+ArtTile_MZ_SYZ_Caterkiller:	equ $435	; 16 tiles after HPZ Splats
 ArtTile_Bumper:			equ $380
 
 ; Green Hill Zone
@@ -1997,16 +1997,18 @@ ArtTile_LZ_Gargoyle:		equ $2E9
 ArtTile_LZ_Water_Surface:	equ $300
 ArtTile_LZ_Spikeball_Chain:	equ $310
 ArtTile_LZ_Flapping_Door:	equ $328
-ArtTile_Bubbles:		equ $45C	; S3&K resident bubbles, 56 tiles at $8B80
+ArtTile_LZ_Conveyor_Belt:	equ $348	; shared 16-tile wheel + two 8-tile platforms
+ArtTile_LZ_Conveyor_Belt_End: equ ArtTile_LZ_Conveyor_Belt+$20
+ArtTile_MorphingOrbs:		equ ArtTile_LZ_Conveyor_Belt_End ; $368-$36F
+ArtTile_LZ_Harpoon:		equ ArtTile_MorphingOrbs+8 ; $370
+ArtTile_LZ_Harpoon_Count:	equ $12 ; 18 resident tiles, through $381
+; Unported S1 allocations below are reference values. The old $3BC-$3EF
+; slots now belong to the resident bubbles in every Labyrinth act.
 ArtTile_LZ_Moving_Block:	equ $3BC
 ArtTile_LZ_Door:		equ $3C4
-ArtTile_LZ_Harpoon:		equ $3CC
-ArtTile_LZ_Harpoon_Count:	equ $12 ; 18 resident tiles, through $3DD
 ArtTile_LZ_Pole:		equ $3DE
 ArtTile_LZ_Push_Block:		equ $3DE
 ArtTile_LZ_Blocks:		equ $3E6
-ArtTile_LZ_Conveyor_Belt:	equ $3ED	; shared 16-tile wheel + two 8-tile platforms
-ArtTile_LZ_Conveyor_Belt_End: equ ArtTile_LZ_Conveyor_Belt+$20
 ArtTile_LZ_Rising_Platform:	equ ArtTile_LZ_Blocks+$69
 ArtTile_LZ_Orbinaut:		equ $467
 ArtTile_LZ_Cork:		equ ArtTile_LZ_Blocks+$11A
@@ -2110,7 +2112,7 @@ ArtTile_Tails_Dust:		equ $7F0
 ArtTile_Water_Surface:		equ $001	; 16 DPLC tiles immediately after transparent terrain tile zero
 ArtTile_PlatformButton:		equ $419	; optional act bank; GHZ4 reserves the absent Crabmeat area
 ArtTile_Staircase:		equ ArtTile_PlatformButton+8 ; GHZ4: 16 DEZ block tiles, $421-$430
-ArtTile_HangingSurface:		equ $40D	; 12 tiles: handhold + chain; LZ free space / GHZ4's absent Crabmeat
+ArtTile_HangingSurface:		equ $434	; LZ and GHZ4, 12 tiles clear of the pod and pilot
 
 ; Eggman
 ; Shared GHZ/EHZ pilot and nozzle child fields and animation IDs.
@@ -2137,6 +2139,8 @@ EHZBoss_MetalPaletteOffset = $20+$C*2
 EHZBoss_MetalColor = $A88
 
 ArtTile_Eggman:			equ $3F0
+ArtTile_Bubbles_Count:		equ $38
+ArtTile_Bubbles:		equ ArtTile_Eggman-ArtTile_Bubbles_Count ; LZ/HPZ, $3B8-$3EF
 ArtTile_Eggman_Weapons:		equ $434	; 42 shared S1 boss-weapon tiles immediately after the head buffer
 ArtTile_BossWeapons:		equ ArtTile_Eggman_Weapons ; alternative prepared S2 weapon banks share this start
 ArtTile_Eggman_Button:		equ $4A4
@@ -2265,9 +2269,6 @@ ArtTile_EHZ_Reflection2:		equ $1DE	; corrected reflection, original fourteen-til
 ArtTile_EHZ_Reflection2_Count:	equ $00E
 ArtTile_EHZ_Reflection_Count:	equ ArtTile_EHZ_Reflection1_Count+ArtTile_EHZ_Reflection2_Count
 
-; CPZ
-ArtTile_MorphingOrbs:		equ $3C0
-
 ; HPZ
 ArtTile_Art_HPZPulseOrb_1:	equ $2E8
 ArtTile_Art_HPZPulseOrb_2:	equ $2F0
@@ -2306,7 +2307,7 @@ ArtTile_CPZ_Platform:		equ $400
 
 ; HPZ
 ArtTile_Splats:			equ $418	; 29 tiles; independent of the streamed water surface
-ArtTile_BBat:			equ ArtTile_Bubbles+$38 ; 58 tiles after bubbles, below common level sprites
+ArtTile_BBat:			equ $494 ; HPZ, 58 tiles below common level sprites
 
 ; HTZ
 ArtTile_Rexon:			equ $37E

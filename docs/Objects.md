@@ -16,7 +16,8 @@ including mappings for objects whose code lives in an include. Blue Spheres
 uses private scene slots, so its mappings precede the numbered objects. SonLVL reads
 the physical mapping source under `mappings/sprite/`.
 
-Shared pilot and exhaust logic lives in `objects/Common/Boss Children.asm`.
+The shared S1 pod constructor, hit flashes, pilot and exhaust logic live in
+`objects/Common/Boss Children.asm`.
 Ledge and floor breakup and its delay and slope tables live in
 `objects/Common/Collapsing Fragments.asm`. Diagonal spring slope data belongs to
 `objects/Common/14 Springs.asm`.
@@ -51,7 +52,9 @@ An empty SST is represented separately by a zero code pointer.
 | `$24` | Blue Balls (CPZ chemical droplets) |
 | `$38` | Blue and elemental shields / Insta-Shield |
 | `$54` | Typed invisible hurt region |
+| `$77` | Labyrinth chase, spawned by the Act 3 event |
 | `$C0` / `$C1` | S1 fireball / visible launcher |
+| `$C2` | Labyrinth harpoon |
 | `$C3` | MMZ2 goal marker |
 
 The old contents ID `$13` is empty along with `$26/$29/$41/$36`. The CPZ
@@ -2095,6 +2098,27 @@ Sources: s2disasm `15e9fd52a65318bec3d5e746ce48dba6db6910db` object `$80`
 `73de97c6b55055bcb8089c1d55d006b02136f163` `Obj_LBZLoweringGrapple`,
 `Obj_FBZChainLink` and `Obj_SOZLightSwitch`. SOZ's darkness timer and LBZ's
 separate `Obj_LBZRideGrapple` zip-line are not part of this generic object.
+
+## Labyrinth chase
+
+`objects/S1/77 Boss - Labyrinth.asm` adapts the flight path from
+`_incObj/77 Boss - Labyrinth.asm` in s1disasm `05d86b9a`. The
+[Act 3 event](Levels.md#labyrinth-art) owns the single spawn. Keep
+the ship out of the placement file. Green Hill and Labyrinth reserve the
+hull, cockpit and exhaust together. A failed child reservation retries.
+
+P1 reaching X `$1DA0` launches the pod. After two diagonal legs it sways
+16 pixels either side of X `$1E70`. At 72, 112 and 152 pixels above P1
+it slows to half speed, quarter speed and a stop. Eight hits award
+1,000 points once, double the climb and exit speeds, and trigger fiery
+bursts every eight updates. A hit flashes both active palette rows for
+32 updates and restores each saved color.
+
+The undamaged or partially damaged pod waits for P1 at X `$1EC8` or
+farther right and Y `$F0` or higher on screen, then turns for 50 updates.
+The broken pod skips both waits. The chase releases the lock and restores
+the act track unless the air warning is active or an early capsule press
+already ended the fight. The latter keeps the capsule open through the tally.
 
 ## GHZ boss and boss explosions
 

@@ -106,8 +106,31 @@ def main():
 	monitor_frames = frames(rom, symbols['Map_MonitorHUD'], symbols['Map_Obj26_frames'])
 	assert (monitor_frames[symbols['MonitorType_DoubleLife']+1][0][2] + symbols['ArtTile_Monitor']) & 0x7FF == symbols['ArtTile_Lives_Counter']
 
-	assert symbols['ArtTile_Bubbles'] * 32 == 0x8B80
-	assert struct.unpack_from('>H',rom,symbols['Nem_WaterBubbles'])[0] & 0x7FFF == 56
+	# LZ and HPZ keep all frames resident through the boss transition. Decode
+	# the actual PLCs, including the raw harpoon and the per-act KosM banks.
+	count = struct.unpack_from('>H', rom, symbols['Nem_WaterBubbles'])[0] & 0x7FFF
+	assert count == symbols['ArtTile_Bubbles_Count'] == 56
+	assert symbols['ArtTile_Bubbles'] + count == symbols['ArtTile_Eggman']
+	bubbles = (symbols['ArtTile_Bubbles'] * 32, symbols['ArtTile_Eggman'] * 32)
+
+	def spans(label):
+		base = symbols[label]
+		for i in range(struct.unpack_from('>h', rom, base)[0] + 1):
+			yield plc_span(rom, base + 2 + i * 6, module_sources)
+
+	for zone, modules in (('LZ', 'RRZ'), ('HPZ', 'CVZ')):
+		for act in range(1, 5):
+			lists = (f'PLC_{zone}{act}_Main', f'PLC_{zone}{act}_Extra', f'PLCKosM_{modules}{act}')
+			resident = sorted((lo, hi, src) for label in lists for src, lo, hi in spans(label))
+			assert (*bubbles, symbols['Nem_WaterBubbles']) in resident, lists
+			for left, right in zip(resident, resident[1:]):
+				assert left[1] <= right[0], (lists, left, right)
+	for label in ('PLCKosM_LZBoss', 'PLCKosM_Boss', 'PLCKosM_GHZBoss', 'PLCKosM_Capsule'):
+		for _, lo, hi in spans(label):
+			assert hi <= bubbles[0] or lo >= bubbles[1], (label, hex(lo), hex(hi))
+	assert {src for src, _, _ in spans('PLCKosM_LZBoss')} == {
+		symbols['Kospm_OldEggPod'], symbols['Kospm_Exhaust'], symbols['Kospm_Prison']}
+	assert symbols['ArtTile_EggmanFace'] + symbols['BossFace_VRAMTiles'] <= symbols['ArtTile_HangingSurface']
 	assert symbols['ArtTile_Sonic_Dust'] * 32 == 0xFC00
 	assert symbols['ArtTile_Tails_Dust'] * 32 == 0xFE00
 	# The two bubble tables share their frame data, but select separate banks
@@ -122,7 +145,7 @@ def main():
 				if 9<=index<19:
 					assert tile==symbols[bank] and length==6
 				else:
-					assert symbols['ArtTile_Bubbles']<=tile and tile+length<=symbols['ArtTile_Bubbles']+56
+					assert symbols['ArtTile_Bubbles']<=tile and tile+length<=symbols['ArtTile_Eggman']
 	for mapping,table,art,end,capacity in [('Map_Splash','DPLC_Splash','Art_WaterSplash','Art_WaterSplash_End',16)]:
 		for index,row in enumerate(frames(rom,symbols[mapping],symbols[mapping+'_frames'])):
 			pointer=symbols[table]+struct.unpack_from('>h',rom,symbols[table]+index*2)[0]
@@ -261,7 +284,7 @@ def main():
 		'>h', rom, symbols['KosMLoadCues']+act*2)[0] for act in range(act_count)]
 	assert len(set(module_targets)) == act_count
 	animal_lists = tuple('PLC_' + zone + 'Animals' for zone in ('GHZ', 'LZ', 'CPZ', 'EHZ', 'HPZ', 'HTZ', 'MMZ'))
-	for label in act_lists + ('PLC_Main', 'PLC_Main2', 'PLC_Explode', 'PLC_Boss', 'PLC_Capsule') + animal_lists:
+	for label in act_lists + ('PLC_Main', 'PLC_Main2', 'PLC_Explode', 'PLC_Boss', 'PLCKosM_LZBoss', 'PLC_Capsule') + animal_lists:
 		base = symbols[label]
 		count = struct.unpack_from('>h', rom, base)[0] + 1
 		assert 0 <= count <= 16, (label, count)

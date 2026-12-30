@@ -901,7 +901,14 @@ BIOS and output arguments. Holding Right from Act 3's start must wrap and
 land on the return slope. The air checks stage the player and water level,
 then use the real boss trigger, countdown and surface code. They check for
 an active FM channel on the expected song after 1, 2, 160 and 700 updates
-from the warning, both before and inside the boss area. Act 2 then checks
+from the warning, both before and inside the boss area.
+
+The chase fixture parks the leader at checkpoints and disables the CPU
+partner for deterministic hit counts. It checks all 56 resident tiles,
+breathing from a growing bubble during the warning, eight rolling contacts,
+both palette restores, the no-hit escape, rising water and the capsule
+through Act 4 entry. A second finish puts the player at the capsule before
+the ship arrives and checks that the tally survives. Act 2 then checks
 the authored bats' VRAM, first palette row and FM5 voice. Repeat with
 `--player 2` and `--pal` for Tails and PAL coverage.
 

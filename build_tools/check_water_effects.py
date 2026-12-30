@@ -6,6 +6,129 @@ from genesis_test_core import Genesis
 from check_object_course import boot_level,objects
 
 
+def labyrinth_chase(g,rom):
+	"""Stage the two routes without editing the ship, its children or the event."""
+	from check_companion_followup import place,spawn
+	from check_music_sequences import current_music
+	from import_ehz2_pp_background import nemesis
+	s=g.s
+	bank=s['ArtTile_Bubbles']*32
+	art=nemesis(rom[s['Nem_WaterBubbles']:])
+	player='v_player'
+	def park(x,y):
+		place(g,player,x,y)
+		g.put(player,'obControl',1)
+		g.put(player,'flashtime',100)
+		g.write('Camera_X_pos',x-160,2)
+		g.write('Camera_Y_pos',y-96,2)
+		g.write('Screen_redraw_flag',1)
+	def colors():
+		return tuple(g.read(s[k]+0x22,2) for k in ('v_palette','v_palette_water'))
+
+	assert g.read_vram(bank,len(art))==art
+	g.put('v_player2','code',0)	# isolate the no-hit route from CPU attacks
+	g.write('v_wtr_routine',3)
+	park(0x1D80,0x5D0)
+	g.run_level_updates(80)
+	ship,face,jet=objects(g,0x77)
+	assert [g.get(a,'obRoutine') for a in (ship,face,jet)]==[2,4,6]
+	assert g.read('f_lockscreen') and g.read('v_waterpos3',2)==0x608
+	assert g.get(ship,'obX',2)==0x1E10 and g.get(ship,'obY',2)==0x5C0
+	assert g.read_vram(bank,len(art))==art
+	ready=g.save()
+
+	# A real growing bubble, underwater with the pod on screen. Collect it
+	# while the warning owns the music, then rewind to take both routes.
+	for key in ('v_waterpos1','v_waterpos2','v_waterpos3'):g.write(key,0x570,2)
+	g.run_level_updates(4)
+	g.write('v_air',12,2)
+	g.put('v_sonicbubbles','objoff_3C',0,2)
+	bubble=spawn(g,'Bubbles',0x1DC8,0x5F4,2)
+	g.run_level_updates(66)
+	assert current_music(g,rom,g.zram)==s['MusID_Countdown']
+	assert g.get(bubble,'bub_inhalable') and g.get(bubble,'obGfx',2)&0x7FF==bank//32
+	assert g.read_vram(bank,len(art))==art
+	g.video.save(g.output/'chase-bubble.png')
+	g.put(player,'obX',g.get(bubble,'obX',2),2)
+	g.put(player,'obY',g.get(bubble,'obY',2)+7,2)
+	g.run_level_updates()
+	assert g.read('v_air',2)==30
+	g.run_level_updates(30)
+	assert current_music(g,rom,g.zram)==s['MusID_Boss']
+
+	g.restore(ready)
+	normal=colors()
+	score=g.read('v_score',4)
+	for hp in reversed(range(8)):
+		place(g,player,g.get(ship,'obX',2),g.get(ship,'obY',2)-24)
+		for key,value in (('obStatus',6),('obHeight',14),('obWidth',7),
+				('obAnim',s['AniIDSonAni_Roll']),('flashtime',100)):
+			g.put(player,key,value)
+		g.put(player,'obVelY',0x300,2)
+		for _ in range(8):
+			g.run_level_updates()
+			if g.get(ship,'obColProp')==hp:break
+		assert g.get(ship,'obColProp')==hp and not g.get(ship,'obColType')
+		park(0x1D94,0x5B0)
+		if hp:
+			assert colors()==(0xEEE,0xEEE)
+			g.run_level_updates(31)
+			assert colors()==normal and g.get(ship,'obColType')==15
+	assert g.read('v_score',4)==score+100 and g.get(ship,'BLZ_Broken')
+	park(0x1EB0,0x11A)
+	g.run_level_updates(20)
+	assert any(code==s['FieryExplosion'] for _,code in g.live_slots())
+	g.run_level_updates(460)
+	assert not objects(g,0x77) and not g.read('f_lockscreen')
+	assert g.read('v_score',4)==score+100 and colors()==normal
+
+	g.restore(ready)
+	park(0x1DA0,0x5D0)
+	g.run_level_updates(240)
+	assert g.get(ship,'BLZ_Phase')==6
+	y=g.get(ship,'BossPod_BaseY',4)
+	g.run_level_updates(16)
+	assert g.get(ship,'BossPod_BaseY',4)==y	# wait for the leader
+	park(0x1EB0,0x90)	# above the departing pod, short of the exit
+	g.run_level_updates(820)
+	assert g.read('v_waterpos3',2)==0x128 and g.read('v_waterpos2',2)<0x608
+	assert g.get(ship,'BLZ_Phase')==10 and g.get(ship,'obColProp')==8
+	assert g.read('f_lockscreen') and g.read('v_score',4)==score
+	g.video.save(g.output/'chase-exit.png')
+	park(0x1EC8,0xF0)
+	g.run_level_updates(50)
+	assert not g.read('f_lockscreen') and g.get(ship,'BLZ_Phase')==12
+	assert g.read('Boss_defeated_flag')==1
+	entry=s['MusicList']+2*(s['id_LZ']*s['ActsPerZone']+2)
+	assert current_music(g,rom,g.zram)==int.from_bytes(rom[entry:entry+2],'big')
+	g.run_level_updates()
+	assert g.get(ship,'BLZ_Phase')==14 and not g.get(ship,'obColType')
+	g.run_level_updates(100)
+	assert not objects(g,0x77)
+	assert g.read('Camera_Max_X_pos',2)==g.read('Tails_Max_X_pos',2)==s['boss_lz_end']+1
+	assert g.read_vram(bank,len(art))==art
+	# Run from the normal exit, then beat the ship to the capsule. A late
+	# arrival must never turn the broken body solid during the score tally.
+	for early in (False,True):
+		if early:g.restore(ready)
+		park(0x20D0,0x86)
+		g.run_level_updates(24)
+		assert len(objects(g,0x3E))==2
+		place(g,player,0x20D0,0x86)
+		g.run_level_updates(90)
+		assert g.read('Boss_defeated_flag')==2
+		assert any(code==s['Flicky'] for _,code in g.live_slots())
+		if not early:g.video.save(g.output/'chase-capsule.png')
+		tally=False
+		for _ in range(1800):
+			g.run()
+			if g.read('Current_ZoneAndAct',2)==s['id_LZ']*256+3:break
+			assert g.get(player,'obRoutine')<6 and g.read('Boss_defeated_flag')==2
+			if not tally:tally=current_music(g,rom,g.zram)==s['MusID_EndLevel']
+		else:raise AssertionError('Labyrinth 3 capsule did not advance to Act 4')
+		assert tally
+
+
 def labyrinth(g,mode,rom):
 	"""Use the real slide, then stage air timing and the Act 2 bat encounter."""
 	from check_companion_followup import place
@@ -71,6 +194,9 @@ def labyrinth(g,mode,rom):
 			results.append(dict(boss=boss,updates=wait,air=air,song=song()))
 			g.restore(before)
 
+	g.restore(start)
+	labyrinth_chase(g,rom)
+	g.restore(start)
 	g.write('v_gamemode',s['SegaScreen'],2)
 	g.run()
 	boot_level(g,zone=s['id_LZ'],act=1,player=mode)
@@ -94,7 +220,7 @@ def labyrinth(g,mode,rom):
 		g.video.save(g.output/'basaran.png')
 		break
 	else:raise AssertionError('Basaran never played its FM5 flap')
-	return dict(slide_landing_update=tick+1,music_returns=results,bat_fm5=True)
+	return dict(slide_landing_update=tick+1,music_returns=results,bat_fm5=True,chase=True)
 
 
 
@@ -102,7 +228,7 @@ p=argparse.ArgumentParser(description=__doc__)
 p.add_argument('--rom',type=Path,required=True);p.add_argument('--listing',type=Path,required=True)
 p.add_argument('--core',type=Path,required=True);p.add_argument('--output',type=Path,required=True)
 p.add_argument('--pal',action='store_true');p.add_argument('--player',type=int,choices=(0,2),default=0)
-p.add_argument('--labyrinth',action='store_true',help='Check the Act 3 waterfall and air music, plus the Act 2 bat')
+p.add_argument('--labyrinth',action='store_true',help='Check the Act 3 waterfall, boss, air music and capsule, plus the Act 2 bat')
 p.add_argument('--course',action='store_true');p.add_argument('--companion',action='store_true')
 p.add_argument('--system-directory',type=Path,help='Optional BIOS directory for Mode 1 checks')
 args=p.parse_args();pal=args.pal;mode=args.player;course=args.course

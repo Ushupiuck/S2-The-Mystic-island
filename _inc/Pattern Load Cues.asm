@@ -250,6 +250,7 @@ ptr_PLC_MMZ_Generator:	dc.w PLCKosM_MMZ_Generator-ArtLoadCues+PLCKos_IndexFlag
 ptr_PLC_MMZ_GeneratorPast:	dc.w PLCKosM_MMZ_GeneratorPast-ArtLoadCues+PLCKos_IndexFlag
 ptr_PLC_LivesKnuckles:	dc.w PLC_LivesKnuckles-ArtLoadCues
 ptr_PLC_MMZAnimals:	dc.w PLC_MMZAnimals-ArtLoadCues
+ptr_PLC_LZBoss:		dc.w PLCKosM_LZBoss-ArtLoadCues+PLCKos_IndexFlag
 ArtLoadCues_End:
 		if (ArtLoadCues_End-ArtLoadCues)/2>$100
 			fatal "PLC IDs no longer fit level-header bytes"
@@ -1296,6 +1297,7 @@ plcid_EggmanSBZ2:	equ (ptr_PLC_EggmanSBZ2-ArtLoadCues)/2
 plcid_FZBoss:		equ (ptr_PLC_FZBoss-ArtLoadCues)/2
 plcid_Capsule:		equ (ptr_PLC_Capsule-ArtLoadCues)/2
 plcid_GHZBoss:		equ (ptr_PLC_GHZBoss-ArtLoadCues)/2
+plcid_LZBoss:		equ (ptr_PLC_LZBoss-ArtLoadCues)/2
 plcid_LivesSonic:	equ (ptr_PLC_LivesSonic-ArtLoadCues)/2
 plcid_LivesTails:	equ (ptr_PLC_LivesTails-ArtLoadCues)/2
 plcid_LivesKnuckles:	equ (ptr_PLC_LivesKnuckles-ArtLoadCues)/2
@@ -1655,6 +1657,13 @@ PLCKosM_GHZBoss:	plrKosMlistheader
 	plreqKosM	ArtTile_Prison_Capsule, Kospm_Prison
 	plreqKosM	ArtTile_BossExplosion, Kospm_BossExplosion
 PLCKosM_GHZBoss_End:
+
+; Labyrinth uses the bare pod. Keep the drill car and wrecking ball out.
+PLCKosM_LZBoss:	plrKosMlistheader
+	plreqKosM	ArtTile_Eggman, Kospm_OldEggPod
+	plreqKosM	ArtTile_Eggman_Exhaust, Kospm_Exhaust
+	plreqKosM	ArtTile_Prison_Capsule, Kospm_Prison
+PLCKosM_LZBoss_End:	plccheck PLCKosM_LZBoss,0
 
 PLC_Capsule:	; legacy label for the same module list
 PLCKosM_Capsule:	plrKosMlistheader

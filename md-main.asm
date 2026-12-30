@@ -4349,7 +4349,7 @@ LevelSizeArray:
 		dc.w $0000, $2ABF, $0200, $0700	; GHZ4: reach the water below the entrance gap
 		dc.w $0000, $3FFF, $0000, $0720	; LZ1
 		dc.w $0000, $3FFF, $0000, $0720	; LZ2
-		dc.w $0000, $3FFF, $FF00, $0800	; LZ3: vertical waterfall loop
+		dc.w $0000, boss_lz_end-1, $FF00, $0800	; LZ3: vertical waterfall loop
 		dc.w $0000, $3FFF, $0000, $0720	; LZ4
 		dc.w $0000, $3FFF, $0000, $0720	; CPZ1 (MZ1)
 		dc.w $0000, $3FFF, $0000, $0720	; CPZ2 (MZ2)
@@ -6179,34 +6179,37 @@ DynResize_LZ2:
 
 DynResize_LZ3:
 		tst.b	(f_switch+$F).w
-		beq.s	loc_76EA
+		beq.s	.check_boss
 		move.w	#$206,d0
 		jsr	(Layout_Read).l
 		cmpi.w	#7,d0
-		beq.s	loc_76EA
+		beq.s	.check_boss
 		move.w	#$206,d0
 		moveq	#7,d1
 		jsr	(Layout_Write).l
 		move.w	#SndID_Rumbling,d0
 		jsr	(PlaySound_Special).w
 
-loc_76EA:
+.check_boss:
 		tst.b	(Dynamic_Resize_Routine).w
 		bne.s	.return
-		cmpi.w	#$1CA0,(Camera_RAM).w
+		cmpi.w	#boss_lz_x-$140,(Camera_X_pos).w
 		blo.s	.return
-		cmpi.w	#$600,(Camera_Y_pos).w
+		cmpi.w	#boss_lz_y+$540,(Camera_Y_pos).w
 		bhs.s	.return
 		jsr	(FindFreeObj).l
-		bne.s	+
-		move.l	#ObjNull,code(a1)	; Load Labyrinth Zone's boss (No longer exists)
-
-+		move.w	#MusID_Boss,d0
-		jsr	(PlaySound).w
+		bne.s	.return
+		move.w	#plcid_LZBoss,d0
+		jsr	(LoadPLC).l
+		tst.w	d0
+		bne.s	.return			; retry the entire event if the queue is full
+		move.l	#BossLabyrinth,code(a1)
 		move.b	#1,(f_lockscreen).w
 		addq.b	#2,(Dynamic_Resize_Routine).w
-		moveq	#plcid_Boss,d0
-		jmp	(LoadPLC).l
+		cmpi.w	#12,(v_air).w
+		blo.s	.return			; surfacing selects the boss track
+		move.w	#MusID_Boss,d0
+		jmp	(PlayMusic).l
 .return:	rts
 ; ---------------------------------------------------------------------------
 
@@ -7240,7 +7243,7 @@ Obj_Index:
 		dc.l ObjNull		; $74
 		dc.l ObjNull		; $75
 		dc.l ObjNull		; $76
-		dc.l ObjNull		; $77
+		dc.l BossLabyrinth	; $77 - (S1) Labyrinth chase
 		dc.l Obj78		; $78 - SLZ/CPZ/DEZ staircase
 		dc.l Obj79		; $79 - Checkpoint
 		dc.l SpecialStageEntry		; $7A
@@ -8375,9 +8378,10 @@ loc_12310:
 		include "objects/55 EHZ Boss.asm"
 ; ===========================================================================
 		include	"objects/90 Credits.asm"
+		include	"objects/Common/Boss Children.asm"
 		include "objects/S1/3D Boss - Green Hill.asm"
 		include "objects/S1/48 Eggman's Swinging Ball.asm"
-		include	"objects/Common/Boss Children.asm"
+		include	"objects/S1/77 Boss - Labyrinth.asm"
 		include "objects/3E Prison Capsule.asm"
 
 ; =============== S U B R O U T I N E =======================================

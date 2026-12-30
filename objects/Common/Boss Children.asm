@@ -1,4 +1,124 @@
 ; ===========================================================================
+; Common S1 pod for Green Hill and Labyrinth. The callers provide the ship's
+; code pointer and coordinates. Z clear means both child slots must be retried.
+BossPod_FlashColor = objoff_2E
+BossPod_BaseX = objoff_34		; ObjectMove_Reserved2 uses this pair of longs
+BossPod_Parent = objoff_38
+BossPod_BaseY = objoff_3C
+BossPod_FlashTimer = objoff_42
+BossPod_WaterColor = objoff_44
+
+BossPod_ObjData:	dc.b 2,0		; routine, animation
+		dc.b 4,BossFace_Normal
+		dc.b 6,BossExhaust_Off
+BossPod_ObjData_End:
+; ===========================================================================
+
+BossPod_Init:
+		; Reserve the face and exhaust together. A full pool retries next frame.
+		lea	object_size(a0),a1
+		moveq	#(BossPod_ObjData_End-BossPod_ObjData)/2-2,d1
+.find_slot:
+		cmpa.w	#v_lvlobjend,a1
+		bhs.s	.return
+		tst.l	code(a1)
+		bne.s	.next_slot
+		dbf	d1,.next_slot
+		bra.s	.slots_ready
+.next_slot:
+		lea	object_size(a1),a1
+		bra.s	.find_slot
+.return:
+		moveq	#-1,d0
+		rts
+.slots_ready:
+		lea	BossPod_ObjData(pc),a2
+		movea.l	a0,a1
+		moveq	#(BossPod_ObjData_End-BossPod_ObjData)/2-1,d1
+		bra.s	BossPod_LoadBoss
+
+BossPod_Loop:
+		jsr	(FindNextFreeObj).l
+BossPod_LoadBoss:
+		move.b	(a2)+,obRoutine(a1)
+		move.l	code(a0),code(a1)
+		move.l	obX(a0),obX(a1)
+		move.l	obY(a0),obY(a1)
+		move.l	#Map_Eggman,obMap(a1)
+		move.b	#Map_Eggman_height,height_pixels(a1)
+		move.w	#make_art_tile(ArtTile_Eggman,0,0),obGfx(a1)
+		move.b	#4,obRender(a1)
+		move.b	#sprite_bound($20,Map_Eggman_width),obActWid(a1)
+		move.w	#$180,obPriority(a1)
+		move.b	(a2)+,obAnim(a1)
+		move.l	a0,BossPod_Parent(a1)
+		cmpi.b	#4,obRoutine(a1)
+		bne.s	.check_exhaust
+		move.l	#Map_GHZBoss_Cockpit,obMap(a1)
+		move.b	#Map_GHZBoss_Cockpit_height,height_pixels(a1)
+		move.b	#Map_GHZBoss_Cockpit_width,width_pixels(a1)
+		bsr.w	BossFace_Init
+		move.w	#make_art_tile(ArtTile_Eggman,0,0),obGfx(a1)
+		bra.s	.child_ready
+.check_exhaust:
+		cmpi.b	#6,obRoutine(a1)
+		bne.s	.child_ready
+		move.l	#Map_BossExhaust,obMap(a1)
+		move.b	#Map_BossExhaust_height,height_pixels(a1)
+		move.b	#Map_BossExhaust_width,width_pixels(a1)
+		move.w	#make_art_tile(ArtTile_Eggman_Exhaust,0,0),obGfx(a1)
+		move.w	#$22,BossChild_OffsetX(a1)
+.child_ready:
+		dbf	d1,BossPod_Loop
+		move.l	obX(a0),BossPod_BaseX(a0)
+		move.l	obY(a0),BossPod_BaseY(a0)
+		move.b	#$F,obColType(a0)
+		move.b	#8,obColProp(a0)
+		moveq	#0,d0
+		rts
+; ---------------------------------------------------------------------------
+; The last of the 32 invulnerable frames restores both original colors.
+BossPod_Flash:
+		tst.b	obColType(a0)
+		bne.s	.return
+		tst.b	BossPod_FlashTimer(a0)
+		bne.s	.flash
+		move.w	(v_palette+$22).w,BossPod_FlashColor(a0)
+		move.w	(v_palette_water+$22).w,BossPod_WaterColor(a0)
+		move.b	#$20,BossPod_FlashTimer(a0)
+		move.w	#SndID_BossHit,d0
+		jsr	(PlaySound_Special).l
+.flash:
+		move.w	BossPod_FlashColor(a0),d0
+		move.w	BossPod_WaterColor(a0),d1
+		btst	#0,BossPod_FlashTimer(a0)
+		bne.s	.set_color
+		move.w	#cWhite,d0
+		move.w	d0,d1
+.set_color:
+		move.w	d0,(v_palette+$22).w
+		tst.b	(Water_flag).w
+		beq.s	.next
+		move.w	d1,(v_palette_water+$22).w
+.next:
+		subq.b	#1,BossPod_FlashTimer(a0)
+		bne.s	.return
+		move.b	#$F,obColType(a0)	; final flash frame restored the saved color
+.return:
+		rts
+
+BossPod_EndFlash:
+		tst.b	BossPod_FlashTimer(a0)
+		beq.s	.return
+		clr.b	BossPod_FlashTimer(a0)
+		move.w	BossPod_FlashColor(a0),(v_palette+$22).w
+		tst.b	(Water_flag).w
+		beq.s	.return
+		move.w	BossPod_WaterColor(a0),(v_palette_water+$22).w
+.return:
+		rts
+
+; ===========================================================================
 ; Shared S1 pilot and exhaust. Callers validate a1's parent before following.
 ; Offsets belong to the child, so hulls keep their own nozzle/cockpit anchors.
 ; a0 = parent, a1 = new face child. Placement bit 0 selects EggRobo.

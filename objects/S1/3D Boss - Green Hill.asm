@@ -3,15 +3,14 @@
 ; S1 timed flight, pendulum and escape; staged weapon deployment and breakup
 ; adapted from S3&K's Sky Sanctuary boss.
 ; ---------------------------------------------------------------------------
-BGHZ_FlashColor = objoff_2E	; word: palette color saved before a hit
 BGHZ_WeaponReady = objoff_30	; byte: set by the fully extended chain
 BGHZ_BreakTimer = objoff_31	; byte: boss updates since the first explosion was created
 BGHZ_Phase = objoff_32		; ship flight, defeat and escape
-BGHZ_BaseX = objoff_34		; longs: ObjectMove_Reserved2's unbobbed position
-BGHZ_Parent = objoff_38		; long: face/exhaust -> ship
-BGHZ_BaseY = objoff_3C
+BGHZ_BaseX = BossPod_BaseX		; longs: ObjectMove_Reserved2's unbobbed position
+BGHZ_Parent = BossPod_Parent		; long: face/exhaust -> ship
+BGHZ_BaseY = BossPod_BaseY
 BGHZ_Timer = objoff_40		; word: flight/wait/defeat/recovery timer
-BGHZ_FlashTimer = objoff_42	; byte: remaining invulnerable frames
+BGHZ_FlashTimer = BossPod_FlashTimer	; byte: remaining invulnerable frames
 BGHZ_BobAngle = objoff_43		; byte: vertical sine phase
 
 BGHZ_Approach = 2
@@ -34,71 +33,10 @@ BGHZ_Index:	dc.w BGHZ_Main-BGHZ_Index
 		dc.w BGHZ_FaceMain-BGHZ_Index
 		dc.w BGHZ_FlameMain-BGHZ_Index
 
-BGHZ_ObjData:	dc.b 2,0		; routine, animation
-		dc.b 4,BossFace_Normal
-		dc.b 6,BossExhaust_Off
-BGHZ_ObjData_End:
-; ===========================================================================
-
 BGHZ_Main:	; Routine 0
-		; Reserve the face and exhaust together. A full pool retries next frame.
-		lea	object_size(a0),a1
-		moveq	#(BGHZ_ObjData_End-BGHZ_ObjData)/2-2,d1
-.find_slot:
-		cmpa.w	#v_lvlobjend,a1
-		bhs.s	.return
-		tst.l	code(a1)
-		bne.s	.next_slot
-		dbf	d1,.next_slot
-		bra.s	.slots_ready
-.next_slot:
-		lea	object_size(a1),a1
-		bra.s	.find_slot
-.return:
+		bsr.w	BossPod_Init
+		beq.s	BGHZ_ShipMain
 		rts
-.slots_ready:
-		lea	BGHZ_ObjData(pc),a2
-		movea.l	a0,a1
-		moveq	#(BGHZ_ObjData_End-BGHZ_ObjData)/2-1,d1
-		bra.s	BGHZ_LoadBoss
-
-BGHZ_Loop:
-		jsr	(FindNextFreeObj).l
-BGHZ_LoadBoss:
-		move.b	(a2)+,obRoutine(a1)
-		move.l	#Obj3D,code(a1)
-		move.l	obX(a0),obX(a1)
-		move.l	obY(a0),obY(a1)
-		move.l	#Map_Eggman,obMap(a1)
-		move.b	#Map_Eggman_height,height_pixels(a1)
-		move.w	#make_art_tile(ArtTile_Eggman,0,0),obGfx(a1)
-		move.b	#4,obRender(a1)
-		move.b	#sprite_bound($20,Map_Eggman_width),obActWid(a1)
-		move.w	#$180,obPriority(a1)
-		move.b	(a2)+,obAnim(a1)
-		move.l	a0,BGHZ_Parent(a1)
-		cmpi.b	#4,obRoutine(a1)
-		bne.s	.check_exhaust
-		move.l	#Map_GHZBoss_Cockpit,obMap(a1)
-		move.b	#Map_GHZBoss_Cockpit_height,height_pixels(a1)
-		move.b	#Map_GHZBoss_Cockpit_width,width_pixels(a1)
-		bsr.w	BossFace_Init
-		move.w	#make_art_tile(ArtTile_Eggman,0,0),obGfx(a1)
-		bra.s	.child_ready
-.check_exhaust:
-		cmpi.b	#6,obRoutine(a1)
-		bne.s	.child_ready
-		move.l	#Map_BossExhaust,obMap(a1)
-		move.b	#Map_BossExhaust_height,height_pixels(a1)
-		move.b	#Map_BossExhaust_width,width_pixels(a1)
-		move.w	#make_art_tile(ArtTile_Eggman_Exhaust,0,0),obGfx(a1)
-		move.w	#$22,BossChild_OffsetX(a1)
-.child_ready:
-		dbf	d1,BGHZ_Loop
-		move.l	obX(a0),BGHZ_BaseX(a0)
-		move.l	obY(a0),BGHZ_BaseY(a0)
-		move.b	#$F,obColType(a0)
-		move.b	#8,obColProp(a0)
 
 BGHZ_ShipMain:	; Routine 2
 		moveq	#0,d0
@@ -208,35 +146,13 @@ BGHZ_CheckHits:
 		bhs.s	.return
 		tst.b	obStatus(a0)
 		bmi.s	BGHZ_Defeat
-		tst.b	obColType(a0)
-		bne.s	.return
-		tst.b	BGHZ_FlashTimer(a0)
-		bne.s	.flash
-		move.w	(v_palette+$22).w,BGHZ_FlashColor(a0)
-		move.b	#$20,BGHZ_FlashTimer(a0)
-		move.w	#SndID_BossHit,d0
-		jsr	(PlaySound_Special).l
-.flash:
-		move.w	BGHZ_FlashColor(a0),d0
-		btst	#0,BGHZ_FlashTimer(a0)
-		bne.s	.set_color
-		move.w	#cWhite,d0
-.set_color:
-		move.w	d0,(v_palette+$22).w
-		subq.b	#1,BGHZ_FlashTimer(a0)
-		bne.s	.return
-		move.b	#$F,obColType(a0)	; final flash frame restored the saved color
+		bra.w	BossPod_Flash
 .return:
 		rts
 ; ---------------------------------------------------------------------------
 
 BGHZ_Defeat:
-		; A lethal hit or forced defeat must not leave the level palette white.
-		tst.b	BGHZ_FlashTimer(a0)
-		beq.s	.palette_ready
-		move.w	BGHZ_FlashColor(a0),(v_palette+$22).w
-		clr.b	BGHZ_FlashTimer(a0)
-.palette_ready:
+		bsr.w	BossPod_EndFlash
 		clr.b	obColType(a0)
 		clr.b	BGHZ_BreakTimer(a0)
 		clr.w	obVelX(a0)
