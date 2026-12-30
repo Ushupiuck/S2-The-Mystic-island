@@ -1105,7 +1105,7 @@ for dy in (-384,-128,-16,-2,-1,0,1,2,16,128,384):
 	assert abs(new_dy)<abs(dy) if dy else new_dy==0
 report['respawn_vertical_pursuit_bounds_and_no_overshoot']=11
 
-# Local collapse flight stays level for lower history samples. Check both
+# An active collapse rescue can close either vertical gap. Check both
 # horizontal directions, inherited speed and the final one-pixel approach.
 for dx,dy,velocity in product((-256,-32,-6,-1,1,6,32,256),
 								(-128,-16,-1,0,1,16,128),(-0x2000,-0x600,0,0x600,0x2000)):
@@ -1118,9 +1118,30 @@ for dx,dy,velocity in product((-256,-32,-6,-1,1,6,32,256),
 	m.act('TailS3_loc_13C50','v_player2',{UC_M68K_REG_A1:m.s['v_player']})
 	new_dx=m.get('v_player2','obX',2)-600;new_dy=m.get('v_player2','obY',2)-200
 	assert abs(new_dx-dx)<=6 and abs(new_dy-dy)<=1,(dx,dy,velocity,new_dx,new_dy)
-	assert abs(new_dx)<abs(dx) and new_dy==dy-int(dy>0)
+	assert abs(new_dx)<abs(dx) and new_dy==dy-int(dy>0)+int(dy<0)
 	assert new_dx*dx>=0 and new_dy*dy>=0
 report['collapse_flight_speed_bounds_and_no_overshoot']=280
+
+# A lower history sample alone must never pull Tails down. Recheck the
+# live direction on both sides of the seam and with a grounded leader.
+for wrap,air,live_gap in product((False,True),(False,True),(-16,0,16)):
+	m.start()
+	lead,fox='v_player','v_player2'
+	y=0x7F8 if wrap else 200
+	m.write('Camera_Min_Y_pos',0xFF00 if wrap else 0,2)
+	m.put(lead,'obY',(y+live_gap)&0x7FF,2)
+	m.put(lead,'obStatus',2 if air else 0)
+	m.put(lead,'jumping',int(air))
+	m.put(fox,'obY',y,2)
+	m.put(fox,'obRender',0x80)
+	m.put(fox,'obControl',0x81)
+	m.cpu.mem_write(m.s['Sonic_Pos_Record_Buf']&0xFFFFFF,struct.pack('>HH',0,(y+32)&0x7FF)*64)
+	m.write('Tails_CPU_routine',4,2)
+	m.write('Tails_CPU_reach_state',m.s['Tails_CPU_CrumbleFlight'] & 0xFFFF,2)
+	m.act('Tails_FlySwim_Unknown',fox,{UC_M68K_REG_A1:m.s[lead]})
+	assert m.get(fox,'obY',2)==y+int(live_gap>0),(wrap,air,live_gap)
+	assert m.read('Tails_CPU_routine',2)==4 and m.get(fox,'obControl')==0x81
+report['collapse_descent_requires_lower_live_leader']=12
 
 # The ledge must actually fragment. Tails first jumps toward the lead;
 # Sonic may run away or deliberately jump, including the descending half.

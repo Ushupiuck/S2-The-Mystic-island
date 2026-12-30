@@ -596,8 +596,12 @@ TailS3_loc_13CBE:
 		cmpi.w	#Tails_CPU_CrumbleFlight,(Tails_CPU_reach_state).w
 		bne.s	.respawn
 		tst.w	d1
-		bmi.s	TailS3_loc_13CD2	; an older, lower history sample cannot pull him down
-		bra.s	.vertical_ready		; local rescue rises one pixel at a time
+		bpl.s	.vertical_ready		; local rescue rises one pixel at a time
+		; Already flying after a collapse. Descend one pixel only when
+		; both the recorded target and the live leader are below Tails.
+		bsr.w	Tails_CPU_LeaderHeight
+		bmi.s	TailS3_loc_13CCE
+		bra.s	TailS3_loc_13D42	; ignore a stale lower sample
 .respawn:
 		move.w	d1,d2
 		bpl.s	.vertical_distance

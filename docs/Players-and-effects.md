@@ -279,8 +279,11 @@ not qualify. The code validates one retained object's full pointer/state,
 without scanning the pool. Controller 2 still wins. Reaching grounded Sonic
 resumes following; a lead fall ends the tagged flight.
 
-Collapse rescue moves up to six pixels horizontally and one pixel upward
-per update. A lower recorded sample leaves Tails level.
+Once a collapse rescue is airborne, Tails moves up to six pixels horizontally
+and one pixel vertically per update. He can fly down to a lower landing when
+both the recorded position and the live leader are below him. If only the
+recorded position is lower, he stays level. This uses the same signed Y gap
+across a wrap seam. A lower leader never starts a rescue.
 Ordinary respawn flight uses its original horizontal pursuit and vertical
 `min(abs(dy)/16+1,6)`, without overshoot.
 In vertically wrapping acts, flight uses the shortest signed Y distance across

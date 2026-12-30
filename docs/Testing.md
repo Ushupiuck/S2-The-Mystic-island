@@ -967,6 +967,16 @@ movement displacement after the lead player boards.
 The companion checks distinguish recovery (CPU state 4) from local flight
 in state 6. `check_object_manager.py` covers the signed Y boundary, both
 directions across the wrap seam, the boost threshold and interruptions.
+For collapse rescues it checks the one-pixel descent limit and rejects a
+stale lower sample when the live leader is level or higher.
+
+`check_tails_carry.py` replays GHZ3 in Tails & Tails from the act start with
+only controller 1. It collects invincibility, carries P2 through the Newtron
+at the breakable wall, hits the yellow spring and doubles back over the
+collapsing ledge at `$05D0`. Looking up on the bridge at `$0468` keeps P2
+visible. The check requires a controlled descent and both rider bits on the
+bridge after normal following resumes. Run it in NTSC and with `--pal`.
+
 `check_scrap_madness.py --companion-only` checks the shared disc and all three
 two-jump approaches to the center ledge with flight disabled by the route
 conditions. `check_companion_hpz.py` checks the real chute's forced roll

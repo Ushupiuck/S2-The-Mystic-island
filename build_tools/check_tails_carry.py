@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Exercise Tails pursuit and carry transitions through SMZ and MMZ game frames.
+"""Exercise Tails pursuit and carrying in GHZ, SMZ and MMZ game frames.
 
-Fixtures position actors and an electrocuter; pickup, zap timing, damage,
-recoil, release, gravity, landings and graphics execute in the built ROM.
+The GHZ3 route uses only pad 1 after boot. Other fixtures position actors
+and an electrocuter. Pickup, zap timing, damage, recoil, release, gravity,
+landings and graphics execute in the built ROM.
 --probe records older-ROM failures without treating them as passes.
 """
 from pathlib import Path
@@ -141,6 +142,76 @@ def flight_cases(g, title, finish):
 			assert not g.get(fox, 'tails_flight_flag')
 		finish(f'spring {subtype:02X} keeps ordinary pursuit', launched and
 			g.get(fox, 'obY', 2) - g.get(lead, 'obY', 2) > g.s['Tails_CPU_DirectJumpHeight'])
+
+
+def twin_bridge(g, title, finish):
+	"""Take the upper route back from the GHZ3 wall without staging actors."""
+	g.restore(title)
+	boot_level(g, zone=0, act=2, player=g.s['PlayerMode_TailsAndTails'])
+	lead, fox = 'v_player', 'v_player2'
+	jump, up, left, right = 0, 4, 6, 7
+
+	def hold(updates, *buttons):
+		g.buttons = set(buttons)
+		g.run_level_updates(updates)
+
+	def present(code, x):
+		return next(a for a, handler in g.live_slots()
+			if handler == g.s[code] and g.get(a, 'obX', 2) == x)
+
+	# Collect invincibility, jump the gap and wait against the breakable wall.
+	hold(10, right)
+	hold(23, right, jump)
+	hold(50, right)
+	hold(39, right, jump)
+	hold(278, right)
+	hold(20)
+	newtron = present('Newtron', 0x820)
+	score = g.read('v_score', 4)
+	assert g.get(lead, 'invtime')
+	hold(5, jump)
+	hold(1)
+	hold(5, jump)
+	hold(30)
+	assert g.get(newtron, 'code') != g.s['Newtron'] and g.read('v_score', 4) > score
+	hold(51, left)
+	hold(15, right)
+	assert g.read('Tails_CarryingPlayer_flag') == 2
+	# The passenger touches the yellow spring first, then the carrier.
+	launched = []
+	for _ in range(33):
+		hold(1)
+		for actor in (lead, fox):
+			if g.get(actor, 'obVelY', 2) == 0xF600:
+				launched.append(actor)
+	assert launched == [fox, lead] and not g.read('Tails_CarryingPlayer_flag')
+
+	# Jump from the crumbling ledge. P1 drops below P2 before reaching
+	# the bridge. Looking up keeps a stranded fox visible on the old ROM.
+	hold(63, left)
+	hold(32, left, jump)
+	hold(20, left)
+	ledge = present('Obj1A', 0x5D0)
+	hold(38, left, jump)
+	assert g.get(ledge, 'obRoutine') == g.s['ledge_fragment_routine']
+	marker = g.s['Tails_CPU_CrumbleFlight'] & 0xFFFF
+	assert g.read('Tails_CPU_reach_state', 2) == marker
+	hold(6, left)
+	hold(43, right)
+	descent = 0
+	for _ in range(245):
+		y = g.get(fox, 'obY', 2)
+		hold(1, up)
+		if g.read('Tails_CPU_reach_state', 2) == marker:
+			step = g.get(fox, 'obY', 2) - y
+			assert abs(step) <= 1 and g.get(fox, 'obControl') == 0x81
+			descent += int(step > 0)
+	bridge = present('Bridge', 0x468)
+	together = (g.get(bridge, 'obStatus') & 0x18) == 0x18
+	finish('GHZ3 twins descend from the broken ledge onto the bridge',
+		descent > 0 and together and g.read('Tails_CPU_routine', 2) == 6
+		and not g.read('Tails_CPU_reach_state', 2) and not g.get(fox, 'obControl'),
+		descent=descent, both_riding=together, height_gap=g.get(lead, 'obY', 2)-g.get(fox, 'obY', 2))
 
 
 def main():
@@ -348,6 +419,7 @@ def main():
 
 	if 'Tails_CPU_FollowFlight' in g.s:
 		flight_cases(g, title, finish)
+		twin_bridge(g, title, finish)
 	elif not args.probe:
 		raise AssertionError('Missing companion flight support')
 
