@@ -43,6 +43,9 @@ property selects the displayed head without changing other subtype bits.
 
 The four Twilight Hill sections overlay the flower heads, stalk and waterfall crest
 from the [animated terrain sources](../docs/Levels.md#terrain-and-tile-animation).
+Their [61 Green Hill groups](../docs/Levels.md#green-hill-chunk-groups) start at
+chunk `$01`, four 128×128 cells each. Keep the empty quadrants when editing.
+Move the matching path switchers with the wall or loop.
 
 `Common/LevelLayout.cs` supports the current Mode 1 independent-plane format.
 Resize FG and BG separately, up to 256 by 32 chunks each within a combined

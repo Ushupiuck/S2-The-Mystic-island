@@ -465,6 +465,26 @@ python build_tools/check_plane_engine.py --rom s2built.bin --listing md-main.lst
 python build_tools/check_plane_streaming.py --rom s2built.bin --listing md-main.lst --core /path/to/core.so --system-directory /path/to/mode1-fixture --output test-results/planes/game
 ```
 
+To reproduce the GHZ regrouping check, use the AS checkout of
+`Ushupiuck/s1disasm` at `05d86b9af90b01d68b53a3e5e1d15aaca8cec953` with
+`map256/GHZ.unc` and `levels/ghz{1,2,3,bg}.bin`. The reference is Mystic
+Island immediately before the regrouping.
+
+```sh
+python build_tools/regroup_ghz_chunks.py --s1disasm /path/to/s1disasm --reference 3a046069
+python build_tools/check_ghz4_loops.py --rom s2built.bin --listing md-main.lst --core /path/to/core.so --system-directory /path/to/mode1-fixture --output test-results/ghz-loops
+```
+
+The first command checks the historical migration, including unplaced
+definitions, block remaps, the seven earlier solidity edits, the original
+Mystic Island loop, both wall paths and all 16 foreground/background pairs.
+It compares the [regrouped bank](Levels.md#green-hill-chunk-groups), archives
+and object lists byte for byte. Only use `--write` on pre-migration data.
+Later level edits belong in the editable assets. For comparisons across this
+renumbering use the migration check instead of comparing equal slot numbers.
+The second command runs on the current build. Add `--player 2` for solo Tails
+or `--pal` for 50 Hz. Wall approaches start from staged positions.
+
 The terrain audit compares reusable chunks, tile pixels/attributes, both
 collision paths and all act/era selections through remapped IDs. Protected
 `$FB-$FF` solids and cells beyond available source block definitions must remain
@@ -912,7 +932,7 @@ python build_tools/check_hanging_game.py --rom s2built.bin --listing md-main.lst
 | `check_lz_conveyor.py`, `check_lz_conveyor_game.py` | All eight routes, reversal, construction/unload/reload, fragmented pools, both riders and live wheels/platforms; `--spiked` uses an output-only ROM fixture |
 | `check_harpoon.py` | Labyrinth harpoon art, four animation modes, delay encodings, hitboxes and the shared damage gate |
 | `check_lz_wheel_dplc.py` | One/70 wheels, exact DMA records and registers, reversal, queue pressure/retry, timestamp wrap and level-entry invalidation |
-| `check_ghz4_loops.py` | Act-3 loop recipe/pathswappers, controller traversal through all quadrants and both paths to grounded exit |
+| `check_ghz4_loops.py` | GHZ3/4 shared groups and switches, GHZ4 loop traversal through all four quadrants and both paths to grounded exit, independent four-way wall crossings for both players and live side contacts |
 | `check_ghz4_playtest.py` | Authored entrance route, carried button into water; positioned visits to placed springs, monitor, spikes and both-player detach; water palettes/cycle |
 
 Run `check_platform_mounts.py --all-words` to construct all 65,536 subtype

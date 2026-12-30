@@ -71,7 +71,7 @@ ICZ rail/monitor swing at `$0680,$0380`, and square-moving spike platform at
 `$0900,$0480`. These are ordinary SonLVL-editable placements; detailed stress
 fixtures remain disposable. Act 4's lower camera limit is `$0700`, allowing
 the entrance-gap water to be reached before the death plane. Its banks use
-spare chunks `$C4-$C7/$E6-$E7` with side collision on the solid fill below the old wall
+standalone chunks `$F9-$FE` with side collision on the solid fill below the old wall
 edge, preventing rafts from entering decorative terrain interiors. All four
 era layouts select these copies; existing chunks and their artwork are unchanged.
 Its act-specific art kit loads only the swinging platform/ball, the packed
@@ -94,6 +94,37 @@ the packed spring atlas; a future LZ act recipe needs its own compatible allocat
 The friends-demo route ends after EHZ Act 2's result card. Its `LevelOrder`
 entry is `$0000`, the existing SEGA-screen sentinel; unfinished EHZ Acts 3/4
 remain selectable for development but are outside normal progression.
+
+## Green Hill chunk groups
+
+Twilight Hill uses the original GHZ 256×256 boundaries in all four acts and
+eras. In `mappings/128x128/GHZ.unc`, `$00` is empty. Slots `$01-$F4` hold 61
+consecutive groups of four 128×128 chunks in top-left, top-right, bottom-left,
+bottom-right order. Each quadrant has its own slot, even when empty or repeated
+in another group. Unplaced definitions remain available. The engine still reads
+individual 128×128 cells. See [planned editor support](#planned-layout-format).
+
+| Sonic 1 definition | Mystic Island slots | Use |
+|---|---|---|
+| `$01-$2B` | `$01-$AC` | Original order, including `$14` at `$4D-$50` |
+| `$2C` | `$4D-$50` | Same art as `$14`, with side and underside collision on path B |
+| `$2D-$35` | `$AD-$D0` | Original order, ending with the loop |
+| `$36` | `$CD-$D0` | Second path of the existing `$35` loop |
+| `$37-$3F` | `$D1-$F4` | Remaining groups in original order |
+
+The wall pair shares all 256 block placements. The 14 different solidity
+flags are in columns 4 and 15 of the bottom half, counting from zero.
+Keep the four all-era `$0A` lines with each placement when moving it. They
+surround the lower half at X ±256 and Y ±256 from its center. Act 1 at
+`$0F00` and Acts 3/4 at `$0600` and `$1200` select A even after a loop.
+Acts 3/4 at `$1D00` select B on entry and A on exit. A line takes effect
+when an actor crosses it. Starting inside in Debug can skip that crossing.
+
+The groups keep Mystic Island's [block and collision data](#terrain-and-tile-animation),
+including the existing solidity edits in `$02`, `$1F` and `$20`. The present
+Act 3 arena and Act 4 water banks retain their individual cell overrides.
+Slots `$F5-$F8` are free, `$F9-$FE` hold the water banks and `$FF` retains
+its previous contents. See [migration checks](Testing.md#terrain-and-independent-planes).
 
 ## Metallic Madness import (experimental)
 
