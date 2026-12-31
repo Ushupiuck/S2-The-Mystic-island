@@ -1144,11 +1144,19 @@ bonus/signpost/ring buffers are contiguous and end at vertical springs. The
 giant ring replaces only the intended finish-phase banks, including diagonal
 springs/support, while both relocated SMZ smoke strips loop and straight
 springs, spikes, monitor bodies and the free HUD tail remain intact. Hidden-award
-cases verify no startup preload in GHZ1/2, SMZ1 and MMZ1, real CD/PLC/DMA loads
-on signpost approach, ordinary pickup timers and retreat. Native cases check
-one constructor request in all 64 acts, no repeated update/popup requests and
-either collector. Both finish modes still reach their normal next act or
-special stage without recreating the removed primary actor.
+cases verify no startup preload in GHZ1/2, SMZ1 and MMZ1/2, real CD/PLC/DMA
+loads on approach, ordinary pickup timers and re-entry. The retreat must
+move the camera at least `$200` pixels left of the sign. Check the last GHZ2
+monitor and the Newtron farther left, then compare the resident sheets
+with their original bytes. A separate solo Tails case flies back over the
+cliff with controller input after positioning at the sign. MMZ2 visits
+Twin Walker before and after the finish to exercise its shared cache.
+
+Native cases compare both complete restore queues with the ROM records
+for all 64 act slots in all four eras. They also cover busy queues, nearby
+owners, the entry flash, repeated updates and either bonus collector.
+Both finish modes still reach their normal next act or special stage
+without recreating the removed primary actor.
 The runner's separate short fast-crossing fixture stops the clock to disable
 unrelated end-art approach work. Stage goal/direction states and most pickup
 scenes are positioned fixtures, not full-stage controller routes.

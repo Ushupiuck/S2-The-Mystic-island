@@ -15,20 +15,74 @@ from check_sprite_assets import frames
 from check_rising_crushers import seek
 
 
+def fly_back_from_ghz2(g, x, y, resident):
+	# Set down beside the waiting post, then use controller input all the
+	# way past the last monitor and back up the cliff.
+	near = g.save()
+	place(g, 'v_player', x-125, y-56)
+	g.run_level_updates(28)
+	for tick in range(380):
+		flap = tick < 10 or tick % 10 in (2, 3)
+		g.buttons = {0, 6} if flap else {6}
+		g.run_level_updates()
+		if g.get('v_player', 'obX', 2) < 0x1D00 and g.get('v_player', 'obY', 2) < 0x400:
+			break
+	else:
+		raise AssertionError('Tails did not clear the cliff on retreat')
+	assert g.get('v_player', 'tails_flight_flag') and g.read('f_timecount')
+	for name, art in resident.items():
+		assert g.read_vram(g.s[name]*32, len(art)) == art, (name, 'flight retreat')
+	g.buttons = set()
+	g.restore(near)
+
+
 def check_approach(g, player):
 	from check_boss_shared_art import unpack
 
 	def tiles(bank, count):
-		base = g.s[bank]*32
-		return bytes(g.vram[(base+i)^1] for i in range(count*32))
+		return g.read_vram(g.s[bank]*32, count*32)
+
+	def drain_art():
+		for _ in range(120):
+			if not g.read('v_plc_buffer', 4) and not g.read('Kos_modules_left', 2):
+				g.run_level_updates(8)  # final DMA and two giant-ring animation ticks
+				return
+			g.run()
+		raise AssertionError((zone, act, 'art queues stalled'))
 
 	baseline = g.save()
+	rom = bytes(g.rom)
 	bank = 'ArtTile_Hidden_Points'
-	bonus = unpack(bytes(g.rom), g.s['Kospm_Bonus'])
+	bonus = unpack(rom, g.s['Kospm_Bonus'])
 	slots = range(g.s['v_lvlobjspace'] & 0xFFFF, g.s['v_lvlobjend'] & 0xFFFF, g.s['object_size'])
-	for zone, act, x, y in ((0, 0, 0x2560, 0x6A2), (0, 1, 0x1F60, 0x5A2), (8, 0, 0x2260, 0x300), (15, 0, 0x1F40, 0x540)):
+	for zone, act, x, y, enemies, has_ring in (
+			(0, 0, 0x2560, 0x6A2, ('Newtron', 'Chopper'), True),
+			(0, 1, 0x1F60, 0x5A2, ('Newtron', 'Chopper'), False),
+			(8, 0, 0x2260, 0x300, ('Bomb',), False),
+			(15, 0, 0x1F40, 0x540, (), True),
+			(15, 1, 0x1F40, 0xC0, (), True)):
 		g.restore(baseline)
 		boot_level(g, zone=zone, act=act, player=player, vram_clear=1)
+		drain_art()
+		# Check entire resident sheets, including Newtron's prefix below $47D.
+		resident = {'ArtTile_'+name: unpack(rom, g.s['Kospm_'+name]) for name in enemies}
+		for name, art in resident.items():
+			assert tiles(name, len(art)//32) == art, (zone, act, name, 'level entry')
+		if zone == 0:
+			resident['ArtTile_GHZ_Edge_Wall'] = tiles('ArtTile_GHZ_Edge_Wall', 8)
+		if zone == 15:
+			resident['ArtTile_Wheel'] = tiles('ArtTile_Wheel', 8)
+			if act == 0:
+				resident['ArtTile_MMZ_HVPlatform'] = tiles('ArtTile_MMZ_HVPlatform', 8)
+				resident['ArtTile_MMZ_Propeller'] = tiles('ArtTile_MMZ_Propeller', 49)
+			else:
+				# Warm a shared on-demand DPLC before the finish overwrites it.
+				seek(g, 0x16B2-80, 0x658)
+				assert g.read('TwinWalker_ArtFrame') == 0
+				walker = tiles('ArtTile_MMZ2_TwinWalker', 17)
+		resident['ArtTile_Springs'] = tiles('ArtTile_Springs', g.s['ArtTile_Springs_End']-g.s['ArtTile_Springs'])
+		if has_ring:
+			g.write('v_rings', 50, 2)
 		assert tiles(bank, len(bonus)//32) != bonus, (zone, act, 'early bonus preload')
 		camera_min = g.read('Camera_Min_X_pos', 2)
 		monitor = tiles('ArtTile_Monitor', 24)
@@ -46,6 +100,8 @@ def check_approach(g, player):
 		assert tiles('ArtTile_Monitor', 24) == monitor
 		near_x = g.read('Camera_X_pos', 2)
 		g.video.save(g.output/f'bonus-approach-{zone}-{act}.png')
+		if (zone, act) == (0, 1) and player == g.s['PlayerMode_Tails']:
+			fly_back_from_ghz2(g, x, y, resident)
 		if zone in (0, 8):
 			# The finish PLC owns the art; popups only award and draw it.
 			collector = 'v_player2' if player == 0 else 'v_player'
@@ -61,11 +117,39 @@ def check_approach(g, player):
 			assert g.read('v_score', 4) == score+10
 			assert tiles(bank, len(bonus)//32) == bonus
 			g.video.save(g.output/f'bonus-popup-{zone}-{act}.png')
+		assert g.read('v_gfxbigring') == int(has_ring)
+		for name in enemies:
+			art = resident['ArtTile_'+name]
+			assert tiles('ArtTile_'+name, len(art)//32) != art, (zone, act, name, 'overlay never exercised')
 		seek(g, x-340, y)
 		assert g.read('Camera_X_pos', 2) < near_x-125
+		assert x-g.read('Camera_X_pos', 2) < 0x200 and g.get(sign, 'signpost_art_owned')
 		assert tiles(bank, len(bonus)//32) == bonus
+
+		# Back up past the release threshold, to the last monitor in GHZ2.
+		seek(g, x-448, 0x607 if (zone, act) == (0, 1) else y)
+		assert x-g.read('Camera_X_pos', 2) >= 0x200
+		drain_art()
+		assert not any(g.get(a, 'code') == g.s['Signpost'] and g.get(a, 'signpost_art_owned') for a in slots)
+		assert not g.read('v_gfxbigring')
+		for name, art in resident.items():
+			assert tiles(name, len(art)//32) == art, (zone, act, name, 'retreat')
 		assert tiles('ArtTile_Monitor', 24) == monitor
-		assert not g.read('v_errortype')
+		if (zone, act) == (0, 1):
+			seek(g, 0x1BA0, 0x510)
+			g.run_level_updates(60)
+			g.video.save(g.output/'ghz2-retreat-newtron.png')
+		if (zone, act) == (15, 1):
+			assert g.read('TwinWalker_ArtFrame') == 255
+			assert tiles('ArtTile_MMZ2_TwinWalker', 17) != walker
+			seek(g, 0x16B2-80, 0x658)
+			assert g.read('TwinWalker_ArtFrame') == 0
+			assert tiles('ArtTile_MMZ2_TwinWalker', 17) == walker
+		seek(g, x-125, y)
+		drain_art()
+		assert tiles(bank, len(bonus)//32) == bonus, (zone, act, 'return to finish')
+		assert g.read('v_gfxbigring') == int(has_ring)
+		assert g.read('f_timecount') and not g.read('v_errortype')
 	g.restore(baseline)
 
 
@@ -446,7 +530,7 @@ def main():
 	checks=transitions+['GHZ1 high crossings: glide, solo flight and both passengers reach Blue Spheres or Act 2',
 		'upper, middle and lower exits each win once and reach Blue Spheres with the other signs retired',
 		'finish buffers: springs, spikes, all monitor slots and reclaimed HUD tail stay intact',
-		'GHZ1/2, SMZ1 and MMZ1: no entry preload, one common finish PLC, pickups and retreat']
+		'GHZ1/2, SMZ1 and MMZ1/2: approach, pickup, retreat past release, restored act art and re-entry']
 	actors=['v_player','v_player2'] if args.player==0 else ['v_player']
 	def run(n=1):
 		for _ in range(n):

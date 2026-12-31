@@ -428,7 +428,8 @@ Debug preview queues that shared cue from ROM; no MD decompression buffer
 is needed. Both feet, the seven links and additional walkers share that upload.
 A full queue defers drawing until all runs fit. Regression tests validate the
 cue's source ranges and actual VRAM footprint against the wheel bank.
-A level or era reload invalidates the cache.
+A level or era reload invalidates the cache. So does releasing the finish
+banks, since the hidden bonus upload replaces all 17 tiles.
 
 MMZ2 uses tiles `$480-$490`, which MMZ1 uses for the propeller. Moving the
 compound spike-crusher art immediately after Bigbom reduces the Act-2
@@ -624,11 +625,13 @@ springs. This phase replaces retired act-object art and the diagonal spring's
 Vertical springs begin at `$4F3`; horizontal springs, spikes, monitor bodies
 and content slots, shields and HUD keep their ordinary allocations. In
 particular, the finish does not suppress or replace monitor art, allowing
-later buried-monitor and seamless-act work to retain it. The sign constructor
-queues `PLCKosM_Signpost` once in every act for the common `Kospm_Bonus` bank;
-no startup list, global readiness flag or popup loader is involved. The
+later buried-monitor and seamless-act work to retain it. The first nearby
+sign queues `PLCKosM_Signpost` for the common `Kospm_Bonus` bank. The
 editable master remains `art/uncompressed/Hidden bonus.unc`. Sign portraits
-and giant ring/flash frames retain their existing raw streamers.
+and giant ring/flash frames retain their existing raw streamers. On retreat
+the act PLCs restore resident art, including enemy sheets that start below
+`$47D` and extend into the bonus bank. Independently streamed sprites such
+as [Twin Walker](#twin-walker) must reload their own graphics.
 
 SMZ1's smoke is separate at `$283-$29A`, directly after its terrain. Its
 junction art and Act 2's Kemusi bank must retire before the corresponding

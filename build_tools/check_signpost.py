@@ -6,6 +6,7 @@ The companion game runner checks actual terrain, rendering and results.
 """
 import argparse
 import json
+import struct
 from pathlib import Path
 import native_test_core as c
 from check_object_layouts import ZONES
@@ -65,19 +66,80 @@ def check_finish_player_states(m, setup, act):
 				assert not m.read('v_jpadholdlogical', 2) and not m.read('v_jpadholdlogical2', 2)
 
 
-def check_bonus_loading(m, setup, act):
-	for zone in range(16):
-		for current_act in range(4):
+def check_restore_queues(m, rom, zone, act, era):
+	"""Compare both complete queues to the selected act's ROM records."""
+	s = m.s
+	slot = zone*s['ActsPerZone']+act
+	def requests(base):
+		count = struct.unpack_from('>h', rom, base)[0]+1
+		return list(struct.iter_unpack('>IH', rom[base+2:base+2+count*6]))
+
+	def verify(start, end, expected):
+		size = s[end]-s[start]
+		assert len(expected)*6 <= size, (zone, act, era, start, 'queue overflow')
+		data = m.cpu.mem_read(s[start] & 0xFFFFFF, size)
+		actual = list(struct.iter_unpack('>IH', data))
+		assert actual[:len(expected)] == expected, (zone, act, era, start, actual, expected)
+		assert not any(src for src, _ in actual[len(expected):]), (zone, act, era, start, 'stale requests')
+
+	table = struct.unpack_from('>I', rom, s['LevelArt_TimezoneTable']+4*era)[0]
+	header = table+slot*12
+	ids = [rom[header]]
+	if zone == s['id_MMZ'] and act < 2:
+		if act == 0:
+			ids.append(s['plcid_MMZ1_SawGF' if s['TimeTravel'] and era == 2 else 'plcid_MMZ1_Saw'])
+		ids.append(s['plcid_MMZ_GeneratorPast' if s['TimeTravel'] and era == 1 else 'plcid_MMZ_Generator'])
+	ids.append(rom[header+4])
+	staged = []
+	for ident in ids:
+		if ident:
+			offset = struct.unpack_from('>h', rom, s['ArtLoadCues']+2*ident)[0]
+			tag = 1 << s['PLCKos_SourceBit'] if offset & s['PLCKos_IndexFlag'] else 0
+			base = s['ArtLoadCues']+(offset & ~s['PLCKos_IndexFlag'])
+			staged.extend((src | tag, dest) for src, dest in requests(base))
+	verify('v_plc_buffer', 'v_plc_buffer_only_end', staged)
+
+	index = s['KosMLoadCues']
+	modules = requests(index+struct.unpack_from('>h', rom, index+2*slot)[0])
+	if modules:
+		src, dest = modules[0]
+		modules[0] = (src+2, dest)  # initialization consumes the first archive's size word
+	verify('Kos_module_queue', 'Kos_module_queue_End', modules)
+
+
+def check_bonus_loading(m, setup, act, rom):
+	s = m.s
+	for slot in range(s['LevelActCount']):
+		zone, current_act = divmod(slot, s['ActsPerZone'])
+		for era in range(4):
 			obj = setup()
 			m.write('Current_ZoneAndAct', zone*256+current_act, 2)
+			m.write('Current_Timezone', era)
 			act('Signpost', obj)
 			assert m.get(obj, 'signpost_art_owned')
-			assert m.read('v_plc_buffer', 4) == m.s['Kospm_Bonus'] | 0x80000000
-			assert m.read('v_plc_buffer', 6) & 65535 == m.s['ArtTile_Hidden_Points']*32
-			assert not int.from_bytes(m.cpu.mem_read((m.s['v_plc_buffer']+6)&0xFFFFFF, 4), 'big'), (zone, current_act, 'duplicate finish request')
-			for _ in range(12):
-				act('Signpost', obj)
-			assert not int.from_bytes(m.cpu.mem_read((m.s['v_plc_buffer']+6)&0xFFFFFF, 4), 'big'), 'updates requeued the approach PLC'
+			assert m.read('v_plc_buffer', 4) == s['Kospm_Bonus'] | 0x80000000
+			assert m.read('v_plc_buffer', 6) & 65535 == s['ArtTile_Hidden_Points']*32
+			second = (s['v_plc_buffer']+6) & 0xFFFFFF
+			assert not any(m.cpu.mem_read(second, 4)), (zone, current_act, era, 'duplicate finish request')
+			if era == 0:
+				for _ in range(12):
+					act('Signpost', obj)
+				assert not any(m.cpu.mem_read(second, 4)), 'updates requeued the approach PLC'
+
+			# At exactly $200 the sign must wait for both busy queues,
+			# keeping ownership until it can submit the complete restore.
+			m.write('Camera_X_pos', 0x600, 2)
+			m.write('Camera_X_pos_coarse_back', 0x580, 2)
+			act('Signpost', obj)
+			assert m.get(obj, 'signpost_art_owned')
+			m.write('v_plc_buffer', 0, 6)
+			m.write('Kos_modules_left', 1, 2)
+			act('Signpost', obj)
+			assert m.get(obj, 'signpost_art_owned') and not m.read('v_plc_buffer', 4)
+			m.write('Kos_modules_left', 0, 2)
+			act('Signpost', obj)
+			assert not m.get(obj, 'signpost_art_owned') and m.get(obj, 'signpost_loaded') == 255
+			check_restore_queues(m, rom, zone, current_act, era)
 
 	for who in ('v_player', 'v_player2'):
 		obj = setup(px=0x600)
@@ -161,6 +223,24 @@ def check_routes(m, act):
 		assert m.read('v_plc_buffer', 4) == s['Kospm_Bonus'] | 0x80000000
 		assert not any(m.cpu.mem_read((s['v_plc_buffer']+6) & 0xFFFFFF, 4)), 'duplicate bonus art'
 		return list(live.values())
+
+	# Only the last waiting exit releases the shared art. A running flash
+	# retains its clock even then.
+	for ring in (1, 2):
+		first, last = approach((0x100, 0x400))
+		m.write('v_plc_buffer', 0, 6)
+		m.write('v_gfxbigring', ring)
+		m.cam(0x40, 0)
+		m.write('Camera_X_pos_coarse_back', 0xFF80, 2)
+		act('Signpost', first)
+		assert not m.get(first, 'signpost_art_owned') and m.get(last, 'signpost_art_owned')
+		assert not m.read('v_plc_buffer', 4) and not m.read('Kos_modules_left', 2)
+		assert m.read('v_gfxbigring') == ring and not m.read('TwinWalker_ArtFrame')
+		act('Signpost', last)
+		assert not m.get(last, 'signpost_art_owned')
+		assert m.read('v_plc_buffer', 4) and m.read('Kos_modules_left', 2)
+		assert m.read('v_gfxbigring') == (0 if ring == 1 else 2)
+		assert m.read('TwinWalker_ArtFrame') == 255
 
 	for heights in ((0x100, 0x400, 0x700), (0x700, 0x400, 0x100)):
 		for player_y, expected in ((0, 0x100), (0x280, 0x100), (0x281, 0x400),
@@ -249,8 +329,9 @@ def main():
 		assert m.get(obj, 'obRoutine') == (4 if delta < 128 else 2)
 		assert bool(m.read('f_timecount')) == (delta >= 128)
 	checks.append('MMZ finish accepts high approaches and excludes lower paths from +128')
-	check_bonus_loading(m, setup, act)
-	checks.append('hidden bonuses: one approach PLC in all 64 acts, no update/popup reload, either collector and ordinary visible lifetime')
+	check_bonus_loading(m, setup, act, args.rom.read_bytes())
+	checks.append('hidden bonuses: one approach PLC, no update/popup reload, either collector and ordinary visible lifetime')
+	checks.append('all acts and eras: wait at the retreat boundary and restore both complete queues')
 	for word in (0,0xFFFC):
 		obj=setup(word);act('Signpost_Init',obj)
 		assert m.get(obj,'obRoutine')==2 and m.get(obj,'obY',2)==0x300 and m.read('f_timecount')

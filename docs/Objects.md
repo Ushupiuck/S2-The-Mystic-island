@@ -1141,16 +1141,19 @@ The stationary spin emits
 non-collectible ring sparkles through `Ring_Sparkle` directly, with the first
 sparkle frame and six-update timer initialized; it never calls the ring pickup
 constructor with an obsolete routine byte.
-The signpost queues `PLCKosM_Signpost` when it comes into range. Nearby
-exits share the request. When the last waiting sign leaves range, it reloads
-the act lists after pending requests finish. The signpost list loads
-hidden finish awards at the same destination in every act. Portraits retain
-their existing frame DPLCs in the adjacent finish buffer; the giant ring keeps
-its raw frame streamer. The contiguous finish block ends before the vertical
-springs; the ring reuses diagonal spring/support art. Monitors, straight
-springs, SMZ smoke and shared effects remain available. There is no global sign-art ownership flag
-or renderer suppression. The next act's ordinary PLCs replace the finish art.
-See the [shared allocation](Sprites-and-VRAM.md#shared-level-allocations).
+Nearby signs share one `PLCKosM_Signpost` request. A waiting sign holds
+the finish art while its X relative to the camera is in `[-$80,$200)`.
+When the last owner leaves that range, it waits for both graphics queues
+to drain and restores the full act lists. The primary list, time-zone
+supplements and secondary list use `LoadPLC`. The separate act module list
+uses `LoadKosPLC`, just as it does at level entry. A new approach waits
+for both queues again. This can delay the portrait on a quick reversal.
+
+Release also stops the uncollected giant ring's repeating DMA, forces a
+fresh frame on return and leaves an active entry flash alone. The shared
+Twin Walker cache becomes invalid so the next visible walker can upload
+its own sheet. Check independent loaders whenever another object borrows
+the [finish banks](Sprites-and-VRAM.md#shared-level-allocations).
 
 SMZ2's trap spins from Eggman through its own mixed frames to Mecha's bust.
 After it settles and the final portrait DPLC is queued, allow its first

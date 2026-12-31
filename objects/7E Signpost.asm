@@ -72,18 +72,30 @@ Signpost:
 		beq.s	.unload_check
 		bsr.w	Signpost_OtherArtOwner
 		bne.s	.release
-		; Let outstanding requests finish before restoring both act lists.
+		; Only the last waiting sign restores art. Start with both queues idle.
 		tst.l	(v_plc_buffer).w
 		bne.w	.return
-		movem.l	d1/a1-a2,-(sp)
+		tst.w	(Kos_modules_left).w
+		bne.w	.return
+		st.b	(TwinWalker_ArtFrame).w	; the bonus bank displaced this on-demand DPLC
+		cmpi.b	#1,(v_gfxbigring).w
+		bne.s	.restore		; leave an active entry flash alone
+		clr.b	(v_gfxbigring).w	; stop the departed ring's repeating DMA
+		st.b	(v_ani2_prev).w		; force a fresh frame on re-entry
+.restore:
+		; Restore the full act lists through their usual queues. Main,
+		; timezone supplements and Extra use LoadPLC. The act's separate
+		; KosM list goes directly to the module queue as on level entry.
+		movem.l	d1-d3/d6/a1-a2/a6,-(sp)
 		jsr	(LoadLevelPrimaryPLC).l
 		jsr	(GetLevelArtHeader).l
 		moveq	#0,d0
 		move.b	4(a2),d0
-		beq.s	.restored
+		beq.s	.modules
 		jsr	(LoadPLC).l
-.restored:
-		movem.l	(sp)+,d1/a1-a2
+.modules:
+		jsr	(LoadKosPLC).l
+		movem.l	(sp)+,d1-d3/d6/a1-a2/a6
 .release:
 		clr.b	signpost_art_owned(a0)
 		st.b	signpost_loaded(a0)
@@ -98,6 +110,8 @@ Signpost:
 		bne.s	.claim
 		; Do not race a queued restoration or other level art requests.
 		tst.l	(v_plc_buffer).w
+		bne.w	.return
+		tst.w	(Kos_modules_left).w
 		bne.w	.return
 		moveq	#plcid_Signpost,d0
 		jsr	(LoadPLC).l
