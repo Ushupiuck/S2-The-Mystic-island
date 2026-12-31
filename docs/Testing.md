@@ -256,10 +256,18 @@ frame, game updates per video frame and ring lifetime, stopping at death/scene
 exit rather than counting reloads as gameplay stalls. Use `--scene girders` or
 `--scene stompers` for SMZ1's lower route, `--act 2 --scene start`, `--player 2`
 and `--pal` for the other variants. The stomper fixture starts on the authored
-slope near `$0940,$0600`; a one-update hitch remains reproducible with the full
-spill. Use `--probe` to record that known limitation or an older ROM's trace.
-The start and girder scenes require zero missed updates. These scheduler checks
-do not establish host presentation timing or hardware performance.
+slope near `$0940,$0600` and can still miss updates with a full spill. Use
+`--probe` to record that known limitation or an older ROM's trace. The start
+and girder scenes require zero missed updates.
+
+Use `--scene bridge --player 5` for Tails & Tails on GHZ1's final bridge.
+This fixture seeds 50 rings and places P1 above the resident left Chopper
+at X `$1F80`, with the companion 48 pixels behind and no controller input.
+Both runs must last 330 video frames after contact. The full spill allows up
+to three missed updates on NTSC or one with `--pal`. The control removes the
+rings after contact, so both runs can include a delayed frame from allocation.
+These checks measure the game scheduler in the emulator. Host presentation
+timing and performance on hardware can differ.
 
 For the ring-spill/monitor scene, run `check_scattered_rings.py` with `--core`,
 `--system-directory` and `--output test-results/rings/report.json`, then add

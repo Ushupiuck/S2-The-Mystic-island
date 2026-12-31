@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Measure real 50-ring pickups/hurt and a 32-ring spill on authored SMZ terrain.
+"""Measure 32-ring spills on SMZ terrain and the final bridge in GHZ1.
 
-Only initial positions, pickup objects and the hurt fixture are staged. The
-matching control deletes the scattered objects from the identical hurt state.
+SMZ stages pickup objects and spikes. GHZ seeds 50 rings and uses a resident
+Chopper. The control removes the scattered objects from the same hurt state.
 Full game updates, Tails AI, terrain, sound, sprite output and VBlank remain live.
 """
 import argparse
 import json
 from pathlib import Path
 
-from check_companion_followup import place, spawn
+from check_companion_followup import place, reset_cpu, spawn
 from check_object_course import boot_level
 from check_rising_crushers import seek
 from check_terrain_momentum import floor_surface
@@ -18,26 +18,20 @@ from genesis_test_core import Genesis
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def main():
-	p = argparse.ArgumentParser(description=__doc__)
-	p.add_argument('--rom', type=Path, default=ROOT/'s2built.bin')
-	p.add_argument('--listing', type=Path, default=ROOT/'md-main.lst')
-	p.add_argument('--core', type=Path, required=True)
-	p.add_argument('--system-directory', type=Path, required=True)
-	p.add_argument('--output', type=Path, required=True)
-	p.add_argument('--act', type=int, choices=(1, 2), default=1)
-	p.add_argument('--scene', choices=('start', 'girders', 'stompers'), default='start')
-	p.add_argument('--player', type=int, choices=(0, 2), default=0)
-	p.add_argument('--pal', action='store_true')
-	p.add_argument('--probe', action='store_true', help='Record an older ROM without requiring zero missed updates')
-	args = p.parse_args()
-	if args.act == 2 and args.scene != 'start':
-		p.error('the girder/stomper fixtures use SMZ act 1')
-	g = Genesis(args.core, args.rom, args.listing, args.output, args.pal,
-		system_directory=args.system_directory)
-	boot_level(g, zone=8, act=args.act-1, player=args.player)
-	pool = list(range(g.s['v_lvlobjspace']&65535, g.s['v_lvlobjend']&65535, g.s['object_size']))
-	g.buttons = g.buttons2 = set()
+def bridge_hit(g):
+	seek(g, 0x1FA8, 0x518)
+	assert any(code == g.s['Obj2B'] and g.get(slot, 'obX', 2) == 0x1F80
+		for slot, code in g.live_slots()), 'missing left Chopper'
+	g.write('v_rings', 50, 2)
+	origin = (0x1F80, 0x4EE)
+	place(g, 'v_player', *origin)
+	if g.get('v_player2', 'code'):
+		place(g, 'v_player2', origin[0]-48, origin[1])
+		reset_cpu(g)
+	return origin
+
+
+def smz_hit(g, args):
 	g.put('v_player2', 'obControl', 0x81)
 	if args.scene != 'start':
 		x, first_y = (0x600, 0x5C0) if args.scene == 'girders' else (0x940, 0x600)
@@ -85,6 +79,30 @@ def main():
 		g.write('Tails_CPU_routine', 6, 2)
 	origin = (g.get('v_player', 'obX', 2), g.get('v_player', 'obY', 2))
 	spawn(g, 'Spikes', origin[0], origin[1]+g.get('v_player', 'obHeight')+16)
+	return origin
+
+
+def main():
+	p = argparse.ArgumentParser(description=__doc__)
+	p.add_argument('--rom', type=Path, default=ROOT/'s2built.bin')
+	p.add_argument('--listing', type=Path, default=ROOT/'md-main.lst')
+	p.add_argument('--core', type=Path, required=True)
+	p.add_argument('--system-directory', type=Path, required=True)
+	p.add_argument('--output', type=Path, required=True)
+	p.add_argument('--act', type=int, choices=(1, 2), default=1)
+	p.add_argument('--scene', choices=('start', 'girders', 'stompers', 'bridge'), default='start')
+	p.add_argument('--player', type=int, choices=(0, 2, 5), default=0)
+	p.add_argument('--pal', action='store_true')
+	p.add_argument('--probe', action='store_true', help='Record an older ROM without enforcing the missed-update limit')
+	args = p.parse_args()
+	if args.act == 2 and args.scene != 'start':
+		p.error('only the start scene supports act 2')
+	g = Genesis(args.core, args.rom, args.listing, args.output, args.pal,
+		system_directory=args.system_directory)
+	boot_level(g, zone=0 if args.scene == 'bridge' else 8, act=args.act-1, player=args.player)
+	pool = list(range(g.s['v_lvlobjspace']&65535, g.s['v_lvlobjend']&65535, g.s['object_size']))
+	g.buttons = g.buttons2 = set()
+	origin = bridge_hit(g) if args.scene == 'bridge' else smz_hit(g, args)
 
 	def step():
 		timer, vint = g.read('Timer_frames', 2), g.read('Vint_runcount', 4)
@@ -102,7 +120,7 @@ def main():
 		if g.get('v_player', 'obRoutine') == 4 and not g.read('v_rings', 2):
 			break
 	else:
-		raise AssertionError('the real spike contact did not spill the inventory')
+		raise AssertionError('hazard contact did not spill the inventory')
 	hit = g.save()
 	rows = []
 	for keep in (False, True):
@@ -113,7 +131,8 @@ def main():
 					g.write(slot, 0, g.s['object_size'])
 		trace = []
 		for video in range(330):
-			g.buttons = {7} if video%120 < 40 else ({6} if video%120 < 80 else set())
+			if args.scene != 'bridge':
+				g.buttons = {7} if video%120 < 40 else ({6} if video%120 < 80 else set())
 			row = step()
 			row['video'] = video
 			row['rings'] = sum(g.get(slot, 'code') == g.s['LostRing_Move'] for slot in pool)
@@ -129,12 +148,17 @@ def main():
 		print({key:value for key,value in rows[-1].items() if key != 'trace'}, flush=True)
 	g.close()
 	report = dict(act=args.act, scene=args.scene, player=args.player, pal=args.pal,
-		origin=origin, collected=50, hit=hit_trace, runs=rows)
+		origin=origin, collected=0 if args.scene == 'bridge' else 50,
+		seeded=50 if args.scene == 'bridge' else 0, hit=hit_trace, runs=rows)
 	(args.output/'report.json').write_text(json.dumps(report, indent=2)+'\n')
 	assert rows[1]['peak'] == 32, 'fixture did not exercise the full spill'
 	if not args.probe:
 		assert not any(row['updates'] == 0 for row in hit_trace), 'missed update during hurt/allocation'
-		assert not rows[1]['missed_updates'], 'missed active gameplay update during the spill'
+		limit = 0
+		if args.scene == 'bridge':
+			assert all(row['frames'] == 330 for row in rows), 'bridge replay ended early'
+			limit = 1 if args.pal else 3
+		assert rows[1]['missed_updates'] <= limit, 'spill exceeded its missed-update budget'
 
 
 if __name__ == '__main__':

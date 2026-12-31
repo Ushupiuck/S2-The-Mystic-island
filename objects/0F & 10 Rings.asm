@@ -83,6 +83,7 @@ obDelayAni	= objoff_2E
 lost_ring_floor_distance = objoff_30
 lost_ring_floor_frame = objoff_32
 
+lost_ring_priority = $180
 LostRings:
 		move.w	(v_rings).w,d5
 		jeq	(DeleteObject).l	; no phantom spill when the count is zero
@@ -90,11 +91,20 @@ LostRings:
 		blo.s	.count
 		moveq	#32,d5
 .count:
-		subq.w	#1,d5
 		movea.l	a0,a1
-		lea	(v_lvlobjspace).w,a3
+		bsr.w	LostRing_Init
 		lea	LostRing_Velocities(pc),a2
-		bra.s	.initialize
+		move.l	(a2)+,obVelX(a0)
+		subq.w	#1,d5
+		beq.s	.done
+		subq.w	#1,d5
+		; Reuse the initialized owner's display header for the rest of
+		; the spill. Copy only the integer coordinates into free slots.
+		movem.l	(a0),d0-d3
+		move.w	obX(a0),d4
+		move.w	obY(a0),d6
+		movea.w	lost_ring_floor_frame(a0),a4
+		lea	(v_lvlobjspace).w,a3
 .next:
 		; Keep the original lowest-free-slot order, scanning each slot once.
 		; LEA preserves the flags from TST, including for the last free slot.
@@ -104,12 +114,19 @@ LostRings:
 		lea	object_size(a3),a3
 		bne.s	.next
 		lea	-object_size(a3),a1
-.initialize:
-		bsr.s	LostRing_Init
-		move.w	obX(a0),obX(a1)
-		move.w	obY(a0),obY(a1)
+		movem.l	d0-d3,(a1)
+		move.w	d4,obX(a1)
+		move.w	d6,obY(a1)
 		move.l	(a2)+,obVelX(a1)
+		move.w	#$0808,obHeight(a1)
+		move.b	#$47,obColType(a1)
+		st.b	obDelayAni(a1)
+		move.w	a4,lost_ring_floor_frame(a1)
+		clr.w	attracted_ring_record(a1)
+		cmpa.w	a0,a1
+		bhs.s	.allocated
 		jsr	(Touch_RegisterEarlierObject).l
+.allocated:
 		dbf	d5,.next
 .done:
 		clr.w	(v_rings).w
@@ -127,7 +144,7 @@ LostRing_Init:
 		clr.w	attracted_ring_record(a1)
 		move.l	#LostRing_Move,code(a1)
 		move.l	#($24<<24)|(Map_Ring_height<<8)|sprite_bound(8,Map_Ring_width),obRender(a1)
-		move.l	#($180<<16)|make_art_tile(ArtTile_RingLoss,0,0),obPriority(a1)
+		move.l	#(lost_ring_priority<<16)|make_art_tile(ArtTile_RingLoss,0,0),obPriority(a1)
 		; Resolve the existing first piece once, rather than for every draw.
 		lea	(Map_Ring).l,a4
 		adda.w	(a4),a4
@@ -201,13 +218,20 @@ LostRing_Fall:
 		cmp.w	obY(a0),d0
 		jcs	AttractedRing_Delete
 .blink:
-		btst	#0,obDelayAni(a0)
-		beq.s	.display
 		cmpi.b	#80,obDelayAni(a0)
 		bhi.s	.display
-		rts
+		btst	#0,obDelayAni(a0)
+		bne.s	.return
 .display:
-		jmp	(DisplaySprite).l
+		; All moving rings use the same priority until collected.
+		lea	(v_spritequeue+lost_ring_priority).w,a1
+		move.w	(a1),d0
+		addq.b	#2,d0
+		bmi.s	.return
+		move.w	d0,(a1)
+		move.w	a0,(a1,d0.w)
+.return:
+		rts
 
 ; a0 = loose ring, a2 = candidate. Z accepts; d0/d1/a1 are scratch.
 ; Same capture bounds as layout attraction, including its six-pixel ring edge.
@@ -294,25 +318,27 @@ LostRing_Floor:
 ; must all be moving rings: their floor queries do not change the terrain path
 ; or layout, even if an interrupt changes which phase gets its turn.
 .next:
+		move.l	#LostRing_Move,d1
+.scan:
 		lea	4*object_size(a1),a1
 		cmpa.w	#v_lvlobjend,a1
 		bhs.s	.unavailable
-		cmpi.l	#LostRing_Move,code-3*object_size(a1)
+		cmp.l	code-3*object_size(a1),d1
 		bne.s	.unavailable
-		cmpi.l	#LostRing_Move,code-2*object_size(a1)
+		cmp.l	code-2*object_size(a1),d1
 		bne.s	.unavailable
-		cmpi.l	#LostRing_Move,code-object_size(a1)
+		cmp.l	code-object_size(a1),d1
 		bne.s	.unavailable
-		cmpi.l	#LostRing_Move,code(a1)
+		cmp.l	code(a1),d1
 		bne.s	.unavailable
 		tst.b	obRender(a1)
-		bpl.s	.next
+		bpl.s	.scan
 		move.w	obVelY(a1),d0
 		addi.w	#$18,d0
-		bmi.s	.next
+		bmi.s	.scan
 		move.b	obHeight(a0),d0
 		cmp.b	obHeight(a1),d0
-		bne.s	.next
+		bne.s	.scan
 		rts				; equal radii already leave carry clear
 .unavailable:
 		ori	#1,ccr

@@ -20,6 +20,9 @@ def single_render_checks(m, pool):
 	frame = mapping+int.from_bytes(m.cpu.mem_read(mapping, 2), 'big', signed=True)
 	assert int.from_bytes(m.cpu.mem_read(frame, 2), 'big') == 1
 	piece = frame+2
+	# The loose-ring run draws this one fixed piece directly.
+	assert bytes(m.cpu.mem_read(piece, 6)) == bytes.fromhex('F8 05 0000 FFF8')
+	assert m.s['Map_Ring_width'] == m.s['Map_Ring_height'] == 8
 	cases = 0
 	positions = [(x, y) for x in (-9, -8, -7, 0, 160, 327, 328, 329)
 		for y in (-9, -8, -7, 0, 112, 231, 232, 2040, 2041)]
@@ -60,7 +63,32 @@ def single_render_checks(m, pool):
 		assert m.read('v_spritecount') == 80
 		results.append(bytes(m.cpu.mem_read(m.s['Sprite_Table']&0xFFFFFF, 80*8)))
 	assert results[0] == results[1], 'single mapping changed a saturated SAT'
-	return cases+1
+	# Interrupt a run with a normal pickup, then resume. Check culls,
+	# per-ring tile attributes and queue order against ordinary mappings.
+	results = []
+	for static in (False, True):
+		m.start()
+		m.act('Init_SpriteTable')
+		slots = pool[:7]
+		for i, (a, x) in enumerate(zip(slots, (50, 328, 70, 80, -9, 90, 100))):
+			m.act('LostRing_Init', regs={UC_M68K_REG_A1: a})
+			m.put(a, 'obX', x&65535, 2)
+			m.put(a, 'obY', 120, 2)
+			m.put(a, 'obGfx', (i<<13)|0x260, 2)
+			if i == 3:
+				m.put(a, 'code', m.s['Ring_Animate'], 4)
+			if i == 3 or not static:
+				m.put(a, 'obRender', 0x84)
+				m.put(a, 'obMap', mapping, 4)
+			else:
+				m.put(a, 'obRender', 0xA4)
+			m.act('DisplaySprite', a)
+		m.act('Render_Sprites')
+		assert m.read('v_spritecount') == 5
+		results.append(([m.get(a, 'obRender')&128 for a in slots],
+			bytes(m.cpu.mem_read(m.s['Sprite_Table']&0xFFFFFF, 80*8))))
+	assert results[0] == results[1], 'mixed queue differs from ordinary SAT'
+	return cases+2
 
 
 def floor_batch_checks(args):
@@ -144,6 +172,8 @@ def check(args):
 	m = Native(args.rom, args.listing)
 	pool = list(range(m.s['v_lvlobjspace'], m.s['v_lvlobjend'], m.s['object_size']))
 	wave = struct.unpack('>320h', bytes(m.cpu.mem_read(m.s['Sine_Data'], 640)))
+	# TouchResponse uses this half-size to reject distant $47 items.
+	assert bytes(m.cpu.mem_read(m.s['Touch_Sizes']+2*(7-1), 2)) == bytes((6, 6))
 	velocities = []
 	for power in (2, 1):
 		for angle in range(0x88, 0x100, 0x10):
@@ -172,6 +202,10 @@ def check(args):
 					actual = [a for a in pool if m.get(a, 'code') == m.s['LostRing_Move']]
 					assert set(actual) == set(expected), (owner_index, available, count, actual)
 					for i, a in enumerate(expected):
+						assert bytes(m.cpu.mem_read(a&0xFFFFFF, 16)) == bytes(m.cpu.mem_read(owner&0xFFFFFF, 16))
+						assert m.get(a, 'lost_ring_floor_frame', 2) == (m.read('Timer_frames', 2)-1)&65535
+						if a != owner:
+							assert (m.get(a, 'obX', 2), m.get(a, 'obY', 2)) == (160, 300)
 						vx, vy = velocities[i]
 						assert m.get(a, 'obVelX', 2) == vx
 						assert m.get(a, 'obVelY', 2) == (vy + (24 if a == owner else 0)) & 65535

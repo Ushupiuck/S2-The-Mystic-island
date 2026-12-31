@@ -368,9 +368,53 @@ Render_Sprites_OrderCoveredPlayers:
 .return:
 		rts
 
+; A moving loose ring is always a centred 16x16 piece. Keep the camera
+; bias and VDP size across a run, in the original priority queue order.
+; The biased origins that pass culling give SAT X = 112..447, never zero.
+Render_Sprites_LooseRings:
+		move.w	(Camera_X_pos_copy).w,d5
+		subq.w	#8,d5
+		move.w	a3,d3
+		subq.w	#8,d3
+		moveq	#5,d4
+.draw:
+		sub.w	d5,d0
+		cmpi.w	#320+16,d0
+		bhs.s	.culled
+		move.w	obY(a0),d1
+		sub.w	d3,d1
+		andi.w	#Level_YWrapMask,d1
+		cmpi.w	#224+16,d1
+		bhs.s	.culled
+		move.b	d6,obRender(a0)
+		tst.w	d7
+		bmi.s	.next
+		addi.w	#128-16,d1
+		move.w	d1,(a6)+
+		move.b	d4,(a6)+
+		addq.w	#1,a6			; keep the SAT link
+		move.w	obGfx(a0),(a6)+
+		addi.w	#128-16,d0
+		move.w	d0,(a6)+
+		subq.w	#1,d7
+		bra.s	.next
+.culled:
+		andi.b	#$7F,obRender(a0)
+.next:
+		cmpa.l	a2,a4
+		beq.w	Render_Sprites_AdvanceLevel
+		movea.w	(a4),a0
+		cmpi.l	#LostRing_Move,code(a0)
+		bne.w	Render_Sprites_NextEntry
+		addq.w	#2,a4
+		move.w	obX(a0),d0
+		bra.s	.draw
+
 ; One-piece static world mapping. Preserve the ordinary bounding rectangle,
 ; Y wrap, visible flag, SAT limit, art attributes and X=0 mask avoidance.
 Render_Sprites_SingleWorld:
+		cmpi.l	#LostRing_Move,code(a0)
+		beq.s	Render_Sprites_LooseRings
 		moveq	#0,d2
 		move.b	width_pixels(a0),d2
 		sub.w	(Camera_X_pos_copy).w,d0

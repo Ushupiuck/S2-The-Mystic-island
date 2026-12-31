@@ -71,7 +71,7 @@ Floor_InitColumns:
 		beq.w	Floor_Draw
 		move.w	#$80,obPriority(a0)
 		move.l	#Floor_Static,code(a0)
-		bsr.w	Object_PathPriority
+		jsr	(Object_PathPriority).l
 		bra.w	Floor_Draw
 
 Floor_Wait:

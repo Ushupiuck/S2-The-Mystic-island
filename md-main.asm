@@ -8550,7 +8550,29 @@ TouchResponse:
 loc_19820:
 		movea.w	(a4)+,a1
 		move.b	obColType(a1),d0
+		beq.s	loc_19826
+		cmpi.b	#$47,d0
 		bne.w	Touch_Height
+		; A spill can put 32 size-7 items in this list. Expand the
+		; player's rectangle by their six-pixel radius on each side.
+		move.w	obX(a1),d0
+		sub.w	d2,d0
+		addq.w	#6,d0
+		moveq	#12,d1
+		add.w	d4,d1
+		cmp.w	d1,d0
+		bhi.s	loc_19826
+		move.w	obY(a1),d0
+		sub.w	d3,d0
+		addq.w	#6,d0
+		moveq	#12,d1
+		add.w	d5,d1
+		cmp.w	d1,d0
+		bhi.s	loc_19826
+		; Keep exact edge arithmetic, composite checks and pickup order
+		; in one place. Only definite misses skip the full test.
+		moveq	#$47,d0
+		bra.w	Touch_Height
 loc_19826:
 		subq.w	#2,d6
 		bne.s	loc_19820

@@ -85,9 +85,13 @@ no level placements were changed.
 of the original 32 signed X/Y velocity pairs. A spill uses the first
 `min(rings,32)` pairs and scans the dynamic pool once, preserving the original
 lowest-free-slot allocation order even when the owner occupies a later slot.
-Zero rings deletes the controller. No gameplay RAM buffer or trigonometry is
-needed. Sonic 2 final and S3&K use identical scattered-ring launch math and
-`$18` gravity above/below water; the table preserves that behavior.
+The owner initializes the 16-byte display header once. Each additional slot
+copies it and gets its own position, velocity, hitbox, timer and floor cache
+stamp. Slots preceding the owner register for touch immediately. The normal
+object pass handles later slots. With zero rings the controller deletes itself.
+The spill needs no gameplay RAM buffer or trigonometry. The table preserves
+the shared Sonic 2 final and S3&K launch velocities. Gravity stays at `$18`
+above and below water.
 
 Each ring retains its own 255-update lifetime at `$2E`, fixed-point motion,
 quarter-rate on-screen descending floor probe, 3/4 bounce, wrapping and final
@@ -95,8 +99,11 @@ quarter-rate on-screen descending floor probe, 3/4 bounce, wrapping and final
 share one CD floor request. Signed fixed-point prediction leaves each future
 SST untouched; distance/frame caches use `$30/$32`. Other object types end the
 run so an intervening terrain-path change cannot invalidate a prediction.
-Pickup restores the frame-indexed mapping before displaying its sparkle. Item touch replaces only an actual ring's moving/wait entry
-with its collection entry. Both players can flag one ring before the object
+The sparse touch list rejects distant `$47` items using the six-pixel
+half-size from `Touch_Sizes`. Possible hits still use the full contact test.
+Pickup restores the frame-indexed mapping before displaying its sparkle.
+Item touch replaces only an actual ring's moving/wait entry with its
+collection entry. Both players can flag one ring before the object
 pass, but it awards once. Four sparkle poses last six updates each; the final
 terminal display is followed by deletion, matching the former animation script.
 

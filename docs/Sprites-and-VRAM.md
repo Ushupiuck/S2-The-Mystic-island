@@ -155,8 +155,11 @@ Render bit 5 points directly at one six-byte mapping piece. Unflipped
 foreground instances use a straight single-piece path, preserving their SST
 bounds, Y wrapping, visible flag, art attributes, SAT capacity and X=0 avoidance.
 Flipped, screen-space and explicitly clipped static pieces retain the generic
-path. Scattered rings resolve their existing first piece once at initialization;
-collection restores their ordinary mapping table and clears bit 5.
+path. Consecutive `LostRing_Move` entries share camera offsets and draw
+the fixed 16×16 first piece of `Map_Ring` directly in queue order. Each ring
+keeps its own tile attributes, visibility and SAT capacity check. The native
+scattered-ring test checks the piece size, offsets and tile index against
+the mapping. Collection restores the ordinary mapping table and clears bit 5.
 
 The VBlank wait latch has three states: `$00` while foreground code runs, `$01`
 when `WaitForVint` requests work, and `$FF` once VBlank admits that request.

@@ -431,6 +431,8 @@ Bridge_Depress:
 		moveq	#0,d5
 		lea	(Bridge_BendData).l,a5
 		move.b	(a5,d3.w),d5
+		; The bend byte times sine (0..256) fits a word for every log.
+		mulu.w	d4,d5
 		andi.w	#$F,d3
 		lsl.w	#4,d3
 		lea	(a4,d3.w),a3
@@ -442,7 +444,6 @@ Bridge_Depress:
 		move.b	(a3)+,d0
 		addq.w	#1,d0
 		mulu.w	d5,d0
-		mulu.w	d4,d0
 		swap	d0
 		add.w	objoff_40(a0),d0
 		move.w	d0,(a1)
@@ -472,7 +473,6 @@ Bridge_Depress:
 		move.b	-(a3),d0
 		addq.w	#1,d0
 		mulu.w	d5,d0
-		mulu.w	d4,d0
 		swap	d0
 		add.w	objoff_40(a0),d0
 		move.w	d0,(a1)
