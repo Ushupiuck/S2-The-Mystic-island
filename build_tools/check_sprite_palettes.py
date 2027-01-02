@@ -15,6 +15,7 @@ from check_sprite_assets import frames
 from convert_s1_ss_background import kosinski_plus_decode, moduled_art
 from import_ehz2_pp_background import nemesis
 from level_layout import decode
+from sprite_palette import PLAYER_FROM_LEGACY
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -96,6 +97,13 @@ def main():
 		row = struct.unpack('>48H', (ROOT/f'palette/{name}.bin').read_bytes())[:16]
 		assert row[6:10] == (0xEEE,0xECC,0xCAA,0x866), (name,'gray slots')
 		assert row[13:16] == (0x0EE,0x088,0x044), (name,'yellow slots')
+	# CPZ vents share the same index with pink background trim. The
+	# two yellow shades belong to separate tiles on the enemy line.
+	cpz = ROOT/'art/kosinski/level/8x8 - CPZ.unc'
+	terrain = cpz.read_bytes()
+	assert kosinski_plus_decode(cpz.with_suffix('.kosp').read_bytes())[0] == terrain
+	for tile, fill in ((0x20, 0x55), (0x32B, 0xFF), (0x32C, 0xEE)):
+		assert terrain[tile*32:(tile+1)*32] == bytes([fill])*32, ('CPZ fill', hex(tile))
 	# Every zone now uses the same independent Caterkiller bank.
 	cat = kosinski_plus_decode((ROOT/'art/moduled kosinski/Enemy Caterkiller.kospm').read_bytes()[2:])[0]
 	cat_frames = frames((ROOT/'mappings/sprite/Caterkiller.bin').read_bytes())
@@ -166,13 +174,17 @@ def main():
 			blocks = [raw(bp,old) for old in (True,False)]
 			palettes = [struct.unpack('>64H',read('palette/SonicAndTails.bin',old)+
 									 read('palette/'+palname+'.bin',old)) for old in (True,False)]
+			# The player ramp changed after the slot migration. Compare the
+			# same roles in today's colors (the live row is checked above).
+			legacy = tuple(palettes[1][slot] for slot in PLAYER_FROM_LEGACY)
+			palettes[0] = legacy + palettes[0][16:]
 			if name == 'CPZ':
 				# The old enemy row colored original red/brown loop pixels blue.
 				# Compare against the intentional correction, retaining this
 				# project's gray ramp and synchronized yellow slots.
 				restored = list(palettes[0])
 				for slot, color in {2:0x008,3:0x02C,4:0x06E,5:0x044,
-									10:0x666,11:0x000,14:0xEA8,15:0x222}.items():
+									10:0x666,11:0x000,14:0x044,15:0x222}.items():
 					restored[16+slot] = color
 				palettes[0] = tuple(restored)
 			count = min(len(b) for b in blocks)//8
@@ -191,6 +203,11 @@ def main():
 					ws = [struct.unpack_from('>H',b,bid*8+piece*2)[0] for b in blocks]
 					assert ws[0]&0xF800 == ws[1]&0xF800, (name,bid,piece,'attributes')
 					tiles = [a[(w&2047)*32:((w&2047)+1)*32] for a,w in zip(art,ws)]
+					# Before the split, the yellow shadow at $1E leaked into
+					# both the pink background and the gray foreground.
+					if name == 'CPZ' and (ws[0] & 0x67FF) in (0x4020, 0x6020):
+						assert tiles[0] == bytes([0xEE])*32
+						tiles[0] = bytes([0x55])*32
 					if any(len(tile)!=32 for tile in tiles):
 						continue  # External resident/animated banks have separate checks.
 					def colors(tile, palette, word):

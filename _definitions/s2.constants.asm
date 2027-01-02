@@ -2302,6 +2302,7 @@ ArtTile_BossExplosion:	equ $581	; 100 S2 tiles; replaced by animals/normal explo
 ArtTile_ExplosionWall_Small:	equ ArtTile_Eggman ; 94 normal/fiery tiles replace inactive ship art during the wall
 
 ; CPZ
+ArtTile_CPZ_Flapping_Door:	equ $32D	; 32 tiles after terrain, through $34C
 ArtTile_BlueBalls:		equ $3EC	; 4 tiles, before the shared boss region
 ArtTile_CPZ_Platform:		equ $400
 

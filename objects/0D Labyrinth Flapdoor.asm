@@ -1,5 +1,5 @@
 ; ---------------------------------------------------------------------------
-; Object 0D - flapping door (LZ)
+; Object 0D - flapping door (LZ, CPZ)
 ; ---------------------------------------------------------------------------
 
 FlapDoor:
@@ -19,7 +19,12 @@ Flap_Main:	; Routine 0
 		addq.b	#2,obRoutine(a0)
 		move.l	#Map_Flap,obMap(a0)
 		move.b	#Map_Flap_height,height_pixels(a0)
-		move.w	#make_art_tile(ArtTile_LZ_Flapping_Door,2,0),obGfx(a0)
+		move.w	#make_art_tile(ArtTile_LZ_Flapping_Door,2,0),d0
+		cmpi.b	#id_CPZ,(Current_Zone).w
+		bne.s	.set_art
+		move.w	#make_art_tile(ArtTile_CPZ_Flapping_Door,2,0),d0
+.set_art:
+		move.w	d0,obGfx(a0)
 		ori.b	#4,obRender(a0)
 		move.b	#sprite_bound($28,Map_Flap_width),obActWid(a0)
 		moveq	#0,d0

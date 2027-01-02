@@ -1138,7 +1138,17 @@ freeing slot 4 for EHZ2 without changing foreground colors.
 CPZ's custom row had replaced its original red/brown terrain colors with blue.
 Its custom colors now follow s2disasm `4ef457c18fc4902396c43ab06fabc119ac6ecb64`,
 retaining this project's gray ramp and aligned D–F yellow ramp. The displaced
-skin shade uses slot 3; duplicate black pixels use slot 1. CPZ acts load no badniks.
+skin shade uses slot 3, and duplicate black pixels use slot 1. CPZ acts load no badniks.
+
+CPZ tile `$020` uses solid index 5 for both the gray vents and loops (`$35`)
+and pink background trim (`$25`). Index E would put the metal on the blue
+cycle at `$3E`. The separate P1 encodings `$32B/$32C` use F/E for the two
+darker yellows. Keep P1's dark yellow at F when adapting old terrain from
+before the sprite palette conversion (see `63b343c1`, then tile `$010`).
+
+CPZ terrain ends at `$32C`. All four act lists load the flapping doors into
+`$32D-$34C`. The object and Debug preview select this bank in CPZ. Labyrinth
+retains `$328-$347`, which would overwrite the last five CPZ tiles.
 
 `build_underwater_palettes.py` rebuilds character rows from the live default:
 25% violet RGB (2,0,7) for HPZ and pink (6,0,6) for LZ4, in 0–7 channel units.

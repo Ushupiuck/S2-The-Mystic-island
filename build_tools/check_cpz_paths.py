@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Run the placed Chemical Plant crossings and their shared two-player trigger."""
+"""Check Chemical Plant terrain art, crossings and their two-player trigger."""
 import argparse
 import json
 from itertools import product
 from pathlib import Path
 
 from check_companion_followup import place
-from check_object_course import boot_level
+from check_object_course import boot_level, objects
+from convert_s1_ss_background import moduled_art
 from check_terrain_momentum import sample, shrink, signed, terrain_takeoffs
 from genesis_test_core import Genesis
 from native_test_core import Native
@@ -121,6 +122,45 @@ def switch_lines(rom, listing):
 	return cases
 
 
+def check_plant_art(g):
+	"""Inspect the vent above the blue tubes, then the six placed flap doors."""
+	def visit(x, y):
+		place(g, 'v_player', x, y, False)
+		g.put('v_player', 'obControl', 0x81)
+		g.write('Camera_X_pos', x-160, 2)
+		g.write('Camera_X_pos_coarse_back', (x-288)&0xFF80, 2)
+		g.write('Camera_Y_pos', y-96, 2)
+		g.write('Screen_redraw_flag', 1)
+		g.run(10)
+
+	visit(0xDF0, 0x3B0)
+	colors = set()
+	for _ in range(21):
+		g.run_level_updates(8)
+		x = 0xDA0 - g.read('Camera_X_pos', 2)
+		y = 0x3A0 - g.read('Camera_Y_pos', 2)
+		image = g.video
+		gray = image.getpixel((x, y+8))  # First solid line of the grille.
+		assert min(gray) > 128 and max(gray)-min(gray) < 8, gray
+		assert image.crop((x, y, x+32, y+8)).getcolors() == [(256, gray)], 'Flashing vent cover'
+		colors.add(image.getpixel((x+9, y+0x52)))
+	assert len(colors) == 21, ('CPZ indicator cycle', len(colors))
+
+	visit(0x1080, 0x498)
+	doors = objects(g, 0x0D)
+	assert len(doors) == 6, doors
+	base = g.s['ArtTile_CPZ_Flapping_Door']
+	assert all(g.get(obj, 'obGfx', 2) == (0x4000 | base) for obj in doors)
+	door = moduled_art(ROOT/'art/moduled kosinski/Flapping Door.kospm')
+	assert g.read_vram(base*32, len(door)) == door, 'CPZ flap door art'
+	terrain = (ROOT/'art/kosinski/level/8x8 - CPZ.unc').read_bytes()
+	assert len(terrain) <= base*32, 'Flap doors overlap CPZ terrain'
+	live = g.read_vram(0, len(terrain))
+	anim = g.s['ArtTile_ArtUnc_CPZAnimBack']*32
+	assert live[:anim] == terrain[:anim] and live[anim+64:] == terrain[anim+64:], 'CPZ static tiles'
+	return dict(indicator_colors=len(colors), doors=len(doors), terrain_tiles=len(terrain)//32)
+
+
 def traverse(g, route):
 	name, x, floor, end, exit_floor, path, crowns, speed = route
 	who = 'v_player'
@@ -206,6 +246,8 @@ def main():
 			g.restore(title)
 			boot_level(g, zone=2, act=args.act-1, player=player, timezone=args.timezone)
 			stage = g.save()
+			if player == 0:
+				report['plant_art'] = check_plant_art(g)
 			for miniature in (False, True):
 				g.restore(stage)
 				if miniature:

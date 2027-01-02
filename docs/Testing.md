@@ -1460,7 +1460,12 @@ records a matching-geometry baseline without asserting success. Repeat with
 complete controller-only level playthrough.
 
 `check_cpz_paths.py --core CORE --system-directory BIOS --output OUTPUT` runs
-32 routes with Sonic and Tails, full size and mini. The only staged state is
+32 routes with Sonic and Tails, full size and mini. Before the routes, the
+runner samples the vent at `$0DA0,$03A0` through all 21 indicator colors.
+Its 32×8 cover must match the grille's gray. It visits the six flap doors
+and checks their graphics and all static terrain in VRAM, excluding the
+two animated background tiles. Route tests restore the original stage state.
+The only staged state for each route is
 the starting position/form, path and approach speed. Two routes charge a
 spindash from rest. Each route checks the exit elevation, retained speed,
 number of loop crowns and absence of false pushing. An uphill crest may carry

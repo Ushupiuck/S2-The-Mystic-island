@@ -3,7 +3,7 @@
 MCD_CompressedAssets:
 	dc.l Snd_Driver,Snd_Driver_End
 	if defined(BKosp_CPZ)
-	dc.l BKosp_CPZ,BKosp_CPZ+$28DA	; art/kosinski/level/8x8 - CPZ.kosp
+	dc.l BKosp_CPZ,BKosp_CPZ+$28E9	; art/kosinski/level/8x8 - CPZ.kosp
 	endif
 	if defined(BKosp_EHZ)
 	dc.l BKosp_EHZ,BKosp_EHZ+$2BB6	; art/kosinski/level/8x8 - EHZ.kosp
@@ -339,7 +339,7 @@ MCD_CompressedAssets:
 	dc.l Eni_TitleMap,Eni_TitleMap+$1BC	; tilemaps/Title Emblem.eni
 	endif
 	if defined(GKosp_CPZ)
-	dc.l GKosp_CPZ,GKosp_CPZ+$28DA	; art/kosinski/level/8x8 - CPZ.kosp
+	dc.l GKosp_CPZ,GKosp_CPZ+$28E9	; art/kosinski/level/8x8 - CPZ.kosp
 	endif
 	if defined(GKosp_EHZ)
 	dc.l GKosp_EHZ,GKosp_EHZ+$2BB6	; art/kosinski/level/8x8 - EHZ.kosp
@@ -600,7 +600,7 @@ MCD_CompressedAssets:
 	dc.l Kosp_BSTallyFont,Kosp_BSTallyFont+$16F	; art/kosinski/level/Blue Spheres Tally.kosp
 	endif
 	if defined(Kosp_CPZ)
-	dc.l Kosp_CPZ,Kosp_CPZ+$28DA	; art/kosinski/level/8x8 - CPZ.kosp
+	dc.l Kosp_CPZ,Kosp_CPZ+$28E9	; art/kosinski/level/8x8 - CPZ.kosp
 	endif
 	if defined(Kosp_CreditText)
 	dc.l Kosp_CreditText,Kosp_CreditText+$4AE	; art/kosinski/Ending - Credits.kosp
@@ -1644,7 +1644,7 @@ MCD_CompressedAssets:
 	dc.l Nem_Wheel,Nem_Wheel+$80	; art/nemesis/Wheel carrier.nem
 	endif
 	if defined(PKosp_CPZ)
-	dc.l PKosp_CPZ,PKosp_CPZ+$28DA	; art/kosinski/level/8x8 - CPZ.kosp
+	dc.l PKosp_CPZ,PKosp_CPZ+$28E9	; art/kosinski/level/8x8 - CPZ.kosp
 	endif
 	if defined(PKosp_EHZ)
 	dc.l PKosp_EHZ,PKosp_EHZ+$2BB6	; art/kosinski/level/8x8 - EHZ.kosp
