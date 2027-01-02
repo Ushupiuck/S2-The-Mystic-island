@@ -251,6 +251,7 @@ ptr_PLC_MMZ_GeneratorPast:	dc.w PLCKosM_MMZ_GeneratorPast-ArtLoadCues+PLCKos_Ind
 ptr_PLC_LivesKnuckles:	dc.w PLC_LivesKnuckles-ArtLoadCues
 ptr_PLC_MMZAnimals:	dc.w PLC_MMZAnimals-ArtLoadCues
 ptr_PLC_LZBoss:		dc.w PLCKosM_LZBoss-ArtLoadCues+PLCKos_IndexFlag
+ptr_PLC_CPZBoss:	dc.w PLCKosM_CPZBoss-ArtLoadCues+PLCKos_IndexFlag
 ArtLoadCues_End:
 		if (ArtLoadCues_End-ArtLoadCues)/2>$100
 			fatal "PLC IDs no longer fit level-header bytes"
@@ -559,6 +560,7 @@ PLC_CPZ1_Extra_End:	plccheck PLC_CPZ1_Extra,0
 PLC_CPZ2_Main:		dc.w (PLC_CPZ2_Main_End-PLC_CPZ2_Main-2)/6-1
 		plcm	Nem_CPZ_Platform1,	ArtTile_CPZ_Platform
 		plcm	Nem_BlueBalls,	ArtTile_BlueBalls
+		plcm	Nem_WaterBubbles,	ArtTile_Bubbles
 PLC_CPZ2_Main_End:	plccheck PLC_CPZ2_Main,ActPLC_Main_Reserve
 
 PLC_CPZ2_Extra:		dc.w (PLC_CPZ2_Extra_End-PLC_CPZ2_Extra-2)/6-1
@@ -1297,6 +1299,7 @@ plcid_EggmanSBZ2:	equ (ptr_PLC_EggmanSBZ2-ArtLoadCues)/2
 plcid_FZBoss:		equ (ptr_PLC_FZBoss-ArtLoadCues)/2
 plcid_Capsule:		equ (ptr_PLC_Capsule-ArtLoadCues)/2
 plcid_GHZBoss:		equ (ptr_PLC_GHZBoss-ArtLoadCues)/2
+plcid_CPZBoss:		equ (ptr_PLC_CPZBoss-ArtLoadCues)/2
 plcid_LZBoss:		equ (ptr_PLC_LZBoss-ArtLoadCues)/2
 plcid_LivesSonic:	equ (ptr_PLC_LivesSonic-ArtLoadCues)/2
 plcid_LivesTails:	equ (ptr_PLC_LivesTails-ArtLoadCues)/2
@@ -1658,6 +1661,15 @@ PLCKosM_GHZBoss:	plrKosMlistheader
 	plreqKosM	ArtTile_BossExplosion, Kospm_BossExplosion
 PLCKosM_GHZBoss_End:
 
+; The tilting bridge and bubbles stay resident below the CPZ2 pod.
+PLCKosM_CPZBoss:	plrKosMlistheader
+	plreqKosM	ArtTile_Eggman, Kospm_OldEggPod
+	plreqKosM	ArtTile_BossWeapons, Kospm_CPZBossWeapons
+	plreqKosM	ArtTile_CPZBossSmoke, Kospm_CPZBossSmoke
+	plreqKosM	ArtTile_Eggman_Exhaust, Kospm_Exhaust
+	plreqKosM	ArtTile_Prison_Capsule, Kospm_Prison
+PLCKosM_CPZBoss_End:	plccheck PLCKosM_CPZBoss,0
+
 ; Labyrinth uses the bare pod. Keep the drill car and wrecking ball out.
 PLCKosM_LZBoss:	plrKosMlistheader
 	plreqKosM	ArtTile_Eggman, Kospm_OldEggPod
@@ -1758,24 +1770,26 @@ PLCKosM_RRZ4_End
 ; ---------------------------------------------------------------------------
 ; Act 1
 PLCKosM_AWZ1:	plrKosMlistheader
-	plreqKosM	ArtTile_CPZ_Flapping_Door, Kospm_FlapDoor
-	plreqKosM	ArtTile_MZ_SYZ_Caterkiller, Kospm_Cater
+	plreqKosM	ArtTile_CPZ_Tilt, Kospm_CPZTilt
+	plreqKosM	ArtTile_CPZ_Block, Kospm_CPZObjects
 PLCKosM_AWZ1_End
 ; ---------------------------------------------------------------------------
 ; Act 2
 PLCKosM_AWZ2:	plrKosMlistheader
-	plreqKosM	ArtTile_CPZ_Flapping_Door, Kospm_FlapDoor
-	plreqKosM	ArtTile_MZ_SYZ_Caterkiller, Kospm_Cater
+	plreqKosM	ArtTile_CPZ_Tilt, Kospm_CPZTilt
+	plreqKosM	ArtTile_CPZ_Block, Kospm_CPZObjects
 PLCKosM_AWZ2_End
 ; ---------------------------------------------------------------------------
 ; Act 3
 PLCKosM_AWZ3:	plrKosMlistheader
+	plreqKosM	ArtTile_CPZ_Tilt, Kospm_CPZTilt
 	plreqKosM	ArtTile_CPZ_Flapping_Door, Kospm_FlapDoor
 	plreqKosM	ArtTile_MZ_SYZ_Caterkiller, Kospm_Cater
 PLCKosM_AWZ3_End
 ; ---------------------------------------------------------------------------
 ; Act 4
 PLCKosM_AWZ4:	plrKosMlistheader
+	plreqKosM	ArtTile_CPZ_Tilt, Kospm_CPZTilt
 	plreqKosM	ArtTile_CPZ_Flapping_Door, Kospm_FlapDoor
 	plreqKosM	ArtTile_MZ_SYZ_Caterkiller, Kospm_Cater
 PLCKosM_AWZ4_End

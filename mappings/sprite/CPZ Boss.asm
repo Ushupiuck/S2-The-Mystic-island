@@ -1,5 +1,5 @@
 ; Prepared CPZ weapon art; six-byte S3&K mappings, original frame IDs.
-; Empty pilot frames use the existing shared pod/head children when code is ported.
+; CPZ uses the resident level palette and the shared pod and head.
 CPZBoss_WeaponTiles = 109
 
 Map_CPZBoss_Weapons:

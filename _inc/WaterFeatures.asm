@@ -38,7 +38,7 @@ GetWaterPaletteID:
 WaterPaletteIDs:
 		dc.b palid_HPZWater, palid_HPZWater, palid_HPZWater, palid_GHZ4Water	; GHZ
 		dc.b palid_LZWater, palid_LZWater, palid_LZWater, palid_SBZ3Water	; LZ
-		dc.b palid_HPZWater, palid_HPZWater, palid_HPZWater, palid_HPZWater	; CPZ
+		dc.b palid_HPZWater, palid_CPZWater, palid_HPZWater, palid_HPZWater	; CPZ
 		dc.b palid_HPZWater, palid_HPZWater, palid_HPZWater, palid_HPZWater	; EHZ
 		dc.b palid_HPZWater, palid_HPZWater, palid_HPZWater, palid_HPZWater	; HPZ
 		dc.b palid_HPZWater, palid_HPZWater, palid_HPZWater, palid_HPZWater	; HTZ
@@ -155,7 +155,7 @@ WaterPalette_UpdateSplit:
 WaterFlags:
 		dc.b 0, 0, 0, 1	; GHZ (act 4 platform/water test basin)
 		dc.b 1, 1, 1, 1	; LZ
-		dc.b 0, 0, 0, 0	; CPZ
+		dc.b 0, 1, 0, 0	; CPZ
 		dc.b 0, 0, 0, 0	; EHZ
 		dc.b 1, 1, 1, 1	; HPZ
 		dc.b 0, 0, 0, 0	; HTZ
@@ -178,7 +178,7 @@ WaterFlags_End:
 WaterHeight:
 		dc.w $600, $600, $600, $600	; GHZ (act 4 basin)
 		dc.w $600, $328, $900, $228	; LZ
-		dc.w $600, $600, $600, $600	; CPZ
+		dc.w $600, $710, $600, $600	; CPZ
 		dc.w $600, $600, $600, $600	; EHZ
 		dc.w $600, $328, $900, $228	; HPZ
 		dc.w $600, $600, $600, $600	; HTZ
@@ -226,7 +226,7 @@ DynamicWaterHeight:
 DynWater_Index:
 		dc.w DynWater_Null-DynWater_Index, DynWater_Null-DynWater_Index, DynWater_Null-DynWater_Index, DynWater_Null-DynWater_Index	; GHZ
 		dc.w DynWater_Debug-DynWater_Index, DynWater_LZ2-DynWater_Index, DynWater_LZ3-DynWater_Index, DynWater_LZ4-DynWater_Index	; LZ
-		dc.w DynWater_Null-DynWater_Index, DynWater_Null-DynWater_Index, DynWater_Null-DynWater_Index, DynWater_Null-DynWater_Index	; CPZ
+		dc.w DynWater_Null-DynWater_Index, DynWater_CPZ2-DynWater_Index, DynWater_Null-DynWater_Index, DynWater_Null-DynWater_Index	; CPZ
 		dc.w DynWater_Null-DynWater_Index, DynWater_Null-DynWater_Index, DynWater_Null-DynWater_Index, DynWater_Null-DynWater_Index	; EHZ
 		dc.w DynWater_Debug-DynWater_Index, DynWater_LZ2-DynWater_Index, DynWater_LZ3-DynWater_Index, DynWater_LZ4-DynWater_Index	; HPZ
 		dc.w DynWater_Null-DynWater_Index, DynWater_Null-DynWater_Index, DynWater_Null-DynWater_Index, DynWater_Null-DynWater_Index	; HTZ
@@ -265,6 +265,13 @@ DynWater_Debug:						; This uses the 2nd controller to make the water level move
 
 .return:	rts	; ...Horizontal water? You wish lol
 ; ---------------------------------------------------------------------------
+
+DynWater_CPZ2:
+		cmpi.w	#$1DE0,(Camera_X_pos).w
+		blo.s	.return
+		move.w	#$510,(v_waterpos3).w
+.return:
+		rts
 
 DynWater_LZ1:				; leftover from Sonic 1
 		move.w	(Camera_RAM).w,d0

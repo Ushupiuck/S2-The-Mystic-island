@@ -22,6 +22,15 @@ def object_index(data, symbols):
 	# Ordinary platforms replace their constructor pointer after spawning.
 	# Keep the fixture-only ID projection useful throughout their lifetime.
 	for constructor, states in (
+			('Obj19', ('CPZLift', 'CPZLift_Move')),
+			('CPZSquare', ('CPZSquare_Move',)),
+			('CPZGate', ('CPZGate_Move',)),
+			('CPZBooster', ('CPZBooster_Move',)),
+			('CPZCap', ('CPZCap_Main',)),
+			('CPZTube', ('CPZTube_Run',)),
+			('CPZExit', ('CPZExit_Main',)),
+			('CPZFloat', ('CPZFloat_Main',)),
+			('Grabber', ('Grabber_Main',)),
 			('Flicky', ('MMZ_Dove', 'MMZ_Sheep')),
 			('MMZ_Goal', ('MMZ_Goal_Wait', 'MMZ_Goal_Draw')),
 			('Wanderer', ('Wanderer_Place', 'Wanderer_Start', 'Wanderer_Patrol', 'Wanderer_Pause')),
@@ -59,6 +68,8 @@ def object_index(data, symbols):
 
 def layout_id(runner, obj, value):
 	"""Recover the placed object type when several objects share a routine."""
+	if value in (runner.s.get('Spiny_Move'), runner.s.get('Spiny_Aim')):
+		return 0xCA if runner.get(obj, 'obAnim') else 0xC9
 	# Mounted springs and monitors share the ownership-only manager entry.
 	if value == runner.s.get('PlatformMount_Child'):
 		kind = runner.get(obj, 'Mount_kind', 2)

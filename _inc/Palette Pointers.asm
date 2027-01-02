@@ -49,6 +49,7 @@ ptr_Pal_MMZ2_GoodFuture:	palptr	palid_MMZ2_GoodFuture, Pal_MMZ2_GoodFuture, $20,
 ptr_Pal_MMZ2_BadFuture:	palptr	palid_MMZ2_BadFuture, Pal_MMZ2_BadFuture, $20, $60
 ptr_Pal_TitleBackground:	palptr	palid_TitleBackground, Pal_TitleBackground, 0, $40
 ptr_Pal_TitleForeground:	palptr	palid_TitleForeground, Pal_TitleForeground, $40, $40
+ptr_Pal_CPZWater:	palptr	palid_CPZWater, Pal_CPZWater, 0, $80
 PalPointers_End:
 		if palid_TitleForeground<>37
 			fatal "Palette descriptor IDs must preserve the existing order"

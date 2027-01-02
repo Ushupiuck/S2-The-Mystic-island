@@ -62,16 +62,42 @@ Nemesis decoder because the runtime codec now executes on CD.
 
 ## Blue Balls art
 
+### Chemical Plant art
+
+The terrain bank ends at `$380`. The tilting bridge uses `$381-$3B0` in
+every act. The two single-player sheets `CPZ Tilt.unc` and `CPZ Objects.unc`
+under `art/uncompressed/` are the editable sources. Repack their moduled
+Kosinski+ copies when editing. Keep the six-byte mappings relative to each
+part's first tile. No split-screen tile interleaving is needed.
+
+| Tile range | Acts 1 and 2 |
+| --- | --- |
+| `$3B1-$3B4` | Blue Balls |
+| `$3B8-$3EF` | Bubbles in Act 2 |
+| `$400-$40F` | Moving platform |
+| `$410-$427` | Moving blocks, staircase and floating decks |
+| `$428-$42F` | One-way gate |
+| `$430-$433` | Tube cap |
+| `$434-$437` | Booster |
+| `$438-$457` | Exit lid |
+| `$458-$473` | Pressure spring |
+| `$474-$493` | Spiny and projectile |
+| `$494-$4C0` | Grabber, claws and cable |
+
+The Act 2 lock retires the upper machinery bank for the pod, pump,
+capsule and exhaust. The tilting bridges and bubbles remain available.
+Acts 3 and 4 use `$410-$42F` for the flap door and retain their own Debug list.
+
 The original four-tile Sonic 2 CPZ droplet Nemesis archive
 (`art/nemesis/CPZ worm enemy.nem` in sonicretro/s2disasm, blob
 `4998c9cd888962a93d6ca28c9a932ef762da90c1`) is stored as
 `art/nemesis/Blue Balls.nem`. The single 16×16 mapping uses the original
 palette line 3. Ancient Workbench's four main PLCs load it at
-`ArtTile_BlueBalls` (`$3EC-$3EF`), above its terrain and below the
+`ArtTile_BlueBalls` (`$3B1-$3B4`), above its terrain and below the
 shared boss region. The palette line matches the source CPZ palette's
 fourth line. Other levels using the object must load this bank at the
 same allocation (or move the allocation with its consumers) and supply
-compatible palette colours. No object placement in any act is implied.
+compatible palette colours. Act 1 places both droplet presets.
 
 ## Scene-entry pattern retention
 
@@ -682,7 +708,7 @@ use the former Ballhog reservation, clear of the shared spring atlas. Wall caps 
 terrain tile `$D1`. SMZ's atlas, junction and smoke lifetimes are in
 [Levels](Levels.md#scrap-madness).
 
-Every LZ and HPZ act keeps the 56 water bubble tiles at `$3B8-$3EF`
+CPZ2 and every LZ and HPZ act keep the 56 water bubble tiles at `$3B8-$3EF`
 (bytes `$7700-$7DFF`), ending immediately before the Eggmobile at `$3F0`.
 Mouth bubbles, collectible bubbles and emitters retain the same mappings
 through boss entry. Countdown numbers still stream into the owner's dust
@@ -691,7 +717,7 @@ usual DPLC. The chase uses ordinary fiery explosions, so the animal and
 explosion tiles stay resident for the capsule.
 
 HPZ's emerald ends at `$3B1`. Splats uses `$418-$434`, Caterkiller uses
-`$435-$444` in HPZ and CPZ, and BBat stays at `$494-$4CD` in HPZ.
+`$435-$444` in HPZ and CPZ Acts 3 and 4, and BBat stays at `$494-$4CD` in HPZ.
 
 LZ's conveyor uses 32 tiles at `$348-$367`, immediately after the flap door.
 One 16-tile wheel precedes the normal and spiked platforms, eight tiles each.
@@ -861,9 +887,8 @@ The arena stays in level mode through escape and the real capsule. See
 
 ### Prepared Sonic 2 boss weapons
 
-CPZ, ARZ, CNZ, MCZ and MTZ have imported art and ordinary six-byte mappings,
-assembled into the ROM without controllers, active PLCs, placements or Debug
-entries. These are prepared assets, not playable new bosses. Their alternative
+CPZ2 loads its weapon bank, pod, capsule and exhaust on arena entry.
+ARZ, CNZ, MCZ and MTZ have prepared art and mappings only. The alternative
 weapon banks start at `ArtTile_BossWeapons = $434` (`$8680`), immediately after
 the shared head buffer. The capsule starts at `$4BB` (`$9760`) and ends
 at `$50F`; shared exhaust follows at `$510-$528`. Monitor bodies and all four
@@ -884,9 +909,9 @@ default capsule destination. Its future controller must retire that weapon
 before loading the capsule, or choose its own arena allocation. All prepared
 banks fit below the shared exhaust. Large/custom bosses may select other
 layouts while retaining monitor art; these are default allocations.
-CPZ's sixteen smoke tiles and MCZ's eight falling-rock tiles
-are separate extras, excluded from these banks. Their future arenas must choose
-separate lifetimes/allocations for them.
+The table counts weapons alone. CPZ2 also loads sixteen smoke tiles at
+`$4A1-$4B0` during arena entry, leaving ten tiles free before the capsule.
+MCZ's eight falling-rock tiles still need an allocation.
 
 MCZ's 105-tile reservation is 47 static tiles plus **two independent 29-tile
 drill buffers**: static `$434-$462`, drill A `$463-$47F`, drill B `$480-$49C`.
@@ -955,7 +980,9 @@ opaque source blacks reuse slot 1 (`$222`). MTZ's S&K egg shades
 `$CAA/$A88/$866/$644` map to those same four gray slots; white and near-black
 use 6/1. Their yellow/teal deformation colors use the shared D/E/F ramp.
 
-CPZ's smoke follows the same conversion. Its chemical frames 4-9 and 16-27
+CPZ weapons and smoke use the live level's P1 slot 5 for `$A88`. Slot C
+is red in CPZ. `Pal_CPZBossWeapons` aliases `Pal_CPZ` and the old standalone
+palette is only a reference. Chemical frames 4-9 and 16-27
 use only indices 0/8, so their alternate line-4 palette and cycles stay intact.
 CNZ's three cycle tables retain their source colors: cycle 1 keeps slots 2-4,
 while cycles 2/3 move from E/F to A/5. `CNZBoss_Cycle2PaletteOffset` and

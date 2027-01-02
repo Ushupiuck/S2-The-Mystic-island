@@ -118,14 +118,16 @@ def main():
 		for i in range(struct.unpack_from('>h', rom, base)[0] + 1):
 			yield plc_span(rom, base + 2 + i * 6, module_sources)
 
-	for zone, modules in (('LZ', 'RRZ'), ('HPZ', 'CVZ')):
+	for zone, modules in (('LZ', 'RRZ'), ('HPZ', 'CVZ'), ('CPZ', 'AWZ')):
 		for act in range(1, 5):
+			if zone == 'CPZ' and act != 2:
+				continue
 			lists = (f'PLC_{zone}{act}_Main', f'PLC_{zone}{act}_Extra', f'PLCKosM_{modules}{act}')
 			resident = sorted((lo, hi, src) for label in lists for src, lo, hi in spans(label))
 			assert (*bubbles, symbols['Nem_WaterBubbles']) in resident, lists
 			for left, right in zip(resident, resident[1:]):
 				assert left[1] <= right[0], (lists, left, right)
-	for label in ('PLCKosM_LZBoss', 'PLCKosM_Boss', 'PLCKosM_GHZBoss', 'PLCKosM_Capsule'):
+	for label in ('PLCKosM_LZBoss', 'PLCKosM_CPZBoss', 'PLCKosM_Boss', 'PLCKosM_GHZBoss', 'PLCKosM_Capsule'):
 		for _, lo, hi in spans(label):
 			assert hi <= bubbles[0] or lo >= bubbles[1], (label, hex(lo), hex(hi))
 	assert {src for src, _, _ in spans('PLCKosM_LZBoss')} == {
@@ -284,7 +286,7 @@ def main():
 		'>h', rom, symbols['KosMLoadCues']+act*2)[0] for act in range(act_count)]
 	assert len(set(module_targets)) == act_count
 	animal_lists = tuple('PLC_' + zone + 'Animals' for zone in ('GHZ', 'LZ', 'CPZ', 'EHZ', 'HPZ', 'HTZ', 'MMZ'))
-	for label in act_lists + ('PLC_Main', 'PLC_Main2', 'PLC_Explode', 'PLC_Boss', 'PLCKosM_LZBoss', 'PLC_Capsule') + animal_lists:
+	for label in act_lists + ('PLC_Main', 'PLC_Main2', 'PLC_Explode', 'PLC_Boss', 'PLCKosM_LZBoss', 'PLCKosM_CPZBoss', 'PLC_Capsule') + animal_lists:
 		base = symbols[label]
 		count = struct.unpack_from('>h', rom, base)[0] + 1
 		assert 0 <= count <= 16, (label, count)

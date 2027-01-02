@@ -1,5 +1,5 @@
 ; ===========================================================================
-; Common S1 pod for Green Hill and Labyrinth. The callers provide the ship's
+; Shared pod for Green Hill, Labyrinth and Chemical Plant. The callers provide the ship's
 ; code pointer and coordinates. Z clear means both child slots must be retried.
 BossPod_FlashColor = objoff_2E
 BossPod_BaseX = objoff_34		; ObjectMove_Reserved2 uses this pair of longs
@@ -78,6 +78,28 @@ BossPod_LoadBoss:
 		rts
 ; ---------------------------------------------------------------------------
 ; The last of the 32 invulnerable frames restores both original colors.
+BossPod_Burst:
+		; S1's eight-frame cadence, using the already resident fiery explosion.
+		move.w	(Timer_frames).w,d0
+		andi.w	#7,d0
+		bne.s	.return
+		jsr	(FindFreeObj).l
+		bne.s	.return
+		move.l	#FieryExplosion,code(a1)
+		jsr	(RandomNumber).l
+		andi.w	#$3F3F,d0
+		moveq	#0,d1
+		move.b	d0,d1
+		subi.w	#$20,d1
+		add.w	obX(a0),d1
+		move.w	d1,obX(a1)
+		lsr.w	#8,d0
+		subi.w	#$20,d0
+		add.w	obY(a0),d0
+		move.w	d0,obY(a1)
+.return:
+		rts
+
 BossPod_Flash:
 		tst.b	obColType(a0)
 		bne.s	.return

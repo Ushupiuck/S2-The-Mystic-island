@@ -30,7 +30,8 @@ collision, animation and lifetime routines for behaviors the variants share.
 
 ## Asset-only boss preparation
 
-CPZ, ARZ, CNZ, MCZ and MTZ currently stop before the controller, PLC and editor
+[CPZ2](Objects.md#chemical-plant-objects) uses the shared S1 pod and its
+active weapon PLC. ARZ, CNZ, MCZ and MTZ stop before the controller, PLC and editor
 steps above. Their prepared banks, palette roles, source revision and VRAM
 budgets are owned by [Sprites and VRAM](Sprites-and-VRAM.md#prepared-sonic-2-boss-weapons).
 There are no new playable encounters or placement IDs for them.

@@ -269,6 +269,7 @@ def optimize(families):
 
 def mapping_text(zone, families, tiles):
 	lines = [f'; Prepared {zone} weapon art; six-byte S3&K mappings, original frame IDs.',
+		'; CPZ uses the resident level palette and the shared pod and head.' if zone == 'CPZ' else
 		'; Empty pilot frames use the existing shared pod/head children when code is ported.',
 		f'{zone}Boss_WeaponTiles = {tiles}']
 	if zone=='CNZ':
@@ -360,6 +361,9 @@ def source_palette(source, zone):
 
 def secondary_lookup(source, zone):
 	lookup = list(SECONDARY_FROM_S2)
+	if zone == 'CPZ':
+		# CPZ already has the intermediate metal gray in its column ramp.
+		lookup[10] = 5
 	for index,color in enumerate(struct.unpack('>16H',source_palette(source,zone)[:32])):
 		if index and color in (0,0x222):lookup[index] = 1
 	return tuple(lookup)
@@ -420,8 +424,9 @@ def main():
 			resident,metadata = len(art)//32,b''
 		assert 0<resident<=0x800	# final arena destinations are validated against the built constants
 		outputs = {ROOT/f'art/uncompressed/{zone} boss weapons.unc':art,
-			ROOT/f'art/moduled kosinski/{zone} boss weapons.kospm':pack_moduled(art),
-			ROOT/f'palette/{zone} Boss Weapons.bin':prepared_palette(a.source,zone)}
+			ROOT/f'art/moduled kosinski/{zone} boss weapons.kospm':pack_moduled(art)}
+		if zone != 'CPZ':
+			outputs[ROOT/f'palette/{zone} Boss Weapons.bin'] = prepared_palette(a.source,zone)
 		if dynamic:
 			outputs[ROOT/'art/uncompressed/MCZ boss drills.unc'] = drills
 			outputs[ROOT/'art/kosinski/MCZ boss drills.kosp'] = dynamic

@@ -18,13 +18,13 @@ LevelPlane_LZ3:
 LevelPlane_LZ4:
 		dc.l LevelPlane_NoEvent,BgScroll_LZ,LevelPlane_ScrollCamera,Deform_LZ,Plane_SourceForeground,Plane_SourcePlain
 LevelPlane_CPZ1:
-		dc.l LevelPlane_NoEvent,BgScroll_CPZ,LevelPlane_ScrollCamera,Deform_CPZ,Plane_SourceForeground,Plane_SourcePlain
+		dc.l LevelPlane_NoEvent,BgScroll_CPZ,LevelPlane_ScrollCamera,Deform_CPZ,Plane_SourceForeground,Plane_SourceCPZ
 LevelPlane_CPZ2:
-		dc.l LevelPlane_NoEvent,BgScroll_CPZ,LevelPlane_ScrollCamera,Deform_CPZ,Plane_SourceForeground,Plane_SourcePlain
+		dc.l LevelPlane_NoEvent,BgScroll_CPZ,LevelPlane_ScrollCamera,Deform_CPZ,Plane_SourceForeground,Plane_SourceCPZ
 LevelPlane_CPZ3:
-		dc.l LevelPlane_NoEvent,BgScroll_CPZ,LevelPlane_ScrollCamera,Deform_CPZ,Plane_SourceForeground,Plane_SourcePlain
+		dc.l LevelPlane_NoEvent,BgScroll_CPZPrototype,LevelPlane_ScrollCamera,Deform_CPZPrototype,Plane_SourceForeground,Plane_SourcePlain
 LevelPlane_CPZ4:
-		dc.l LevelPlane_NoEvent,BgScroll_CPZ,LevelPlane_ScrollCamera,Deform_CPZ,Plane_SourceForeground,Plane_SourcePlain
+		dc.l LevelPlane_NoEvent,BgScroll_CPZPrototype,LevelPlane_ScrollCamera,Deform_CPZPrototype,Plane_SourceForeground,Plane_SourcePlain
 LevelPlane_EHZ1:
 		dc.l LevelPlane_NoEvent,BgScroll_EHZ,LevelPlane_ScrollCamera,Deform_EHZ,Plane_SourceForeground,Plane_SourceFixed
 LevelPlane_EHZ2:

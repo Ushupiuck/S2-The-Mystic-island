@@ -21,7 +21,7 @@ TiltingPlatform_Init:
 		addq.b	#2,obRoutine(a0)
 		move.l	#Map_Obj0B,obMap(a0)
 		move.b	#Map_Obj0B_height,height_pixels(a0)
-		move.w	#make_art_tile(ArtTile_Level,3,1),obGfx(a0)
+		move.w	#make_art_tile(ArtTile_CPZ_Tilt,3,1),obGfx(a0)
 		ori.b	#4,obRender(a0)
 		move.b	#sprite_bound($10,Map_Obj0B_width),obActWid(a0)
 		move.w	#$200,obPriority(a0)
@@ -72,14 +72,14 @@ TiltingPlatform_TiltLoop:
 ; ---------------------------------------------------------------------------
 +
 		move.b	obStatus(a0),d0
-		andi.b	#$18,obStatus(a0)	; standing_mask
+		andi.b	#$18,d0			; keep the other status bits
 		beq.s	++
 		bclr	#3,obStatus(a0)		; p1_standing_bit
 		beq.s	+
 		bclr	#3,(v_player+obStatus).w	; on_object
 		bset	#1,(v_player+obStatus).w	; in_air
 +
-		bclr	#4,obStatus(a0)		; p1_standing_bit
+		bclr	#4,obStatus(a0)		; p2_standing_bit
 		beq.s	+
 		bclr	#3,(v_player2+obStatus).w
 		bset	#1,(v_player2+obStatus).w

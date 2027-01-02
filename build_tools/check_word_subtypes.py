@@ -118,7 +118,6 @@ high_byte_fields = {
 	'objects/Common/12 Monitor.asm': r'\bmove\.b\s+obSubtype\(a0\),d0',
 	'objects/Common/54 & AC Invisible Blocks.asm': r'\bmove\.b\s+obSubtype\(a0\),d0',
 	'objects/Enemies/AE Bomb.asm': r'\b(?:cmpi\.b\s+#2,|tst\.b\s+)obSubtype\(a0\)',
-	'objects/W.I.P Objects/13 Pressure Spring.asm': r'\band\.b\s+obSubtype\(a0\),d0',
 	'_inc/Object Collision.asm': r'\bmove\.b\s+obSubtype\(a0\),d0',
 }
 byte_fields = 0

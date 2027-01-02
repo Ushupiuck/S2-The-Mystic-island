@@ -2,7 +2,7 @@
 """Check prepared S2 weapon pixels, compiled mappings and independent MCZ DPLCs.
 
 --core renders an asset gallery through the normal VDP. Positions, phases and
-palette are fixtures; these are not implemented boss fights.
+palette are fixtures; the gallery runs separately from the CPZ2 fight.
 """
 from pathlib import Path
 import argparse
@@ -97,7 +97,12 @@ def asset_cases(a,rom,s):
 			assert len(unpack(rom,s['Kospm_MCZBossWeapons']))==s['MCZBoss_StaticTiles']*32
 			assert list(rom[s['MCZBoss_DrillFramesA']:s['MCZBoss_DrillFramesA']+7])==list(MCZ_DRILL_FRAMES)
 			assert list(rom[s['MCZBoss_DrillFramesB']:s['MCZBoss_DrillFramesB']+7])==list(range(21,28))
-	assert not any('BossWeapons' in line or 'MCZBossDrills' in line for line in (ROOT/'_inc/Pattern Load Cues.asm').read_text().splitlines())
+	weapon_plcs = [line.split()[-1] for line in (ROOT/'_inc/Pattern Load Cues.asm').read_text().splitlines()
+		if 'BossWeapons' in line or 'MCZBossDrills' in line]
+	assert weapon_plcs == ['Kospm_CPZBossWeapons'], weapon_plcs
+	assert s['ArtTile_BossWeapons']+s['CPZBoss_WeaponTiles'] <= s['ArtTile_CPZBossSmoke']
+	assert len(unpack(rom,s['Kospm_CPZBossSmoke'])) == 16*32
+	assert s['ArtTile_CPZBossSmoke']+16 <= s['ArtTile_Prison_Capsule']
 	return result
 
 
@@ -120,12 +125,15 @@ def palette_checks(a,rom,s,cases):
 			assert palette[32+slot*2:34+slot*2]==palette[slot*2:slot*2+2],(zone,slot,'fixed ramp')
 		assert int.from_bytes(palette[0x22:0x24],'big')==0x222
 		assert int.from_bytes(palette[0x2C:0x2E],'big')==0xEEE
-		assert int.from_bytes(palette[0x38:0x3A],'big')==s['EHZBoss_MetalColor'],(zone,'extra gray must use EHZ slot C')
+		gray = 0x2A if zone == 'CPZ' else 0x38
+		assert int.from_bytes(palette[gray:gray+2],'big')==s['EHZBoss_MetalColor'],(zone,'intermediate gray')
+		if zone == 'CPZ':
+			assert s['Pal_CPZBossWeapons'] == s['Pal_CPZ']
 		assert struct.unpack_from('>3H',palette,0x3A)==(0x0EE,0x088,0x044),(zone,'yellow ramp must use D/E/F')
 	assert s['EHZBoss_MetalPaletteOffset']==0x38
 	assert (s['CNZBoss_Cycle2PaletteOffset'],s['CNZBoss_Cycle3PaletteOffset'])==(0x34,0x2A)
 	assert bool(a.reference_rom)==bool(a.reference_listing)
-	if not a.reference_rom:return 'all five prepared palettes use EHZ line-two gray slots'
+	if not a.reference_rom:return 'all five line-two palettes use the shared metal ramp'
 	old,before = a.reference_rom.read_bytes(),symbols(a.reference_listing)
 	checked = 0
 	for zone,family,index,label,row,bank,base in palette_cases(cases):

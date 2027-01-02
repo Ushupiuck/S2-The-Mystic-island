@@ -3,7 +3,7 @@
 MCD_CompressedAssets:
 	dc.l Snd_Driver,Snd_Driver_End
 	if defined(BKosp_CPZ)
-	dc.l BKosp_CPZ,BKosp_CPZ+$28E9	; art/kosinski/level/8x8 - CPZ.kosp
+	dc.l BKosp_CPZ,BKosp_CPZ+$2E1A	; art/kosinski/level/8x8 - CPZ.kosp
 	endif
 	if defined(BKosp_EHZ)
 	dc.l BKosp_EHZ,BKosp_EHZ+$2BB6	; art/kosinski/level/8x8 - EHZ.kosp
@@ -24,10 +24,10 @@ MCD_CompressedAssets:
 	dc.l BKosp_MTZ,BKosp_MTZ+$2A96	; art/kosinski/level/8x8 - MTZ.kosp
 	endif
 	if defined(BLevel_CPZ1)
-	dc.l BLevel_CPZ1,BLevel_CPZ1+$454	; level/layout/bad future/CPZ_1.kosp
+	dc.l BLevel_CPZ1,BLevel_CPZ1+$4A9	; level/layout/bad future/CPZ_1.kosp
 	endif
 	if defined(BLevel_CPZ2)
-	dc.l BLevel_CPZ2,BLevel_CPZ2+$454	; level/layout/bad future/CPZ_2.kosp
+	dc.l BLevel_CPZ2,BLevel_CPZ2+$4E5	; level/layout/bad future/CPZ_2.kosp
 	endif
 	if defined(BLevel_CPZ3)
 	dc.l BLevel_CPZ3,BLevel_CPZ3+$454	; level/layout/bad future/CPZ_3.kosp
@@ -216,7 +216,7 @@ MCD_CompressedAssets:
 	dc.l BLevel_SMZ4,BLevel_SMZ4+$82	; level/layout/bad future/SMZ_4.kosp
 	endif
 	if defined(BMap128_CPZ)
-	dc.l BMap128_CPZ,BMap128_CPZ+$17F8	; mappings/128x128/CPZ.kosp
+	dc.l BMap128_CPZ,BMap128_CPZ+$3037	; mappings/128x128/CPZ.kosp
 	endif
 	if defined(BMap128_EHZ)
 	dc.l BMap128_EHZ,BMap128_EHZ+$2D4C	; mappings/128x128/EHZ.kosp
@@ -237,7 +237,7 @@ MCD_CompressedAssets:
 	dc.l BMap128_MTZ,BMap128_MTZ+$2A8C	; mappings/128x128/MTZ.kosp
 	endif
 	if defined(BMap16_CPZ)
-	dc.l BMap16_CPZ,BMap16_CPZ+$DFC	; mappings/16x16/CPZ.kosp
+	dc.l BMap16_CPZ,BMap16_CPZ+$FC4	; mappings/16x16/CPZ.kosp
 	endif
 	if defined(BMap16_EHZ)
 	dc.l BMap16_EHZ,BMap16_EHZ+$C8C	; mappings/16x16/EHZ.kosp
@@ -339,7 +339,7 @@ MCD_CompressedAssets:
 	dc.l Eni_TitleMap,Eni_TitleMap+$1BC	; tilemaps/Title Emblem.eni
 	endif
 	if defined(GKosp_CPZ)
-	dc.l GKosp_CPZ,GKosp_CPZ+$28E9	; art/kosinski/level/8x8 - CPZ.kosp
+	dc.l GKosp_CPZ,GKosp_CPZ+$2E1A	; art/kosinski/level/8x8 - CPZ.kosp
 	endif
 	if defined(GKosp_EHZ)
 	dc.l GKosp_EHZ,GKosp_EHZ+$2BB6	; art/kosinski/level/8x8 - EHZ.kosp
@@ -360,10 +360,10 @@ MCD_CompressedAssets:
 	dc.l GKosp_MTZ,GKosp_MTZ+$2A96	; art/kosinski/level/8x8 - MTZ.kosp
 	endif
 	if defined(GLevel_CPZ1)
-	dc.l GLevel_CPZ1,GLevel_CPZ1+$454	; level/layout/good future/CPZ_1.kosp
+	dc.l GLevel_CPZ1,GLevel_CPZ1+$4A9	; level/layout/good future/CPZ_1.kosp
 	endif
 	if defined(GLevel_CPZ2)
-	dc.l GLevel_CPZ2,GLevel_CPZ2+$454	; level/layout/good future/CPZ_2.kosp
+	dc.l GLevel_CPZ2,GLevel_CPZ2+$4E5	; level/layout/good future/CPZ_2.kosp
 	endif
 	if defined(GLevel_CPZ3)
 	dc.l GLevel_CPZ3,GLevel_CPZ3+$454	; level/layout/good future/CPZ_3.kosp
@@ -552,7 +552,7 @@ MCD_CompressedAssets:
 	dc.l GLevel_SMZ4,GLevel_SMZ4+$82	; level/layout/good future/SMZ_4.kosp
 	endif
 	if defined(GMap128_CPZ)
-	dc.l GMap128_CPZ,GMap128_CPZ+$17F8	; mappings/128x128/CPZ.kosp
+	dc.l GMap128_CPZ,GMap128_CPZ+$3037	; mappings/128x128/CPZ.kosp
 	endif
 	if defined(GMap128_EHZ)
 	dc.l GMap128_EHZ,GMap128_EHZ+$2D4C	; mappings/128x128/EHZ.kosp
@@ -573,7 +573,7 @@ MCD_CompressedAssets:
 	dc.l GMap128_MTZ,GMap128_MTZ+$2A8C	; mappings/128x128/MTZ.kosp
 	endif
 	if defined(GMap16_CPZ)
-	dc.l GMap16_CPZ,GMap16_CPZ+$DFC	; mappings/16x16/CPZ.kosp
+	dc.l GMap16_CPZ,GMap16_CPZ+$FC4	; mappings/16x16/CPZ.kosp
 	endif
 	if defined(GMap16_EHZ)
 	dc.l GMap16_EHZ,GMap16_EHZ+$C8C	; mappings/16x16/EHZ.kosp
@@ -600,7 +600,7 @@ MCD_CompressedAssets:
 	dc.l Kosp_BSTallyFont,Kosp_BSTallyFont+$16F	; art/kosinski/level/Blue Spheres Tally.kosp
 	endif
 	if defined(Kosp_CPZ)
-	dc.l Kosp_CPZ,Kosp_CPZ+$28E9	; art/kosinski/level/8x8 - CPZ.kosp
+	dc.l Kosp_CPZ,Kosp_CPZ+$2E1A	; art/kosinski/level/8x8 - CPZ.kosp
 	endif
 	if defined(Kosp_CreditText)
 	dc.l Kosp_CreditText,Kosp_CreditText+$4AE	; art/kosinski/Ending - Credits.kosp
@@ -711,10 +711,16 @@ MCD_CompressedAssets:
 	dc.l Kospm_CNZBossWeapons,Kospm_CNZBossWeapons+$6A2	; art/moduled kosinski/CNZ boss weapons.kospm
 	endif
 	if defined(Kospm_CPZBossSmoke)
-	dc.l Kospm_CPZBossSmoke,Kospm_CPZBossSmoke+$FE	; art/moduled kosinski/CPZ boss smoke.kospm
+	dc.l Kospm_CPZBossSmoke,Kospm_CPZBossSmoke+$107	; art/moduled kosinski/CPZ boss smoke.kospm
 	endif
 	if defined(Kospm_CPZBossWeapons)
-	dc.l Kospm_CPZBossWeapons,Kospm_CPZBossWeapons+$4DA	; art/moduled kosinski/CPZ boss weapons.kospm
+	dc.l Kospm_CPZBossWeapons,Kospm_CPZBossWeapons+$535	; art/moduled kosinski/CPZ boss weapons.kospm
+	endif
+	if defined(Kospm_CPZObjects)
+	dc.l Kospm_CPZObjects,Kospm_CPZObjects+$98C	; art/moduled kosinski/CPZ Objects.kospm
+	endif
+	if defined(Kospm_CPZTilt)
+	dc.l Kospm_CPZTilt,Kospm_CPZTilt+$1AA	; art/moduled kosinski/CPZ Tilt.kospm
 	endif
 	if defined(Kospm_Cater)
 	dc.l Kospm_Cater,Kospm_Cater+$13C	; art/moduled kosinski/Enemy Caterkiller.kospm
@@ -909,10 +915,10 @@ MCD_CompressedAssets:
 	dc.l Kospm_Yadrin,Kospm_Yadrin+$38C	; art/moduled kosinski/Enemy Yadrin.kospm
 	endif
 	if defined(Level_CPZ1)
-	dc.l Level_CPZ1,Level_CPZ1+$454	; level/layout/CPZ_1.kosp
+	dc.l Level_CPZ1,Level_CPZ1+$4A9	; level/layout/CPZ_1.kosp
 	endif
 	if defined(Level_CPZ2)
-	dc.l Level_CPZ2,Level_CPZ2+$454	; level/layout/CPZ_2.kosp
+	dc.l Level_CPZ2,Level_CPZ2+$4E5	; level/layout/CPZ_2.kosp
 	endif
 	if defined(Level_CPZ3)
 	dc.l Level_CPZ3,Level_CPZ3+$454	; level/layout/CPZ_3.kosp
@@ -1104,7 +1110,7 @@ MCD_CompressedAssets:
 	dc.l Map128_Blank,Map128_Blank+$E	; mappings/128x128/Blank.kosp
 	endif
 	if defined(Map128_CPZ)
-	dc.l Map128_CPZ,Map128_CPZ+$17F8	; mappings/128x128/CPZ.kosp
+	dc.l Map128_CPZ,Map128_CPZ+$3037	; mappings/128x128/CPZ.kosp
 	endif
 	if defined(Map128_EHZ)
 	dc.l Map128_EHZ,Map128_EHZ+$2D4C	; mappings/128x128/EHZ.kosp
@@ -1164,7 +1170,7 @@ MCD_CompressedAssets:
 	dc.l Map128_SMZBlank,Map128_SMZBlank+$E	; mappings/128x128/SMZ Blank.kosp
 	endif
 	if defined(Map16_CPZ)
-	dc.l Map16_CPZ,Map16_CPZ+$DFC	; mappings/16x16/CPZ.kosp
+	dc.l Map16_CPZ,Map16_CPZ+$FC4	; mappings/16x16/CPZ.kosp
 	endif
 	if defined(Map16_EHZ)
 	dc.l Map16_EHZ,Map16_EHZ+$C8C	; mappings/16x16/EHZ.kosp
@@ -1644,7 +1650,7 @@ MCD_CompressedAssets:
 	dc.l Nem_Wheel,Nem_Wheel+$80	; art/nemesis/Wheel carrier.nem
 	endif
 	if defined(PKosp_CPZ)
-	dc.l PKosp_CPZ,PKosp_CPZ+$28E9	; art/kosinski/level/8x8 - CPZ.kosp
+	dc.l PKosp_CPZ,PKosp_CPZ+$2E1A	; art/kosinski/level/8x8 - CPZ.kosp
 	endif
 	if defined(PKosp_EHZ)
 	dc.l PKosp_EHZ,PKosp_EHZ+$2BB6	; art/kosinski/level/8x8 - EHZ.kosp
@@ -1665,10 +1671,10 @@ MCD_CompressedAssets:
 	dc.l PKosp_MTZ,PKosp_MTZ+$2A96	; art/kosinski/level/8x8 - MTZ.kosp
 	endif
 	if defined(PLevel_CPZ1)
-	dc.l PLevel_CPZ1,PLevel_CPZ1+$454	; level/layout/past/CPZ_1.kosp
+	dc.l PLevel_CPZ1,PLevel_CPZ1+$4A9	; level/layout/past/CPZ_1.kosp
 	endif
 	if defined(PLevel_CPZ2)
-	dc.l PLevel_CPZ2,PLevel_CPZ2+$454	; level/layout/past/CPZ_2.kosp
+	dc.l PLevel_CPZ2,PLevel_CPZ2+$4E5	; level/layout/past/CPZ_2.kosp
 	endif
 	if defined(PLevel_CPZ3)
 	dc.l PLevel_CPZ3,PLevel_CPZ3+$454	; level/layout/past/CPZ_3.kosp
@@ -1857,7 +1863,7 @@ MCD_CompressedAssets:
 	dc.l PLevel_SMZ4,PLevel_SMZ4+$82	; level/layout/past/SMZ_4.kosp
 	endif
 	if defined(PMap128_CPZ)
-	dc.l PMap128_CPZ,PMap128_CPZ+$17F8	; mappings/128x128/CPZ.kosp
+	dc.l PMap128_CPZ,PMap128_CPZ+$3037	; mappings/128x128/CPZ.kosp
 	endif
 	if defined(PMap128_EHZ)
 	dc.l PMap128_EHZ,PMap128_EHZ+$2D4C	; mappings/128x128/EHZ.kosp
@@ -1878,7 +1884,7 @@ MCD_CompressedAssets:
 	dc.l PMap128_MTZ,PMap128_MTZ+$2A8C	; mappings/128x128/MTZ.kosp
 	endif
 	if defined(PMap16_CPZ)
-	dc.l PMap16_CPZ,PMap16_CPZ+$DFC	; mappings/16x16/CPZ.kosp
+	dc.l PMap16_CPZ,PMap16_CPZ+$FC4	; mappings/16x16/CPZ.kosp
 	endif
 	if defined(PMap16_EHZ)
 	dc.l PMap16_EHZ,PMap16_EHZ+$C8C	; mappings/16x16/EHZ.kosp

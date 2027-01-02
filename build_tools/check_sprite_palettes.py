@@ -97,6 +97,8 @@ def main():
 		row = struct.unpack('>48H', (ROOT/f'palette/{name}.bin').read_bytes())[:16]
 		assert row[6:10] == (0xEEE,0xECC,0xCAA,0x866), (name,'gray slots')
 		assert row[13:16] == (0x0EE,0x088,0x044), (name,'yellow slots')
+		if name == 'CPZ':
+			assert tuple(row[i] for i in (9,5,8,7)) == (0x866,0xA88,0xCAA,0xECC), 'CPZ column ramp'
 	# CPZ vents share the same index with pink background trim. The
 	# two yellow shades belong to separate tiles on the enemy line.
 	cpz = ROOT/'art/kosinski/level/8x8 - CPZ.unc'
@@ -184,7 +186,7 @@ def main():
 				# project's gray ramp and synchronized yellow slots.
 				restored = list(palettes[0])
 				for slot, color in {2:0x008,3:0x02C,4:0x06E,5:0x044,
-									10:0x666,11:0x000,14:0x044,15:0x222}.items():
+									10:0xA88,11:0x000,14:0x044,15:0x222}.items():
 					restored[16+slot] = color
 				palettes[0] = tuple(restored)
 			count = min(len(b) for b in blocks)//8

@@ -185,7 +185,7 @@ BLZ_Draw:
 
 BLZ_CheckHits:
 		tst.b	BLZ_Broken(a0)
-		bne.s	.burst
+		bne.w	BossPod_Burst
 		tst.b	obStatus(a0)
 		bpl.w	BossPod_Flash
 		bsr.w	BossPod_EndFlash
@@ -193,28 +193,6 @@ BLZ_CheckHits:
 		st	BLZ_Broken(a0)
 		moveq	#100,d0
 		jmp	(AddPoints).l
-.burst:
-		; S1's eight-frame cadence, using the already resident fiery explosion.
-		move.w	(Timer_frames).w,d0
-		andi.w	#7,d0
-		bne.s	.return
-		jsr	(FindFreeObj).l
-		bne.s	.return
-		move.l	#FieryExplosion,code(a1)
-		jsr	(RandomNumber).l
-		andi.w	#$3F3F,d0
-		moveq	#0,d1
-		move.b	d0,d1
-		subi.w	#$20,d1
-		add.w	obX(a0),d1
-		move.w	d1,obX(a1)
-		lsr.w	#8,d0
-		subi.w	#$20,d0
-		add.w	obY(a0),d0
-		move.w	d0,obY(a1)
-.return:
-		rts
-
 BLZ_Face:
 		movea.l	BossPod_Parent(a0),a1
 		cmpi.l	#BossLabyrinth,code(a1)

@@ -1,21 +1,21 @@
 ; ===========================================================================
 ; ---------------------------------------------------------------------------
-; Object 13 - Pressure spring (CPZ, ARZ, MCZ)
+; Object $C6 - Pressure spring (CPZ, ARZ, MCZ)
 ; ---------------------------------------------------------------------------
 
 PressureSpring_Strength = objoff_30
 
-Obj13:
+CPZLever:
 		moveq	#0,d0
 		move.b	obRoutine(a0),d0
-		move.w	Obj13_Index(pc,d0.w),d1
-		jsr	Obj13_Index(pc,d1.w)
+		move.w	CPZLever_Index(pc,d0.w),d1
+		jsr	CPZLever_Index(pc,d1.w)
 		jmp	(MarkObjGone).l
 ; ===========================================================================
-Obj13_Index:	dc.w	Obj13_Init-Obj13_Index	; 0
-		dc.w	Obj13_Main-Obj13_Index	; 2
+CPZLever_Index:	dc.w	CPZLever_Init-CPZLever_Index	; 0
+		dc.w	CPZLever_Main-CPZLever_Index	; 2
 ; ---------------------------------------------------------------------------
-Obj13_Strengths:
+CPZLever_Strengths:
 		dc.w -$400	; Weak
 		dc.w -$600	; Medium
 		dc.w -$800	; Strong
@@ -24,40 +24,40 @@ Obj13_Strengths:
 ; Animation scripts
 ; ---------------------------------------------------------------------------
 
-Ani_Obj13:	dc.w	.idle-Ani_Obj13
-		dc.w	.compress-Ani_Obj13
+Ani_CPZLever:	dc.w	.idle-Ani_CPZLever
+		dc.w	.compress-Ani_CPZLever
 .idle:		dc.b	$F,0,afEnd
 .compress:	dc.b	3,1,0,afChange,0
 		even
 ; ===========================================================================
-Obj13_Init:
+CPZLever_Init:
 		addq.b	#2,obRoutine(a0)
-		move.l	#Obj13_MapUnc_265F4,obMap(a0)
-		ori.b	#1<<obRender.level_fg,obRender(a0)
-		move.w	#$181C,height_pixels(a0)
-		move.l	#($200<<16)|make_art_tile(ArtTile_ArtNem_LeverSpring,0,0),obPriority(a0)
+		move.l	#Map_CPZLever,obMap(a0)
+		ori.b	#4,obRender(a0)
+		move.w	#(Map_CPZLever_height<<8)|Map_CPZLever_width,height_pixels(a0)
+		move.l	#($200<<16)|make_art_tile(ArtTile_CPZ_Lever,0,0),obPriority(a0)
 		bset	#status.npc.no_balancing,obStatus(a0)
 		moveq	#3,d0
 		and.b	obSubtype+1(a0),d0	; settings are the low byte of the subtype word
 		add.w	d0,d0
-		move.w	Obj13_Strengths(pc,d0.w),PressureSpring_Strength(a0)
+		move.w	CPZLever_Strengths(pc,d0.w),PressureSpring_Strength(a0)
 ; ===========================================================================
-Obj13_Main:
-		lea	Ani_Obj13(pc),a1
+CPZLever_Main:
+		lea	Ani_CPZLever(pc),a1
 		jsr	(AnimateSprite).l
 		moveq	#$27,d1
 		move.w	obX(a0),d4
 		lea	.actor(pc),a5
-		jmp	(Springs_TestBothGuarded).l	; keep Obj13's own animation and culling
+		jmp	(Springs_TestBothGuarded).l	; keep CPZLever's own animation and culling
 ; ---------------------------------------------------------------------------
 ; Process contact with an individual player.
 ; ---------------------------------------------------------------------------
 
 .actor:
-		lea	Obj13_SlopeData_Extended(pc),a2
+		lea	CPZLever_SlopeData_Extended(pc),a2
 		tst.w	obFrame(a0)
 		beq.s	.checkContact
-		lea	Obj13_SlopeData_Compressed(pc),a2
+		lea	CPZLever_SlopeData_Compressed(pc),a2
 .checkContact:	jsr	(SlopedPlatform_SingleCharacter).l
 		btst	d6,obStatus(a0)
 		beq.s	.return
@@ -90,7 +90,7 @@ Obj13_Main:
 .releaseRider:	jsr	(ReleaseObjectRider).l
 		bne.s	.return
 		; Apply the launch velocity.
-		lea	Obj13_LaunchBonus(pc),a3
+		lea	CPZLever_LaunchBonus(pc),a3
 		move.b	(a3,d1.w),d0
 		move.w	PressureSpring_Strength(a0),obVelY(a1)
 		sub.b	d0,obVelY(a1)
@@ -147,7 +147,7 @@ Obj13_Main:
 ; ===========================================================================
 ; Additional launch velocity according to the player's horizontal position.
 ; ---------------------------------------------------------------------------
-Obj13_LaunchBonus:
+CPZLever_LaunchBonus:
 		dc.b   0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0
 		dc.b   0,  0,  0,  0,  0,  0,  0,  0,  1,  1,  1,  1,  1,  1,  1,  1
 		dc.b   1,  1,  1,  1,  1,  1,  1,  1,  2,  2,  2,  2,  2,  2,  2,  2
@@ -157,7 +157,7 @@ Obj13_LaunchBonus:
 ; Collision profile - extended springboard.
 ; ---------------------------------------------------------------------------
 
-Obj13_SlopeData_Extended:
+CPZLever_SlopeData_Extended:
 		dc.b   8,  8,  8,  8,  8,  8,  8,  9, $A, $B, $C, $D, $E, $F,$10,$10
 		dc.b $11,$12,$13,$14,$14,$15,$15,$16,$17,$18,$18,$18,$18,$18,$18,$18
 		dc.b $18,$18,$18,$18,$18,$18,$18,$18
@@ -166,7 +166,7 @@ Obj13_SlopeData_Extended:
 ; Collision profile - compressed springboard.
 ; ---------------------------------------------------------------------------
 
-Obj13_SlopeData_Compressed:
+CPZLever_SlopeData_Compressed:
 		dc.b   8,  8,  8,  8,  8,  8,  8,  9, $A, $B, $C, $C, $C, $C, $D, $D
 		dc.b  $D, $D, $D, $D, $E, $E, $F, $F,$10,$10,$10,$10, $F, $F, $E, $E
 		dc.b  $D, $D, $D, $D, $D, $D, $D, $D

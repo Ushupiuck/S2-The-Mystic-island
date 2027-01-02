@@ -35,6 +35,9 @@ namespace MysticIsland.ObjectDefinitions
 					: LevelData.ASMToBin(data.MapFileAsm, data.MapAsmLabel, data.MapVersion);
 				byte[] dplc = data.DPLCFileAsm == null ? null : LevelData.ASMToBin(data.DPLCFileAsm, data.DPLCVersion);
 				byte[] pixels = art.ToArray();
+				// Each mapping starts at its own tile within the packed CPZ atlas.
+				int firstTile = int.Parse(Setting("firsttile", "0"));
+				if (firstTile != 0) pixels = pixels.Skip(firstTile * 32).ToArray();
 				if (behavior == "Junction")
 				{
 					// The independent Bomb bank now sits between the atlas and gap.
@@ -83,7 +86,7 @@ namespace MysticIsland.ObjectDefinitions
 					}
 					LoadPathSwapperMarkers();
 					Bits("Length", 0, 3, "Invisible switch length; the runtime tests half this distance on either side of the origin.", "64 pixels", "128 pixels", "256 pixels", "512 pixels");
-					Bits("Direction", 2, 1, "Placement flip flags are not used by the runtime.", "Vertical (cross left/right)", "Horizontal (cross up/down)");
+					Bits("Direction", 2, 1, "X flip changes only sprite priority on an invisible switch.", "Vertical (cross left/right)", "Horizontal (cross up/down)");
 					Bits("Right / down path", 3, 1, "Collision path after crossing right or down.", "Primary ($C / $D)", "Secondary ($E / $F)");
 					Bits("Left / up path", 4, 1, "Collision path after crossing left or up.", "Primary ($C / $D)", "Secondary ($E / $F)");
 					Bits("Right / down priority", 5, 1, "Sprite priority after crossing right or down.", "Low", "High");
@@ -159,6 +162,22 @@ namespace MysticIsland.ObjectDefinitions
 				case "CPZPlatform":
 					Bits("Movement", 0, 15, "Low-nibble movement routine. X flip reverses oscillation phase and fast-slide direction.", "Stationary", "Horizontal (96 px)", "Move right when stood on", "Move right, stop at wall (internal)", "Move right when stood on, then fall at wall", "Move right, fall at wall (internal)", "Falling (internal)", "Switch 2 raft (LZ1)", "Vertical (128 px)", "Fast slide when stood on", "Fast sliding (internal)");
 					Bits("Shape", 4, 15, "Mapping / collision configuration. Only frames 0 to 4 have configuration entries.", Enumerable.Range(0, Math.Min(5, frames.Length)).Select(i => "Frame " + i).ToArray());
+					break;
+				case "CPZLift":
+					Bits("Movement", 0, 15, "Final CPZ movement. X flip reverses horizontal and vertical travel.",
+						"Reserved 0", "Horizontal", "Vertical", "Reserved 3", "Reserved 4", "Reserved 5", "Elevator up", "Elevator down",
+						"Orbit 0", "Orbit 1", "Orbit 2", "Orbit 3", "Reverse orbit 0", "Reverse orbit 1", "Reverse orbit 2", "Reverse orbit 3");
+					Bits("Width", 4, 1, "Selects platform art and contact width.", "64 px", "48 px");
+					break;
+				case "CPZSquare":
+					Bits("Side length", 0, 1, "The placement flips select the starting edge.", "32 px", "96 px");
+					break;
+				case "CPZLever":
+					Bits("Strength", 0, 3, "Vertical launch speed.", "4 px", "6 px", "8 px", "10 px");
+					break;
+				case "CPZTube":
+					Bits("Entry", 0, 3, "Approach rectangle and bend.", "Left", "Right", "Wide", "Left alternate");
+					Bits("Connection", 2, 15, "Links are absolute stage coordinates.");
 					break;
 				case "BlueBalls":
 					Bits("Droplets", 0, 15, "Total including the lead droplet. Each following droplet starts three frames later.",
@@ -758,6 +777,12 @@ namespace MysticIsland.ObjectDefinitions
 					Sprite platform = new Sprite(platformShape >= 2 && platformShape <= 4 ? platformBodies[platformShape - 2] : At(frames, platformShape == 1 ? 1 : 0));
 					platform.Flip(platformShape == 3 && xflip, false);
 					return MountedPreview(platform, mount, platformShape < 5 ? platformShape : 0, (subtype >> 8) & 15);
+				case "CPZLift": return At(frames, (subtype >> 4) & 1);
+				case "CPZTube":
+					int tubeWidth = (subtype & 3) == 1 ? 256 : (subtype & 3) == 2 ? 288 : 160;
+					return new Sprite(Outline(tubeWidth, 128), tubeWidth / 2, 64);
+				case "Grabber":
+					return new Sprite(new[] { new Sprite(frames[2]), new Sprite(frames[0]), new Sprite(frames[3], 0, 16) });
 				case "CPZPlatform":
 				case "MovingBlock": return At(frames, subtype >> 4);
 				case "HPZWaterfall":
@@ -941,7 +966,7 @@ namespace MysticIsland.ObjectDefinitions
 				int movement = SawMovement(Subtype(obj));
 				if (alternate != null || (movement >= 0 && movement <= 2)) sprite.Flip(obj.XFlip, obj.YFlip);
 			}
-			else if (behavior != "Staircase" && behavior != "MMZSpikeCrusher" && behavior != "FireballSpawner" && behavior != "Fireball" && behavior != "Platform" && behavior != "Swing" && behavior != "LabyrinthConveyor" && behavior != "InvisibleSolid" && behavior != "InvisibleHazard" && behavior != "Conveyor" && behavior != "PathSwapper" && behavior != "AutoSpin" && behavior != "Hanging" && behavior != "PullChain") sprite.Flip(obj.XFlip, obj.YFlip);
+			else if (behavior != "Staircase" && behavior != "MMZSpikeCrusher" && behavior != "FireballSpawner" && behavior != "Fireball" && behavior != "Platform" && behavior != "Swing" && behavior != "LabyrinthConveyor" && behavior != "CPZTube" && behavior != "InvisibleSolid" && behavior != "InvisibleHazard" && behavior != "Conveyor" && behavior != "PathSwapper" && behavior != "AutoSpin" && behavior != "Hanging" && behavior != "PullChain") sprite.Flip(obj.XFlip, obj.YFlip);
 			return sprite;
 		}
 		public override Sprite GetDebugOverlay(ObjectEntry obj)
@@ -990,6 +1015,12 @@ namespace MysticIsland.ObjectDefinitions
 				if (movement == 12) { bool reverse = ((((Subtype(obj) >> 13) & 1) != 0) ^ obj.XFlip); return Travel(reverse ? -128 : 0, 0, reverse ? 127 : 255, 0); }
 				if (movement == 13) return Travel(0, -48, 0, 48);
 				if (movement >= 14) return Travel(0, -512, 0, 0);
+			}
+			if (behavior == "CPZLift")
+			{
+				if (movement == 1) return Travel(-96, 0, 0, 0);
+				if (movement == 2) return Travel(0, -128, 0, 0);
+				if (movement == 6 || movement == 7) return Travel(0, -192, 0, 0);
 			}
 			if (behavior == "CPZPlatform" || behavior == "MovingBlock")
 			{
@@ -1096,6 +1127,17 @@ namespace MysticIsland.ObjectDefinitions
 	public sealed class HangingSurface : RuntimeObject { }
 	public sealed class PullChain : RuntimeObject { }
 	public sealed class ChemicalPlantPlatform : RuntimeObject { }
+	public sealed class CPZGate : RuntimeObject { }
+	public sealed class CPZCap : RuntimeObject { }
+	public sealed class CPZSquare : RuntimeObject { }
+	public sealed class CPZBooster : RuntimeObject { }
+	public sealed class CPZTube : RuntimeObject { }
+	public sealed class CPZLever : RuntimeObject { }
+	public sealed class CPZFloat : RuntimeObject { }
+	public sealed class CPZExit : RuntimeObject { }
+	public sealed class Spiny : RuntimeObject { }
+	public sealed class SpinyWall : RuntimeObject { }
+	public sealed class Grabber : RuntimeObject { }
 	public sealed class CollapsingLedge : RuntimeObject { }
 	public sealed class CollapsingFloor : RuntimeObject { }
 	public sealed class MechaBu : RuntimeObject { }

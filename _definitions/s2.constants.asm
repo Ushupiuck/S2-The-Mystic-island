@@ -2140,9 +2140,10 @@ EHZBoss_MetalColor = $A88
 
 ArtTile_Eggman:			equ $3F0
 ArtTile_Bubbles_Count:		equ $38
-ArtTile_Bubbles:		equ ArtTile_Eggman-ArtTile_Bubbles_Count ; LZ/HPZ, $3B8-$3EF
+ArtTile_Bubbles:		equ ArtTile_Eggman-ArtTile_Bubbles_Count ; LZ, CPZ2 and HPZ, $3B8-$3EF
 ArtTile_Eggman_Weapons:		equ $434	; 42 shared S1 boss-weapon tiles immediately after the head buffer
 ArtTile_BossWeapons:		equ ArtTile_Eggman_Weapons ; alternative prepared S2 weapon banks share this start
+ArtTile_CPZBossSmoke:		equ $4A1	; 16 tiles after the pump, before the capsule
 ArtTile_Eggman_Button:		equ $4A4
 ArtTile_Eggman_Spikeball:	equ $518
 ArtTile_EggmanFace:		equ $42C	; 8 streamed head tiles immediately after the 60-tile pod; through $433
@@ -2302,9 +2303,22 @@ ArtTile_BossExplosion:	equ $581	; 100 S2 tiles; replaced by animals/normal explo
 ArtTile_ExplosionWall_Small:	equ ArtTile_Eggman ; 94 normal/fiery tiles replace inactive ship art during the wall
 
 ; CPZ
-ArtTile_CPZ_Flapping_Door:	equ $32D	; 32 tiles after terrain, through $34C
-ArtTile_BlueBalls:		equ $3EC	; 4 tiles, before the shared boss region
+; CPZ terrain ends at $380. The arena keeps its bridges below the bubbles.
+ArtTile_CPZ_Tilt:		equ $381
+ArtTile_BlueBalls:		equ ArtTile_CPZ_Tilt+$30
 ArtTile_CPZ_Platform:		equ $400
+ArtTile_CPZ_Flapping_Door:	equ $410	; prototype acts only
+ArtTile_CPZ_Block:		equ $410	; CPZ Objects, Acts 1 and 2
+ArtTile_CPZ_Gate:		equ ArtTile_CPZ_Block+$18
+ArtTile_CPZ_Cap:		equ ArtTile_CPZ_Gate+8
+ArtTile_CPZ_Booster:		equ ArtTile_CPZ_Cap+4
+ArtTile_CPZ_Exit:		equ ArtTile_CPZ_Booster+4
+ArtTile_CPZ_Lever:		equ ArtTile_CPZ_Exit+$20
+ArtTile_Spiny:			equ ArtTile_CPZ_Lever+$1C
+ArtTile_Grabber:		equ ArtTile_Spiny+$20
+	if (ArtTile_BlueBalls+4>ArtTile_Bubbles)||(ArtTile_Grabber+$2D>ArtTile_Springs)||(ArtTile_CPZ_Flapping_Door+$20>ArtTile_MZ_SYZ_Caterkiller)
+		fatal "CPZ object banks overlap"
+	endif
 
 ; HPZ
 ArtTile_Splats:			equ $418	; 29 tiles; independent of the streamed water surface

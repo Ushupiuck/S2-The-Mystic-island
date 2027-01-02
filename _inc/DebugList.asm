@@ -1,7 +1,7 @@
 DebugList:
 		dc.w Debug_GHZ-DebugList,Debug_GHZ-DebugList,Debug_GHZ-DebugList,Debug_GHZ4-DebugList
 		dc.w Debug_LZ-DebugList,Debug_LZ-DebugList,Debug_LZ-DebugList,Debug_LZ-DebugList
-		dc.w Debug_CPZ-DebugList,Debug_CPZ-DebugList,Debug_CPZ-DebugList,Debug_CPZ-DebugList
+		dc.w Debug_CPZ-DebugList,Debug_CPZ-DebugList,Debug_CPZProto-DebugList,Debug_CPZProto-DebugList
 		dc.w Debug_EHZ-DebugList,Debug_EHZ-DebugList,Debug_EHZ-DebugList,Debug_EHZ-DebugList
 		dc.w Debug_HPZ-DebugList,Debug_HPZ-DebugList,Debug_HPZ-DebugList,Debug_HPZ-DebugList
 		dc.w Debug_HTZ-DebugList,Debug_HTZ-DebugList,Debug_HTZ-DebugList,Debug_HTZ-DebugList
@@ -205,7 +205,7 @@ Debug_LZ:	dc.w (Debug_LZ_End-Debug_LZ-2)/DebugEntry_size
 	dbug_yflip	Map_Harp,		Harpoon,		2,				3,			make_art_tile(ArtTile_LZ_Harpoon,0,0)
 Debug_LZ_End:
 
-Debug_CPZ:	dc.w (Debug_CPZ_End-Debug_CPZ-2)/DebugEntry_size
+DebugCPZCommon:	macro
 ;			mappings		object			subtype				frame			VRAM setting
 	dbug		Map_Ring,		Ring,			0,				0,			make_art_tile(ArtTile_Ring,0,0)
 	dbug		Map_Obj26,		Monitor,		MonitorType_Eggman,		1,			make_art_tile(ArtTile_Monitor,0,0)
@@ -232,13 +232,32 @@ Debug_CPZ:	dc.w (Debug_CPZ_End-Debug_CPZ-2)/DebugEntry_size
 	dbug		Map_obj41a,		Springs,		$32,				6,			make_art_tile(ArtTile_Springs,0,0)
 	dbug_yflip	Map_obj41,		Springs,		$30,				6,			make_art_tile(ArtTile_Springs,0,0)
 	dbug_yflip	Map_obj41a,		Springs,		$32,				6,			make_art_tile(ArtTile_Springs,0,0)
-	dbug		Map_Obj0B,		TiltingPlatform,	0,				0,			make_art_tile(ArtTile_Level,3,1)
-	dbug		Map_Flap,		FlapDoor,		2,				0,			make_art_tile(ArtTile_CPZ_Flapping_Door,2,0)
+	dbug		Map_Obj0B,		TiltingPlatform,	0,				0,			make_art_tile(ArtTile_CPZ_Tilt,3,1)
 	dbug		Map_Obj19,		Obj19,			1,				0,			make_art_tile(ArtTile_CPZ_Platform,3,0)
 	dbug		Map_GiantRing,		GiantRing,		0,				0,			make_art_tile(ArtTile_Giant_Ring,1,0)
 	dbug		Map_BlueBalls,		BlueBalls,		5,				0,			make_art_tile(ArtTile_BlueBalls,3,0)
 	dbug		Map_BlueBalls,		BlueBalls,		$15,				0,			make_art_tile(ArtTile_BlueBalls,3,0)
+	endm
+
+Debug_CPZ:	dc.w (Debug_CPZ_End-Debug_CPZ-2)/DebugEntry_size
+	DebugCPZCommon
+	dbug		Map_CPZGate,		CPZGate,		$02,				0,			make_art_tile(ArtTile_CPZ_Gate,1,0)
+	dbug		Map_CPZCap,		CPZCap,		$00,				0,			make_art_tile(ArtTile_CPZ_Cap,3,0)
+	dbug		Map_Staircase,		CPZSquare,		$19,				0,			make_art_tile(ArtTile_CPZ_Block,3,0)
+	dbug		Map_Staircase,		Obj78,		$00,				0,			make_art_tile(ArtTile_CPZ_Block,3,0)
+	dbug		Map_CPZBooster,		CPZBooster,		$00,				0,			make_art_tile(ArtTile_CPZ_Booster,3,1)
+	dbug		Map_CPZLever,		CPZLever,		$03,				0,			make_art_tile(ArtTile_CPZ_Lever,0,0)
+	dbug		Map_CPZFloat,		CPZFloat,		$00,				0,			make_art_tile(ArtTile_CPZ_Block,3,1)
+	dbug		Map_CPZExit,		CPZExit,		$02,				0,			make_art_tile(ArtTile_CPZ_Exit,0,0)
+	dbug		Map_Spiny,		Spiny,		$32,				0,			make_art_tile(ArtTile_Spiny,1,0)
+	dbug		Map_Spiny,		SpinyWall,		$32,				3,			make_art_tile(ArtTile_Spiny,1,0)
+	dbug		Map_Grabber,		Grabber,		$36,				0,			make_art_tile(ArtTile_Grabber,1,1)
 Debug_CPZ_End:
+
+Debug_CPZProto:	dc.w (Debug_CPZProto_End-Debug_CPZProto-2)/DebugEntry_size
+	DebugCPZCommon
+	dbug		Map_Flap,		FlapDoor,		2,				0,			make_art_tile(ArtTile_CPZ_Flapping_Door,2,0)
+Debug_CPZProto_End:
 
 Debug_EHZ:	dc.w (Debug_EHZ_End-Debug_EHZ-2)/DebugEntry_size
 ;			mappings		object			subtype				frame			VRAM setting

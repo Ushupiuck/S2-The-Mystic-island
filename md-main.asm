@@ -4351,8 +4351,8 @@ LevelSizeArray:
 		dc.w $0000, $3FFF, $0000, $0720	; LZ2
 		dc.w $0000, boss_lz_end-1, $FF00, $0800	; LZ3: vertical waterfall loop
 		dc.w $0000, $3FFF, $0000, $0720	; LZ4
-		dc.w $0000, $3FFF, $0000, $0720	; CPZ1 (MZ1)
-		dc.w $0000, $3FFF, $0000, $0720	; CPZ2 (MZ2)
+		dc.w $0000, $2780, $0000, $0720	; CPZ1
+		dc.w $0000, $2A80, $0000, $0720	; CPZ2
 		dc.w $0000, $3FFF, $0000, $0720	; CPZ3 (MZ3)
 		dc.w $0000, $3FFF, $0000, $0720	; CPZ4 (MZ4)
 		dc.w $0000, $29A0, $0300, $0620	; EHZ1
@@ -4743,6 +4743,16 @@ BgScroll_LZ:
 ; ---------------------------------------------------------------------------
 
 BgScroll_CPZ:
+		move.w	(Camera_X_pos).w,d1
+		lsr.w	#1,d1
+		move.w	d1,(Camera_BG2_X_pos).w
+		lsr.w	#2,d1
+		move.w	d1,(Camera_BG_X_pos).w
+		lsr.w	#2,d0
+		move.w	d0,(Camera_BG_Y_pos).w
+		rts
+
+BgScroll_CPZPrototype:
 		lsr.w	#2,d0
 		move.w	d0,(Camera_BG_Y_pos).w
 		clr.l	(Camera_BG_X_pos).w
@@ -4985,7 +4995,63 @@ Deform_LZ_Data1:dc.b   1,  1,  2,  2,  3,  3,  3,  3,  2,  2,  1,  1,  0,  0,  0
 		dc.b   0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0
 ; ---------------------------------------------------------------------------
 
+; The skyline uses X/8. A sixteen-line reflection separates it from the
+; foreground machinery at X/2. Derive both cameras even on checkpoint entry.
 Deform_CPZ:
+		move.w	(Camera_Y_pos).w,d0
+		bsr.w	BgScroll_CPZ
+		move.w	d0,(v_bgscrposy_vdp).w
+		move.w	d0,d2
+		lea	(v_hscrolltablebuffer).w,a1
+		move.w	#bytesToLcnt(v_hscrolltablebuffer_end-v_hscrolltablebuffer),d1
+		move.w	(Camera_X_pos).w,d0
+		neg.w	d0
+		swap	d0
+		move.w	(Camera_BG_X_pos).w,d0
+		neg.w	d0
+		cmpi.w	#$120,d2
+		bhs.s	.water
+.far:
+		move.l	d0,(a1)+
+		addq.w	#1,d2
+		cmpi.w	#$120,d2
+		dbeq	d1,.far
+		subq.w	#1,d1
+		bmi.s	.return
+.water:
+		cmpi.w	#$130,d2
+		bhs.s	.near
+		move.w	d0,d3
+		move.w	(Vint_runcount+2).w,d4
+		lsr.w	#3,d4
+		neg.w	d4
+		add.w	d2,d4
+		moveq	#0,d5
+.ripple:
+		andi.w	#$1F,d4
+		move.b	.offsets(pc,d4.w),d5
+		move.w	d3,d0
+		add.w	d5,d0
+		move.l	d0,(a1)+
+		addq.w	#1,d4
+		addq.w	#1,d2
+		cmpi.w	#$130,d2
+		dbeq	d1,.ripple
+		subq.w	#1,d1
+		bmi.s	.return
+.near:
+		move.w	(Camera_BG2_X_pos).w,d0
+		neg.w	d0
+.draw:
+		move.l	d0,(a1)+
+		dbf	d1,.draw
+.return:
+		rts
+.offsets:
+		dc.b 1,2,1,3,1,2,2,1,2,3,1,2,1,2,0,0
+		dc.b 2,0,3,2,2,3,2,2,1,3,0,0,1,0,1,3
+
+Deform_CPZPrototype:
 		move.w	(Camera_X_pos_diff).w,d4
 		ext.l	d4
 		asl.l	#5,d4
@@ -6244,7 +6310,55 @@ DynResize_CPZ1:
 ; ---------------------------------------------------------------------------
 
 DynResize_CPZ2:
+		move.b	(Dynamic_Resize_Routine).w,d0
+		beq.s	.approach
+		cmpi.b	#1,d0
+		beq.s	.lock
+		cmpi.b	#92,d0
+		bhs.w	DynResize_EHZ2_Routine4
+		cmpi.w	#$448,(Camera_Y_pos).w
+		blo.s	.delay
+		move.w	#$448,(Camera_Min_Y_pos).w
+		move.w	#$448,(Tails_Min_Y_pos).w
+.delay:
+		cmpi.b	#91,d0
+		blo.s	.advance
+		jsr	(FindFreeObj).l
+		bne.s	.return
+		move.l	#CPZBoss,code(a1)
+		move.b	#1,(f_lockscreen).w
+		addq.b	#1,(Dynamic_Resize_Routine).w
+		cmpi.w	#12,(v_air).w
+		blo.s	.return
+		move.w	#MusID_Boss,d0
+		jmp	(PlayMusic).l
+.approach:
+		cmpi.w	#$2680,(Camera_X_pos).w
+		blo.s	.return
+		move.w	(Camera_X_pos).w,(Camera_Min_X_pos).w
+		move.w	(Camera_X_pos).w,(Tails_Min_X_pos).w
+		move.w	#$450,(Camera_Max_Y_pos_target).w
+		move.w	#$450,(Tails_Max_Y_pos).w
+.advance:
+		addq.b	#1,(Dynamic_Resize_Routine).w
+.return:
 		rts
+.lock:
+		cmpi.w	#$2A20,(Camera_X_pos).w
+		blo.s	.return
+		move.w	#plcid_CPZBoss,d0
+		jsr	(LoadPLC).l
+		tst.w	d0
+		bne.s	.return
+		move.w	#$2A20,(Camera_Min_X_pos).w
+		move.w	#$2A20,(Camera_Max_X_pos).w
+		move.w	#$2A20,(Tails_Min_X_pos).w
+		move.w	#$2A20,(Tails_Max_X_pos).w
+		addq.b	#1,(Dynamic_Resize_Routine).w
+		cmpi.w	#12,(v_air).w
+		blo.s	.return
+		move.w	#CmdID_FadeOut,d0
+		jmp	(PlayMusic).l
 ; ===========================================================================
 
 DynResize_CPZ3:
@@ -6949,6 +7063,10 @@ DynResize_SLZ4:
 		include	"objects/Common/1A Collapsing Platforms.asm"
 		include	"objects/Common/78 Staircase.asm"
 		include	"objects/1C Scenery.asm"
+		include	"objects/CPZ Machinery.asm"
+		include	"objects/Enemies/CPZ Badniks.asm"
+		include	"objects/C5 Spin Tube.asm"
+		include	"objects/C6 Pressure Spring.asm"
 		include	"objects/1D Bridge.asm"
 		include	"objects/1E HPZ Waterfall.asm"
 
@@ -7169,12 +7287,12 @@ Obj_Index:
 		dc.l ObjNull		; $2A
 		dc.l Obj2B		; $2B - (S1) Chopper from GHZ
 		dc.l Obj2C		; $2C - (S1) Jaws from LZ
-		dc.l ObjNull		; $2D
+		dc.l CPZGate		; $2D
 		dc.l ObjNull		; $2E
 		dc.l ObjNull		; $2F
 		dc.l Obj30		; $30 - Scrap / Metallic Madness vertical door
 		dc.l ObjNull		; $31
-		dc.l ObjNull		; $32
+		dc.l CPZCap		; $32
 		dc.l ObjNull		; $33
 		dc.l ObjNull		; $34
 		dc.l Obj35		; $35 - Composite invincibility stars
@@ -7217,7 +7335,7 @@ Obj_Index:
 		dc.l ObjNull		; $5A
 		dc.l ObjNull		; $5B
 		dc.l ObjNull		; $5C
-		dc.l ObjNull		; $5D
+		dc.l CPZBoss		; $5D - Chemical Plant, Act 2
 		dc.l Obj5E		; $5E - Seesaw from Hill Top Zone
 		dc.l ObjNull		; $5F
 		dc.l Caterkiller		; $60 - Caterkiller from MZ & SBZ
@@ -7231,7 +7349,7 @@ Obj_Index:
 		dc.l ObjNull		; $68
 		dc.l ObjNull		; $69
 		dc.l ObjNull		; $6A
-		dc.l ObjNull		; $6B
+		dc.l CPZSquare		; $6B
 		dc.l ObjNull		; $6C
 		dc.l ObjNull		; $6D
 		dc.l ObjNull		; $6E
@@ -7321,14 +7439,14 @@ ptr_Obj_Signpost:
 		dc.l S1FireballSpawner		; $C1 - Sonic 1 fireball spawner
 		dc.l Harpoon		; $C2 - Sonic 1 Labyrinth harpoon
 		dc.l MMZ_Goal		; $C3 - approach marker before the signpost
-		dc.l ObjNull		; $C4
-		dc.l ObjNull		; $C5
-		dc.l ObjNull		; $C6
-		dc.l ObjNull		; $C7
-		dc.l ObjNull		; $C8
-		dc.l ObjNull		; $C9
-		dc.l ObjNull		; $CA
-		dc.l ObjNull		; $CB
+		dc.l CPZBooster		; $C4
+		dc.l CPZTube		; $C5
+		dc.l CPZLever		; $C6
+		dc.l CPZFloat		; $C7
+		dc.l CPZExit		; $C8
+		dc.l Spiny		; $C9
+		dc.l SpinyWall		; $CA
+		dc.l Grabber		; $CB
 		dc.l ObjNull		; $CC
 		dc.l ObjNull		; $CD
 		dc.l ObjNull		; $CE
@@ -8382,6 +8500,7 @@ loc_12310:
 		include "objects/S1/3D Boss - Green Hill.asm"
 		include "objects/S1/48 Eggman's Swinging Ball.asm"
 		include	"objects/S1/77 Boss - Labyrinth.asm"
+		include	"objects/5D CPZ Boss.asm"
 		include "objects/3E Prison Capsule.asm"
 
 ; =============== S U B R O U T I N E =======================================
@@ -10970,6 +11089,10 @@ Nem_GHZ_SWall:	binclude	"art/nemesis/GHZ Edge Wall.nem"
 ; ---------------------------------------------------------------------------
 ; Rustic Ruins Zone stage assets
 ; ---------------------------------------------------------------------------
+Kospm_CPZTilt:	binclude	"art/moduled kosinski/CPZ Tilt.kospm"
+		even
+Kospm_CPZObjects:	binclude	"art/moduled kosinski/CPZ Objects.kospm"
+		even
 Kospm_FlapDoor:	binclude	"art/moduled kosinski/Flapping Door.kospm"
 		even
 Kospm_LzWheel:	binclude	"art/moduled kosinski/LZ conveyor.kospm"
@@ -11057,6 +11180,8 @@ Pal_MechaSonic:	binclude	"palette/Mecha Sonic.bin"
 Pal_GHZ:	binclude	"palette/GHZ.bin"
 		even
 Pal_LZ:		binclude	"palette/LZ.bin"
+		even
+Pal_CPZWater:	binclude	"palette/CPZ Water.bin"
 		even
 Pal_CPZ:	binclude	"palette/CPZ.bin"
 		even
@@ -11236,9 +11361,8 @@ Kospm_Prison:	binclude "art/moduled kosinski/Prison Capsule.kospm"
 		even
 Kospm_EHZ_Boss:	binclude "art/moduled kosinski/EHZ boss.kospm"
 		even
-; Prepared hardware; no current object/PLC selects these replacement banks.
-; Prepared S2 weapon palettes: three level rows, loaded only by future arenas.
-Pal_CPZBossWeapons:	binclude "palette/CPZ Boss Weapons.bin"
+; CPZ shares the column ramp. Other prepared banks have their own palettes.
+Pal_CPZBossWeapons:	equ Pal_CPZ
 Pal_ARZBossWeapons:	binclude "palette/ARZ Boss Weapons.bin"
 Pal_CNZBossWeapons:	binclude "palette/CNZ Boss Weapons.bin"
 Pal_MCZBossWeapons:	binclude "palette/MCZ Boss Weapons.bin"
@@ -12975,7 +13099,7 @@ AdvancedHandler_End:
 ; Shared screen and prepared boss mappings
 Map_obj21:	include	"mappings/sprite/obj21.asm"
 		even
-		; Prepared attachments only; their controllers and act loads are deferred.
+		; CPZ2 loads its attachments with the shared pod. Other arenas remain deferred.
 		; S2 arenas may reuse attachment tiles for the capsule after retiring
 		; the weapon. Keep the shared exhaust and monitors outside that range.
 		include "mappings/sprite/CPZ Boss.asm"
@@ -12984,8 +13108,11 @@ Map_obj21:	include	"mappings/sprite/obj21.asm"
 		include "mappings/sprite/MCZ Boss.asm"
 		include "mappings/sprite/MTZ Boss.asm"
 		include "mappings/spriteDPLC/MCZ boss drills.asm"
-		if (MOMPASS>1)&&(ArtTile_BossWeapons+CPZBoss_WeaponTiles>ArtTile_Eggman_Exhaust)
-			fatal "Prepared CPZ weapons overlap the shared exhaust"
+		if (MOMPASS>1)&&(ArtTile_BossWeapons+CPZBoss_WeaponTiles>ArtTile_CPZBossSmoke)
+			fatal "CPZ weapons overlap the smoke"
+		endif
+		if ArtTile_CPZBossSmoke+16>ArtTile_Prison_Capsule
+			fatal "CPZ smoke overlaps the capsule"
 		endif
 		if (MOMPASS>1)&&(ArtTile_BossWeapons+ARZBoss_WeaponTiles>ArtTile_Eggman_Exhaust)
 			fatal "Prepared ARZ weapons overlap the shared exhaust"
@@ -13243,6 +13370,24 @@ Map_Obj18_EHZ:	binclude	"mappings/sprite/18 - EHZ platform mappings.bin"
 		even
 
 ; $19 Chemical Plant platform
+Map_CPZBooster:	binclude	"mappings/sprite/CPZ Booster.bin"
+		even
+Map_CPZGate:	binclude	"mappings/sprite/CPZ Gate.bin"
+		even
+Map_CPZCap:	binclude	"mappings/sprite/CPZ Cap.bin"
+		even
+Map_CPZLever:	binclude	"mappings/sprite/CPZ Lever.bin"
+		even
+Map_CPZFloat:	binclude	"mappings/sprite/CPZ Float.bin"
+		even
+Map_CPZExit:	binclude	"mappings/sprite/CPZ Exit.bin"
+		even
+Map_Spiny:	binclude	"mappings/sprite/Spiny.bin"
+		even
+Map_Grabber:	binclude	"mappings/sprite/Grabber.bin"
+		even
+Map_GrabberCable:	binclude	"mappings/sprite/Grabber Cable.bin"
+		even
 Map_Obj19:	binclude	"mappings/sprite/CPZ platform.bin"
 		even
 

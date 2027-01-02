@@ -3,6 +3,8 @@
 ;----------------------------------------------------------------------------
 
 Obj19:
+		cmpi.b	#2,(Current_Act).w
+		blo.w	CPZLift
 		moveq	#0,d0
 		move.b	obRoutine(a0),d0
 		move.w	Obj19_Index(pc,d0.w),d1
@@ -10,6 +12,7 @@ Obj19:
 ; ---------------------------------------------------------------------------
 Obj19_Index:	dc.w Obj19_Init-Obj19_Index
 		dc.w Obj19_Main-Obj19_Index
+; The prototype acts retain the earlier platform motion.
 Obj19_WidthArray:
 		dc.b $20,0
 		dc.b $20,1

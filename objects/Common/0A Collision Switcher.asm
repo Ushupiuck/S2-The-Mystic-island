@@ -118,12 +118,15 @@ CollisionSwitcher_ApplySide:
 CollisionSwitcher_ApplyNegative:
 		lsr.w	#1,d0			; left/up settings into the right/down bits
 CollisionSwitcher_Apply:
+		btst	#0,obStatus(a0)		; X-flipped lines change sprite priority only
+		bne.s	.priority
 		move.w	#$0C0D,d1
 		btst	#3,d0
 		beq.s	.path
 		move.w	#$0E0F,d1
 .path:
 		move.w	d1,obTopSolidBit(a1)
+.priority:
 		bclr	#7,obGfx(a1)
 		btst	#5,d0
 		beq.s	.sound

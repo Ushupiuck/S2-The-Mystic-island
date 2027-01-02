@@ -137,6 +137,13 @@ Plane_SourcePlain:
 		moveq	#0,d7
 		move.w	(MCD_TerrainBG_Sub).l,d5
 		rts
+; Keep the CD row streamer on the same world-space boundary as Deform_CPZ.
+Plane_SourceCPZ:
+		cmpi.w	#$130,d4
+		blt.s	Plane_SourcePlain
+		moveq	#0,d7
+		move.w	(MCD_TerrainBG2_Sub).l,d5
+		rts
 Plane_SourceGHZ:
 		move.w	d4,d0
 		andi.w	#$F0,d0

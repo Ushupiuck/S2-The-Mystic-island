@@ -49,18 +49,54 @@ An empty SST is represented separately by a zero code pointer.
 | `$12` | Monitor, shell and reward |
 | `$14` | Springs |
 | `$15` | Spikes |
+| `$19` | CPZ moving platform |
 | `$24` | Blue Balls (CPZ chemical droplets) |
+| `$2D` / `$32` | CPZ one-way gate / breakable tube cap |
 | `$38` | Blue and elemental shields / Insta-Shield |
 | `$54` | Typed invisible hurt region |
+| `$5D` | Chemical Plant pump boss, spawned by the Act 2 event |
+| `$6B` | CPZ square moving block |
 | `$77` | Labyrinth chase, spawned by the Act 3 event |
 | `$C0` / `$C1` | S1 fireball / visible launcher |
 | `$C2` | Labyrinth harpoon |
 | `$C3` | MMZ2 goal marker |
+| `$C4` / `$C5` | CPZ speed booster / spin tube |
+| `$C6` / `$C7` / `$C8` | Pressure spring / floating decks / tube exit lid |
+| `$C9` / `$CA` / `$CB` | Spiny / wall Spiny / Grabber |
 
 The old contents ID `$13` is empty along with `$26/$29/$41/$36`. The CPZ
 platform is still a tilting platform; its old pointer comment called it an LZ
 pole incorrectly. Generators/importers must write the current destination IDs,
 while their upstream input IDs remain those of the source game.
+
+## Chemical Plant objects
+
+`objects/CPZ Machinery.asm` owns the Final lifts, blocks, one-way gates,
+boosters, breakable caps, exit lids and floating platforms. The low nibble of
+`$19` selects motion and bit 4 selects the narrow deck. Acts 3 and 4 still
+dispatch `$19` to the prototype handler. The staircase uses the first 16 tiles
+of the machinery sheet. The tilting platform releases each rider as it opens.
+
+`$C5` uses two independent 16-byte rider records starting at `$30` and `$40`.
+Bits 0–1 select the entry bend. Bits 2–5 select the absolute connection,
+including its direction. Each bank in `misc/CPZ Tube Entry.bin` and
+`misc/CPZ Tube Link.bin` starts with word offsets. Each route stores its
+leg count and one more X,Y word pair than legs. Moving an entrance in SonLVL
+also requires checking its link coordinates. `$C6` uses the two low bits to
+select a launch speed of 4, 6, 8 or 10 pixels per update.
+
+The CPZ2 event queues the arena art and creates `$5D` after a 90-update wait.
+The shared Sonic 1 vehicle carries a pump, sliding tank, split shutter and
+12 intake segments. Its upper mount is three pixels toward the nose and two
+pixels down from Sonic 2's pivot. The intake follows the hull centre. The two
+attack directions mirror the release point with the glass. The chemical uses
+a centred 24×32 hitbox. Eight hits trigger the escape. The capsule body and
+button use separate `$3E` records at `$2CD0,$04E0` and `$2CD0,$04BA`.
+The encounter uses Mystic Island's hit flash, bursts and exit sequence.
+The glass, rails and pump split into their own mapping pieces on defeat.
+Exposed hose segments also fall. The smoke trail restarts at the exhaust
+every 24 updates, using four six-update frames. The pump timing, breakup
+delays, cap reward and badnik logic are adaptations.
 
 ## Blue Balls
 
@@ -181,7 +217,8 @@ Bits 0–1 give the invisible length (64, 128, 256 or 512 pixels).
 Bit 2 selects a horizontal trigger crossed up/down. Bits 3 and 4 select
 the secondary path on the right/down and left/up sides, and bits 5 and 6
 select high sprite priority on the same sides. Bit 7 requires a grounded
-actor at the crossing or when boarding a door. Placement flips do not affect the test.
+actor at the crossing or when boarding a door. An X-flipped line changes sprite priority only. The current collision path
+survives the crossing. Y flip does not alter the line test.
 
 The same `$0A` object uses subtype `$00xx` for the invisible line and `$80xx`
 for MMZ's revolving assembly. Bit 15 selects only the MMZ extension; the low
@@ -1859,7 +1896,7 @@ speed increases/decreases by four accumulator units per frame, producing
 acceleration and braking rather than our fixed-speed switch rise. X flip
 selects upward instead of downward travel. On arrival it saves the new Y and
 switches permanently to ordinary bobbing until the object reloads. Leaving
-the platform does not cancel or reverse that trip. Our `$19` CPZ platform
+the platform does not cancel or reverse that trip. Our prototype `$19` CPZ platform
 already has either-player movement triggers, so rider activation itself is
 not a missing engine capability.
 

@@ -76,6 +76,10 @@ Obj78_LoadBlock:
 		move.l	code(a0),code(a1)			; load Obj78
 		move.l	#Map_Staircase,mappings(a1)
 		move.w	#make_art_tile(ArtTile_Staircase,0,0),obGfx(a1)
+		cmpi.b	#id_CPZ,(Current_Zone).w
+		bne.s	.graphics
+		move.w	#make_art_tile(ArtTile_CPZ_Block,3,0),obGfx(a1)
+.graphics:
 		move.b	obRender(a0),obRender(a1)
 		move.w	#$180,obPriority(a1)
 		move.b	#Map_Staircase_width,obActWid(a1)

@@ -9,6 +9,11 @@ OscillateNumInit:
 	.loop:
 		move.w	(a2)+,(a1)+			; copy baseline values to RAM
 		dbf	d1,.loop
+		cmpi.w	#(id_CPZ<<8)+1,(Current_ZoneAndAct).w
+		bne.s	.done
+		bset	#0,(v_oscillate+1).w
+		move.l	#$400000FE,(v_timingvariables+$3C).w
+.done:
 		rts
 ; ===========================================================================
 .baselines:	dc.w %0000000001111100			; oscillation direction bitfield
@@ -39,6 +44,10 @@ OscillateNumDo:
 		lea	(v_oscillate).w,a1
 		lea	(.settings).l,a2
 		move.w	(a1)+,d3	; get oscillation direction bitfield
+		cmpi.w	#(id_CPZ<<8)+1,(Current_ZoneAndAct).w
+		bne.s	.default
+		lea	.cpz(pc),a2
+.default:
 		moveq	#bytesToLcnt(.settings_end-.settings),d1
 
 .loop:
@@ -76,6 +85,10 @@ OscillateNumDo:
 ; End of function OscillateNumDo
 
 ; ---------------------------------------------------------------------------
+; Only CPZ2 uses the final pair as a 64-pixel quadrature drive.
+.cpz:
+		dc.w 2,$10, 2,$18, 2,$20, 2,$30, 4,$20, 8,8, 8,$40, 4,$40
+		dc.w 2,$38, 2,$38, 2,$20, 3,$30, 5,$50, 7,$70, 2,$40, 2,$40
 .settings:	dc.w	 2,  $10
 		dc.w	 2,  $18
 		dc.w	 2,  $20

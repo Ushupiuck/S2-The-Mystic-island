@@ -1460,13 +1460,24 @@ records a matching-geometry baseline without asserting success. Repeat with
 complete controller-only level playthrough.
 
 `check_cpz_paths.py --core CORE --system-directory BIOS --output OUTPUT` runs
-32 routes with Sonic and Tails, full size and mini. Before the routes, the
-runner samples the vent at `$0DA0,$03A0` through all 21 indicator colors.
-Its 32×8 cover must match the grille's gray. It visits the six flap doors
-and checks their graphics and all static terrain in VRAM, excluding the
-two animated background tiles. Route tests restore the original stage state.
+12 routes per Final act and 32 per prototype act with Sonic and Tails,
+full size and mini. The runner checks the vent cover against its grille
+through 21 indicator colors. It verifies the metal ramp, both horizontal
+cameras and active sprite sheets in Acts 1 and 2, and the six flap doors in
+Acts 3 and 4. Static terrain excludes animated background tiles and the Act 2
+water surface.
+
+The Final checks visit the top entrance of every tube and require a release
+at a different position. They exercise the Act 1 sign and Act 2 water trigger,
+both pump directions, mount and intake positions, retained bubbles and
+bridge art, eight staged attacks through player collision, all five tank,
+rail and pump breakup frames, all four smoke phases, the camera unlock and
+the capsule switch. Both exits must reach results. Actor staging and
+invincibility isolate the fight. These tests cover selected routes, without
+claiming continuous playthroughs or every timed fork.
+
 The only staged state for each route is
-the starting position/form, path and approach speed. Two routes charge a
+the starting position/form, path and approach speed. Two prototype routes charge a
 spindash from rest. Each route checks the exit elevation, retained speed,
 number of loop crowns and absence of false pushing. An uphill crest may carry
 the actor above its exit floor; a grounded exit must match that floor and an
@@ -1475,7 +1486,7 @@ retain the preceding ground tangent at the current inertia, including the
 existing rolling X-speed limit.
 `--act 1..4`, `--timezone 0..3` and `--pal` select the stage and region.
 The native portion exercises both actors, both line axes, all lengths, the
-grounded-only flag, span boundaries, missing partners and Debug re-entry.
+grounded-only flag, priority-only flips, span boundaries, missing partners and Debug re-entry.
 
 `check_mini_players.py --core CORE --system-directory BIOS --output OUTPUT`
 first checks standing, ducking, release and charging at full size. It then

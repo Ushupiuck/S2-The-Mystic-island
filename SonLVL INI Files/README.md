@@ -10,6 +10,13 @@ objects whose art or mappings depend on the zone: bridges, Chopper/Masher,
 platforms, rocks, and the Scrap Madness sprite atlas. All 64 act sections name
 an object list and placement file. HTZ acts 2–4 are included.
 
+Ancient Workbench uses `objCPZ.ini` for shared bridge art, `objCPZFinal.ini`
+for Acts 1 and 2, and `objCPZPrototype.ini` for Acts 3 and 4. `firsttile`
+is a decimal offset in 32-byte tiles within the single-player sprite sheet.
+Keep these offsets aligned with [the runtime banks](../docs/Sprites-and-VRAM.md#chemical-plant-art).
+The Act 2 water preview starts at Y 1808. See [tube settings](../docs/Objects.md#chemical-plant-objects)
+before relocating a spin tube.
+
 Scrap Madness Acts 1/2 use independent terrain tiles, blocks and chunks named
 `SMZ1` and `SMZ2`. Their outside/inside backgrounds and per-act collision indices
 match the runtime headers. Acts 3/4 share Act 1's tiles/blocks with the separate
@@ -117,7 +124,8 @@ the complete serialized word, including when calculating movement overlays.
 | `$16` | Diagonal lift | Full byte: duration in 8-frame units. Travels twice as far horizontally as vertically, then falls. |
 | `$17` | Swinging platform / ball | Word `PPRD IIII SMMM LLLL`: quarter orientation, detach, relay, material sound, twelve interaction profiles, eight movement modes and 0–8 links. See [runtime settings](../docs/Objects.md#swinging-platforms-s1s2-coverage-and-s3k-variants). |
 | `$18` | Regular platform | Word `CCCF IIII STTT MMMM`: movement, shape, sag, shared interaction menu, falling, and phase/corner or switch channel. Profiles 6–9 add a classic underside grip; 8/9 also convey standing riders. See [runtime settings](../docs/Objects.md#ordinary-platforms-and-flying-batterys-hovering-platform). |
-| `$19`, `$AD` | CPZ platform / SMZ moving block | Low nibble: movement, wall stop/fall, switch-2 raft, vertical motion or triggered fast slide. High nibble: shape. |
+| `$19` | Final CPZ platform | Low nibble selects the motion. Bit 4 selects a 48-pixel deck. |
+| `$19`, `$AD` | Prototype CPZ platform / SMZ moving block | Low nibble: movement, wall stop/fall, switch-2 raft, vertical motion or triggered fast slide. High nibble: shape. |
 | `$1A`, `$3C` | Collapsing ledge / breakable wall | Full byte: mapping frame. EHZ wall variants all show the same two stacked checker blocks. |
 | `$1C` | Scenery | Low nibble: appearance; high nibble: animation. Zone lists supply suitable defaults. |
 | `$1D` | Bridge | Full byte: number of 16-pixel logs. Preview includes every log. |

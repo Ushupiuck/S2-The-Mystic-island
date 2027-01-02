@@ -51,16 +51,33 @@ and a left-facing gate outside its lower mouth at `$0510,$0570`. Both load
 independently of the camera's Y strip and exist in all eras. The lower gate
 allows running or spindashing back into the pipe without reversing momentum.
 
-Chemical Plant's four act slots currently share the Nick Arcade foreground.
-Its 68 by 16 chunks match that prototype. Sonic 2 Final puts a switch on each
-loop approach, another across its crown and separate resets at different exit
-heights. CPZ uses that pattern at its own coordinates. The stacked loops at
-`$0E80,$0480` and `$1680,$0280` each have two entrances and two crowns.
-The 84 reachable switches per act include the elevated and lower crossings at
-the braids. At `$08E0,$0660` and `$1820,$024A` both tracks share enough floor
-for a full-size character's two feet to straddle the line in either direction.
-The central underpass at `$1180,$0500` keeps the upper deck solid on its own
-path and lets runners clear its near corner on the lower path.
+### Chemical Plant and Ancient Workbench
+
+Acts 1 and 2 use Sonic 2 Final in all four eras. The reference is
+[sonicretro/s2disasm at 3195c1b](https://github.com/sonicretro/s2disasm/tree/3195c1bca23bfd39e9772182f1c8277bbf077ef3).
+The foregrounds span 82×16 and 91×16 chunks after trimming the unused right
+margin. The repeating 6×7 backgrounds keep the pink CPZ palette. Both planes
+use the same 345-chunk bank. It retains the first 179 prototype entries.
+Resolve tiles by pixels and flips and blocks by art, priority and both
+collision indices. Final chunk IDs cannot be used directly in this bank.
+The animated source block `$2FF` maps to `$1B7`. The empty block remains
+Mystic Island's transparent block zero.
+
+The skyline scrolls at X/8, the lower factory at X/2 and both at Y/4.
+`Deform_CPZ` ripples the 16 lines from `$120` through `$12F` in background
+coordinates. The CD provider switches horizontal cameras at `$130`.
+Act 2 starts the water at `$710`. Crossing camera X `$1DE0` raises it to
+`$510` and the arena locks at `$2A20`. The capsule exit opens to `$2C30`.
+
+Act 1 contains 195 rings in 92 groups and 153 object records. Act 2 contains
+157 rings in 108 groups and 202 source placements plus the capsule button.
+Use the upstream Fixed Files variants for the one-way gates. The shared
+object format translates IDs, monitor rewards and any-height flags.
+See [Chemical Plant objects](Objects.md#chemical-plant-objects).
+
+Acts 3 and 4 keep the 68×16 Nick Arcade foreground, earlier background
+scrolling and flap doors. Their 84 switches include the two stacked loops
+at `$0E80,$0480` and `$1680,$0280` and the crossing resets for the braids.
 
 GHZ4 retains its sparse authored object layout for useful object-testing terrain.
 Its loop at chunk origin `$1000,$0500` now has Act 3's matching three pathswappers
@@ -596,7 +613,7 @@ chunk 0; background cells repeat using precomputed row/column tables, including
 non-power-of-two dimensions. Runtime coordinates wrap at 256 by 32 chunks.
 
 Old repeated strips and outer padding have been reduced to one complete
-background span: GHZ is 64x2 chunks, CPZ 6x6, EHZ 4x2, and HPZ 8x9.
+background span: GHZ is 64x2 chunks, CPZ 6x7 in Acts 1 and 2 and 6x6 in Acts 3 and 4, EHZ 4x2, and HPZ 8x9.
 Unique HTZ background cells, including its distant draft arrangements, are
 retained. `python build_tools/compact_level_backgrounds.py` reports further
 reductions; add `--write` only when deliberately removing old workaround copies
@@ -684,7 +701,7 @@ handwritten zone routines. No animation decompression runs in VBlank.
 | Assets | Animated block IDs | Animated tile slots | Current block count |
 | --- | --- | --- | ---: |
 | GHZ / Twilight Hill | `$1AB-$1AE` sunflower, `$1AF-$1B4` purple flower and stalk, `$1A9-$1AA` and `$1B5-$1B6` waterfall | `$381-$390`, `$391-$39C`, `$39D-$3A0`, `$3A1-$3A4` | 439 |
-| CPZ / Ancient Workbench | `$1B7` | `$319-$31A` | 632 |
+| CPZ / Ancient Workbench | `$1B7` | `$319-$31A` | 727 |
 | HPZ / Crystal Valley | `$2BC-$2D9` | `$2E8-$2FF` | 730 |
 
 Source `.unc` and Kosinski Plus block files contain these definitions. SonLVL's
@@ -1138,7 +1155,9 @@ freeing slot 4 for EHZ2 without changing foreground colors.
 CPZ's custom row had replaced its original red/brown terrain colors with blue.
 Its custom colors now follow s2disasm `4ef457c18fc4902396c43ab06fabc119ac6ecb64`,
 retaining this project's gray ramp and aligned D–F yellow ramp. The displaced
-skin shade uses slot 3, and duplicate black pixels use slot 1. CPZ acts load no badniks.
+skin shade uses slot 3 and duplicate black pixels use slot 1. The column
+gradient uses slots 9, 5, 8, 7 on P1. In order these are `$866`, `$A88`,
+`$CAA`, `$ECC`. The pump shares the intermediate gray in slot 5.
 
 CPZ tile `$020` uses solid index 5 for both the gray vents and loops (`$35`)
 and pink background trim (`$25`). Index E would put the metal on the blue
@@ -1146,9 +1165,9 @@ cycle at `$3E`. The separate P1 encodings `$32B/$32C` use F/E for the two
 darker yellows. Keep P1's dark yellow at F when adapting old terrain from
 before the sprite palette conversion (see `63b343c1`, then tile `$010`).
 
-CPZ terrain ends at `$32C`. All four act lists load the flapping doors into
-`$32D-$34C`. The object and Debug preview select this bank in CPZ. Labyrinth
-retains `$328-$347`, which would overwrite the last five CPZ tiles.
+CPZ terrain ends at `$380`. Keep the shared tilting platform and the
+act-specific [object banks](Sprites-and-VRAM.md#chemical-plant-art) above it.
+Labyrinth retains its separate flap door at `$328-$347`.
 
 `build_underwater_palettes.py` rebuilds character rows from the live default:
 25% violet RGB (2,0,7) for HPZ and pink (6,0,6) for LZ4, in 0–7 channel units.
