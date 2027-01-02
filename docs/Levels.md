@@ -169,8 +169,14 @@ Nine gradient values replace the original expanded row scratch. Eight-line
 writes use at most the declared hscroll padding. The unsigned interpolation
 quotient avoids the source's sign extension at the far right of the stage.
 Timezone travels in the formerly padded terrain-frame byte; packet size is
-unchanged. Act 2 uses Y at 1/8 and a 64-row selector family, with its own Past
-gradients. Both acts retain the existing independent foreground/background planes.
+unchanged. Act 2 uses Y at 1/8 and 64 eight-pixel rows. Present and Bad
+Future share a pattern. Past and Good Future each have two distinct gradients.
+In Act 2 Good Future, the upper 20 rows interpolate from the 3/16 camera
+toward the foreground in reverse order. Then 14 rows track the distant camera,
+18 interpolate from distant toward near and 12 track the near camera. Both
+gradients use 1/32-pixel steps and an unsigned quotient to avoid reversing
+near the right edge. Only the two gradient regions repeat a fixed 512-pixel
+strip. The CD streams the other rows from the appropriate moving camera.
 
 `_inc/Metallic Madness Animation Data.asm` contains the per-era palette and tile
 scripts. Present has five tile streams, Good Future three, Bad Future four and
@@ -183,8 +189,12 @@ scripts in `_inc/Metallic Madness 2 Animation Data.asm` and a 292-tile raw bank.
 The Past panel at `$24A-$24D` runs its six original five-update frames.
 It shares the frame payloads already used in the other eras.
 Acts 3-4 exit these callbacks.
-The source Good Future `$31` palette script has color indices `$16/$42` outside
-its three-word table. Its six flash steps are bounded, interpreting those two
+Both acts cycle `$26-$28`. The subsequent background cycles depend on the
+act as well as the era. Act 2 uses its own `$31-$33` scripts in Present and
+Bad Future, and `$31-$32` in Past. In Good Future the CD routine returns
+after the shared three, leaving Act 2's backdrop color `$31` at `$200`.
+Only Act 1 uses the yellow/cyan Good Future flash. Its source `$31` script
+has color indices `$16/$42` outside its three-word table. Its six flash steps are bounded, interpreting those two
 values as 22/66-update holds instead of reading executable code as colors.
 
 The first shared object families now have MMZ variants: `$A4` diagonal saw,

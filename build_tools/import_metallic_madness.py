@@ -222,7 +222,14 @@ def animations(source,constants,act=1):
 		pal=(source/f'src/r8/palette_cycle_{era}.asm').read_text()
 		initial=pal.split('\nCycleColor:',1)[0]
 		pairs=re.findall(r'lea\s+(\w+),a1\s*\n\s*lea\s+(\w+),a2',initial)
-		pairs=pairs[:{'a':6,'b':5,'c':4,'d':6}[era]]
+		# CyclePalette always updates $26-$28. The act branch then selects
+		# its own background scripts. Good Future returns early in Act 2.
+		first,second={'a':(3,3),'b':(2,2),'c':(1,0),'d':(3,3)}[era]
+		assert act in (1,2) and len(pairs)==3+first+second+(3 if era=='d' else 0)
+		if act==1:
+			pairs=pairs[:3+first]
+		else:
+			pairs=pairs[:3]+pairs[3+first:3+first+second]
 		text.append(f'MMZ{act}_Pal{key}:')
 		text.append(f'\t\tdc.w {len(pairs)-1}')
 		cycles=[]

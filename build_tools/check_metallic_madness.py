@@ -143,7 +143,13 @@ def animation_checks(args,act=1):
 	from import_metallic_madness import animations,table_values,number
 	import re
 	n=Native(args.rom,args.listing);rom=args.rom.read_bytes()
-	_,reference=animations(args.source,(ROOT/'_definitions/s2.constants.asm').read_text(),act)
+	outputs,reference=animations(args.source,(ROOT/'_definitions/s2.constants.asm').read_text(),act)
+	for name,generated in outputs.items():
+		actual=(ROOT/name).read_bytes()
+		if name.endswith('.asm'):
+			assert actual.splitlines()==generated.splitlines(),('animation script differs',name)
+		else:
+			assert actual==generated,('animation art differs',name)
 	writes=updates=0
 	# The source files are immutable for this comparison. Cache raw bytes by
 	# path, since multiple streams can request different lengths of one file.
@@ -153,8 +159,21 @@ def animation_checks(args,act=1):
 		initial=(ROOT/'palette/SonicAndTails.bin').read_bytes()+(ROOT/f'palette/MMZ{act} {title}.bin').read_bytes()
 		palette=bytearray(initial);n.cpu.mem_write(n.s['v_palette']&0xFFFFFF,bytes(palette))
 		letter=('a','b','c','d')[era]
+		stage=(args.source/f'src/palettes/r8/stage_{act}{letter}.pal').read_bytes()
+		assert initial[64:]==stage[32:],(act,era,'base terrain palette')
 		source=(args.source/f'src/r8/palette_cycle_{letter}.asm').read_text()
-		pairs=re.findall(r'lea\s+(\w+),a1\s*\n\s*lea\s+(\w+),a2',source.split('\nCycleColor:',1)[0])[:(6,5,4,6)[era]]
+		# Follow the CD branch labels independently of the importer's slices.
+		entry=source.split('\nCycleColor:',1)[0]
+		common,tail=re.split(r'\b(?:cmpi\.b\s+#1,|tst\.b\s+)act\b',entry,maxsplit=1)
+		if act==1:
+			background=tail.split('bra.w',1)[0]
+		elif letter=='c':
+			background=''	# BNE to RTS, including no yellow $31 flash
+		else:
+			target=re.search(r'\bb(?:eq|ne)\.s\s+(\w+)',tail)[1]
+			background=tail.split(target+':',1)[1].split('bra.s',1)[0]
+		pairs=re.findall(r'lea\s+(\w+),a1\s*\n\s*lea\s+(\w+),a2',common+background)
+		assert len(pairs)==((6,5,4,6) if act==1 else (6,5,3,6))[era]
 		cycles=[]
 		for script,colors in pairs:
 			values=[number(v) for v in table_values(source,script,'b')]
@@ -601,6 +620,57 @@ def authored_game(args):
 	return report
 
 
+def moving_background(g,act,era,bg,tile,selectors,values,fixed_limit):
+	"""Drive the camera via player targets and check live VDP output without redraws."""
+	import numpy as np
+	from check_companion_followup import isolate
+	start=g.save()
+	isolate(g)
+	# Genesis Plus GX exposes the VDP words in host order. Read the camera
+	# actually displayed, since the next game update may already be in progress.
+	vsram=(C.c_uint16*64).in_dll(g.core,'vsram')
+	lines=np.frombuffer(g.vram,np.int16,448,g.s['vram_hscroll']).reshape(224,2)
+	plane=np.frombuffer(g.vram,np.uint16,32*64,0xE000).reshape(32,64)
+	height,width=len(bg)*16,len(bg[0])*16
+	expected=np.array([[tile(1,x*8,y*8) for x in range(width)] for y in range(height)],dtype=np.uint16)
+	rows=np.asarray(selectors)
+	columns=np.arange(41)
+	scanlines=np.arange(224)
+	seen_x,seen_y=set(),set()
+	frames=1100
+	for tick in range(frames):
+		# The camera follows at 160 pixels to the right, 144 to the left.
+		player_x=7831+160 if tick<510 else 144
+		ty=1808 if tick//312%2 else 0
+		for actor in ('v_player','v_player2'):
+			g.put(actor,'obControl',0x81)
+			g.put(actor,'obX',player_x,2)
+			g.put(actor,'obY',ty+96,2)
+			g.put(actor,'obStatus',0)
+			g.put(actor,'invtime',255,1)
+		g.run()
+		assert not g.read('v_errortype')
+		x,y=-int(lines[0,0]),vsram[0]&2047
+		seen_x.add(x)
+		seen_y.add(y)
+		py=vsram[1]&2047
+		assert py==y//(4 if act==1 else 8),(act,era,tick,'vertical scroll',y,py)
+		offsets=np.asarray(values(x),dtype=np.int32)
+		assert np.array_equal(lines[:,1],offsets[rows[(py+scanlines)//8]]),(act,era,tick,'line scroll',x,y)
+		# Include partial tiles on both edges and the first/last scanline.
+		wy=np.arange(py//8,(py+223)//8+1)
+		left=-lines[np.maximum(0,wy*8-py),1,None]
+		wx=left//8+columns
+		source=np.where(rows[wy,None]<fixed_limit,wx%64,wx%width)
+		mismatch=plane[wy[:,None]%32,wx%64]!=expected[wy[:,None]%height,source]
+		assert not (mismatch&((columns<40)|((left&7)!=0))).any(),(act,era,tick,'background tiles',x,y)
+		if act==2 and era==2:
+			assert g.read(g.s['v_palette']+0x31*2,2)==0x200,(tick,'Good Future backdrop flashed')
+	assert {0,7831}<=seen_x and {0,1808}<=seen_y and x==0,(act,era,'incomplete sweep')
+	g.restore(start)
+	return frames
+
+
 def game(args):
 	from genesis_test_core import Genesis
 	from check_object_course import boot_level
@@ -636,6 +706,7 @@ def game(args):
 				if stream['era']==ERAS[era][0]:
 					animated.append((stream['tile'],stream['count'],{
 						(args.source/files[p]).read_bytes()[:stream['count']*32] for p in stream['source']}))
+		motion=moving_background(g,1,era,bg,tile,selectors,parallax,9)
 		poses=((0,1600),(128,1408),(1800,448),(4800,0),(6000,896),(7831,1808))
 		for index,(x,y) in enumerate(poses):
 			for actor in ('v_player','v_player2'):
@@ -662,7 +733,7 @@ def game(args):
 				pixels=g.read_vram(tile_base*32, count*32)
 				assert pixels in permitted,(era,index,tile_base,'animated VRAM payload')
 			g.video.save(args.output/f'game/era{era}-scene{index}.png')
-		report.append(dict(era=title,scenes=len(poses),visible_tiles=samples))
+		report.append(dict(era=title,scenes=len(poses),visible_tiles=samples,moving_frames=motion))
 	g.close()
 	return report
 

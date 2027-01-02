@@ -206,6 +206,8 @@ Plane_SourceMMZ2:
 		lsr.w	#3,d0
 		cmpi.b	#1,(MCD_TerrainTimeZone_Sub).l
 		beq.s	.past
+		cmpi.b	#2,(MCD_TerrainTimeZone_Sub).l
+		beq.s	.good
 		lea	Plane_MMZ2ScrollRows(pc),a0
 		moveq	#0,d5
 		move.b	(a0,d0.w),d5
@@ -213,8 +215,12 @@ Plane_SourceMMZ2:
 		blo.w	Plane_SourceFixed
 		subi.w	#16,d5
 		bra.s	.scrolling
+.good:
+		lea	Plane_MMZ2GoodScrollRows(pc),a0
+		bra.s	.gradients
 .past:
 		lea	Plane_MMZ2PastScrollRows(pc),a0
+.gradients:
 		moveq	#0,d5
 		move.b	(a0,d0.w),d5
 		cmpi.w	#40,d5
@@ -229,6 +235,14 @@ Plane_MMZ2ScrollRows:
 		dc.b 20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20
 		dc.b 20,20,12,10,8,6,4,4,2,2,2,2,2,2,2,2
 		dc.b 2,2,0,0,18,18,18,18,18,18,18,18,18,18,18,18
+		even
+; Good Future has 20 gradient rows, 14 distant, 18 gradient, 12 near.
+; Both gradient tables use byte offsets 42/44 for near/distant scrolling.
+Plane_MMZ2GoodScrollRows:
+		dc.b 8,8,8,8,6,6,6,6,4,4,4,4,2,2,2,2
+		dc.b 0,0,0,0,44,44,44,44,44,44,44,44,44,44,44,44
+		dc.b 44,44,10,12,14,16,18,18,20,20,22,22,22,22,22,22
+		dc.b 22,22,22,22,42,42,42,42,42,42,42,42,42,42,42,42
 		even
 Plane_MMZ2PastScrollRows:
 		dc.b 22,22,20,20,18,18,16,16,14,14,12,12,10,10,8,8

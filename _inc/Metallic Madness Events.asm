@@ -51,9 +51,28 @@ Deform_MMZ2:
 		bsr.s	MMZ2_SetCameras
 		cmpi.b	#1,(Current_Timezone).w
 		beq.s	.past
-		bsr.s	MMZ_FillGradient
+		cmpi.b	#2,(Current_Timezone).w
+		beq.s	.good
+		bsr.w	MMZ_FillGradient
 		lea	(MCD_SubProgram+Plane_MMZ2ScrollRows).l,a0
 		bra.w	MMZ_DrawScrollRows
+.good:
+		; R8-2C uses a reversed five-step ramp toward the foreground
+		; and a forward seven-step ramp from the distant to near camera.
+		lea	(v_bgscroll_buffer).w,a2
+		moveq	#0,d3
+		move.w	(Camera_BG_X_pos).w,d3
+		move.w	(Camera_X_pos).w,d2
+		moveq	#5,d6
+		bsr.w	MMZ2_GoodGradient
+		moveq	#0,d3
+		move.w	(Camera_BG3_X_pos).w,d3
+		move.w	(Camera_BG2_X_pos).w,d2
+		moveq	#7,d6
+		bsr.w	MMZ2_GoodGradient
+		lea	(MCD_SubProgram+Plane_MMZ2GoodScrollRows).l,a0
+		lea	(v_bgscroll_buffer+21*2).w,a2
+		bra.s	.near
 .past:
 		lea	(v_bgscroll_buffer).w,a2
 		move.w	(Camera_X_pos).w,d2
@@ -67,7 +86,7 @@ Deform_MMZ2:
 		move.w	(Camera_BG_X_pos).w,d3
 		swap	d3
 		moveq	#12-1,d6
-		bsr.s	MMZ_WriteGradient
+		bsr.w	MMZ_WriteGradient
 		moveq	#0,d2
 		move.w	(Camera_BG3_X_pos).w,d2
 		sub.w	(Camera_BG_X_pos).w,d2
@@ -78,17 +97,31 @@ Deform_MMZ2:
 		swap	d3
 		moveq	#8-1,d6
 		bsr.s	MMZ_WriteGradient
+		lea	(MCD_SubProgram+Plane_MMZ2PastScrollRows).l,a0
 		move.w	(Camera_BG_X_pos).w,d0
 		neg.w	d0
 		move.w	d0,(a2)+
+.near:
 		move.w	(Camera_BG2_X_pos).w,d0
 		neg.w	d0
 		move.w	d0,(a2)+
 		move.w	(Camera_BG3_X_pos).w,d0
 		neg.w	d0
 		move.w	d0,(a2)
-		lea	(MCD_SubProgram+Plane_MMZ2PastScrollRows).l,a0
-		bra.s	MMZ_DrawScrollRows
+		bra.w	MMZ_DrawScrollRows
+
+MMZ2_GoodGradient:
+		; d3 = start, d2.w = end, d6 = steps. Keep the CD's 1/32-pixel
+		; quantization with an unsigned quotient through the right edge.
+		sub.w	d3,d2
+		ext.l	d2
+		lsl.l	#5,d2
+		divu.w	d6,d2
+		andi.l	#$FFFF,d2
+		lsl.l	#8,d2
+		lsl.l	#3,d2
+		swap	d3
+		subq.w	#1,d6
 
 MMZ_WriteGradient:
 		move.l	d3,d0

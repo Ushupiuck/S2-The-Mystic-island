@@ -14,15 +14,21 @@ from terrain_collision import read_bank,reflect
 from sprite_palette import PLAYER_FROM_S1,remap_pixels
 from import_metallic_madness import ENEMY_FROM_MMZ,animations
 from import_ehz2_pp_background import nemesis
-from check_metallic_madness import ERAS,animation_checks
+from check_metallic_madness import ERAS,animation_checks,moving_background
 from convert_s1_ss_background import kosinski_plus_decode
 from level_layout import load
 
 ROOT=Path(__file__).resolve().parents[1]
 
 
-def rows(past):
-	if past:
+def rows(era):
+	if era==2:
+		# R8-2C fills the first gradient backwards, then the second
+		# forwards. The final DBF count in the second gradient is nine.
+		first=[step for step in range(4,-1,-1) for _ in range(4)]
+		second=[step for step,n in enumerate((1,1,1,1,2,2,10),5) for _ in range(n)]
+		return first+[22]*14+second+[21]*12
+	if era==1:
 		# Original CD reverse-fill repetitions, then its forward-fill gradient.
 		first=sum(([g]*(n+1) for g,n in reversed(list(enumerate((1,1,1,3,3,1,1,1,1,1,1,1))))),[])
 		second=sum(([(12+g)]*(n+1) for g,n in enumerate((0,0,0,0,0,0,1,1))),[])
@@ -32,9 +38,14 @@ def rows(past):
 	return [9]*6+first+[10]*18+second+[9]*12
 
 
-def values(x,past):
+def values(x,era):
 	far,near,base=x//4,x//2,x*3//16
-	if past:
+	if era==2:
+		def gradient(a,b,count):
+			step=(b-a)*32//count
+			return [-(a+i*step//32) for i in range(count)]
+		return gradient(base,x,5)+gradient(far,near,7)+[0]*9+[-near,-far]
+	if era==1:
 		step=((x-base)*64//12)*1024
 		first=[-((base*65536+i*step)//65536) for i in range(12)]
 		step=((far-base)*64//8)*1024
@@ -75,12 +86,12 @@ def native(a):
 		assert 7+n.s['ActPLC_Main_Reserve']<=16
 		assert parts[1]>>24==n.s['plcid_LVF2_Extra']
 		n.act('LoadCollisionIndexes');assert n.read('v_colladdr1',4)==n.s['Col_MMZ2_'+key]
-		selectors=rows(era==1);assert len(selectors)==64
+		selectors=rows(era);assert len(selectors)==64
 		for x in (0,1,15,16,127,128,1023,4095,5121,6000,7831):
 			for y in (0,1,7,8,63,64,127,511,1023,1407,1808):
 				n.write('Camera_X_pos',x,2);n.write('Camera_Y_pos',y,2);n.act('Deform_MMZ2')
 				actual=struct.unpack('>448h',n.cpu.mem_read(n.s['v_hscrolltablebuffer']&0xffffff,224*4))
-				v=values(x,era==1);expected=tuple(k for line in range(224) for k in (-x,v[selectors[(y//8+line)//8]]))
+				v=values(x,era);expected=tuple(k for line in range(224) for k in (-x,v[selectors[(y//8+line)//8]]))
 				assert actual==expected,(era,x,y,'MD hscroll')
 				assert n.read('Camera_BG_Y_pos',2)==y//8
 				cases+=1
@@ -90,7 +101,7 @@ def native(a):
 		for y in range(-16,769,8):
 			n.sub.reg_write(UC_M68K_REG_D4,y&65535);n.sub_call('Plane_SourceMMZ2')
 			idx=selectors[(y%512)//8]
-			cams={20:333,21:888,22:777} if era==1 else {9:333,10:888}
+			cams={20:333,21:888,22:777} if era in (1,2) else {9:333,10:888}
 			expected=(cams[idx],0) if idx in cams else (0,1)
 			assert (n.sub.reg_read(UC_M68K_REG_D5)&65535,n.sub.reg_read(UC_M68K_REG_D7)&65535)==expected
 			cases+=1
@@ -873,7 +884,9 @@ def game(a):
 			entry=struct.unpack_from('>H',chunks,cid*128+(y//16&7)*16+(x//16&7)*2)[0]
 			bx=(x//8&1)^bool(entry&0x400);by=(y//8&1)^bool(entry&0x800)
 			return struct.unpack_from('>H',blocks,(entry&1023)*8+(by*2+bx)*2)[0]^(0x800 if entry&0x400 else 0)^(0x1000 if entry&0x800 else 0)
-		selectors=rows(era==1);samples=0
+		selectors=rows(era);samples=0
+		fixed_limit=20 if era in (1,2) else 9
+		motion=moving_background(g,2,era,bg,tile,selectors,lambda x:values(x,era),fixed_limit)
 		for index,(x,y) in enumerate(((0,1068),(128,1408),(1800,0),(4800,448),(6000,896),(7831,1808))):
 			for actor in ('v_player','v_player2'):
 				place(g,actor,x+160,y+96);g.put(actor,'obControl',0x81)
@@ -883,13 +896,13 @@ def game(a):
 				py=word(vsram,plane*2)&2047
 				for sy in range(0,224,8):
 					wy=py+sy;scroll=word(g.vram,g.s['vram_hscroll']+sy*4+plane*2);scroll=scroll-65536 if scroll&32768 else scroll
-					fixed=plane and selectors[(wy//8)%64]<(20 if era==1 else 9)
+					fixed=plane and selectors[(wy//8)%64]<fixed_limit
 					for sx in range(0,320,8):
 						wx=(sx-scroll)&65535;actual=word(g.vram,(0xE000 if plane else 0xC000)+(wy//8&31)*128+(wx//8&63)*2)
 						assert actual==tile(plane,wx%512 if fixed else wx,wy),(era,index,plane,sx,sy,'visible tilemap')
 						samples+=1
 			g.video.save(g.output/f'era{era}-pose{index}.png')
-		row = dict(era=era,visible_tile_samples=samples,
+		row = dict(era=era,visible_tile_samples=samples,moving_frames=motion,
 			terrain_tiles=(ROOT/f'art/kosinski/level/8x8 - MMZ2 {title}.unc').stat().st_size//32)
 		if era == 1:
 			row['animated_panel_frames'] = past_panel_frames(g, a.source)

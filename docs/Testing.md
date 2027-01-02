@@ -534,7 +534,16 @@ compares all authored source-quadrant pixels and both collision paths, then
 executes the real Act-2 headers, parallax providers and palette/tile animation.
 Both MMZ runners also decode the linked terrain archives, require exact equality
 with the editable sheets and reject any span crossing the object-art boundary.
-It checks all 256 low bytes for both switch variants, actors, incoming paths
+For each act and era the palette test follows the CD routine's act branch and
+checks 1,200 updates alongside the tile DMA sequence. With Genesis Plus GX,
+`--core` and `--system-directory`, both runners also move the camera through
+1,100 video frames per era using player targets. They check all 224 horizontal
+scroll entries, vertical parallax and the visible background tiles including
+partial edges. The sweeps visit X 0–7831 and Y 0–1808, reverse direction and
+allow normal streaming without forced redraws. Act 2 Good Future must retain
+`$200` at palette entry `$31`. Use `--pal` for the PAL run.
+
+The Act 2 runner checks all 256 low bytes for both switch variants, actors, incoming paths
 and destination sides (4,096 cases). The six imported door records must match
 CD’s bottom anchors and era masks after centering, with five doors in each era.
 Native turns check every player frame, facing, lamp pose and pole position

@@ -125,11 +125,11 @@ MMZ2_PalPresent:
 		dc.l .cycle1
 		dc.w v_palette+$28*2,2
 		dc.l .cycle2
-		dc.w v_palette+$31*2,11
+		dc.w v_palette+$31*2,8
 		dc.l .cycle3
-		dc.w v_palette+$32*2,11
+		dc.w v_palette+$32*2,8
 		dc.l .cycle4
-		dc.w v_palette+$33*2,11
+		dc.w v_palette+$33*2,2
 		dc.l .cycle5
 .cycle0:
 		dc.b 4,0
@@ -153,79 +153,49 @@ MMZ2_PalPresent:
 		dc.b 4,0
 		dc.w $404
 .cycle3:
-		dc.b 3,0
-		dc.w $E60
-		dc.b 3,0
+		dc.b 10,0
+		dc.w $0E0
+		dc.b 10,0
+		dc.w $0A0
+		dc.b 10,0
+		dc.w $060
+		dc.b 10,0
+		dc.w $020
+		dc.b 10,0
 		dc.w $000
-		dc.b 3,0
-		dc.w $E60
-		dc.b 3,0
-		dc.w $000
-		dc.b 3,0
-		dc.w $000
-		dc.b 3,0
-		dc.w $000
-		dc.b 3,0
-		dc.w $000
-		dc.b 3,0
-		dc.w $000
-		dc.b 3,0
-		dc.w $000
-		dc.b 3,0
-		dc.w $000
-		dc.b 3,0
-		dc.w $000
-		dc.b 60,0
-		dc.w $000
+		dc.b 10,0
+		dc.w $020
+		dc.b 10,0
+		dc.w $060
+		dc.b 10,0
+		dc.w $0A0
+		dc.b 10,0
+		dc.w $0E0
 .cycle4:
-		dc.b 3,0
+		dc.b 10,0
+		dc.w $0AE
+		dc.b 10,0
+		dc.w $06E
+		dc.b 10,0
+		dc.w $00E
+		dc.b 10,0
+		dc.w $006
+		dc.b 10,0
 		dc.w $000
-		dc.b 3,0
-		dc.w $000
-		dc.b 3,0
-		dc.w $000
-		dc.b 3,0
-		dc.w $000
-		dc.b 3,0
-		dc.w $E60
-		dc.b 3,0
-		dc.w $000
-		dc.b 3,0
-		dc.w $E60
-		dc.b 3,0
-		dc.w $000
-		dc.b 3,0
-		dc.w $000
-		dc.b 3,0
-		dc.w $000
-		dc.b 3,0
-		dc.w $000
-		dc.b 60,0
-		dc.w $000
+		dc.b 10,0
+		dc.w $006
+		dc.b 10,0
+		dc.w $00E
+		dc.b 10,0
+		dc.w $06E
+		dc.b 10,0
+		dc.w $0AE
 .cycle5:
-		dc.b 3,0
-		dc.w $000
-		dc.b 3,0
-		dc.w $000
-		dc.b 3,0
-		dc.w $000
-		dc.b 3,0
-		dc.w $000
-		dc.b 3,0
-		dc.w $000
-		dc.b 3,0
-		dc.w $000
-		dc.b 3,0
-		dc.w $000
-		dc.b 3,0
-		dc.w $000
-		dc.b 3,0
-		dc.w $E60
-		dc.b 3,0
-		dc.w $000
-		dc.b 3,0
-		dc.w $E60
-		dc.b 60,0
+		dc.b 5,0
+		dc.w $0EE
+		dc.b 5,0
+		dc.w $00E
+		dc.b 5,0
 		dc.w $000
 
 MMZ2_PalPast:
@@ -236,9 +206,9 @@ MMZ2_PalPast:
 		dc.l .cycle1
 		dc.w v_palette+$28*2,2
 		dc.l .cycle2
-		dc.w v_palette+$3E*2,7
+		dc.w v_palette+$31*2,6
 		dc.l .cycle3
-		dc.w v_palette+$3F*2,1
+		dc.w v_palette+$32*2,5
 		dc.l .cycle4
 .cycle0:
 		dc.b 4,0
@@ -262,12 +232,8 @@ MMZ2_PalPast:
 		dc.b 4,0
 		dc.w $22A
 .cycle3:
-		dc.b 99,0
-		dc.w $CC0
-		dc.b 2,0
-		dc.w $EEE
-		dc.b 2,0
-		dc.w $CC0
+		dc.b 22,0
+		dc.w $000
 		dc.b 2,0
 		dc.w $EEE
 		dc.b 2,0
@@ -278,22 +244,30 @@ MMZ2_PalPast:
 		dc.w $000
 		dc.b 2,0
 		dc.w $EEE
+		dc.b 33,0
+		dc.w $000
 .cycle4:
-		dc.b 15,0
-		dc.w $0E0
-		dc.b 15,0
-		dc.w $0EE
+		dc.b 2,0
+		dc.w $EEE
+		dc.b 2,0
+		dc.w $000
+		dc.b 2,0
+		dc.w $EEE
+		dc.b 2,0
+		dc.w $000
+		dc.b 2,0
+		dc.w $EEE
+		dc.b 55,0
+		dc.w $000
 
 MMZ2_PalGoodFuture:
-		dc.w 3
+		dc.w 2
 		dc.w v_palette+$26*2,2
 		dc.l .cycle0
 		dc.w v_palette+$27*2,2
 		dc.l .cycle1
 		dc.w v_palette+$28*2,2
 		dc.l .cycle2
-		dc.w v_palette+$31*2,5
-		dc.l .cycle3
 .cycle0:
 		dc.b 4,0
 		dc.w $A60
@@ -315,19 +289,6 @@ MMZ2_PalGoodFuture:
 		dc.w $EE6
 		dc.b 4,0
 		dc.w $A60
-.cycle3:
-		dc.b 2,0
-		dc.w $0EE
-		dc.b 2,0
-		dc.w $EE0
-		dc.b 22,0
-		dc.w $0EE
-		dc.b 2,0
-		dc.w $EE0
-		dc.b 66,0
-		dc.w $000
-		dc.b 2,0
-		dc.w $0EE
 
 MMZ2_PalBadFuture:
 		dc.w 5
@@ -337,11 +298,11 @@ MMZ2_PalBadFuture:
 		dc.l .cycle1
 		dc.w v_palette+$28*2,2
 		dc.l .cycle2
-		dc.w v_palette+$31*2,3
+		dc.w v_palette+$31*2,5
 		dc.l .cycle3
-		dc.w v_palette+$32*2,4
+		dc.w v_palette+$32*2,1
 		dc.l .cycle4
-		dc.w v_palette+$33*2,4
+		dc.w v_palette+$33*2,17
 		dc.l .cycle5
 .cycle0:
 		dc.b 4,0
@@ -365,33 +326,57 @@ MMZ2_PalBadFuture:
 		dc.b 4,0
 		dc.w $02A
 .cycle3:
-		dc.b 3,0
-		dc.w $0EE
-		dc.b 3,0
+		dc.b 19,0
+		dc.w $00E
+		dc.b 19,0
+		dc.w $008
+		dc.b 19,0
+		dc.w $004
+		dc.b 19,0
 		dc.w $000
-		dc.b 3,0
-		dc.w $0EE
-		dc.b 84,0
-		dc.w $000
+		dc.b 19,0
+		dc.w $004
+		dc.b 19,0
+		dc.w $008
 .cycle4:
-		dc.b 12,0
-		dc.w $000
-		dc.b 3,0
-		dc.w $0EE
-		dc.b 3,0
-		dc.w $000
-		dc.b 3,0
-		dc.w $0EE
-		dc.b 72,0
+		dc.b 2,0
+		dc.w $0E0
+		dc.b 2,0
 		dc.w $000
 .cycle5:
-		dc.b 24,0
+		dc.b 2,0
+		dc.w $08E
+		dc.b 2,0
 		dc.w $000
-		dc.b 3,0
-		dc.w $0EE
-		dc.b 3,0
+		dc.b 2,0
+		dc.w $08E
+		dc.b 2,0
 		dc.w $000
-		dc.b 3,0
-		dc.w $0EE
-		dc.b 60,0
+		dc.b 2,0
+		dc.w $08E
+		dc.b 55,0
+		dc.w $000
+		dc.b 2,0
+		dc.w $08E
+		dc.b 2,0
+		dc.w $000
+		dc.b 2,0
+		dc.w $08E
+		dc.b 10,0
+		dc.w $000
+		dc.b 2,0
+		dc.w $08E
+		dc.b 10,0
+		dc.w $000
+		dc.b 2,0
+		dc.w $08E
+		dc.b 2,0
+		dc.w $000
+		dc.b 2,0
+		dc.w $08E
+		dc.b 2,0
+		dc.w $000
+		dc.b 2,0
+		dc.w $08E
+		dc.b 25,0
 		dc.w $000
